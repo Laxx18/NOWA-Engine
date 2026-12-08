@@ -180,6 +180,19 @@ namespace Ogre
         }
         ((float* RESTRICT_ALIAS)gpuPtr)[19] = chaosPacked;
         // 20 bytes
+
+        // float4 shoreRect, shoreParams0, shoreParams1 (see Ocean::setShoreMap). Always uploaded, so the struct layout is the same
+        // with and without shore map (HlmsOcean kU32PerCell = 32).
+        const Vector4& shoreRect = m_parentOcean->m_shoreRect;
+        const Vector4& shoreParams0 = m_parentOcean->m_shoreParams0;
+        const Vector4& shoreParams1 = m_parentOcean->m_shoreParams1;
+        for (size_t i = 0u; i < 4u; ++i)
+        {
+            ((float* RESTRICT_ALIAS)gpuPtr)[20u + i] = shoreRect[i];
+            ((float* RESTRICT_ALIAS)gpuPtr)[24u + i] = shoreParams0[i];
+            ((float* RESTRICT_ALIAS)gpuPtr)[28u + i] = shoreParams1[i];
+        }
+        // 32 bytes
     }
     //-----------------------------------------------------------------------
     const LightList& OceanCell::getLights(void) const

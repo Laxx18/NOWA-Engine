@@ -31,6 +31,11 @@ struct CellData
 	
 	// Ocean-specific: time controls for wave movement
 	vec4 oceanTime;
+
+	// Shore map (Ocean::setShoreMap), always uploaded (OceanCell::uploadToGpu, 32 u32 per cell). Must match the Any struct.
+	vec4 shoreRect;
+	vec4 shoreParams0;
+	vec4 shoreParams1;
 };
 
 layout_constbuffer(binding = 2) uniform InstanceBuffer

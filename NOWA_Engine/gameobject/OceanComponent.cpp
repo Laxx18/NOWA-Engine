@@ -3,14 +3,57 @@
 #include "CameraComponent.h"
 #include "GameObjectController.h"
 #include "OceanComponent.h"
+#include "TerraComponent.h"
 #include "WorkspaceComponents.h"
 #include "camera/CameraManager.h"
 #include "main/AppStateManager.h"
+#include "modules/OgreNewtModule.h"
 #include "modules/WorkspaceModule.h"
 #include "ocean/OgreHlmsOcean.h"
 #include "utilities/XMLConverter.h"
 
 #include "RenderQueueEnums.h"
+
+#include <chrono>
+#include <limits>
+
+namespace
+{
+    // Ground ray for the shore map: only static bodies of the given categories. Floating/dynamic bodies (barrels, boats, player) and trigger
+    // volumes (buoyancy water boxes) are no ground, the ray goes on to what lies below them.
+    class ShoreGroundRaycast : public OgreNewt::BasicRaycast
+    {
+    public:
+        explicit ShoreGroundRaycast(unsigned int categoryIds) : OgreNewt::BasicRaycast(), categoryIds(categoryIds)
+        {
+        }
+
+        virtual bool userPreFilterCallback(OgreNewt::Body* body) override
+        {
+            if (false == OgreNewt::BasicRaycast::userPreFilterCallback(body))
+            {
+                return false;
+            }
+
+            ndBodyKinematic* newtonBody = body->getNewtonBody();
+            if (nullptr == newtonBody || nullptr != newtonBody->GetAsBodyTriggerVolume())
+            {
+                return false;
+            }
+
+            if (body->getMass() > 0.0f)
+            {
+                return false;
+            }
+
+            const unsigned int type = body->getType();
+            return type == (type & this->categoryIds);
+        }
+
+    private:
+        unsigned int categoryIds;
+    };
+}
 
 namespace NOWA
 {
@@ -42,7 +85,21 @@ namespace NOWA
         foamRoughness(new Variant(AttrFoamRoughness(), 0.5f, attributes)),
         ambientReduction(new Variant(AttrAmbientReduction(), 0.5f, attributes)),
         diffuseScale(new Variant(AttrDiffuseScale(), 0.01f, attributes)),
-        foamIntensity(new Variant(AttrFoamIntensity(), 1.0f, attributes))
+        foamIntensity(new Variant(AttrFoamIntensity(), 1.0f, attributes)),
+        shoreWaves(new Variant(OceanComponent::AttrShoreWaves(), true, this->attributes)),
+        shoreTexelSize(new Variant(OceanComponent::AttrShoreTexelSize(), 0.5f, this->attributes)),
+        shoreMaxDepth(new Variant(OceanComponent::AttrShoreMaxDepth(), 4.0f, this->attributes)),
+        shoreMaxDistance(new Variant(OceanComponent::AttrShoreMaxDistance(), 25.0f, this->attributes)),
+        surfWaveLength(new Variant(OceanComponent::AttrSurfWaveLength(), 8.0f, this->attributes)),
+        surfSpeed(new Variant(OceanComponent::AttrSurfSpeed(), 2.5f, this->attributes)),
+        surfHeight(new Variant(OceanComponent::AttrSurfHeight(), 0.35f, this->attributes)),
+        shoreWaveDamping(new Variant(OceanComponent::AttrShoreWaveDamping(), 0.7f, this->attributes)),
+        shoreFoamIntensity(new Variant(OceanComponent::AttrShoreFoamIntensity(), 1.0f, this->attributes)),
+        shoreFoamWidth(new Variant(OceanComponent::AttrShoreFoamWidth(), 1.5f, this->attributes)),
+        shallowTint(new Variant(OceanComponent::AttrShallowTint(), 0.6f, this->attributes)),
+        shoreCategories(new Variant(OceanComponent::AttrShoreCategories(), Ogre::String("All"), this->attributes)),
+        bakeShoreMapAction(new Variant(OceanComponent::AttrBakeShoreMap(), "Bake Shore Map Now", this->attributes)),
+        shoreBakePending(true)
     {
         this->cameraId->setDescription("The optional camera game object id which can be set. E.g. useful if the MinimapComponent is involved, to set the minimap camera, so that ocean is painted correctly on minimap. Can be left of, default is the "
                                        "main active camera.");
@@ -64,8 +121,8 @@ namespace NOWA
         this->shaderWavesScale->setConstraints(0.25f, 4.0f);
 
         this->wavesIntensity->setDescription("Wave amplitude / height scale. Controls the vertical displacement of the ocean surface. "
-                                             "Higher values create larger waves and stronger silhouettes.");
-        this->wavesIntensity->setConstraints(0.0f, 2.0f);
+                                             "Higher values create larger waves and stronger silhouettes. Note: the height is divided by Ocean Waves Scale (2 = half height).");
+        this->wavesIntensity->setConstraints(0.0f, 10.0f);
 
         this->oceanWavesScale->setDescription("Wave size / tiling scale. Controls the overall wavelength of ocean waves. "
                                               "Lower values create denser, choppier waves, higher values produce large, slow swells.");
@@ -122,6 +179,52 @@ namespace NOWA
 
         this->reflectionTextureName->setDescription("Reflection cubemap texture used for ocean specular reflections (Skies/*.dds).");
         this->setReflectionTextureNames();
+
+        // ==================== Shore waves / foam ====================
+
+        this->shoreWaves->setDescription("Shore waves and foam. A shore map is baked from the ground below the water: Terra heights where there is a Terra, "
+                                         "else physics rays down onto static bodies (Shore Categories). Gives lighter shallow water, a foam line at the beach, "
+                                         "calmer water in the shallows and surf crests that run onto the shore. Works for Terra, meshes, blocks, procedural objects. "
+                                         "Direct3D 11, OpenGL/Vulkan and Metal.");
+
+        this->shoreTexelSize->setDescription("Size of one shore map texel in meters. Smaller = finer coast line but longer baking (the map has at most 1024 x 1024 texels). "
+                                             "With Terra baking is very fast, with physics rays it takes longer (see log 'Shore map baked').");
+        this->shoreTexelSize->setConstraints(0.05f, 10.0f);
+
+        this->shoreMaxDepth->setDescription("Water depth in meters at which the shallow water effects end (tint, calm water).");
+        this->shoreMaxDepth->setConstraints(0.1f, 100.0f);
+
+        this->shoreMaxDistance->setDescription("Distance from the shore line in meters in which surf crests are created. They grow towards the shore.");
+        this->shoreMaxDistance->setConstraints(1.0f, 500.0f);
+
+        this->surfWaveLength->setDescription("Distance between two surf crests in meters.");
+        this->surfWaveLength->setConstraints(0.5f, 100.0f);
+
+        this->surfSpeed->setDescription("Speed in m/s with which the surf crests run towards the shore (scaled by Wave Time Scale).");
+        this->surfSpeed->setConstraints(0.0f, 20.0f);
+
+        this->surfHeight->setDescription("Height of the surf crests in meters at the shore. 0 = no surf geometry, only foam.");
+        this->surfHeight->setConstraints(0.0f, 5.0f);
+
+        this->shoreWaveDamping->setDescription("How much the ocean surface calms down in shallow water (smoother normals, less wave colour and foam). The water height is not changed. 0 = not at all, 1 = smooth at the shore line.");
+        this->shoreWaveDamping->setConstraints(0.0f, 1.0f);
+
+        this->shoreFoamIntensity->setDescription("Visibility of the shore foam (foam line at the beach and foam on the surf crests).");
+        this->shoreFoamIntensity->setConstraints(0.0f, 1.0f);
+
+        this->shoreFoamWidth->setDescription("Width in meters of the foam line where the water touches the land.");
+        this->shoreFoamWidth->setConstraints(0.0f, 20.0f);
+
+        this->shallowTint->setDescription("How much the shallow water gets the brighter Shallow Colour (turquoise beach water). 0 = off.");
+        this->shallowTint->setConstraints(0.0f, 1.0f);
+
+        this->shoreCategories->setDescription("Only for parts without Terra: categories of static physics bodies that count as ground for the shore map, "
+                                              "e.g. 'All' or '+All-Bridge'. Dynamic bodies and trigger volumes are always ignored.");
+
+        this->bakeShoreMapAction->addUserData(GameObject::AttrActionExec());
+        this->bakeShoreMapAction->addUserData(GameObject::AttrActionExecId(), "OceanComponent.BakeShoreMap");
+        this->bakeShoreMapAction->setDescription("Bakes the shore map again. Press it after changing the terrain or moving islands/rocks. "
+                                                 "It is also baked automatically when the scene has been loaded.");
     }
 
     OceanComponent::~OceanComponent()
@@ -129,6 +232,7 @@ namespace NOWA
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[OceanComponent] Destructor ocean component for game object: " + this->gameObjectPtr->getName());
 
         NOWA::AppStateManager::getSingletonPtr()->getEventManager()->removeListener(fastdelegate::MakeDelegate(this, &OceanComponent::handleSwitchCamera), EventDataSwitchCamera::getStaticEventType());
+        NOWA::AppStateManager::getSingletonPtr()->getEventManager()->removeListener(fastdelegate::MakeDelegate(this, &OceanComponent::handleSceneParsed), EventDataSceneParsed::getStaticEventType());
 
         this->destroyOcean();
     }
@@ -237,6 +341,66 @@ namespace NOWA
             foamIntensity->setValue(XMLConverter::getAttribReal(propertyElement, "data", 1.0f));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ShoreWaves")
+        {
+            this->shoreWaves->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ShoreTexelSize")
+        {
+            this->shoreTexelSize->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.5f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ShoreMaxDepth")
+        {
+            this->shoreMaxDepth->setValue(XMLConverter::getAttribReal(propertyElement, "data", 4.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ShoreMaxDistance")
+        {
+            this->shoreMaxDistance->setValue(XMLConverter::getAttribReal(propertyElement, "data", 25.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SurfWaveLength")
+        {
+            this->surfWaveLength->setValue(XMLConverter::getAttribReal(propertyElement, "data", 8.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SurfSpeed")
+        {
+            this->surfSpeed->setValue(XMLConverter::getAttribReal(propertyElement, "data", 2.5f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SurfHeight")
+        {
+            this->surfHeight->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.35f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ShoreWaveDamping")
+        {
+            this->shoreWaveDamping->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.7f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ShoreFoamIntensity")
+        {
+            this->shoreFoamIntensity->setValue(XMLConverter::getAttribReal(propertyElement, "data", 1.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ShoreFoamWidth")
+        {
+            this->shoreFoamWidth->setValue(XMLConverter::getAttribReal(propertyElement, "data", 1.5f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ShallowTint")
+        {
+            this->shallowTint->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.6f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ShoreCategories")
+        {
+            this->shoreCategories->setValue(XMLConverter::getAttrib(propertyElement, "data", "All"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         return true;
     }
@@ -251,6 +415,8 @@ namespace NOWA
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[OceanComponent] Init ocean component for game object: " + this->gameObjectPtr->getName());
 
         NOWA::AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &OceanComponent::handleSwitchCamera), EventDataSwitchCamera::getStaticEventType());
+        // Shore map: baked when all game objects (Terra, physics bodies) of the scene exist
+        NOWA::AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &OceanComponent::handleSceneParsed), EventDataSceneParsed::getStaticEventType());
 
         this->gameObjectPtr->setDoNotDestroyMovableObject(true);
 
@@ -332,8 +498,18 @@ namespace NOWA
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::handleSwitchCamera");
     }
 
+    void OceanComponent::handleSceneParsed(EventDataPtr eventData)
+    {
+        this->bakeShoreMap(false);
+    }
+
     bool OceanComponent::connect(void)
     {
+        // Scene was loaded without the scene parsed event (e.g. component added in the editor to a scene without Terra)
+        if (true == this->shoreBakePending)
+        {
+            this->bakeShoreMap(false);
+        }
         return true;
     }
 
@@ -424,7 +600,10 @@ namespace NOWA
                 {
                     Ogre::String datablockName = "Ocean_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId());
 
-                    this->datablock = static_cast<Ogre::HlmsOceanDatablock*>(hlmsOcean->createDatablock(datablockName, datablockName, Ogre::HlmsMacroblock(), Ogre::HlmsBlendblock(), Ogre::HlmsParamVec()));
+                    // Shore waves: the breaking surf crests fold over (overhang), the folded triangles face backwards and would be culled -> double sided.
+                    Ogre::HlmsMacroblock macroblock;
+                    macroblock.mCullMode = true == this->shoreWaves->getBool() ? Ogre::CULL_NONE : Ogre::CULL_CLOCKWISE;
+                    this->datablock = static_cast<Ogre::HlmsOceanDatablock*>(hlmsOcean->createDatablock(datablockName, datablockName, macroblock, Ogre::HlmsBlendblock(), Ogre::HlmsParamVec()));
 
                     this->ocean->setDatablock(this->datablock);
 
@@ -522,6 +701,10 @@ namespace NOWA
                 }
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::createOcean");
+
+            // A new ocean has no shore map. While the scene is still loading only with Terra (cheap, physics may not exist yet),
+            // the complete bake follows with EventDataSceneParsed.
+            this->bakeShoreMap(this->shoreBakePending);
         }
     }
 
@@ -727,7 +910,7 @@ namespace NOWA
         }
         else if (OceanComponent::AttrShaderWavesScale() == attribute->getName())
         {
-            this->setOceanWavesScale(attribute->getReal());
+            this->setShaderWavesScale(attribute->getReal());
         }
         else if (OceanComponent::AttrWavesIntensity() == attribute->getName())
         {
@@ -735,11 +918,26 @@ namespace NOWA
         }
         else if (OceanComponent::AttrOceanWavesScale() == attribute->getName())
         {
-            this->setShaderWavesScale(attribute->getReal());
+            this->setOceanWavesScale(attribute->getReal());
         }
         else if (OceanComponent::AttrWaveTimeScale() == attribute->getName())
         {
             this->setWaveTimeScale(attribute->getReal());
+        }
+        else if (OceanComponent::AttrWaveFrequencyScale() == attribute->getName())
+        {
+            this->setWaveFrequencyScale(attribute->getReal());
+        }
+        else if (OceanComponent::AttrWaveChaos() == attribute->getName())
+        {
+            this->setWaveChaos(attribute->getReal());
+        }
+        else if (OceanComponent::AttrUseSkirts() == attribute->getName())
+        {
+            this->setUseSkirts(attribute->getBool());
+            // Skirts change the geometry, so the ocean must be rebuilt
+            this->destroyOcean();
+            this->createOcean();
         }
         else if (OceanComponent::AttrOceanSize() == attribute->getName())
         {
@@ -777,6 +975,65 @@ namespace NOWA
         {
             setFoamIntensity(attribute->getReal());
         }
+        else if (OceanComponent::AttrShoreWaves() == attribute->getName())
+        {
+            this->setShoreWaves(attribute->getBool());
+        }
+        else if (OceanComponent::AttrShoreTexelSize() == attribute->getName())
+        {
+            this->setShoreTexelSize(attribute->getReal());
+        }
+        else if (OceanComponent::AttrShoreMaxDepth() == attribute->getName())
+        {
+            this->setShoreMaxDepth(attribute->getReal());
+        }
+        else if (OceanComponent::AttrShoreMaxDistance() == attribute->getName())
+        {
+            this->setShoreMaxDistance(attribute->getReal());
+        }
+        else if (OceanComponent::AttrSurfWaveLength() == attribute->getName())
+        {
+            this->setSurfWaveLength(attribute->getReal());
+        }
+        else if (OceanComponent::AttrSurfSpeed() == attribute->getName())
+        {
+            this->setSurfSpeed(attribute->getReal());
+        }
+        else if (OceanComponent::AttrSurfHeight() == attribute->getName())
+        {
+            this->setSurfHeight(attribute->getReal());
+        }
+        else if (OceanComponent::AttrShoreWaveDamping() == attribute->getName())
+        {
+            this->setShoreWaveDamping(attribute->getReal());
+        }
+        else if (OceanComponent::AttrShoreFoamIntensity() == attribute->getName())
+        {
+            this->setShoreFoamIntensity(attribute->getReal());
+        }
+        else if (OceanComponent::AttrShoreFoamWidth() == attribute->getName())
+        {
+            this->setShoreFoamWidth(attribute->getReal());
+        }
+        else if (OceanComponent::AttrShallowTint() == attribute->getName())
+        {
+            this->setShallowTint(attribute->getReal());
+        }
+        else if (OceanComponent::AttrShoreCategories() == attribute->getName())
+        {
+            this->setShoreCategories(attribute->getString());
+        }
+    }
+
+    bool OceanComponent::executeAction(const Ogre::String& actionId, NOWA::Variant* attribute)
+    {
+        if ("OceanComponent.BakeShoreMap" == actionId)
+        {
+            this->bakeShoreMap(false);
+            return true;
+        }
+
+        return false;
     }
 
     void OceanComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -919,6 +1176,78 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "FoamIntensity"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->foamIntensity->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "ShoreWaves"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->shoreWaves->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "ShoreTexelSize"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->shoreTexelSize->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "ShoreMaxDepth"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->shoreMaxDepth->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "ShoreMaxDistance"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->shoreMaxDistance->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "SurfWaveLength"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->surfWaveLength->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "SurfSpeed"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->surfSpeed->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "SurfHeight"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->surfHeight->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "ShoreWaveDamping"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->shoreWaveDamping->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "ShoreFoamIntensity"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->shoreFoamIntensity->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "ShoreFoamWidth"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->shoreFoamWidth->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "ShallowTint"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->shallowTint->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "ShoreCategories"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->shoreCategories->getString())));
         propertiesXML->append_node(propertyXML);
     }
 
@@ -1535,6 +1864,431 @@ namespace NOWA
             return this->ocean->isUnderwater(gameObject->getPosition());
         }
         return false;
+    }
+
+    // ==================== Shore waves / foam ====================
+
+    void OceanComponent::setShoreWaves(bool shoreWaves)
+    {
+        this->shoreWaves->setValue(shoreWaves);
+
+        if (nullptr != this->datablock)
+        {
+            // Double sided only with shore waves (overhanging surf crests), see createOcean
+            GraphicsModule::RenderCommand renderCommand = [this, shoreWaves]()
+            {
+                if (nullptr != this->datablock)
+                {
+                    Ogre::HlmsMacroblock macroblock = *this->datablock->getMacroblock();
+                    macroblock.mCullMode = true == shoreWaves ? Ogre::CULL_NONE : Ogre::CULL_CLOCKWISE;
+                    this->datablock->setMacroblock(macroblock);
+                }
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::setShoreWaves");
+        }
+
+        this->bakeShoreMap(false);
+    }
+
+    bool OceanComponent::getShoreWaves(void) const
+    {
+        return this->shoreWaves->getBool();
+    }
+
+    void OceanComponent::setShoreTexelSize(Ogre::Real texelSize)
+    {
+        this->shoreTexelSize->setValue(Ogre::Math::Clamp(texelSize, 0.05f, 10.0f));
+        this->bakeShoreMap(false);
+    }
+
+    Ogre::Real OceanComponent::getShoreTexelSize(void) const
+    {
+        return this->shoreTexelSize->getReal();
+    }
+
+    void OceanComponent::setShoreMaxDepth(Ogre::Real maxDepth)
+    {
+        this->shoreMaxDepth->setValue(Ogre::Math::Clamp(maxDepth, 0.1f, 100.0f));
+        // Depth is stored normalized by the max depth in the map
+        this->bakeShoreMap(false);
+    }
+
+    Ogre::Real OceanComponent::getShoreMaxDepth(void) const
+    {
+        return this->shoreMaxDepth->getReal();
+    }
+
+    void OceanComponent::setShoreMaxDistance(Ogre::Real maxDistance)
+    {
+        this->shoreMaxDistance->setValue(Ogre::Math::Clamp(maxDistance, 1.0f, 500.0f));
+        // Distance is stored normalized by the max distance in the map
+        this->bakeShoreMap(false);
+    }
+
+    Ogre::Real OceanComponent::getShoreMaxDistance(void) const
+    {
+        return this->shoreMaxDistance->getReal();
+    }
+
+    void OceanComponent::setSurfWaveLength(Ogre::Real waveLength)
+    {
+        this->surfWaveLength->setValue(Ogre::Math::Clamp(waveLength, 0.5f, 100.0f));
+        this->applyShoreParams();
+    }
+
+    Ogre::Real OceanComponent::getSurfWaveLength(void) const
+    {
+        return this->surfWaveLength->getReal();
+    }
+
+    void OceanComponent::setSurfSpeed(Ogre::Real speed)
+    {
+        this->surfSpeed->setValue(Ogre::Math::Clamp(speed, 0.0f, 20.0f));
+        this->applyShoreParams();
+    }
+
+    Ogre::Real OceanComponent::getSurfSpeed(void) const
+    {
+        return this->surfSpeed->getReal();
+    }
+
+    void OceanComponent::setSurfHeight(Ogre::Real height)
+    {
+        this->surfHeight->setValue(Ogre::Math::Clamp(height, 0.0f, 5.0f));
+        this->applyShoreParams();
+    }
+
+    Ogre::Real OceanComponent::getSurfHeight(void) const
+    {
+        return this->surfHeight->getReal();
+    }
+
+    void OceanComponent::setShoreWaveDamping(Ogre::Real damping)
+    {
+        this->shoreWaveDamping->setValue(Ogre::Math::Clamp(damping, 0.0f, 1.0f));
+        this->applyShoreParams();
+    }
+
+    Ogre::Real OceanComponent::getShoreWaveDamping(void) const
+    {
+        return this->shoreWaveDamping->getReal();
+    }
+
+    void OceanComponent::setShoreFoamIntensity(Ogre::Real intensity)
+    {
+        this->shoreFoamIntensity->setValue(Ogre::Math::Clamp(intensity, 0.0f, 1.0f));
+        this->applyShoreParams();
+    }
+
+    Ogre::Real OceanComponent::getShoreFoamIntensity(void) const
+    {
+        return this->shoreFoamIntensity->getReal();
+    }
+
+    void OceanComponent::setShoreFoamWidth(Ogre::Real width)
+    {
+        this->shoreFoamWidth->setValue(Ogre::Math::Clamp(width, 0.0f, 20.0f));
+        this->applyShoreParams();
+    }
+
+    Ogre::Real OceanComponent::getShoreFoamWidth(void) const
+    {
+        return this->shoreFoamWidth->getReal();
+    }
+
+    void OceanComponent::setShallowTint(Ogre::Real tint)
+    {
+        this->shallowTint->setValue(Ogre::Math::Clamp(tint, 0.0f, 1.0f));
+        this->applyShoreParams();
+    }
+
+    Ogre::Real OceanComponent::getShallowTint(void) const
+    {
+        return this->shallowTint->getReal();
+    }
+
+    void OceanComponent::setShoreCategories(const Ogre::String& categories)
+    {
+        this->shoreCategories->setValue(categories);
+        this->bakeShoreMap(false);
+    }
+
+    Ogre::String OceanComponent::getShoreCategories(void) const
+    {
+        return this->shoreCategories->getString();
+    }
+
+    void OceanComponent::applyShoreParams(void)
+    {
+        if (nullptr == this->ocean)
+        {
+            return;
+        }
+
+        // See Ocean::m_shoreParams0 / m_shoreParams1
+        const Ogre::Vector4 params0(this->surfWaveLength->getReal(), this->surfSpeed->getReal(), this->surfHeight->getReal(), this->shoreWaveDamping->getReal());
+        const Ogre::Vector4 params1(this->shoreFoamIntensity->getReal(), this->shoreFoamWidth->getReal(), this->shoreMaxDistance->getReal(), this->shallowTint->getReal());
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, params0, params1]()
+        {
+            if (nullptr != this->ocean)
+            {
+                this->ocean->setShoreParams(params0, params1);
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::applyShoreParams");
+    }
+
+    void OceanComponent::bakeShoreMap(bool onlyIfTerra)
+    {
+        if (nullptr == this->ocean)
+        {
+            return;
+        }
+
+        if (false == this->shoreWaves->getBool())
+        {
+            this->shoreBakePending = false;
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+            {
+                if (nullptr != this->ocean)
+                {
+                    this->ocean->clearShoreMap();
+                }
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::clearShoreMap");
+            return;
+        }
+
+        // All Terras of the scene (their height map is on the CPU, getHeightAt is cheap)
+        std::vector<Ogre::Terra*> terras;
+        const auto terraGameObjects = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectsFromComponent(TerraComponent::getStaticClassName());
+        for (const auto& terraGameObjectPtr : terraGameObjects)
+        {
+            auto terraCompPtr = NOWA::makeStrongPtr(terraGameObjectPtr->getComponent<TerraComponent>());
+            if (nullptr != terraCompPtr && nullptr != terraCompPtr->getTerra())
+            {
+                terras.push_back(terraCompPtr->getTerra());
+            }
+        }
+
+        if (true == onlyIfTerra && true == terras.empty())
+        {
+            // Scene still loading, physics may not exist yet: wait for EventDataSceneParsed
+            return;
+        }
+
+        const auto startTime = std::chrono::steady_clock::now();
+
+        const Ogre::Vector3 center = this->oceanCenter->getVector3();
+        const Ogre::Vector2 size = this->oceanSize->getVector2();
+        if (size.x <= 0.0f || size.y <= 0.0f)
+        {
+            return;
+        }
+
+        const Ogre::Vector2 origin(center.x - size.x * 0.5f, center.z - size.y * 0.5f);
+        const Ogre::Real surfaceY = center.y;
+        const Ogre::Real texelSize = std::max(this->shoreTexelSize->getReal(), 0.05f);
+        const Ogre::Real maxDepth = std::max(this->shoreMaxDepth->getReal(), 0.1f);
+        const Ogre::Real maxDistance = std::max(this->shoreMaxDistance->getReal(), 1.0f);
+
+        const unsigned int width = static_cast<unsigned int>(Ogre::Math::Clamp(std::ceil(size.x / texelSize), 16.0f, 1024.0f));
+        const unsigned int height = static_cast<unsigned int>(Ogre::Math::Clamp(std::ceil(size.y / texelSize), 16.0f, 1024.0f));
+        const Ogre::Real dx = size.x / static_cast<Ogre::Real>(width);
+        const Ogre::Real dz = size.y / static_cast<Ogre::Real>(height);
+        const size_t texelCount = static_cast<size_t>(width) * height;
+
+        // Physics rays only where no Terra is, and not while the scene is still loading
+        OgreNewt::World* ogreNewt = nullptr;
+        unsigned int categoryIds = 0;
+        if (false == onlyIfTerra && nullptr != AppStateManager::getSingletonPtr()->getOgreNewtModule())
+        {
+            ogreNewt = AppStateManager::getSingletonPtr()->getOgreNewtModule()->getOgreNewt();
+            categoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(this->shoreCategories->getString());
+        }
+
+        // Rays start high above the water, so that cliffs and rocks that rise out of the water are hit from above.
+        const Ogre::Real rayStartY = surfaceY + 200.0f;
+        const Ogre::Real rayEndY = surfaceY - maxDepth - 1.0f;
+        const Ogre::Real rayLength = rayStartY - rayEndY;
+
+        // 1) Water depth per texel (<= 0 = land)
+        std::vector<float> depths(texelCount, maxDepth * 2.0f);
+        size_t landTexels = 0;
+        size_t groundTexels = 0;
+
+        for (unsigned int j = 0; j < height; ++j)
+        {
+            const Ogre::Real z = origin.y + (static_cast<Ogre::Real>(j) + 0.5f) * dz;
+            for (unsigned int i = 0; i < width; ++i)
+            {
+                const Ogre::Real x = origin.x + (static_cast<Ogre::Real>(i) + 0.5f) * dx;
+
+                bool groundFound = false;
+                Ogre::Real groundY = -std::numeric_limits<Ogre::Real>::max();
+
+                for (Ogre::Terra* terra : terras)
+                {
+                    const Ogre::Vector3 terraOrigin = terra->getTerrainOrigin();
+                    const Ogre::Vector2 terraSize = terra->getXZDimensions();
+                    // Attention: Terra::getHeightAt only checks the upper bounds, a position left/front of the Terra would read outside of the height map
+                    if (x < terraOrigin.x || z < terraOrigin.z || x >= terraOrigin.x + terraSize.x || z >= terraOrigin.z + terraSize.y)
+                    {
+                        continue;
+                    }
+
+                    Ogre::Vector3 position(x, groundY, z);
+                    if (true == terra->getHeightAt(position))
+                    {
+                        groundY = std::max(groundY, position.y);
+                        groundFound = true;
+                    }
+                }
+
+                if (false == groundFound && nullptr != ogreNewt)
+                {
+                    ShoreGroundRaycast ray(categoryIds);
+                    ray.go(ogreNewt, Ogre::Vector3(x, rayStartY, z), Ogre::Vector3(x, rayEndY, z), true);
+                    OgreNewt::BasicRaycast::BasicRaycastInfo info = ray.getFirstHit();
+                    if (nullptr != info.mBody)
+                    {
+                        groundY = rayStartY - info.mDistance * rayLength;
+                        groundFound = true;
+                    }
+                }
+
+                if (true == groundFound)
+                {
+                    const float depth = static_cast<float>(surfaceY - groundY);
+                    depths[static_cast<size_t>(j) * width + i] = depth;
+                    ++groundTexels;
+                    if (depth <= 0.0f)
+                    {
+                        ++landTexels;
+                    }
+                }
+            }
+        }
+
+        if (0 == landTexels)
+        {
+            // Open sea, nothing to do for the shader
+            this->shoreBakePending = onlyIfTerra;
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
+                "[OceanComponent] No shore found below ocean '" + this->gameObjectPtr->getName() + "' (ground texels: " + Ogre::StringConverter::toString(groundTexels) + "), shore map removed.");
+
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+            {
+                if (nullptr != this->ocean)
+                {
+                    this->ocean->clearShoreMap();
+                }
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::clearShoreMap");
+            return;
+        }
+
+        // 2) Distance to the next land texel in meters (two pass chamfer distance transform, 8 neighbours)
+        const float infinity = std::numeric_limits<float>::max() * 0.5f;
+        const float costX = static_cast<float>(dx);
+        const float costZ = static_cast<float>(dz);
+        const float costDiagonal = std::sqrt(costX * costX + costZ * costZ);
+
+        std::vector<float> distances(texelCount, infinity);
+        for (size_t k = 0; k < texelCount; ++k)
+        {
+            if (depths[k] <= 0.0f)
+            {
+                distances[k] = 0.0f;
+            }
+        }
+
+        const int w = static_cast<int>(width);
+        const int h = static_cast<int>(height);
+
+        // Forward pass: left, upper left, up, upper right
+        for (int j = 0; j < h; ++j)
+        {
+            for (int i = 0; i < w; ++i)
+            {
+                float& d = distances[static_cast<size_t>(j) * w + i];
+                if (i > 0)
+                {
+                    d = std::min(d, distances[static_cast<size_t>(j) * w + i - 1] + costX);
+                }
+                if (j > 0)
+                {
+                    d = std::min(d, distances[static_cast<size_t>(j - 1) * w + i] + costZ);
+                    if (i > 0)
+                    {
+                        d = std::min(d, distances[static_cast<size_t>(j - 1) * w + i - 1] + costDiagonal);
+                    }
+                    if (i < w - 1)
+                    {
+                        d = std::min(d, distances[static_cast<size_t>(j - 1) * w + i + 1] + costDiagonal);
+                    }
+                }
+            }
+        }
+
+        // Backward pass: right, lower right, down, lower left
+        for (int j = h - 1; j >= 0; --j)
+        {
+            for (int i = w - 1; i >= 0; --i)
+            {
+                float& d = distances[static_cast<size_t>(j) * w + i];
+                if (i < w - 1)
+                {
+                    d = std::min(d, distances[static_cast<size_t>(j) * w + i + 1] + costX);
+                }
+                if (j < h - 1)
+                {
+                    d = std::min(d, distances[static_cast<size_t>(j + 1) * w + i] + costZ);
+                    if (i < w - 1)
+                    {
+                        d = std::min(d, distances[static_cast<size_t>(j + 1) * w + i + 1] + costDiagonal);
+                    }
+                    if (i > 0)
+                    {
+                        d = std::min(d, distances[static_cast<size_t>(j + 1) * w + i - 1] + costDiagonal);
+                    }
+                }
+            }
+        }
+
+        // 3) RGBA8: R = depth / max depth, G = distance / max distance
+        std::vector<Ogre::uint8> pixels(texelCount * 4u, 0u);
+        for (size_t k = 0; k < texelCount; ++k)
+        {
+            const float depth01 = Ogre::Math::Clamp(depths[k] / static_cast<float>(maxDepth), 0.0f, 1.0f);
+            const float distance01 = Ogre::Math::Clamp(distances[k] / static_cast<float>(maxDistance), 0.0f, 1.0f);
+            pixels[k * 4u + 0u] = static_cast<Ogre::uint8>(depth01 * 255.0f + 0.5f);
+            pixels[k * 4u + 1u] = static_cast<Ogre::uint8>(distance01 * 255.0f + 0.5f);
+            pixels[k * 4u + 2u] = 0u;
+            pixels[k * 4u + 3u] = 255u;
+        }
+
+        const Ogre::Vector4 params0(this->surfWaveLength->getReal(), this->surfSpeed->getReal(), this->surfHeight->getReal(), this->shoreWaveDamping->getReal());
+        const Ogre::Vector4 params1(this->shoreFoamIntensity->getReal(), this->shoreFoamWidth->getReal(), maxDistance, this->shallowTint->getReal());
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, pixels = std::move(pixels), width, height, origin, size, params0, params1]()
+        {
+            if (nullptr != this->ocean)
+            {
+                this->ocean->setShoreParams(params0, params1);
+                this->ocean->setShoreMap(pixels.data(), width, height, origin, size);
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::bakeShoreMap");
+
+        // While loading only with Terra: the full bake (with physics rays) follows with EventDataSceneParsed
+        this->shoreBakePending = onlyIfTerra;
+
+        const double bakeMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - startTime).count();
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[OceanComponent] Shore map baked for ocean '" + this->gameObjectPtr->getName() + "': " + Ogre::StringConverter::toString(width) + "x" +
+                                                                              Ogre::StringConverter::toString(height) + " texels, " + Ogre::StringConverter::toString(terras.size()) +
+                                                                              " Terra(s), land texels: " + Ogre::StringConverter::toString(landTexels) + ", duration: " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(bakeMs)) + " ms");
     }
 
 }; // namespace end

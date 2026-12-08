@@ -29,12 +29,18 @@ out block
 // START UNIFORM GL DECLARATION
 vulkan_layout( ogre_t@value(terrainData) ) midf_tex uniform texture3D terrainData;
 vulkan_layout( ogre_t@value(blendMap) ) midf_tex uniform texture2D blendMap;
+@property( ocean_shore_map )
+vulkan_layout( ogre_t@value(shoreMap) ) midf_tex uniform texture2D shoreMap;
+@end
 
 @property( !GL_ARB_base_instance )uniform uint baseInstance;@end
 // END UNIFORM GL DECLARATION
 
 vulkan( layout( ogre_s@value(terrainData) ) uniform sampler samplerState@value(terrainData) );
 vulkan( layout( ogre_s@value(blendMap) ) uniform sampler samplerState@value(blendMap) );
+@property( ocean_shore_map )
+vulkan( layout( ogre_s@value(shoreMap) ) uniform sampler samplerState@value(shoreMap) );
+@end
 
 void main()
 {

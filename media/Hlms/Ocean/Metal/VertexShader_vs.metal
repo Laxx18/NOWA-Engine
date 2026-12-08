@@ -41,6 +41,10 @@ vertex PS_INPUT main_metal
 	, texture2d<midf, access::sample> blendMap [[texture(@value(blendMap))]]
 	, sampler terrainDataSampler [[sampler(@value(terrainData))]]
 	, sampler blendMapSampler [[sampler(@value(blendMap))]]
+	@property( ocean_shore_map )
+		, texture2d<midf, access::sample> shoreMap [[texture(@value(shoreMap))]]
+		, sampler samplerState@value(shoreMap) [[sampler(@value(shoreMap))]]
+	@end
 	@insertpiece( custom_vs_uniformDeclaration )
 	// END UNIFORM DECLARATION
 )

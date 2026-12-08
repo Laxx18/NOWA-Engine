@@ -7,6 +7,9 @@
 #include "OgreHlmsOceanDatablock.h"
 #include "OgreRoot.h"
 #include "OgreSceneManager.h"
+#include "OgreStagingTexture.h"
+#include "OgreTextureBox.h"
+#include "OgreTextureGpuManager.h"
 #include "OgreTimer.h"
 
 namespace Ogre
@@ -62,6 +65,10 @@ namespace Ogre
         m_waveFrequencyScale(1.0f),
         m_waveChaos(0.0f),
         m_isUnderwater(false),
+        m_shoreMapTex(nullptr),
+        m_shoreRect(0.0f, 0.0f, 0.0f, 0.0f),
+        m_shoreParams0(8.0f, 2.5f, 0.35f, 0.7f),
+        m_shoreParams1(1.0f, 1.5f, 25.0f, 0.6f),
         m_currentCell(0u),
         m_compositorManager(compositorManager),
         m_camera(camera)
@@ -70,6 +77,8 @@ namespace Ogre
     //-----------------------------------------------------------------------------------
     Ocean::~Ocean()
     {
+        destroyShoreMapTexture();
+
         if (!m_OceanCells[0].empty() && m_OceanCells[0].back().getDatablock())
         {
             HlmsDatablock* datablock = m_OceanCells[0].back().getDatablock();
@@ -529,7 +538,10 @@ namespace Ogre
     //-----------------------------------------------------------------------------------
     void Ocean::setWavesIntensity(float intensity)
     {
-        m_WavesIntensity = intensity;
+        // Attention: m_height (cell scale.y = wave amplitude in the vertex shader) was only recomputed in update(), which runs only while
+        // simulating. So in the editor a changed intensity had no effect. Apply it immediately (same formula as in update()).
+        m_WavesIntensity = std::max(intensity, 0.001f);
+        m_height = m_WavesIntensity * 0.9f + 0.1f;
     }
     //-----------------------------------------------------------------------------------
     void Ocean::setWavesScale(float scale)
@@ -586,6 +598,101 @@ namespace Ogre
             HlmsOcean* hlms = static_cast<HlmsOcean*>(datablock->getCreator());
             hlms->_linkOcean(this);
         }
+    }
+    //-----------------------------------------------------------------------------------
+    void Ocean::destroyShoreMapTexture(void)
+    {
+        if (nullptr != m_shoreMapTex)
+        {
+            TextureGpuManager* textureManager = mManager->getDestinationRenderSystem()->getTextureGpuManager();
+            textureManager->destroyTexture(m_shoreMapTex);
+            m_shoreMapTex = nullptr;
+        }
+    }
+    //-----------------------------------------------------------------------------------
+    void Ocean::flushCellDatablock(void)
+    {
+        // The shader property "ocean_shore_map" depends on whether a shore map exists (HlmsOcean::calculateHashForPreCreate),
+        // so the cells must get a new hash when the texture appears or disappears.
+        // Attention: HlmsDatablock::flushRenderables is protected, HlmsOcean (friend of HlmsOceanDatablock) does it.
+        if (false == m_OceanCells[0].empty() && nullptr != m_OceanCells[0].back().getDatablock())
+        {
+            HlmsDatablock* datablock = m_OceanCells[0].back().getDatablock();
+            HlmsOcean* hlmsOcean = static_cast<HlmsOcean*>(datablock->getCreator());
+            hlmsOcean->flushOceanDatablock(static_cast<HlmsOceanDatablock*>(datablock));
+        }
+    }
+    //-----------------------------------------------------------------------------------
+    void Ocean::setShoreMap(const uint8* rgbaPixels, uint32 width, uint32 height, const Vector2& originXZ, const Vector2& sizeXZ)
+    {
+        if (nullptr == rgbaPixels || 0u == width || 0u == height || sizeXZ.x <= 0.0f || sizeXZ.y <= 0.0f)
+        {
+            clearShoreMap();
+            return;
+        }
+
+        TextureGpuManager* textureManager = mManager->getDestinationRenderSystem()->getTextureGpuManager();
+
+        bool textureCreated = false;
+        if (nullptr != m_shoreMapTex && (m_shoreMapTex->getWidth() != width || m_shoreMapTex->getHeight() != height))
+        {
+            destroyShoreMapTexture();
+        }
+
+        if (nullptr == m_shoreMapTex)
+        {
+            // Attention: destroyTexture removes the name only at the end of the frame, so every texture gets a never used name (like PlanetOcean).
+            static uint32 s_shoreMapId = 0u;
+            ++s_shoreMapId;
+            const String textureName = "OceanShoreMap_" + StringConverter::toString(getId()) + "_" + StringConverter::toString(s_shoreMapId);
+
+            m_shoreMapTex = textureManager->createTexture(textureName, GpuPageOutStrategy::Discard, 0u, TextureTypes::Type2D);
+            m_shoreMapTex->setResolution(width, height);
+            m_shoreMapTex->setNumMipmaps(1u);
+            m_shoreMapTex->setPixelFormat(PFG_RGBA8_UNORM);
+            m_shoreMapTex->_transitionTo(GpuResidency::Resident, static_cast<uint8*>(nullptr));
+            m_shoreMapTex->_setNextResidencyStatus(GpuResidency::Resident);
+            textureCreated = true;
+        }
+
+        StagingTexture* stagingTexture = textureManager->getStagingTexture(width, height, 1u, 1u, PFG_RGBA8_UNORM);
+        stagingTexture->startMapRegion();
+        TextureBox textureBox = stagingTexture->mapRegion(width, height, 1u, 1u, PFG_RGBA8_UNORM);
+
+        for (uint32 y = 0u; y < height; ++y)
+        {
+            uint8* dst = reinterpret_cast<uint8*>(textureBox.at(0u, y, 0u));
+            memcpy(dst, rgbaPixels + static_cast<size_t>(y) * width * 4u, static_cast<size_t>(width) * 4u);
+        }
+
+        stagingTexture->stopMapRegion();
+        stagingTexture->upload(textureBox, m_shoreMapTex, 0u, nullptr, nullptr, false);
+        textureManager->removeStagingTexture(stagingTexture);
+        stagingTexture = nullptr;
+
+        if (true == textureCreated)
+        {
+            m_shoreMapTex->notifyDataIsReady();
+        }
+
+        m_shoreRect = Vector4(originXZ.x, originXZ.y, 1.0f / sizeXZ.x, 1.0f / sizeXZ.y);
+
+        if (true == textureCreated)
+        {
+            flushCellDatablock();
+        }
+    }
+    //-----------------------------------------------------------------------------------
+    void Ocean::clearShoreMap(void)
+    {
+        if (nullptr == m_shoreMapTex)
+        {
+            return;
+        }
+
+        destroyShoreMapTexture();
+        m_shoreRect = Vector4(0.0f, 0.0f, 0.0f, 0.0f);
+        flushCellDatablock();
     }
     //-----------------------------------------------------------------------------------
     void Ocean::setCamera(Ogre::Camera* camera)

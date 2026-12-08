@@ -34,7 +34,7 @@
 			</item>
 		</node>
 		<node name="WeaponSword" id="3742026882">
-			<position x="37.6749" y="7.277" z="9.4355"/>
+			<position x="591.175" y="30.277" z="9.4355"/>
 			<rotation qw="0.333658" qx="0.233398" qy="-0.910991" qz="0.0655257"/>
 			<scale x="1.35" y="1.35" z="1.35"/>
 			<item name="WeaponSword" meshFile="monster_item_sword_02.mesh" castShadows="true" visible="false">
@@ -153,7 +153,7 @@
 			</item>
 		</node>
 		<node name="WeaponStick" id="3232914531">
-			<position x="38.2303" y="1.537" z="-7.38276"/>
+			<position x="591.73" y="24.537" z="-7.38276"/>
 			<rotation qw="0.890299" qx="0.208251" qy="-0.385486" qz="-0.124096"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
@@ -2845,7 +2845,7 @@
 			</item>
 		</node>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="38.5" y="1.1" z="-7"/>
+			<position x="592" y="24.1" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">

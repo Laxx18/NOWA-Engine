@@ -28,13 +28,13 @@ THE SOFTWARE.
 #ifndef _OgreHlmsOcean_H_
 #define _OgreHlmsOcean_H_
 
-#include "OgreHlmsOceanPrerequisites.h" 
-#include "OgreHlmsBufferManager.h"
 #include "OgreConstBufferPool.h"
-#include "OgreMatrix4.h"
+#include "OgreHlmsBufferManager.h"
+#include "OgreHlmsOceanPrerequisites.h"
 #include "OgreHlmsPbs.h"
-#include "OgreTextureGpu.h"
+#include "OgreMatrix4.h"
 #include "OgreRootLayout.h"
+#include "OgreTextureGpu.h"
 
 namespace Ogre
 {
@@ -44,11 +44,11 @@ namespace Ogre
     struct QueuedRenderable;
 
     /** \addtogroup Component
-    *  @{
-    */
+     *  @{
+     */
     /** \addtogroup Material
-    *  @{
-    */
+     *  @{
+     */
 
     class HlmsOceanDatablock;
 
@@ -98,26 +98,28 @@ namespace Ogre
         struct PassData
         {
             /// Shadow textures are TextureGpu in Ogre-Next
-            FastArray<TextureGpu *> shadowMaps;
-            FastArray<float>    vertexShaderSharedBuffer;
-            FastArray<float>    pixelShaderSharedBuffer;
+            FastArray<TextureGpu*> shadowMaps;
+            FastArray<float> vertexShaderSharedBuffer;
+            FastArray<float> pixelShaderSharedBuffer;
 
             Matrix4 viewMatrix;
         };
 
-        HlmsSamplerblock const  *mShadowmapSamplerblock;    /// GL3+ only when not using depth textures
-        HlmsSamplerblock const  *mShadowmapCmpSamplerblock; /// For depth textures & D3D11
-        HlmsSamplerblock const  *mCurrentShadowmapSamplerblock;
-        HlmsSamplerblock const  *mOceanSamplerblock;
-		HlmsSamplerblock const  *mOceanDataSamplerblock;
-        HlmsSamplerblock const  *mWeightSamplerblock;
+        HlmsSamplerblock const* mShadowmapSamplerblock;    /// GL3+ only when not using depth textures
+        HlmsSamplerblock const* mShadowmapCmpSamplerblock; /// For depth textures & D3D11
+        HlmsSamplerblock const* mCurrentShadowmapSamplerblock;
+        HlmsSamplerblock const* mOceanSamplerblock;
+        HlmsSamplerblock const* mOceanDataSamplerblock;
+        HlmsSamplerblock const* mWeightSamplerblock;
+        /// Shore map of an Ocean (Ocean::setShoreMap): clamp + bilinear, no mipmaps.
+        HlmsSamplerblock const* mShoreSamplerblock;
 
-        FastArray<Ocean*>       mLinkedOceans;
+        FastArray<Ocean*> mLinkedOceans;
 
-        ConstBufferPool::BufferPool const *mLastBoundPool;
+        ConstBufferPool::BufferPool const* mLastBoundPool;
 
         uint32 mLastTextureHash;
-        MovableObject const *mLastMovableObject;
+        MovableObject const* mLastMovableObject;
 
         bool mDebugPssmSplits;
 
@@ -127,43 +129,33 @@ namespace Ogre
         uint16 mBaseTexUnitForPass = 3u;     // 3 or 5 (Forward+)
         uint16 mNumShadowMapsForPass = 0u;   // how many you actually bind
         uint16 mEnvProbeTexUnitForPass = 0u; // where probe should be bound (if enabled)
-        bool   mHasEnvProbeForPass = false;
+        bool mHasEnvProbeForPass = false;
 
-	    /// Resource names used to bind the ocean simulation textures.
-	    /// Default values match the sample media: "oceanData.dds" and "weight.dds".
-	    String mOceanDataTextureName;
-	    String mWeightTextureName;
+        /// Resource names used to bind the ocean simulation textures.
+        /// Default values match the sample media: "oceanData.dds" and "weight.dds".
+        String mOceanDataTextureName;
+        String mWeightTextureName;
         TextureGpu* mOceanDataTex = nullptr;
         TextureGpu* mWeightTex = nullptr;
-        bool        mOceanTexReady = false;
+        bool mOceanTexReady = false;
         uint32 mLastCacheHash = 0;
 
-        const HlmsCache *createShaderCacheEntry(uint32 renderableHash, const HlmsCache& passCache,
-                                            uint32                  finalHash,
-                                            const QueuedRenderable& queuedRenderable,
-                                            HlmsCache* reservedStubEntry, uint64 deadline,
-                                            size_t tid) override;
+        const HlmsCache* createShaderCacheEntry(uint32 renderableHash, const HlmsCache& passCache, uint32 finalHash, const QueuedRenderable& queuedRenderable, HlmsCache* reservedStubEntry, uint64 deadline, size_t tid) override;
 
-        HlmsDatablock *createDatablockImpl( IdString datablockName, const HlmsMacroblock *macroblock,
-                                            const HlmsBlendblock *blendblock,
-                                            const HlmsParamVec &paramVec ) override;
+        HlmsDatablock* createDatablockImpl(IdString datablockName, const HlmsMacroblock* macroblock, const HlmsBlendblock* blendblock, const HlmsParamVec& paramVec) override;
 
-        void setTextureProperty(size_t tid, const char* propertyName, HlmsOceanDatablock* datablock,
-            OceanTextureTypes texType);
+        void setTextureProperty(size_t tid, const char* propertyName, HlmsOceanDatablock* datablock, OceanTextureTypes texType);
 
-        void calculateHashForPreCreate( Renderable *renderable, PiecesMap *inOutPieces ) override;
+        void calculateHashForPreCreate(Renderable* renderable, PiecesMap* inOutPieces) override;
 
         void calculateHashFor(Renderable* renderable, uint32& outHash, uint32& outCasterHash) override;
 
         PropertiesMergeStatus notifyPropertiesMergedPreGenerationStep(size_t tid, PiecesMap* inOutPieces) override;
 
-        FORCEINLINE uint32 fillBuffersFor( const HlmsCache *cache,
-                                           const QueuedRenderable &queuedRenderable,
-                                           bool casterPass, uint32 lastCacheHash,
-                                           CommandBuffer *commandBuffer, bool isV1 );
+        FORCEINLINE uint32 fillBuffersFor(const HlmsCache* cache, const QueuedRenderable& queuedRenderable, bool casterPass, uint32 lastCacheHash, CommandBuffer* commandBuffer, bool isV1);
 
     public:
-        HlmsOcean( Archive *dataFolder, ArchiveVec *libraryFolders );
+        HlmsOcean(Archive* dataFolder, ArchiveVec* libraryFolders);
         ~HlmsOcean() override;
 
         /// Loads oceanData.dds and weight.dds (waitForStreamingCompletion). Must be called OUTSIDE of rendering (e.g. when the ocean is created):
@@ -171,48 +163,52 @@ namespace Ogre
         /// const buffers mapped, Ogre throws "Don't advanceFrame while mapped!". fillBuffersFor still calls it as fallback (no-op once loaded).
         void ensureOceanTexturesLoaded();
 
+        /// Recalculates the hashes of all renderables of the datablock (e.g. when an Ocean got or lost its shore map).
+        /// HlmsDatablock::flushRenderables is protected, HlmsOcean is friend of HlmsOceanDatablock.
+        void flushOceanDatablock(HlmsOceanDatablock* datablock);
+
         void _linkOcean(Ocean* ocean);
         void _unlinkOcean(Ocean* ocean);
 
-        void _changeRenderSystem( RenderSystem *newRs ) override;
+        void _changeRenderSystem(RenderSystem* newRs) override;
 
         /// Not supported
-        virtual void setOptimizationStrategy( OptimizationStrategy optimizationStrategy ) {}
+        virtual void setOptimizationStrategy(OptimizationStrategy optimizationStrategy)
+        {
+        }
 
-        uint32 fillBuffersFor( const HlmsCache *cache, const QueuedRenderable &queuedRenderable,
-                               bool casterPass, uint32 lastCacheHash,
-                               uint32 lastTextureHash ) override;
+        uint32 fillBuffersFor(const HlmsCache* cache, const QueuedRenderable& queuedRenderable, bool casterPass, uint32 lastCacheHash, uint32 lastTextureHash) override;
 
-        uint32 fillBuffersForV1( const HlmsCache *cache, const QueuedRenderable &queuedRenderable,
-                                 bool casterPass, uint32 lastCacheHash,
-                                 CommandBuffer *commandBuffer ) override;
-        uint32 fillBuffersForV2( const HlmsCache *cache, const QueuedRenderable &queuedRenderable,
-                                 bool casterPass, uint32 lastCacheHash,
-                                 CommandBuffer *commandBuffer ) override;
+        uint32 fillBuffersForV1(const HlmsCache* cache, const QueuedRenderable& queuedRenderable, bool casterPass, uint32 lastCacheHash, CommandBuffer* commandBuffer) override;
+        uint32 fillBuffersForV2(const HlmsCache* cache, const QueuedRenderable& queuedRenderable, bool casterPass, uint32 lastCacheHash, CommandBuffer* commandBuffer) override;
 
 #if !OGRE_NO_JSON
         /// @copydoc Hlms::_loadJson
-        void _loadJson(const rapidjson::Value& jsonValue, const HlmsJson::NamedBlocks& blocks,
-            HlmsDatablock* datablock, const String& resourceGroup,
-            HlmsJsonListener* listener,
-            const String& additionalTextureExtension) const override;
+        void _loadJson(const rapidjson::Value& jsonValue, const HlmsJson::NamedBlocks& blocks, HlmsDatablock* datablock, const String& resourceGroup, HlmsJsonListener* listener, const String& additionalTextureExtension) const override;
         /// @copydoc Hlms::_saveJson
-        void _saveJson(const HlmsDatablock* datablock, String& outString, HlmsJsonListener* listener,
-            const String& additionalTextureExtension) const override;
+        void _saveJson(const HlmsDatablock* datablock, String& outString, HlmsJsonListener* listener, const String& additionalTextureExtension) const override;
 
         /// @copydoc Hlms::_collectSamplerblocks
-        void _collectSamplerblocks(set<const HlmsSamplerblock*>::type& outSamplerblocks,
-            const HlmsDatablock* datablock) const override;
+        void _collectSamplerblocks(set<const HlmsSamplerblock*>::type& outSamplerblocks, const HlmsDatablock* datablock) const override;
 #endif
 
-        void setDebugPssmSplits( bool bDebug );
-        bool getDebugPssmSplits(void) const                 { return mDebugPssmSplits; }
+        void setDebugPssmSplits(bool bDebug);
+        bool getDebugPssmSplits(void) const
+        {
+            return mDebugPssmSplits;
+        }
 
-        void setShadowSettings( ShadowFilter filter );
-        ShadowFilter getShadowFilter(void) const            { return mShadowFilter; }
+        void setShadowSettings(ShadowFilter filter);
+        ShadowFilter getShadowFilter(void) const
+        {
+            return mShadowFilter;
+        }
 
-        void setAmbientLightMode( AmbientLightMode mode );
-        AmbientLightMode getAmbientLightMode(void) const    { return mAmbientLightMode; }
+        void setAmbientLightMode(AmbientLightMode mode);
+        AmbientLightMode getAmbientLightMode(void) const
+        {
+            return mAmbientLightMode;
+        }
 
         /**
          * @brief Sets the environment probe (cubemap) used for ocean reflections.
@@ -263,26 +259,41 @@ namespace Ogre
          * @param probe Pointer to the cubemap texture used as the global environment probe,
          *              or nullptr to disable global ocean reflections.
          */
-        void setDatablockEnvReflection( HlmsOceanDatablock* datablock, Ogre::TextureGpu* reflectionTexture );
+        void setDatablockEnvReflection(HlmsOceanDatablock* datablock, Ogre::TextureGpu* reflectionTexture);
 
-        void setDatablockEnvReflection( HlmsOceanDatablock* datablock, const Ogre::String& textureName );
+        void setDatablockEnvReflection(HlmsOceanDatablock* datablock, const Ogre::String& textureName);
 
+        /// Overrides the resource name of the 3D texture used by the ocean shader.
+        /// Default: "oceanData.dds"
+        void setOceanDataTextureName(const String& name)
+        {
+            mOceanDataTextureName = name;
+        }
+        const String& getOceanDataTextureName() const
+        {
+            return mOceanDataTextureName;
+        }
 
-	    /// Overrides the resource name of the 3D texture used by the ocean shader.
-	    /// Default: "oceanData.dds"
-	    void setOceanDataTextureName( const String &name ) { mOceanDataTextureName = name; }
-	    const String& getOceanDataTextureName() const { return mOceanDataTextureName; }
+        /// Overrides the resource name of the 2D weight texture used by the ocean shader.
+        /// Default: "weight.dds"
+        void setWeightTextureName(const String& name)
+        {
+            mWeightTextureName = name;
+        }
+        const String& getWeightTextureName() const
+        {
+            return mWeightTextureName;
+        }
 
-	    /// Overrides the resource name of the 2D weight texture used by the ocean shader.
-	    /// Default: "weight.dds"
-	    void setWeightTextureName( const String &name ) { mWeightTextureName = name; }
-	    const String& getWeightTextureName() const { return mWeightTextureName; }
-         
-        FastArray<Ocean*>       getLinkedOceans() { return mLinkedOceans; };
+        FastArray<Ocean*> getLinkedOceans()
+        {
+            return mLinkedOceans;
+        };
 
         /// Same helper as other Hlms implementations (e.g. HlmsTerra) to populate
         /// the default data folder + library folders based on the active RenderSystem.
-        static void getDefaultPaths( String &outDataFolderPath, StringVector &outLibraryFoldersPaths );
+        static void getDefaultPaths(String& outDataFolderPath, StringVector& outLibraryFoldersPaths);
+
     protected:
         // Add diagnostic tracking
         size_t mLastAllocatedPassBufferSize = 0;
@@ -292,6 +303,8 @@ namespace Ogre
     struct OceanProperty
     {
         static const IdString UseSkirts;
+        /// "ocean_shore_map": the Ocean has a shore map (Ocean::setShoreMap), shore waves/foam are compiled in
+        static const IdString ShoreMap;
     };
 
     /** @} */

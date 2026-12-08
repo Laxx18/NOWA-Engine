@@ -65,6 +65,34 @@
     // ===== Foam calculation (configurable intensity) =====
     float foam = pow( saturate( textureValue.w ), 2.0f ) * waveFactor * 0.5f * foamIntensity;
     foam = saturate( foam );
+
+    @property( ocean_shore_map )
+        // ===== Shore foam (values from the vertex shader, see Ocean::setShoreMap) =====
+        float shoreDepth         = inPs.shoreData.x;
+        float shoreDistM         = inPs.shoreData.y;
+        float shoreEnvelope      = inPs.shoreData.w;
+        float shoreFoamIntensity = inPs.shoreParams.x;
+        float shoreFoamWidth     = max( inPs.shoreParams.y, 0.01f );
+        float shallowTint        = inPs.shoreParams.z;
+
+        // Animated foam texture of the ocean breaks the bands up
+        float shoreNoise = saturate( textureValue.w * 1.4f );
+
+        // Foam line where the water touches the land
+        float edgeFoam = max( 1.0f - smoothstep( 0.0f, shoreFoamWidth, shoreDistM ), 1.0f - smoothstep( 0.0f, 0.06f, shoreDepth ) );
+
+        // Foam on the front of each surf crest, trailing out behind it (same phase as in the vertex shader)
+        float surfV = frac( inPs.shoreData.z );
+        float crestFoam = smoothstep( 0.12f, 0.3f, surfV ) * exp2( -saturate( (surfV - 0.3f) / 0.7f ) * 10.0f );
+        crestFoam *= shoreEnvelope;
+
+        float shoreFoam = saturate( (edgeFoam * 0.9f + crestFoam) * (0.35f + 1.3f * shoreNoise) );
+        shoreFoam = smoothstep( 0.25f, 0.75f, shoreFoam ) * shoreFoamIntensity;
+        foam = max( foam, shoreFoam );
+
+        // Lighter, clearer water in the shallows
+        float shallowWeight = (1.0f - smoothstep( 0.0f, 1.0f, shoreDepth )) * shallowTint;
+    @end
     
     // ===== Roughness (configurable base and foam) =====
 	float ROUGHNESS = lerp( baseRoughness, foamRoughness, foam );
@@ -72,6 +100,9 @@
     // ===== Base water color =====
 	float4 diffuseCol;
     diffuseCol.xyz = lerp( oceanMaterial.deepColour.xyz, oceanMaterial.shallowColour.xyz, waveFactor * 0.7f );
+    @property( ocean_shore_map )
+        diffuseCol.xyz = lerp( diffuseCol.xyz, oceanMaterial.shallowColour.xyz * 1.35f, shallowWeight );
+    @end
     float3 foamColour = float3( 0.82f, 0.86f, 0.9f );
     diffuseCol.xyz = lerp( diffuseCol.xyz, foamColour, foam );
     diffuseCol.w = 1.0f;
@@ -80,6 +111,10 @@
 	midf3 nNormal;
 	nNormal.xy = textureValue.xy * 2.0f - 1.0f;
 	nNormal.xy *= waveIntensity;
+	@property( ocean_shore_map )
+		// Calm, smoother surface in the shallows (Shore Wave Damping)
+		nNormal.xy *= inPs.shoreParams.w;
+	@end
 	nNormal.z  = _h( 1.0f );
 	nNormal    = normalize( nNormal );
 
@@ -104,7 +139,16 @@
 	@insertpiece( custom_ps_posSampleNormal )
 
 	// ===== Diffuse (configurable scale) =====
-	pixelData.diffuse = midf4( diffuseCol * midf_c( diffuseScale * transparency ) );
+	@property( !ocean_shore_map )
+		pixelData.diffuse = midf4( diffuseCol * midf_c( diffuseScale * transparency ) );
+	@else
+		// The water itself is mostly reflection (Diffuse Scale is small). Shallow water and shore foam need real diffuse light,
+		// else the foam would stay as dark as the water.
+		float shoreDiffuseAmount = diffuseScale * transparency;
+		shoreDiffuseAmount = lerp( shoreDiffuseAmount, max( shoreDiffuseAmount, 0.25f ), shallowWeight );
+		shoreDiffuseAmount = lerp( shoreDiffuseAmount, 1.0f, shoreFoam );
+		pixelData.diffuse = midf4( diffuseCol * midf_c( shoreDiffuseAmount ) );
+	@end
 
 	// ===== Specular (boost for reflections, reduced by foam) =====
 	float specAtten = lerp( 1.5f, 0.6f, foam );
@@ -247,6 +291,11 @@
 				// More transparent at steep viewing angles, more opaque at grazing angles
 				float finalAlpha = lerp(baseAlpha, 1.0, fresnelFactor * 0.7);
 				
+				@property( ocean_shore_map )
+					// Clearer in the shallows, so that the ground shines through at the beach
+					finalAlpha = lerp(finalAlpha, finalAlpha * 0.4, shallowWeight);
+				@end
+
 				// Foam areas should be more opaque
 				finalAlpha = lerp(finalAlpha, 1.0, foam * 0.5);
 				

@@ -35,26 +35,26 @@ THE SOFTWARE.
 #include "OgreHlmsJsonOcean.h"
 #endif
 
-#include "OgreHlmsManager.h"
 #include "OgreHlmsListener.h"
+#include "OgreHlmsManager.h"
 #include "OgreLwString.h"
 
-#include "OgreForward3D.h"
-#include "OgreCamera.h"
+#include "Cubemaps/OgreParallaxCorrectedCubemap.h"
 #include "OgreAtmosphereComponent.h"
+#include "OgreCamera.h"
+#include "OgreForward3D.h"
+#include "OgreIrradianceVolume.h"
 #include <OgreRoot.h>
 #include <OgreTextureGpuManager.h>
-#include "Cubemaps/OgreParallaxCorrectedCubemap.h"
-#include "OgreIrradianceVolume.h"
 
-#include "OgreSceneManager.h"
 #include "Compositor/OgreCompositorShadowNode.h"
-#include "Vao/OgreVaoManager.h"
+#include "OgreSceneManager.h"
 #include "Vao/OgreConstBufferPacked.h"
+#include "Vao/OgreVaoManager.h"
 
-#include "CommandBuffer/OgreCommandBuffer.h"
-#include "CommandBuffer/OgreCbTexture.h"
 #include "CommandBuffer/OgreCbShaderBuffer.h"
+#include "CommandBuffer/OgreCbTexture.h"
+#include "CommandBuffer/OgreCommandBuffer.h"
 
 #include "Ocean.h"
 
@@ -63,6 +63,7 @@ THE SOFTWARE.
 namespace Ogre
 {
     const IdString OceanProperty::UseSkirts = IdString("use_skirts");
+    const IdString OceanProperty::ShoreMap = IdString("ocean_shore_map");
 
     HlmsOcean::HlmsOcean(Archive* dataFolder, ArchiveVec* libraryFolders) :
         HlmsPbs(dataFolder, libraryFolders),
@@ -72,6 +73,7 @@ namespace Ogre
         mOceanSamplerblock(0),
         mOceanDataSamplerblock(0),
         mWeightSamplerblock(0),
+        mShoreSamplerblock(0),
         mOceanDataTex(0),
         mWeightTex(0),
         mOceanTexReady(false),
@@ -92,8 +94,8 @@ namespace Ogre
         mSetupWorldMatBuf = false;
         mReservedTexBufferSlots = 0u;
 
-        // Ocean uses 2 “built-in” textures in your code: terrainData + blendMap
-        mReservedTexSlots = 2u;
+        // Ocean uses 3 built-in textures: terrainData + blendMap + shoreMap (shoreMap only bound and used if the Ocean has one)
+        mReservedTexSlots = 3u;
 
         // Uses this to stop base from auto-requesting slots
         mSkipRequestSlotInChangeRS = true;
@@ -104,10 +106,17 @@ namespace Ogre
         mWeightTextureName = "weight.dds";
     }
 
+    void HlmsOcean::flushOceanDatablock(HlmsOceanDatablock* datablock)
+    {
+        if (nullptr != datablock)
+        {
+            datablock->flushRenderables();
+        }
+    }
+
     void HlmsOcean::_linkOcean(Ocean* ocean)
     {
-        OGRE_ASSERT_LOW(ocean->mHlmsOceanIndex == std::numeric_limits<uint32>::max() &&
-            "Ocean instance must be unlinked before being linked again!");
+        OGRE_ASSERT_LOW(ocean->mHlmsOceanIndex == std::numeric_limits<uint32>::max() && "Ocean instance must be unlinked before being linked again!");
 
         ocean->m_hlmsOceanIndex = static_cast<uint32>(mLinkedOceans.size());
         mLinkedOceans.push_back(ocean);
@@ -115,8 +124,7 @@ namespace Ogre
 
     void HlmsOcean::_unlinkOcean(Ocean* ocean)
     {
-        if (ocean->m_hlmsOceanIndex >= mLinkedOceans.size() ||
-            ocean != *(mLinkedOceans.begin() + ocean->m_hlmsOceanIndex))
+        if (ocean->m_hlmsOceanIndex >= mLinkedOceans.size() || ocean != *(mLinkedOceans.begin() + ocean->m_hlmsOceanIndex))
         {
             OGRE_EXCEPT(Exception::ERR_INTERNAL_ERROR,
                 "An Ocean instance had its mHlmsOceanIndex out of date!!! "
@@ -129,7 +137,9 @@ namespace Ogre
 
         // The Ocean that was at the end got swapped and has now a different index
         if (itor != mLinkedOceans.end())
+        {
             (*itor)->m_hlmsOceanIndex = static_cast<uint32>(itor - mLinkedOceans.begin());
+        }
 
         ocean->m_hlmsOceanIndex = std::numeric_limits<uint32>::max();
     }
@@ -139,9 +149,13 @@ namespace Ogre
         RenderSystem* renderSystem = Root::getSingleton().getRenderSystem();
         String shaderSyntax = "GLSL";
         if (renderSystem->getName() == "Direct3D11 Rendering Subsystem")
+        {
             shaderSyntax = "HLSL";
+        }
         else if (renderSystem->getName() == "Metal Rendering Subsystem")
+        {
             shaderSyntax = "Metal";
+        }
 
         outLibraryFoldersPaths.clear();
 
@@ -171,7 +185,6 @@ namespace Ogre
         // Force the pool to contain only 1 entry.
         mSlotsPerPool = 1u;
         mBufferSize = HlmsOceanDatablock::MaterialSizeInGpuAligned;
-
 
         HlmsPbs::_changeRenderSystem(newRs);
         // Reset cached GPU textures when RS changes
@@ -247,9 +260,24 @@ namespace Ogre
             sb.mMinFilter = FO_LINEAR;
             sb.mMagFilter = FO_LINEAR;
             sb.mMipFilter = FO_LINEAR;
-            sb.mMaxAnisotropy = 8.0f;  // OK for 2D textures
+            sb.mMaxAnisotropy = 8.0f; // OK for 2D textures
 
             mWeightSamplerblock = mHlmsManager->getSamplerblock(sb);
+        }
+
+        // Shore map (2D, covers exactly the ocean rect): clamp, bilinear, no mipmaps
+        if (!mShoreSamplerblock)
+        {
+            HlmsSamplerblock sb;
+            sb.mU = TAM_CLAMP;
+            sb.mV = TAM_CLAMP;
+            sb.mW = TAM_CLAMP;
+
+            sb.mMinFilter = FO_LINEAR;
+            sb.mMagFilter = FO_LINEAR;
+            sb.mMipFilter = FO_NONE;
+
+            mShoreSamplerblock = mHlmsManager->getSamplerblock(sb);
         }
 
         // Env probe sampler (keep default, or tweak if you want)
@@ -259,29 +287,27 @@ namespace Ogre
         }
     }
     //-----------------------------------------------------------------------------------
-    const HlmsCache* HlmsOcean::createShaderCacheEntry(uint32 renderableHash, const HlmsCache& passCache, uint32 finalHash,
-        const QueuedRenderable& queuedRenderable, HlmsCache* reservedStubEntry, uint64 deadline, const size_t tid)
+    const HlmsCache* HlmsOcean::createShaderCacheEntry(uint32 renderableHash, const HlmsCache& passCache, uint32 finalHash, const QueuedRenderable& queuedRenderable, HlmsCache* reservedStubEntry, uint64 deadline, const size_t tid)
     {
-        const HlmsCache* retVal = Hlms::createShaderCacheEntry(renderableHash, passCache, finalHash,
-            queuedRenderable, reservedStubEntry, deadline, tid);
+        const HlmsCache* retVal = Hlms::createShaderCacheEntry(renderableHash, passCache, finalHash, queuedRenderable, reservedStubEntry, deadline, tid);
 
         if (mShaderProfile == "hlsl")
         {
             mListener->shaderCacheEntryCreated(mShaderProfile, retVal, passCache, mT[tid].setProperties, queuedRenderable, tid);
-            return retVal; //D3D embeds the texture slots in the shader.
+            return retVal; // D3D embeds the texture slots in the shader.
         }
 
-        //Set samplers.
+        // Set samplers.
         if (retVal->pso.pixelShader)
         {
             GpuProgramParametersSharedPtr psParams = retVal->pso.pixelShader->getDefaultParameters();
 
-            int texUnit = 3; //Vertex shader consumes 1 slot with its heightmap,
-            //PS consumes 2 slot with its normalmap & shadow texture.
+            int texUnit = 3; // Vertex shader consumes 1 slot with its heightmap,
+            // PS consumes 2 slot with its normalmap & shadow texture.
 
             psParams->setNamedConstant("terrainData", 0);
 
-            //Forward3D consumes 2 more slots.
+            // Forward3D consumes 2 more slots.
             if (mGridBuffer)
             {
                 psParams->setNamedConstant("f3dGrid", 3);
@@ -301,7 +327,7 @@ namespace Ogre
                 for (size_t i = 0; i < mPreparedPass.shadowMaps.size(); ++i)
                 {
                     texName.resize(baseTexSize);
-                    texName.a((uint32)i);   //texShadowMap0
+                    texName.a((uint32)i); // texShadowMap0
                     psParams->setNamedConstant(texName.c_str(), &texUnit, 1, 1);
                     shadowMaps.push_back(texUnit++);
                 }
@@ -311,6 +337,13 @@ namespace Ogre
         GpuProgramParametersSharedPtr vsParams = retVal->pso.vertexShader->getDefaultParameters();
         vsParams->setNamedConstant("terrainData", 0);
         vsParams->setNamedConstant("blendMap", 1);
+
+        // Shore map (GL needs the texture unit as sampler uniform). Bound in fillBuffersFor at mTexBufUnitSlotEnd + 2.
+        const OceanCell* shoreCell = static_cast<const OceanCell*>(queuedRenderable.renderable);
+        if (nullptr != shoreCell->getParentOcean() && nullptr != shoreCell->getParentOcean()->getShoreMapTexture())
+        {
+            vsParams->setNamedConstant("shoreMap", static_cast<int>(mTexBufUnitSlotEnd + 2u));
+        }
 
         mListener->shaderCacheEntryCreated(mShaderProfile, retVal, passCache, mT[tid].setProperties, queuedRenderable, tid);
 
@@ -328,14 +361,20 @@ namespace Ogre
     //-----------------------------------------------------------------------------------
     void HlmsOcean::calculateHashForPreCreate(Renderable* renderable, PiecesMap* inOutPieces)
     {
-        assert(dynamic_cast<OceanCell*>(renderable) &&
-            "This Hlms can only be used on an Ocean object!");
+        assert(dynamic_cast<OceanCell*>(renderable) && "This Hlms can only be used on an Ocean object!");
 
         OceanCell* cell = static_cast<OceanCell*>(renderable);
         HlmsOceanDatablock* datablock = static_cast<HlmsOceanDatablock*>(renderable->getDatablock());
 
         setProperty(kNoTid, "skip_normal_offset_bias_vs", 1);
         setProperty(kNoTid, OceanProperty::UseSkirts, cell->getUseSkirts());
+
+        // Shore waves/foam: only if the ocean has a baked shore map (HLSL, GLSL/Vulkan, Metal). The texture register is set in
+        // notifyPropertiesMergedPreGenerationStep (GL: sampler unit in createShaderCacheEntry). Ocean::setShoreMap/clearShoreMap flush
+        // the renderables, so this is re-evaluated.
+        const Ocean* parentOcean = cell->getParentOcean();
+        const bool useShoreMap = nullptr != parentOcean && nullptr != parentOcean->getShoreMapTexture();
+        setProperty(kNoTid, OceanProperty::ShoreMap, useShoreMap ? 1 : 0);
 
         float transparency = datablock->getTransparency();
         if (transparency < 1.0f)
@@ -363,15 +402,23 @@ namespace Ogre
         {
             setProperty(kNoTid, PbsProperty::BrdfDefault, 1);
             if (!(brdf & OceanBrdf::FLAG_UNCORRELATED))
+            {
                 setProperty(kNoTid, PbsProperty::GgxHeightCorrelated, 1);
+            }
         }
         else if ((brdf & OceanBrdf::BRDF_MASK) == OceanBrdf::CookTorrance)
+        {
             setProperty(kNoTid, PbsProperty::BrdfCookTorrance, 1);
+        }
         else if ((brdf & OceanBrdf::BRDF_MASK) == OceanBrdf::BlinnPhong)
+        {
             setProperty(kNoTid, PbsProperty::BrdfBlinnPhong, 1);
+        }
 
         if (brdf & OceanBrdf::FLAG_SPERATE_DIFFUSE_FRESNEL)
+        {
             setProperty(kNoTid, PbsProperty::FresnelSeparateDiffuse, 1);
+        }
 
         setProperty(kNoTid, PbsProperty::NormalMap, 0);
         setProperty(kNoTid, PbsProperty::FirstValidDetailMapNm, 4);
@@ -386,8 +433,7 @@ namespace Ogre
 
             // Calculate NumTextures (exclude env map from count)
             bool envMap = datablock->getTexture(OCEAN_REFLECTION) != 0;
-            setProperty(kNoTid, PbsProperty::NumTextures,
-                int32(datablock->mTexturesDescSet->mTextures.size() - envMap));
+            setProperty(kNoTid, PbsProperty::NumTextures, int32(datablock->mTexturesDescSet->mTextures.size() - envMap));
 
             if (hasReflection)
             {
@@ -396,8 +442,7 @@ namespace Ogre
 
                 // Set envprobe_map to NON-ZERO
                 // This is what triggers the shader to declare texEnvProbeMap
-                setProperty(kNoTid, PbsProperty::EnvProbeMap,
-                    static_cast<int32>(reflectionTexture->getName().getU32Value()));
+                setProperty(kNoTid, PbsProperty::EnvProbeMap, static_cast<int32>(reflectionTexture->getName().getU32Value()));
 
                 // Set TargetEnvprobeMap to DIFFERENT value to enable manual probe
                 setProperty(kNoTid, PbsProperty::TargetEnvprobeMap, 0);
@@ -451,8 +496,7 @@ namespace Ogre
     //-----------------------------------------------------------------------------------
     uint32 HlmsOcean::fillBuffersForV1(const HlmsCache* cache, const QueuedRenderable& queuedRenderable, bool casterPass, uint32 lastCacheHash, CommandBuffer* commandBuffer)
     {
-        return fillBuffersFor(cache, queuedRenderable, casterPass,
-            lastCacheHash, commandBuffer, true);
+        return fillBuffersFor(cache, queuedRenderable, casterPass, lastCacheHash, commandBuffer, true);
     }
     //-----------------------------------------------------------------------------------
     uint32 HlmsOcean::fillBuffersForV2(const HlmsCache* cache, const QueuedRenderable& queuedRenderable, bool casterPass, uint32 lastCacheHash, CommandBuffer* commandBuffer)
@@ -463,13 +507,12 @@ namespace Ogre
     // ============================================================================
     // Bind Ocean textures EVERY frame, not just on movable change
     // ============================================================================
-    uint32 HlmsOcean::fillBuffersFor(const HlmsCache* cache,
-        const QueuedRenderable& queuedRenderable,
-        bool casterPass, uint32 lastCacheHash,
-        CommandBuffer* commandBuffer, bool isV1)
+    uint32 HlmsOcean::fillBuffersFor(const HlmsCache* cache, const QueuedRenderable& queuedRenderable, bool casterPass, uint32 lastCacheHash, CommandBuffer* commandBuffer, bool isV1)
     {
         if (mBufferSize == 0)
+        {
             return 0;
+        }
 
         if (mCurrentPassBuffer == 0)
         {
@@ -478,20 +521,16 @@ namespace Ogre
             return lastCacheHash;
         }
 
-        const HlmsOceanDatablock* datablock =
-            static_cast<const HlmsOceanDatablock*>(queuedRenderable.renderable->getDatablock());
+        const HlmsOceanDatablock* datablock = static_cast<const HlmsOceanDatablock*>(queuedRenderable.renderable->getDatablock());
 
         // Changed HLMS type? Rebind everything
         if (OGRE_EXTRACT_HLMS_TYPE_FROM_CACHE_HASH(lastCacheHash) != mType)
         {
-           
 
             // 1. Bind pass buffer (slot 0)
             ConstBufferPacked* passBuffer = mPassBuffers[mCurrentPassBuffer - 1];
-            *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(
-                VertexShader, 0, passBuffer, 0, (uint32)passBuffer->getTotalSizeBytes());
-            *commandBuffer->addCommand<CbShaderBuffer>() =
-                CbShaderBuffer(PixelShader, 0, passBuffer, 0, (uint32)passBuffer->getTotalSizeBytes());
+            *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(VertexShader, 0, passBuffer, 0, (uint32)passBuffer->getTotalSizeBytes());
+            *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(PixelShader, 0, passBuffer, 0, (uint32)passBuffer->getTotalSizeBytes());
 
             uint32 constBufferSlot = 3u;
 
@@ -499,22 +538,16 @@ namespace Ogre
             if (mUseLightBuffers)
             {
                 ConstBufferPacked* light0Buffer = mLight0Buffers[mCurrentPassBuffer - 1];
-                *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(
-                    VertexShader, 3, light0Buffer, 0, (uint32)light0Buffer->getTotalSizeBytes());
-                *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(
-                    PixelShader, 3, light0Buffer, 0, (uint32)light0Buffer->getTotalSizeBytes());
+                *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(VertexShader, 3, light0Buffer, 0, (uint32)light0Buffer->getTotalSizeBytes());
+                *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(PixelShader, 3, light0Buffer, 0, (uint32)light0Buffer->getTotalSizeBytes());
 
                 ConstBufferPacked* light1Buffer = mLight1Buffers[mCurrentPassBuffer - 1];
-                *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(
-                    VertexShader, 4, light1Buffer, 0, (uint32)light1Buffer->getTotalSizeBytes());
-                *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(
-                    PixelShader, 4, light1Buffer, 0, (uint32)light1Buffer->getTotalSizeBytes());
+                *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(VertexShader, 4, light1Buffer, 0, (uint32)light1Buffer->getTotalSizeBytes());
+                *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(PixelShader, 4, light1Buffer, 0, (uint32)light1Buffer->getTotalSizeBytes());
 
                 ConstBufferPacked* light2Buffer = mLight2Buffers[mCurrentPassBuffer - 1];
-                *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(
-                    VertexShader, 5, light2Buffer, 0, (uint32)light2Buffer->getTotalSizeBytes());
-                *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(
-                    PixelShader, 5, light2Buffer, 0, (uint32)light2Buffer->getTotalSizeBytes());
+                *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(VertexShader, 5, light2Buffer, 0, (uint32)light2Buffer->getTotalSizeBytes());
+                *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(PixelShader, 5, light2Buffer, 0, (uint32)light2Buffer->getTotalSizeBytes());
 
                 constBufferSlot = 6u;
             }
@@ -529,10 +562,8 @@ namespace Ogre
                 // 4. Forward+ buffers
                 if (mGridBuffer)
                 {
-                    *commandBuffer->addCommand<CbShaderBuffer>() =
-                        CbShaderBuffer(PixelShader, (uint16)texUnit++, mGlobalLightListBuffer, 0, 0);
-                    *commandBuffer->addCommand<CbShaderBuffer>() =
-                        CbShaderBuffer(PixelShader, (uint16)texUnit++, mGridBuffer, 0, 0);
+                    *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(PixelShader, (uint16)texUnit++, mGlobalLightListBuffer, 0, 0);
+                    *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(PixelShader, (uint16)texUnit++, mGridBuffer, 0, 0);
                 }
 
                 // 5. Skip to after our reserved slots
@@ -541,22 +572,18 @@ namespace Ogre
                 // Pre-pass textures
                 if (!mPrePassTextures->empty())
                 {
-                    *commandBuffer->addCommand<CbTexture>() =
-                        CbTexture((uint16)texUnit++, (*mPrePassTextures)[0], 0);
-                    *commandBuffer->addCommand<CbTexture>() =
-                        CbTexture((uint16)texUnit++, (*mPrePassTextures)[1], 0);
+                    *commandBuffer->addCommand<CbTexture>() = CbTexture((uint16)texUnit++, (*mPrePassTextures)[0], 0);
+                    *commandBuffer->addCommand<CbTexture>() = CbTexture((uint16)texUnit++, (*mPrePassTextures)[1], 0);
                 }
 
                 if (mPrePassMsaaDepthTexture)
                 {
-                    *commandBuffer->addCommand<CbTexture>() =
-                        CbTexture((uint16)texUnit++, mPrePassMsaaDepthTexture, 0);
+                    *commandBuffer->addCommand<CbTexture>() = CbTexture((uint16)texUnit++, mPrePassMsaaDepthTexture, 0);
                 }
 
                 if (mSsrTexture)
                 {
-                    *commandBuffer->addCommand<CbTexture>() =
-                        CbTexture((uint16)texUnit++, mSsrTexture, 0);
+                    *commandBuffer->addCommand<CbTexture>() = CbTexture((uint16)texUnit++, mSsrTexture, 0);
                 }
 
                 // Irradiance volume
@@ -564,23 +591,20 @@ namespace Ogre
                 {
                     TextureGpu* irradianceTex = mIrradianceVolume->getIrradianceVolumeTexture();
                     const HlmsSamplerblock* samplerblock = mIrradianceVolume->getIrradSamplerblock();
-                    *commandBuffer->addCommand<CbTexture>() =
-                        CbTexture((uint16)texUnit, irradianceTex, samplerblock);
+                    *commandBuffer->addCommand<CbTexture>() = CbTexture((uint16)texUnit, irradianceTex, samplerblock);
                     ++texUnit;
                 }
 
                 // Area light masks
                 if (mUsingAreaLightMasks)
                 {
-                    *commandBuffer->addCommand<CbTexture>() =
-                        CbTexture((uint16)texUnit, mAreaLightMasks, mAreaLightMasksSamplerblock);
+                    *commandBuffer->addCommand<CbTexture>() = CbTexture((uint16)texUnit, mAreaLightMasks, mAreaLightMasksSamplerblock);
                     ++texUnit;
                 }
 
                 if (mLtcMatrixTexture)
                 {
-                    *commandBuffer->addCommand<CbTexture>() =
-                        CbTexture((uint16)texUnit, mLtcMatrixTexture, mAreaLightMasksSamplerblock);
+                    *commandBuffer->addCommand<CbTexture>() = CbTexture((uint16)texUnit, mLtcMatrixTexture, mAreaLightMasksSamplerblock);
                     ++texUnit;
                 }
 
@@ -589,8 +613,7 @@ namespace Ogre
                 {
                     if (mDecalsTextures[i] && (i != 2u || !mDecalsDiffuseMergedEmissive))
                     {
-                        *commandBuffer->addCommand<CbTexture>() =
-                            CbTexture((uint16)texUnit, mDecalsTextures[i], mDecalsSamplerblock);
+                        *commandBuffer->addCommand<CbTexture>() = CbTexture((uint16)texUnit, mDecalsTextures[i], mDecalsSamplerblock);
                         ++texUnit;
                     }
                 }
@@ -600,8 +623,7 @@ namespace Ogre
                 FastArray<TextureGpu*>::const_iterator end = mPreparedPass.shadowMaps.end();
                 while (itor != end)
                 {
-                    *commandBuffer->addCommand<CbTexture>() =
-                        CbTexture((uint16)texUnit, *itor, mCurrentShadowmapSamplerblock);
+                    *commandBuffer->addCommand<CbTexture>() = CbTexture((uint16)texUnit, *itor, mCurrentShadowmapSamplerblock);
                     ++texUnit;
                     ++itor;
                 }
@@ -610,10 +632,8 @@ namespace Ogre
                 if (mParallaxCorrectedCubemap && !mParallaxCorrectedCubemap->isRendering())
                 {
                     TextureGpu* pccTexture = mParallaxCorrectedCubemap->getBindTexture();
-                    const HlmsSamplerblock* samplerblock =
-                        mParallaxCorrectedCubemap->getBindTrilinearSamplerblock();
-                    *commandBuffer->addCommand<CbTexture>() =
-                        CbTexture((uint16)texUnit, pccTexture, samplerblock);
+                    const HlmsSamplerblock* samplerblock = mParallaxCorrectedCubemap->getBindTrilinearSamplerblock();
+                    *commandBuffer->addCommand<CbTexture>() = CbTexture((uint16)texUnit, pccTexture, samplerblock);
                     ++texUnit;
                 }
             }
@@ -624,14 +644,10 @@ namespace Ogre
             mLastBoundPool = 0;
 
             // 8. Bind instance buffer (slot 2)
-            if (mCurrentConstBuffer < mConstBuffers.size() &&
-                (size_t)((mCurrentMappedConstBuffer - mStartMappedConstBuffer) + 4) <=
-                mCurrentConstBufferSize)
+            if (mCurrentConstBuffer < mConstBuffers.size() && (size_t)((mCurrentMappedConstBuffer - mStartMappedConstBuffer) + 4) <= mCurrentConstBufferSize)
             {
-                *commandBuffer->addCommand<CbShaderBuffer>() =
-                    CbShaderBuffer(VertexShader, 2, mConstBuffers[mCurrentConstBuffer], 0, 0);
-                *commandBuffer->addCommand<CbShaderBuffer>() =
-                    CbShaderBuffer(PixelShader, 2, mConstBuffers[mCurrentConstBuffer], 0, 0);
+                *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(VertexShader, 2, mConstBuffers[mCurrentConstBuffer], 0, 0);
+                *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(PixelShader, 2, mConstBuffers[mCurrentConstBuffer], 0, 0);
             }
 
             mListener->hlmsTypeChanged(casterPass, commandBuffer, datablock, 0u);
@@ -641,11 +657,8 @@ namespace Ogre
         if (mLastBoundPool != datablock->getAssignedPool())
         {
             const ConstBufferPool::BufferPool* newPool = datablock->getAssignedPool();
-            *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(VertexShader, 1, newPool->materialBuffer, 0,
-                (uint32)newPool->materialBuffer->getTotalSizeBytes());
-            *commandBuffer->addCommand<CbShaderBuffer>() =
-                CbShaderBuffer(PixelShader, 1, newPool->materialBuffer, 0,
-                    (uint32)newPool->materialBuffer->getTotalSizeBytes());
+            *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(VertexShader, 1, newPool->materialBuffer, 0, (uint32)newPool->materialBuffer->getTotalSizeBytes());
+            *commandBuffer->addCommand<CbShaderBuffer>() = CbShaderBuffer(PixelShader, 1, newPool->materialBuffer, 0, (uint32)newPool->materialBuffer->getTotalSizeBytes());
             mLastBoundPool = newPool;
         }
 
@@ -659,14 +672,11 @@ namespace Ogre
                     size_t texUnit = mTexUnitSlotStart;
 
                     // Bind all textures in descriptor set (including reflection cubemap)
-                    *commandBuffer->addCommand<CbTextures>() =
-                        CbTextures((uint16)texUnit, std::numeric_limits<uint16>::max(),
-                            datablock->mTexturesDescSet);
+                    *commandBuffer->addCommand<CbTextures>() = CbTextures((uint16)texUnit, std::numeric_limits<uint16>::max(), datablock->mTexturesDescSet);
 
                     if (!mHasSeparateSamplers)
                     {
-                        *commandBuffer->addCommand<CbSamplers>() =
-                            CbSamplers((uint16)texUnit, datablock->mSamplersDescSet);
+                        *commandBuffer->addCommand<CbSamplers>() = CbSamplers((uint16)texUnit, datablock->mSamplersDescSet);
                     }
                 }
 
@@ -678,8 +688,7 @@ namespace Ogre
                 if (datablock->mSamplersDescSet)
                 {
                     size_t texUnit = mTexUnitSlotStart;
-                    *commandBuffer->addCommand<CbSamplers>() =
-                        CbSamplers((uint16)texUnit, datablock->mSamplersDescSet);
+                    *commandBuffer->addCommand<CbSamplers>() = CbSamplers((uint16)texUnit, datablock->mSamplersDescSet);
                     mLastDescSampler = datablock->mSamplersDescSet;
                 }
             }
@@ -693,10 +702,15 @@ namespace Ogre
             if (mOceanTexReady && mOceanDataTex && mWeightTex)
             {
                 // Bind at the BEGINNING of texture slots (mTexBufUnitSlotEnd is where F3D ends)
-                *commandBuffer->addCommand<CbTexture>() =
-                    CbTexture(mTexBufUnitSlotEnd + 0u, mOceanDataTex, mOceanDataSamplerblock);
-                *commandBuffer->addCommand<CbTexture>() =
-                    CbTexture(mTexBufUnitSlotEnd + 1u, mWeightTex, mWeightSamplerblock);
+                *commandBuffer->addCommand<CbTexture>() = CbTexture(mTexBufUnitSlotEnd + 0u, mOceanDataTex, mOceanDataSamplerblock);
+                *commandBuffer->addCommand<CbTexture>() = CbTexture(mTexBufUnitSlotEnd + 1u, mWeightTex, mWeightSamplerblock);
+            }
+
+            // Shore map of THIS ocean (each ocean has its own), third reserved slot
+            const Ocean* ocean = static_cast<const OceanCell*>(queuedRenderable.renderable)->getParentOcean();
+            if (nullptr != ocean && nullptr != ocean->getShoreMapTexture())
+            {
+                *commandBuffer->addCommand<CbTexture>() = CbTexture(mTexBufUnitSlotEnd + 2u, ocean->getShoreMapTexture(), mShoreSamplerblock);
             }
 
             mLastMovableObject = queuedRenderable.movableObject;
@@ -705,7 +719,9 @@ namespace Ogre
         // --------------------------------------------------------------------
         // 11. Upload per-cell instance data
         // --------------------------------------------------------------------
-        static constexpr uint32 kU32PerCell = 20u;
+        // 5 float4 (numVertsPerLine, xzTexPosBounds, pos, scale, oceanTime) + 3 float4 shore (shoreRect, shoreParams0, shoreParams1),
+        // must match CellData in 500.Structs_piece_vs_piece_ps.any and OceanCell::uploadToGpu
+        static constexpr uint32 kU32PerCell = 32u;
         static constexpr uint32 kMaxCells = 256u;
 
         uint32* RESTRICT_ALIAS currentMappedConstBuffer = mCurrentMappedConstBuffer;
@@ -738,7 +754,9 @@ namespace Ogre
     void HlmsOcean::ensureOceanTexturesLoaded()
     {
         if (mOceanTexReady)
+        {
             return;
+        }
 
         TextureGpuManager* texMgr = Root::getSingleton().getRenderSystem()->getTextureGpuManager();
 
@@ -747,8 +765,7 @@ namespace Ogre
         {
             TextureFlags::TextureFlags flags = TextureFlags::Reinterpretable;
 
-            mOceanDataTex = texMgr->createOrRetrieveTexture(mOceanDataTextureName, GpuPageOutStrategy::Discard, flags,
-                TextureTypes::Type3D, ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME);
+            mOceanDataTex = texMgr->createOrRetrieveTexture(mOceanDataTextureName, GpuPageOutStrategy::Discard, flags, TextureTypes::Type3D, ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME);
 
             mOceanDataTex->setNumMipmaps(1);
 
@@ -760,15 +777,13 @@ namespace Ogre
 
             mOceanDataTex->scheduleTransitionTo(GpuResidency::Resident);
 
-           /* LogManager::getSingleton().logMessage(
-                 "[HlmsOcean] oceanData.dds dimensions: " +
-                 StringConverter::toString(mOceanDataTex->getWidth()) + "x" +
-                 StringConverter::toString(mOceanDataTex->getHeight()) + "x" +
-                 StringConverter::toString(mOceanDataTex->getDepth()));*/
+            /* LogManager::getSingleton().logMessage(
+                  "[HlmsOcean] oceanData.dds dimensions: " +
+                  StringConverter::toString(mOceanDataTex->getWidth()) + "x" +
+                  StringConverter::toString(mOceanDataTex->getHeight()) + "x" +
+                  StringConverter::toString(mOceanDataTex->getDepth()));*/
 
             LogManager::getSingleton().logMessage("[HlmsOcean] Ocean data texture created: " + mOceanDataTextureName);
-
-           
         }
         catch (const Exception& e)
         {
@@ -779,13 +794,11 @@ namespace Ogre
         // Load 2D weight map
         try
         {
-            mWeightTex = texMgr->createOrRetrieveTexture(mWeightTextureName, GpuPageOutStrategy::Discard, static_cast<TextureFlags::TextureFlags>(0),
-                TextureTypes::Type2D, ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME);
+            mWeightTex = texMgr->createOrRetrieveTexture(mWeightTextureName, GpuPageOutStrategy::Discard, static_cast<TextureFlags::TextureFlags>(0), TextureTypes::Type2D, ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME);
 
             if (!mWeightTex)
             {
-                LogManager::getSingleton().logMessage(
-                    "[HlmsOcean ERROR] Failed to create weight texture", LML_CRITICAL);
+                LogManager::getSingleton().logMessage("[HlmsOcean ERROR] Failed to create weight texture", LML_CRITICAL);
                 return;
             }
 
@@ -816,23 +829,30 @@ namespace Ogre
         }
     }
     //-----------------------------------------------------------------------------------
-    Hlms::PropertiesMergeStatus HlmsOcean::notifyPropertiesMergedPreGenerationStep(
-        const size_t tid, PiecesMap* inOutPieces)
+    Hlms::PropertiesMergeStatus HlmsOcean::notifyPropertiesMergedPreGenerationStep(const size_t tid, PiecesMap* inOutPieces)
     {
-        PropertiesMergeStatus status =
-            HlmsPbs::notifyPropertiesMergedPreGenerationStep(tid, inOutPieces);
+        PropertiesMergeStatus status = HlmsPbs::notifyPropertiesMergedPreGenerationStep(tid, inOutPieces);
 
         if (status == PropertiesMergeStatusError)
+        {
             return status;
+        }
 
         // Set texture registers AFTER Forward+ slots
         int32 texSlotsStart = 0;
         if (getProperty(tid, HlmsBaseProp::ForwardPlus))
+        {
             texSlotsStart = getProperty(tid, "f3dGrid") + 1;
+        }
 
         // ONLY set registers for Ocean-specific shared textures
         setTextureReg(tid, VertexShader, "terrainData", texSlotsStart + 0);
         setTextureReg(tid, VertexShader, "blendMap", texSlotsStart + 1);
+        if (getProperty(tid, OceanProperty::ShoreMap))
+        {
+            // Only the vertex shader samples the shore map, the pixel shader gets the values as interpolants
+            setTextureReg(tid, VertexShader, "shoreMap", texSlotsStart + 2);
+        }
 
         if (!getProperty(tid, HlmsBaseProp::ShadowCaster))
         {
@@ -863,7 +883,9 @@ namespace Ogre
     void HlmsOcean::setDatablockEnvReflection(HlmsOceanDatablock* datablock, Ogre::TextureGpu* reflectionTexture)
     {
         if (!datablock)
+        {
             return;
+        }
 
         // Set or clear the reflection texture on the datablock
         datablock->setTexture(OCEAN_REFLECTION, reflectionTexture);
@@ -875,11 +897,11 @@ namespace Ogre
     void HlmsOcean::setDatablockEnvReflection(HlmsOceanDatablock* datablock, const Ogre::String& textureName)
     {
         if (!datablock)
+        {
             return;
+        }
 
-        LogManager::getSingleton().logMessage(
-            "[HlmsOcean::setDatablockEnvReflection] Setting reflection: " +
-            (textureName.empty() ? "(clearing)" : textureName));
+        LogManager::getSingleton().logMessage("[HlmsOcean::setDatablockEnvReflection] Setting reflection: " + (textureName.empty() ? "(clearing)" : textureName));
 
         // Clear reflection
         if (textureName.empty())
@@ -894,34 +916,22 @@ namespace Ogre
         // Check if texture exists
         if (!Ogre::ResourceGroupManager::getSingleton().resourceExistsInAnyGroup(textureName))
         {
-            Ogre::LogManager::getSingletonPtr()->logMessage(
-                Ogre::LML_CRITICAL,
-                "[HlmsOcean] ERROR: Reflection cubemap does not exist: " + textureName);
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[HlmsOcean] ERROR: Reflection cubemap does not exist: " + textureName);
             return;
         }
 
-        Ogre::TextureGpuManager* textureManager =
-            Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager();
+        Ogre::TextureGpuManager* textureManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager();
 
         Ogre::uint32 textureFlags = Ogre::TextureFlags::PrefersLoadingFromFileAsSRGB;
         textureFlags &= ~Ogre::TextureFlags::AutomaticBatching;
 
         Ogre::uint32 filters = Ogre::TextureFilter::TypeGenerateDefaultMipmaps;
 
-        Ogre::TextureGpu* cubemap = textureManager->createOrRetrieveTexture(
-            textureName,
-            Ogre::GpuPageOutStrategy::SaveToSystemRam,
-            textureFlags,
-            Ogre::TextureTypes::TypeCube,
-            Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME,
-            filters,
-            0u);
+        Ogre::TextureGpu* cubemap = textureManager->createOrRetrieveTexture(textureName, Ogre::GpuPageOutStrategy::SaveToSystemRam, textureFlags, Ogre::TextureTypes::TypeCube, Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME, filters, 0u);
 
         if (!cubemap)
         {
-            Ogre::LogManager::getSingletonPtr()->logMessage(
-                Ogre::LML_CRITICAL,
-                "[HlmsOcean] ERROR: Failed to create reflection cubemap: " + textureName);
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[HlmsOcean] ERROR: Failed to create reflection cubemap: " + textureName);
             return;
         }
 
@@ -932,17 +942,12 @@ namespace Ogre
         textureManager->waitForStreamingCompletion();
 
         // Verify it loaded
-        LogManager::getSingleton().logMessage(
-            "[HlmsOcean] Cubemap loaded - Type: " +
-            StringConverter::toString(cubemap->getTextureType()) +
-            " Width: " + StringConverter::toString(cubemap->getWidth()) +
-            " Height: " + StringConverter::toString(cubemap->getHeight()));
+        LogManager::getSingleton().logMessage("[HlmsOcean] Cubemap loaded - Type: " + StringConverter::toString(cubemap->getTextureType()) + " Width: " + StringConverter::toString(cubemap->getWidth()) +
+                                              " Height: " + StringConverter::toString(cubemap->getHeight()));
 
         if (cubemap->getWidth() == 0 || cubemap->getTextureType() != Ogre::TextureTypes::TypeCube)
         {
-            Ogre::LogManager::getSingletonPtr()->logMessage(
-                Ogre::LML_CRITICAL,
-                "[HlmsOcean] ERROR: Cubemap invalid after loading!");
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[HlmsOcean] ERROR: Cubemap invalid after loading!");
             return;
         }
 
@@ -953,25 +958,19 @@ namespace Ogre
     }
 #if !OGRE_NO_JSON
     //-----------------------------------------------------------------------------------
-    void HlmsOcean::_loadJson(const rapidjson::Value& jsonValue, const HlmsJson::NamedBlocks& blocks,
-        HlmsDatablock* datablock, const String& resourceGroup,
-        HlmsJsonListener* listener,
-        const String& additionalTextureExtension) const
+    void HlmsOcean::_loadJson(const rapidjson::Value& jsonValue, const HlmsJson::NamedBlocks& blocks, HlmsDatablock* datablock, const String& resourceGroup, HlmsJsonListener* listener, const String& additionalTextureExtension) const
     {
         HlmsJsonOcean jsonOcean(mHlmsManager, mRenderSystem->getTextureGpuManager());
         jsonOcean.loadMaterial(jsonValue, blocks, datablock, resourceGroup);
     }
     //-----------------------------------------------------------------------------------
-    void HlmsOcean::_saveJson(const HlmsDatablock* datablock, String& outString,
-        HlmsJsonListener* listener,
-        const String& additionalTextureExtension) const
+    void HlmsOcean::_saveJson(const HlmsDatablock* datablock, String& outString, HlmsJsonListener* listener, const String& additionalTextureExtension) const
     {
         //        HlmsJsonOcean jsonOCean( mHlmsManager );
         //        jsonOCean.saveMaterial( datablock, outString );
     }
     //-----------------------------------------------------------------------------------
-    void HlmsOcean::_collectSamplerblocks(set<const HlmsSamplerblock*>::type& outSamplerblocks,
-        const HlmsDatablock* datablock) const
+    void HlmsOcean::_collectSamplerblocks(set<const HlmsSamplerblock*>::type& outSamplerblocks, const HlmsDatablock* datablock) const
     {
         HlmsJsonOcean::collectSamplerblocks(datablock, outSamplerblocks);
     }
@@ -990,7 +989,7 @@ namespace Ogre
             char tmpData[64];
             LwString propName = LwString::FromEmptyPointer(tmpData, sizeof(tmpData));
 
-            propName = propertyName;  // "envprobe_map"
+            propName = propertyName; // "envprobe_map"
             const size_t basePropSize = propName.size();
 
             // In the template we subtract the "+1" for the index.
@@ -999,14 +998,14 @@ namespace Ogre
             setProperty(tid, propertyName, idx + 1);
 
             propName.resize(basePropSize);
-            propName.a("_idx");  // "envprobe_map_idx"
+            propName.a("_idx"); // "envprobe_map_idx"
             setProperty(tid, propName.c_str(), idx);
 
             if (mHasSeparateSamplers)
             {
                 const uint8 samplerIdx = datablock->getIndexToDescriptorSampler(texType);
                 propName.resize(basePropSize);
-                propName.a("_sampler");  // "envprobe_map_sampler"
+                propName.a("_sampler"); // "envprobe_map_sampler"
                 setProperty(tid, propName.c_str(), samplerIdx);
             }
         }

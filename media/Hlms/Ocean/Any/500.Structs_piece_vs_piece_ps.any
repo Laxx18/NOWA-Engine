@@ -71,6 +71,11 @@ struct CellData
 
     // Ocean-specific: time controls for wave movement
     float4 oceanTime;
+
+    // Shore map (Ocean::setShoreMap), always uploaded (OceanCell::uploadToGpu, 32 u32 per cell)
+    float4 shoreRect;    // xy = world origin XZ of the shore map, zw = 1 / size XZ
+    float4 shoreParams0; // x = surf wave length (m), y = surf speed (m/s), z = surf height (m), w = wave damping in shallow water
+    float4 shoreParams1; // x = shore foam intensity, y = shoreline foam width (m), z = max distance (m), w = shallow water tint
 };
 
 @property( syntax != metal )
@@ -106,6 +111,13 @@ struct CellData
     INTERPOLANT( float3 uv4,            @counter(texcoord) );
 
     INTERPOLANT( float3 blendWeight,    @counter(texcoord) );
+
+    @property( ocean_shore_map )
+        // x = depth 0..1, y = distance to the shore (m), z = surf phase (linear, PS takes frac), w = surf envelope 0..1
+        INTERPOLANT( float4 shoreData,      @counter(texcoord) );
+        // x = shore foam intensity, y = shoreline foam width (m), z = shallow water tint, w = calm factor (1 = open sea, smaller = calmer)
+        INTERPOLANT( float4 shoreParams,    @counter(texcoord) );
+    @end
 
     // Let PBS handle shadows, fog, etc.
     @insertpiece( VStoPS_block )

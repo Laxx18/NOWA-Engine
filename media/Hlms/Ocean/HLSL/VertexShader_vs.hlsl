@@ -29,11 +29,17 @@ struct PS_INPUT
 // START UNIFORM DECLARATION
 Texture3D terrainData : register(t@value(terrainData));
 Texture2D blendMap    : register(t@value(blendMap));
+@property( ocean_shore_map )
+Texture2D shoreMap    : register(t@value(shoreMap));
+@end
 // END UNIFORM DECLARATION
 
 // Samplers
 SamplerState samplerState@value(terrainData) : register(s@value(terrainData));
 SamplerState samplerState@value(blendMap)    : register(s@value(blendMap));
+@property( ocean_shore_map )
+SamplerState samplerState@value(shoreMap)    : register(s@value(shoreMap));
+@end
 
 PS_INPUT main( VS_INPUT input )
 {

@@ -645,7 +645,9 @@ namespace NOWA
                 }
                 else
                 {
-                    collision = OgreNewt::CollisionPtr(new OgreNewt::CollisionPrimitives::ConvexHull(this->ogreNewt, item, this->gameObjectPtr->getCategoryId()));
+                    // Attention: the scale of the game object must be passed. Without it the hull was built from the unscaled mesh, so e.g. a Case3 box
+                    // with scale 40 3 40 became a 1 x 1 x 1 m trigger and bodies above it never got buoyancy (PhysicsComponent passes the scale too).
+                    collision = OgreNewt::CollisionPtr(new OgreNewt::CollisionPrimitives::ConvexHull(this->ogreNewt, item, this->gameObjectPtr->getCategoryId(), Ogre::Quaternion::IDENTITY, Ogre::Vector3::ZERO, 0.001f, this->initialScale));
                 }
             }
             else

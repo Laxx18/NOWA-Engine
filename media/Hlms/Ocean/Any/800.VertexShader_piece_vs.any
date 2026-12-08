@@ -76,7 +76,8 @@
 	bool  isUnderwater = chaosPacked < 0.0f;
 	float chaos = abs(chaosPacked);
 
-	outVs.wavesIntensity = timeScale;
+	// Attention: was timeScale (Wave Time Scale), so Waves Intensity never reached the pixel shader (normals, foam). scale.y = intensity * 0.9 + 0.1
+	outVs.wavesIntensity = cellData.scale.y;
 
 	// ----------------------------------------------------
 	// UV scale
@@ -160,8 +161,81 @@
 
 	float height = lerp( lerp(h1, h2, outVs.blendWeight.x), lerp(h3, h4, outVs.blendWeight.z), outVs.blendWeight.y );
 
-	worldPos.y = (height * 3.0f - 1.7f) * uvScale;
-	worldPos.y = worldPos.y * cellData.scale.y + cellData.pos.y;
+	float waveOffsetY = (height * 3.0f - 1.7f) * uvScale * cellData.scale.y;
+
+	@property( ocean_shore_map )
+		// ===== Shore (Ocean::setShoreMap): R = depth 0..1, G = distance to the shoreline 0..1. Outside of the map = open sea =====
+		float2 shoreUv = (worldPos.xz - cellData.shoreRect.xy) * cellData.shoreRect.zw;
+		float4 shoreSample = OGRE_SampleLevel( shoreMap, samplerState@value(shoreMap), shoreUv, 0 );
+		bool insideShoreMap = shoreUv.x >= 0.0f && shoreUv.y >= 0.0f && shoreUv.x <= 1.0f && shoreUv.y <= 1.0f;
+		float shoreDepth = insideShoreMap ? shoreSample.x : 1.0f;
+		float shoreDist01 = insideShoreMap ? shoreSample.y : 1.0f;
+		float shoreDistM = shoreDist01 * cellData.shoreParams1.z;
+
+		// Calm water in the shallows. Attention: only the look (normals, wave colour, foam) is calmed, NOT the geometry. Scaling the
+		// height offset lowered the water at the shore (the offset is not centred around 0) and showed a dark strip of terrain.
+		float shoreCalm = lerp( 1.0f - saturate( cellData.shoreParams0.w ), 1.0f, smoothstep( 0.0f, 1.0f, shoreDepth ) );
+
+		// Surf: breakers running towards the shore. The phase grows with the distance and the time moves it towards distance 0.
+		// v = frac(phase): 0..0.3 = front (shore side, from the flat bottom up to the crest), 0.3..1 = back (sea side).
+		float surfWaveLength = max( cellData.shoreParams0.x, 0.5f );
+		float surfPhase = shoreDistM / surfWaveLength + frac( timer * cellData.shoreParams0.y / surfWaveLength ) + 0.3f;
+		// Grows towards the shore (shoaling), nothing beyond max distance, smaller where it runs up the beach
+		float surfEnvelope = 1.0f - smoothstep( 0.0f, 1.0f, shoreDist01 );
+		surfEnvelope *= lerp( 0.35f, 1.0f, smoothstep( 0.0f, 0.1f, shoreDepth ) );
+		// Variation along the shore, so that the crests are not perfect rings around the island
+		surfEnvelope *= saturate( 0.45f + (h2 - 0.5f) * 1.8f );
+		float surfAmp = cellData.shoreParams0.z * surfEnvelope;
+
+		// Direction towards the open sea = gradient of the distance field (G channel). The crest is pushed the other way (towards the shore).
+		// Attention: sampled 3 m apart, not 1 texel. The baked chamfer distance is 8 bit and stair-stepped, a gradient over one texel
+		// jittered from vertex to vertex, so neighbouring vertices were shifted in different directions and the wave looked torn.
+		float2 shoreUvStep = cellData.shoreRect.zw * 3.0f;
+		float shoreGradX = OGRE_SampleLevel( shoreMap, samplerState@value(shoreMap), shoreUv + float2( shoreUvStep.x, 0.0f ), 0 ).y -
+						   OGRE_SampleLevel( shoreMap, samplerState@value(shoreMap), shoreUv - float2( shoreUvStep.x, 0.0f ), 0 ).y;
+		float shoreGradZ = OGRE_SampleLevel( shoreMap, samplerState@value(shoreMap), shoreUv + float2( 0.0f, shoreUvStep.y ), 0 ).y -
+						   OGRE_SampleLevel( shoreMap, samplerState@value(shoreMap), shoreUv - float2( 0.0f, shoreUvStep.y ), 0 ).y;
+		float2 toSea = float2( shoreGradX, shoreGradZ );
+		float toSeaLength = length( toSea );
+		toSea = toSeaLength > 0.00001f ? toSea / toSeaLength : float2( 0.0f, 0.0f );
+		// A clean distance field rises by 6 m over the 6 m of the samples. Where the shores of both sides meet (narrow channels, bays) the
+		// gradients cancel out and the direction flips: no lean there, else the wave tears apart along that ridge.
+		float toSeaReliable = smoothstep( 0.35f, 0.8f, toSeaLength * cellData.shoreParams1.z / 6.0f );
+
+		// Breaking: the closer to the shore, the further the upper part of the wave is pushed forward (towards the shore). The shift grows
+		// with the cube of the height on the wave, so the bottom stays where it is and the crest leans forward and finally hangs over the
+		// front (plunging lip). Overhanging triangles face backwards, the ocean datablock is double sided with shore waves (OceanComponent).
+		float surfBreak = smoothstep( 0.0f, 1.0f, 1.0f - smoothstep( 0.03f, 0.55f, shoreDist01 ) );
+		// Capped by the wave length: a stronger lean folds the lip over several meters between two vertices (jagged, LOD cracks).
+		// No lean right at the beach (shallow water), where the lip would be pushed into the terrain.
+		float surfLean = min( surfAmp * 1.2f, 0.15f * surfWaveLength ) * surfBreak * toSeaReliable * smoothstep( 0.04f, 0.2f, shoreDepth );
+
+		// Profile evaluated at the vertex (x) and a bit further out to sea (y), the difference gives the slope for the normal
+		float surfEps = 0.15f;
+		float2 surfV = frac( float2( surfPhase, surfPhase + surfEps / surfWaveLength ) );
+		// Front: wide and concave (flat at the bottom, steep at the top). Back: rounded crest, long flat tail. Normalized height 0..1.
+		float2 surfFrontT = saturate( surfV / 0.3f );
+		float2 surfBackT = saturate( (surfV - 0.3f) / 0.7f );
+		float2 surfIsBack = step( float2( 0.3f, 0.3f ), surfV );
+		float2 surfY = lerp( surfFrontT * surfFrontT, 1.0f - surfBackT * surfBackT * (3.0f - 2.0f * surfBackT), surfIsBack );
+		// Forward shift: only the upper part of the wave, strongest at the crest. On the back it fades a bit faster, so the crest leans
+		// forward instead of the whole wave sliding.
+		float2 surfShift = surfY * surfY * surfY * lerp( float2( 1.0f, 1.0f ), 1.0f - surfBackT, surfIsBack );
+		// The lip sinks a little while it hangs over (falls down in front of the wave)
+		float2 surfDrop = surfShift * surfShift * 0.25f;
+
+		waveOffsetY += surfAmp * (surfY.x - surfDrop.x * surfBreak);
+		worldPos.xz -= toSea * (surfLean * surfShift.x);
+
+		// Slope along the direction to the sea: height change and forward-shift change per meter
+		float surfSlopeY = surfAmp * ((surfY.y - surfDrop.y * surfBreak) - (surfY.x - surfDrop.x * surfBreak)) / surfEps;
+		float surfSlopeShift = surfLean * (surfShift.y - surfShift.x) / surfEps;
+
+		outVs.shoreData = float4( shoreDepth, shoreDistM, surfPhase, surfEnvelope );
+		outVs.shoreParams = float4( cellData.shoreParams1.x, cellData.shoreParams1.y, cellData.shoreParams1.w, shoreCalm );
+	@end
+
+	worldPos.y = waveOffsetY + cellData.pos.y;
 
 	@property( use_skirts )
 		if( isSkirt && !isUnderwater )
@@ -169,6 +243,9 @@
 	@end
 
 	outVs.waveHeight = pow( height, 6.0f ) * 4.0f;
+	@property( ocean_shore_map )
+		outVs.waveHeight *= shoreCalm;
+	@end
 
 	// ===== UV0 for texture mapping =====
 	float invWidth = rcp( float(cellData.xzTexPosBounds.z + 1) );
@@ -219,6 +296,12 @@
 
 	// Build world-space normal
 	float3 normalWS = normalize( float3( -dX, 1.0f, -dZ ) );
+	@property( ocean_shore_map )
+		// Surf geometry must be lit too, else the breakers look like flat water. 2D normal in the plane (toSea, up): (-slopeY, 1 - slopeShift)
+		// 1 - slopeShift < 0 = overhang: the normal points down/forward (underside of the lip, seen from the shore)
+		float3 surfNormal = float3( -dX - surfSlopeY * toSea.x, 1.0f - surfSlopeShift, -dZ - surfSlopeY * toSea.y );
+		normalWS = dot( surfNormal, surfNormal ) > 0.000001f ? normalize( surfNormal ) : float3( 0.0f, 1.0f, 0.0f );
+	@end
 
 	// Convert to view space
 	outVs.normal = normalize( mul( normalWS, toFloat3x3( passBuf.view ) ) );
