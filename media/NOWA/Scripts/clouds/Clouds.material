@@ -1,0 +1,191 @@
+//---------------------------------------------------
+// Procedural volumetric clouds post-process effect (CloudsComponent)
+//
+// Single pass. Takes:
+//   texture unit 0 - scene colour (rt_input)
+//   texture unit 1 - depth buffer (depthTexture, auto-wired by reconnectAllNodes)
+//   texture unit 2 - shape noise 3D (NOWA_CloudsShapeNoise, generated and set by CloudsComponent)
+//   texture unit 3 - detail noise 3D (NOWA_CloudsDetailNoise, generated and set by CloudsComponent)
+//
+// Two materials: Postprocess/Clouds for a workspace without MSAA, Postprocess/CloudsMsaa (MSAA=1, depth read as a multisampled
+// texture) for one with MSAA. The component enables the matching compositor node (Clouds / CloudsMsaa).
+// All parameters are pushed every frame from CloudsComponent::update.
+//---------------------------------------------------
+
+fragment_program Clouds_ps_GLSL glsl
+{
+    source Clouds_ps.glsl
+    preprocessor_defines MSAA=0
+    default_params
+    {
+        param_named RT          int 0
+        param_named DepthTex    int 1
+        param_named ShapeNoise  int 2
+        param_named DetailNoise int 3
+    }
+}
+fragment_program Clouds_ps_VK glslvk
+{
+    source Clouds_ps.glsl
+    preprocessor_defines MSAA=0
+    default_params
+    {
+        param_named RT          int 0
+        param_named DepthTex    int 1
+        param_named ShapeNoise  int 2
+        param_named DetailNoise int 3
+    }
+}
+fragment_program Clouds_ps_HLSL hlsl
+{
+    source Clouds_ps.hlsl
+    preprocessor_defines MSAA=0
+    target ps_5_0 ps_4_1
+    entry_point main
+}
+fragment_program Clouds_ps_Metal metal
+{
+    source Clouds_ps.metal
+    preprocessor_defines MSAA=0
+    shader_reflection_pair_hint Ogre/Compositor/Quad_vs
+}
+fragment_program Clouds_ps unified
+{
+    delegate Clouds_ps_HLSL
+    delegate Clouds_ps_GLSL
+    delegate Clouds_ps_VK
+    delegate Clouds_ps_Metal
+}
+
+fragment_program Clouds_Msaa_ps_GLSL glsl
+{
+    source Clouds_ps.glsl
+    preprocessor_defines MSAA=1
+    default_params
+    {
+        param_named RT          int 0
+        param_named DepthTex    int 1
+        param_named ShapeNoise  int 2
+        param_named DetailNoise int 3
+    }
+}
+fragment_program Clouds_Msaa_ps_VK glslvk
+{
+    source Clouds_ps.glsl
+    preprocessor_defines MSAA=1
+    default_params
+    {
+        param_named RT          int 0
+        param_named DepthTex    int 1
+        param_named ShapeNoise  int 2
+        param_named DetailNoise int 3
+    }
+}
+fragment_program Clouds_Msaa_ps_HLSL hlsl
+{
+    source Clouds_ps.hlsl
+    preprocessor_defines MSAA=1
+    target ps_5_0 ps_4_1
+    entry_point main
+}
+fragment_program Clouds_Msaa_ps_Metal metal
+{
+    source Clouds_ps.metal
+    preprocessor_defines MSAA=1
+    shader_reflection_pair_hint Ogre/Compositor/Quad_vs
+}
+fragment_program Clouds_Msaa_ps unified
+{
+    delegate Clouds_Msaa_ps_HLSL
+    delegate Clouds_Msaa_ps_GLSL
+    delegate Clouds_Msaa_ps_VK
+    delegate Clouds_Msaa_ps_Metal
+}
+
+material Postprocess/Clouds
+{
+    technique
+    {
+        pass
+        {
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref Ogre/Compositor/Quad_vs {}
+
+            fragment_program_ref Clouds_ps
+            {
+            }
+
+            // scene colour
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+            // depth buffer (read with Load, no filtering)
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            // shape noise 64^3 (Perlin-Worley), set by CloudsComponent
+            texture_unit ShapeNoise
+            {
+                tex_address_mode wrap
+                filtering linear linear none
+            }
+            // detail noise 32^3 (Worley), set by CloudsComponent
+            texture_unit DetailNoise
+            {
+                tex_address_mode wrap
+                filtering linear linear none
+            }
+        }
+    }
+}
+
+material Postprocess/CloudsMsaa
+{
+    technique
+    {
+        pass
+        {
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref Ogre/Compositor/Quad_vs {}
+
+            fragment_program_ref Clouds_Msaa_ps
+            {
+            }
+
+            // scene colour
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+            // depth buffer (read with Load, no filtering)
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            // shape noise 64^3 (Perlin-Worley), set by CloudsComponent
+            texture_unit ShapeNoise
+            {
+                tex_address_mode wrap
+                filtering linear linear none
+            }
+            // detail noise 32^3 (Worley), set by CloudsComponent
+            texture_unit DetailNoise
+            {
+                tex_address_mode wrap
+                filtering linear linear none
+            }
+        }
+    }
+}
