@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="36.1811" y="28.1805" z="3.05618"/>
-			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<position x="38.421" y="28.3232" z="-3.7726"/>
+			<rotation qw="0.998487" qx="0.011532" qy="0.0537664" qz="-0.000620972"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="38.421 28.3232 -3.7726"/>
-					<property type="9" name="CameraOrientation" data="1.32341 6.16456 0"/>
+					<property type="9" name="CameraPosition" data="41.4351 29.3786 -5.17831"/>
+					<property type="9" name="CameraOrientation" data="-15.3883 35.252 -4.4276e-07"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -38312,11 +38312,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Wheel1" id="3607443191">
+		<node name="WheelLeft" id="1293082957">
 			<position x="33" y="28" z="-8"/>
 			<rotation qw="0.707107" qx="0.707107" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="WheelLeft" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="2519384824"/>
@@ -38347,18 +38347,18 @@
 					<property type="6" name="Segments H" data="32"/>
 					<property type="6" name="Segments V" data="8"/>
 					<property type="12" name="Flip Normals" data="false"/>
-					<property type="7" name="Datablock" data="WheelCutRight"/>
+					<property type="7" name="Datablock" data="WheelCutLeft"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="6" name="Roughness" data="0.2"/>
 					<property type="2" name="Seed" data="1"/>
 				</userData>
 			</item>
 		</node>
-		<node name="Wheel1_0" id="2090624856">
+		<node name="WheelMid" id="781282670">
 			<position x="36" y="28" z="-8"/>
 			<rotation qw="0.707107" qx="0.707107" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="WheelMid" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="[Default]"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -38398,11 +38398,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Wheel1_1" id="2090625291">
+		<node name="WheelRight" id="3475803462">
 			<position x="39" y="28" z="-8"/>
 			<rotation qw="0.707107" qx="0.707107" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="WheelRight" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="[Default]"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -38435,7 +38435,83 @@
 					<property type="6" name="Segments H" data="32"/>
 					<property type="6" name="Segments V" data="8"/>
 					<property type="12" name="Flip Normals" data="false"/>
-					<property type="7" name="Datablock" data="WheelCutLeft"/>
+					<property type="7" name="Datablock" data="WheelCutRight"/>
+					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="6" name="Roughness" data="0.2"/>
+					<property type="2" name="Seed" data="1"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Lever_0" id="1041640716">
+			<position x="40.279" y="28.3359" z="-7.82581"/>
+			<rotation qw="0.92388" qx="0.382683" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Lever_0" meshFile="Lever.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="M_wood_06"/>
+				<subitem index="1" datablockName="M_wood_detail_01"/>
+				<subitem index="2" datablockName="M_metal_02"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="690795603"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="DataBlock0" data="M_wood_06"/>
+					<property type="7" name="DataBlock1" data="M_wood_detail_01"/>
+					<property type="7" name="DataBlock2" data="M_metal_02"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Geometry_3" id="4266517051">
+			<position x="40.1212" y="28.2191" z="-8.27816"/>
+			<rotation qw="-0.5" qx="-0.5" qy="-0.5" qz="0.5"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="4189551694"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="Shape" data="Cylinder"/>
+					<property type="9" name="Size" data="0.5 0.3 0.5"/>
+					<property type="6" name="Segments H" data="16"/>
+					<property type="6" name="Segments V" data="8"/>
+					<property type="12" name="Flip Normals" data="false"/>
+					<property type="7" name="Datablock" data="M_wood_06"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="6" name="Roughness" data="0.2"/>
 					<property type="2" name="Seed" data="1"/>
