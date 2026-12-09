@@ -207,6 +207,10 @@ local PlayerBomb = require("PlayerBomb");
 -- The weapons (club, sword ...), see WEAPONS in init.lua, SpinState and the weapon functions at the end. The logic lives in PlayerWeapons.lua.
 local PlayerWeapons = require("PlayerWeapons");
 
+-- The slide shoes (ABILITY_CAN_SLIDE): sliding Lax mows enemies down, see SLIDE_SHOES in init.lua. The logic lives in SlideShoes.lua.
+-- Attention: no local here (upvalue limit of connect / update), the module is the global table SlideShoes.
+require("SlideShoes");
+
 -- The code lock of a treasure chest (VirtualNumpadComponent), see startCodeLock and NumpadState.
 local CodeLock =
 {
@@ -1693,6 +1697,11 @@ function getPointOfInterestDistance(pointOfInterest, origin)
         return nil;
     end
 
+    -- The wheel riddle (Level40/WheelPuzzle.lua): its chest and the item before they are there, the wheels once it is solved.
+    if (nil ~= _G.isWheelPuzzleObjectHidden and true == _G.isWheelPuzzleObjectHidden(pointOfInterest:getName())) then
+        return nil;
+    end
+
     -- An NPC that is not there (hidden by its script, e.g. the speedrun elder in Level4), see setNpcAway in init.lua.
     if (true == isNpcAway(pointOfInterest)) then
         return nil;
@@ -2015,6 +2024,15 @@ function performAction(actionName, pointOfInterest)
         setUiMode(false);
         if (nil ~= _G.onDarkMachineUse) then
             _G.onDarkMachineUse(pointOfInterest);
+        end
+        do return end;
+    end
+
+    -- Agathe's wheel riddle in Level40 (Level40/WheelPuzzle.lua, WHEEL_PUZZLES in init.lua): a wheel or the chest. Its script says what Lax says.
+    if (actionName == "useWheelPuzzle") then
+        setUiMode(false);
+        if (nil ~= _G.onWheelPuzzleUse) then
+            _G.onWheelPuzzleUse(pointOfInterest);
         end
         do return end;
     end
@@ -2667,6 +2685,7 @@ PrehistoricLax["connect"] = function(gameObject)
     initWeapons();
     initPyramidPuzzle();
     initLeverPuzzle();
+    initSlideShoes();
     initLava();
     initDiving();
     
@@ -2904,6 +2923,7 @@ PrehistoricLax["disconnect"] = function()
     resetWeapons();
     resetPyramidPuzzle();
     resetLeverPuzzle();
+    resetSlideShoes();
     resetLava();
     resetDiving();
 
@@ -2974,6 +2994,7 @@ PrehistoricLax["update"] = function(dt)
     updateTeleportArrival();
     updatePyramidPuzzle(dt);
     updateLeverPuzzle(dt);
+    updateSlideShoes(dt);
     updatePianoSheet(dt);
     updateMonk(dt);
     updatePerceptionHints();
@@ -4188,16 +4209,37 @@ end
 
 -- true: the lever belongs to the lever puzzle of this scene or turns a conveyor (performAction 'pullLever'). Both can be pulled again
 -- and again and swing back to the middle.
+-- The reset lever of the wheel riddle (Level40/WheelPuzzle.lua) too.
 function isPuzzleLever(lever)
+    if (nil ~= _G.isWheelPuzzleLever and true == _G.isWheelPuzzleLever(lever)) then
+        return true;
+    end
     return true == LeverPuzzle.isLever(lever) or true == ConveyorLever.isLever(lever);
 end
 
--- Moves the sliders of the puzzle (or turns the conveyor) and returns the lines the player says, or nil (LeverState enter).
+-- Moves the sliders of the puzzle (or turns the conveyor, or turns the wheels of the riddle back) and returns the lines the player says,
+-- or nil (LeverState enter).
 function pullPuzzleLever(lever)
+    if (nil ~= _G.isWheelPuzzleLever and true == _G.isWheelPuzzleLever(lever)) then
+        return _G.pullWheelPuzzleLever(lever);
+    end
     if (true == ConveyorLever.isLever(lever)) then
         return ConveyorLever.pull(lever);
     end
     return LeverPuzzle.pull(lever);
+end
+
+-- The slide shoes, see SlideShoes.lua. Called in connect / disconnect / update.
+function initSlideShoes()
+    SlideShoes.setup();
+end
+
+function resetSlideShoes()
+    SlideShoes.reset();
+end
+
+function updateSlideShoes(dt)
+    SlideShoes.update(dt);
 end
 
 ---------------------------------------------------------------------------------------------------

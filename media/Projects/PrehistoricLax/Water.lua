@@ -314,6 +314,8 @@ local function enterMode(swimmer, mode)
         swimmer.playerController:setJumpForce(0);
         -- The first nip comes a moment after falling in, every further one after SEA.biteInterval (Water["update"]).
         swimmer.biteTimer = SEA.firstBiteDelay;
+        -- The first nip is the fall out of the boat: SEA.fallDamage (Lax 2026-12-09: 25), then SEA.biteDamage.
+        swimmer.fallBitePending = true;
     elseif ("deep" == mode) then
         -- The gravity stays as it is (see the header): the buoyancy lets him sink slowly, an anti gravity field may lift him.
         -- Speed and jump are set in updateDeep, depending on how deep he is.
@@ -603,7 +605,12 @@ Water["update"] = function(dt)
         if ("sea" == swimmer.mode and PLAYER_NAME == swimmer.name and nil ~= swimmer.biteTimer) then
             swimmer.biteTimer = swimmer.biteTimer - step;
             if (swimmer.biteTimer <= 0 and nil ~= hurtPlayerByPoison) then
-                if (true == hurtPlayerByPoison(SEA.biteDamage)) then
+                local damage = SEA.biteDamage;
+                if (true == swimmer.fallBitePending and nil ~= SEA.fallDamage) then
+                    damage = SEA.fallDamage;
+                end
+                if (true == hurtPlayerByPoison(damage)) then
+                    swimmer.fallBitePending = false;
                     swimmer.biteTimer = SEA.biteInterval;
                     local biteSound = swimmer.water:getSimpleSoundComponentFromName(SEA.biteSoundName);
                     if (nil ~= biteSound) then

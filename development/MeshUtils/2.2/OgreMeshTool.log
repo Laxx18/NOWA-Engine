@@ -1,83 +1,19 @@
-11:15:10: Exporting bones..
-11:15:10: Bones exported.
-11:15:10: Exporting animations, count=40
-11:15:10: Exporting animation: Girl 1 Air Flip
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Damage
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Fall
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Fight Stance
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Fight Stance Back
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Fight Stance Backwards In Place
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Fight Stance Dodge
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Fight Stance Forward
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Fight Stance Forward In Place
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Fight Stance Strafe Left
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Fight Stance Strafe Left In Place
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Fight Stance Strafe Right
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Fight Stance Strafe Right In Place
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Fight Stance Turn Left
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Fight Stance Turn Right
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Get Up
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Heavy Kick
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Idle
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Idle Pick Up Item
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Idle Turn Left
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Idle Turn Right
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Jump Up
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Land
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Light Kick
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Look Back
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Look Side
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Pass Out
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Punch
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Run
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Run In Place
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Run Turn Left
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Run Turn Right
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Turn Wheel
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Walk
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Walk Backwards
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Walk Backwards In Place
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Walk In Place
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Walk Turn Left
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Walk Turn Right
-11:15:10: Animation exported.
-11:15:10: Exporting animation: Girl 1 Wave
-11:15:10: Animation exported.
+16:12:16: MeshSerializer writing mesh data to stream ...
+16:12:16: File header written.
+16:12:16: Writing mesh data...
+16:12:16: Writing submesh...
+16:12:16: Submesh exported.
+16:12:16: Writing submesh...
+16:12:16: Submesh exported.
+16:12:16: Writing submesh...
+16:12:16: Submesh exported.
+16:12:16: Exporting LOD level thresholds....
+16:12:16: LOD level thresholds exported.
+16:12:16: Exporting bounds information....
+16:12:16: Bounds information exported.
+16:12:16: Exporting submesh name table...
+16:12:16: Submesh name table exported.
+16:12:16: Exporting hash for caches...
+16:12:16: Exporting hash for caches exported.
+16:12:16: Mesh data exported.
+16:12:16: MeshSerializer export successful.

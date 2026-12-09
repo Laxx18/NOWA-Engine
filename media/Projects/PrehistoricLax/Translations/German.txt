@@ -2246,6 +2246,63 @@ DE: 'Ruh dich kurz aus. Das nächste Boot wartet auf der anderen Seite der Insel
 EN: 'Fish jumping at you? Duck, or jump over them!'
 DE: 'Springen dich Fische an? Ducken oder drüberspringen!'
 
+# ===== Level40: Agathe's wheel riddle and the slide shoes (WHEEL_PUZZLES, SLIDE_SHOES, CLICK2POINT_INTERACTIONS.WheelPuzzle / WheelChest in init.lua) =====
+# == Lax
+EN: Whoa, what is that?
+DE: Oha, was ist das denn?
+EN: Agathe must have come up with this again. She is really crazy about riddles.
+DE: Das hat bestimmt Agathe sich wieder überlegt, die ist ja echt bekloppt nach den Rätseln.
+EN: Well then, let's get started.
+DE: Na dann legen wir mal los.
+EN: It is set into the box. And far too heavy for my bag.
+DE: Das steckt fest in der Kiste. Und viel zu schwer für meinen Beutel.
+EN: Pulling does nothing. I have to grab it and turn it.
+DE: Ziehen bringt nichts. Ich muss es packen und drehen.
+EN: Turn yourself, wheel! ... No? Then I will do it.
+DE: Dreh dich, Rad! ... Nein? Dann mach ich das eben.
+EN: No letters. Only a piece of a picture on each wheel.
+DE: Keine Buchstaben. Nur ein Stück von einem Bild auf jedem Rad.
+EN: I have to stand right in front of a wheel.
+DE: Ich muss direkt vor einem Rad stehen.
+EN: Left, right: turn the wheel. B: let go.
+DE: Links, rechts: Rad drehen. B: loslassen.
+EN: Done it! Neat.
+DE: Geschafft! Sauber.
+EN: It fits. I am not touching that again.
+DE: Passt. Das fass ich nicht mehr an.
+EN: Back to the start. Once more from the beginning.
+DE: Zurück auf Anfang. Also nochmal von vorn.
+EN: Nothing to turn back. Everything is at the start.
+DE: Da gibt's nichts zurückzudrehen. Alles steht am Anfang.
+EN: Everything fits already. Better leave it like that.
+DE: Passt doch schon alles. Lass ich lieber so.
+EN: A treasure chest. That was the prize of the riddle!
+DE: Eine Schatzkiste. Das war der Preis für das Rätsel!
+EN: A chest! Let us see what Agathe hid in there.
+DE: Eine Kiste! Mal sehen, was Agathe da drin versteckt hat.
+EN: The shoes are still in there.
+DE: Die Schuhe liegen noch drin.
+EN: Empty. I have what was in it.
+DE: Leer. Was drin war, hab ich.
+EN: Too heavy for my bag. What is inside is enough.
+DE: Zu schwer für meinen Beutel. Was drin ist, reicht mir.
+EN: The lid opens upwards. 'Use' should do.
+DE: Der Deckel geht nach oben auf. 'Benutze' sollte reichen.
+EN: Thank you, Agathe. ... Wherever you are.
+DE: Danke, Agathe. ... Wo auch immer du steckst.
+EN: A little wheel is carved on the lid. Agathe, for sure.
+DE: Auf dem Deckel ist ein kleines Rad eingeritzt. Ganz sicher Agathe.
+EN: Now I can slide! And maybe also slide away some enemies, haha!
+DE: Jetzt kann ich rutschen! Und vielleicht auch ein paar Gegner wegrutschen, haha!
+EN: When I duck on a slope, I slide down.
+DE: Wenn ich mich am Hang ducke, rutsche ich runter.
+EN: And whoever stands in my way at full speed gets mowed down.
+DE: Und wer mir bei voller Fahrt im Weg steht, wird umgemäht.
+EN: Shoes with smooth bone runners under the soles.
+DE: Schuhe mit glatten Knochenkufen unter den Sohlen.
+EN: Made for sliding. Agathe thinks of everything.
+DE: Gemacht zum Rutschen. Agathe denkt echt an alles.
+
 # ===== Boredom: Lax stands still without input (BOREDOM in init.lua, BoredState in PrehistoricLax.lua) =====
 # == Lax
 EN: Booooring!

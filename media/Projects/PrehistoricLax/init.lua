@@ -1189,6 +1189,81 @@ BOREDOM =
 };
 
 ---------------------------------------------------------------------------------------------------
+-- Agathe's wheel riddles (Level40: "Raetsel 1"). Key: plain scene name. The logic lives in WheelPuzzle.lua (LuaScriptComponent on the box).
+--   wheels:       game object NAMES of the wheels (category PointOfInterest, TagName WheelPuzzle, no physics). Their orientation in the
+--                 scene is the solved one (the cut matches the picture on the box).
+--   steps, stepAngle: positions per wheel and degrees per position. Position k = k * stepAngle clockwise (seen from the camera).
+--   coupling:     turning wheel i by d (+1 = right = clockwise, -1 = left) turns every wheel j by d * coupling[i][j].
+--   start:        the scrambled positions at the start and after the reset lever. Solved = all 0.
+--                 Level40: start 1 0 3, shortest solution A+ B+ C+ C+ (A = left, B = middle, C = right).
+--   useReachX:    'Use' on a wheel only works when Lax stands at most this far (x) from it.
+--   turnTime:     seconds of one notch, resetTime: seconds of the reset (lever).
+--   boxName:      the box with the picture, it carries the script and the SimpleSoundComponent squeakSoundName (SqueakyWheel.wav).
+--   leverName:    the reset lever (TagName Lever, JointHingeActuatorComponent + SimpleSoundComponent lever1.wav).
+--   chest, lid, item, glitterName: the treasure chest (TagName WheelChest), its lid (JointHingeActuatorComponent) and the item in it,
+--                 all HideOnConnect true. The chest appears when solved, 'Use' opens it (lidOpenAngle at lidOpenRate).
+--   solvedFlag, openedFlag: world flags (saved).
+WHEEL_PUZZLES =
+{
+    Level40 =
+    {
+        wheels = { "WheelLeft", "WheelMid", "WheelRight" },
+        steps = 6,
+        stepAngle = 60,
+        coupling =
+        {
+            { 1, -1, 0 },
+            { 0, 1, 1 },
+            { -1, 0, 1 }
+        },
+        start = { 1, 0, 3 },
+        useReachX = 0.7,
+        turnTime = 0.45,
+        resetTime = 1.2,
+        boxName = "Geometry_2",
+        squeakSoundName = "Squeak",
+        leverName = "Lever_0",
+        chest = "WheelChest",
+        lid = "WheelChestTop",
+        item = "ShoesSlide",
+        glitterName = "Glitter",
+        lidOpenAngle = 90,
+        lidOpenRate = 60,
+        solvedFlag = "WheelPuzzle_Level40_Solved",
+        openedFlag = "WheelPuzzle_Level40_Opened",
+        lines =
+        {
+            notInFront = { "I have to stand right in front of a wheel." },
+            turnHint = { "Left, right: turn the wheel. B: let go." },
+            solved = { "Done it! Neat." },
+            alreadySolved = { "It fits. I am not touching that again." },
+            chestOpen = { "A chest! Let us see what Agathe hid in there." },
+            chestItemLeft = { "The shoes are still in there." },
+            chestEmpty = { "Empty. I have what was in it." },
+            leverReset = { "Back to the start. Once more from the beginning." },
+            leverNothing = { "Nothing to turn back. Everything is at the start." },
+            leverSolved = { "Everything fits already. Better leave it like that." }
+        }
+    },
+};
+
+-- The slide shoes (ShoesSlide from the wheel riddle of Level40, ABILITY_CAN_SLIDE): ducking on a slope Lax slides down (C++), and from
+-- minSpeed (m/s along x) on he mows enemies down: dead at once, all energy gone, ragdoll. See SlideShoes.lua. Bosses and projectiles not.
+--   frontReach / behindReach: how far in front of him (resp. already behind his middle) an enemy is hit, along x.
+--   verticalReach, depthReach: the enemy must be on his height (y) and his walking line (z).
+--   knockbackFactor: how hard the corpse flies away. enemyRefreshTime: seconds between two lookups of the enemies of the scene.
+SLIDE_SHOES =
+{
+    minSpeed = 6.0,
+    frontReach = 1.2,
+    behindReach = 0.3,
+    verticalReach = 1.5,
+    depthReach = 1.5,
+    knockbackFactor = 1.5,
+    enemyRefreshTime = 1.0
+};
+
+---------------------------------------------------------------------------------------------------
 -- Luizius' day/night machine in Level39 (Level39/DarkMachine.lua on the machine, TagName DarkMachine, category PointOfInterest).
 -- The first HeavyBrick that crumbles in the scene calls Luizius: he flies in, fixes the machine, the wheel turns, the world gets dark.
 -- 'Use' at the machine (CLICK2POINT_INTERACTIONS.DarkMachine) brings the day back for ever.
@@ -2165,6 +2240,8 @@ CART_ROLL =
 SEA =
 {
     tagName = "Sea",
+    -- Lax 2026-12-09: falling out of the boat costs fallDamage energy at once (the first nip), then biteDamage every biteInterval.
+    fallDamage = 25,
     biteDamage = 5,
     biteInterval = 0.8,
     firstBiteDelay = 0.35,
@@ -2256,7 +2333,7 @@ POISON_ELDER =
     elderLines =
     {
         "Lax, careful with the water! That rascal Luizius has poisoned it.",
-        "Stay in the boat. Every second in there eats at your strength!"
+        "Stay in the boat. Every second in there eats at your energy!"
     },
     laxAnswer = "Luizius... I will pickle HIM."
 };
@@ -3395,7 +3472,7 @@ ABILITY_MONK = "Ability_Monk";
 -- Without it the blow only bounces off.
 ABILITY_STRONG_CUDGEL = "Ability_StrongCudgel";
 ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_BELT, CrateItem = ABILITY_CARRY, Perception = ABILITY_PERCEPTION,
-                   Buddha = ABILITY_MONK, StrongCudgel = ABILITY_STRONG_CUDGEL };
+                   Buddha = ABILITY_MONK, StrongCudgel = ABILITY_STRONG_CUDGEL, ShoesSlide = ABILITY_CAN_SLIDE };
 
 -- The monk (ABILITY_MONK, the golden Buddha of Level27, game object NAME "Buddha", TagName Buddha, taken with 'Take'): as long as the
 -- player ducks (holds down) and stays like that, every 'interval' seconds he gets 'heal' energy back - but only 'healPerLevel' energy
@@ -3545,8 +3622,8 @@ STRONG_CUDGEL =
     strengthBonus = 20,
     scale = 1.1
 };
--- TODO (Content): abilities of the next items (e.g. ShoesDoubleJumpItem and ShoesSlideItem are in the inventory xml, but grant
--- nothing yet; the slide already has ABILITY_CAN_SLIDE, see applyAbilities). Key: game object NAME of the item. Pattern:
+-- TODO (Content): abilities of the next items (e.g. ShoesDoubleJumpItem is in the inventory xml, but grants nothing yet; ShoesSlide
+-- from the wheel riddle of Level40 grants ABILITY_CAN_SLIDE, see applyAbilities). Key: game object NAME of the item. Pattern:
 -- ABILITY_DOUBLE_JUMP = "Ability_DoubleJump";
 -- ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_BELT, ShoesSlide = ABILITY_CAN_SLIDE, ShoesDoubleJump = ABILITY_DOUBLE_JUMP };
 
@@ -3745,6 +3822,13 @@ ITEM_PICKUP_SPEECHES =
         "Now I can lift crates and barrels with 'Use' and carry them around.",
         "The action button throws them at enemies. Holding up while throwing sends them high into the air.",
         "And 'Use' with nothing in front of me puts it down again."
+    },
+    -- The slide shoes from Agathe's wheel riddle (Level40), ABILITY_CAN_SLIDE, see SLIDE_SHOES.
+    ShoesSlide =
+    {
+        "Now I can slide! And maybe also slide away some enemies, haha!",
+        "When I duck on a slope, I slide down.",
+        "And whoever stands in my way at full speed gets mowed down."
     },
     -- TODO (Content): captions for the next items (game object NAME). Without an entry Lax only says "Got it.". Pattern:
     -- <MyItemName> =
@@ -6578,6 +6662,27 @@ CLICK2POINT_INTERACTIONS =
         Read = { speech = "Strange signs on it. A sun and a moon. And a wheel in between." },
         Look = { lines = { "A wooden machine with a big wheel. A sun on one side, a moon on the other.", "Who builds something like that in the jungle?" } }
     },
+    -- Agathe's wheel riddle in Level40 (the three wheels, category PointOfInterest, TagName WheelPuzzle). 'Use' grabs the wheel in front of
+    -- Lax, left / right turn it, see WHEEL_PUZZLES and Level40/WheelPuzzle.lua.
+    WheelPuzzle =
+    {
+        Use  = { action = "useWheelPuzzle" },
+        Take = { speech = "It is set into the box. And far too heavy for my bag." },
+        Pull = { speech = "Pulling does nothing. I have to grab it and turn it." },
+        Talk = { speech = "Turn yourself, wheel! ... No? Then I will do it." },
+        Read = { speech = "No letters. Only a piece of a picture on each wheel." },
+        Look = { lines = { "Whoa, what is that?", "Agathe must have come up with this again. She is really crazy about riddles.", "Well then, let's get started." } }
+    },
+    -- The chest of the wheel riddle (category PointOfInterest, TagName WheelChest). 'Use' opens it.
+    WheelChest =
+    {
+        Use  = { action = "useWheelPuzzle" },
+        Take = { speech = "Too heavy for my bag. What is inside is enough." },
+        Pull = { speech = "The lid opens upwards. 'Use' should do." },
+        Talk = { speech = "Thank you, Agathe. ... Wherever you are." },
+        Read = { speech = "A little wheel is carved on the lid. Agathe, for sure." },
+        Look = { lines = { "A treasure chest. That was the prize of the riddle!" } }
+    },
     -- TODO (Content): a new kind of point of interest (TagName). Its category must be in CLICK2POINT.poiCategories, an action
     -- needs a branch in performAction (PrehistoricLax.lua). Missing verbs answer from CLICK2POINT_REFUSALS. Pattern:
     -- <MyTagName> =
@@ -6728,6 +6833,11 @@ LOOK_TEXTS =
     {
         "Emma, in front of her own shop. A real business woman now.",
         "I hope she gives a discount to old friends."
+    },
+    ShoesSlide =
+    {
+        "Shoes with smooth bone runners under the soles.",
+        "Made for sliding. Agathe thinks of everything."
     },
     -- TODO (Content): 'Look' texts of the next special objects (game object NAME). Pattern:
     -- <MyGameObjectName> =
