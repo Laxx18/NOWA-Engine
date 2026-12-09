@@ -65,6 +65,7 @@ namespace Ogre
         m_waveFrequencyScale(1.0f),
         m_waveChaos(0.0f),
         m_isUnderwater(false),
+        m_underwaterCheckOffset(Vector3::ZERO),
         m_shoreMapTex(nullptr),
         m_shoreRect(0.0f, 0.0f, 0.0f, 0.0f),
         m_shoreParams0(8.0f, 2.5f, 0.35f, 0.7f),
@@ -378,16 +379,19 @@ namespace Ogre
         const float enterUnder = surfaceY - hysteresis;
         const float leaveUnder = surfaceY + hysteresis;
 
-        const bool insideX = camPos.x >= m_OceanOrigin.x && camPos.x <= m_OceanOrigin.x + m_xzDimensions.x;
-        const bool insideZ = camPos.z >= m_OceanOrigin.z && camPos.z <= m_OceanOrigin.z + m_xzDimensions.y;
+        // The test point may be shifted (setUnderwaterCheckOffset), the cells below still follow the real camera position.
+        const Vector3 checkPos = camPos + m_underwaterCheckOffset;
+        const bool insideX = checkPos.x >= m_OceanOrigin.x && checkPos.x <= m_OceanOrigin.x + m_xzDimensions.x;
+        const bool insideZ = checkPos.z >= m_OceanOrigin.z && checkPos.z <= m_OceanOrigin.z + m_xzDimensions.y;
 
         if (!m_isUnderwater)
         {
-            m_isUnderwater = insideX && insideZ && camPos.y < enterUnder;
+            m_isUnderwater = insideX && insideZ && checkPos.y < enterUnder;
         }
         else
         {
-            m_isUnderwater = camPos.y < leaveUnder;
+            // Leaving the ocean rect sideways ends it as well (side view: walking out of the sea onto the jetty)
+            m_isUnderwater = insideX && insideZ && checkPos.y < leaveUnder;
         }
 
         const int32 basePixelDimension = static_cast<int32>(m_basePixelDimension);

@@ -60,6 +60,9 @@ namespace Ogre
         float m_waveFrequencyScale;
         float m_waveChaos;
         bool m_isUnderwater;
+        // Added to the camera position for the underwater test only (not for the cell placement). A side view camera stands in front
+        // of the play plane (e.g. 11 m in z), outside the ocean rect, so its own position never counts as under water.
+        Vector3 m_underwaterCheckOffset;
 
         // Shore map (optional, see setShoreMap): R = water depth 0..1 (0 = land/shoreline, 1 = maxDepth or deeper),
         // G = distance to the next shoreline 0..1 (1 = maxDistance or farther). Sampled in the vertex shader.
@@ -164,6 +167,16 @@ namespace Ogre
         bool isUnderwater(void) const
         {
             return m_isUnderwater;
+        }
+
+        /// Offset added to the camera position for the underwater test (e.g. 0 0 -11 for a side view camera 11 m in front of the play plane).
+        void setUnderwaterCheckOffset(const Vector3& offset)
+        {
+            m_underwaterCheckOffset = offset;
+        }
+        const Vector3& getUnderwaterCheckOffset(void) const
+        {
+            return m_underwaterCheckOffset;
         }
 
         /// True when the given world position is below the ocean base surface level.

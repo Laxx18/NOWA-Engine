@@ -17,6 +17,9 @@ module("Water", package.seeall);
 --     The water object for the player has Buoyancy Gravity 0 0 0 like a pool, the boats float on an own volume (see Level40_Scene.md).
 --     He floats at the VISIBLE sea (SEA.surfaceY, SEA.floatDepth), not at the top of the Sea trigger: there he was under the ocean surface
 --     and under the hull of the boat. Near a boat the jump is the boarding of Boat.lua (_G.boatBoardingReachable), not the jump here.
+--     The player controller itself does not jump in the sea (jump force 0): near the boat its ground rays hit the hull, and its jump came on
+--     top of the boarding (Lax 2026-12-09: catapulted 5-10 m up). Left the sea with the jump key still held (boarding), the land jump force
+--     only comes back once the key is released (seaJumpLock), else he jumped again right in the boat.
 --   Deep pool ('Flow Speed' = 0 and the water object at least DEEP_POOL_MIN_HEIGHT high, e.g. Level25):
 --     The player sinks and walks under water, slower. With a 'Buoyancy Gravity' (Level30/31/33/38) nothing here changes his gravity:
 --     the sinking and the drag come from the PhysicsBuoyancyComponent, the stronger jump (PLAYER_WATER_JUMP_FORCE) works against the drag.
@@ -98,6 +101,8 @@ local WATCHDOG_TIME = 0.5;
 local swimmers = {};
 -- Last splash sound time per water object id
 local lastSplashTimes = {};
+-- true, while the player left the sea with the jump key held (see the header), the land jump force waits for the release.
+local seaJumpLock = false;
 -- The jump forces of the player come from init.lua (PLAYER_JUMP_FORCE on land, PLAYER_WATER_JUMP_FORCE under water), never from the
 -- value read when he came in: read while it was still raised, he kept the high jump on land.
 local function getLandJumpForce()
@@ -255,6 +260,7 @@ local function restoreSwimmer(id)
     end
     swimmers[id] = nil;
     WATER_GRAVITY[id] = nil;
+    local leftSeaJumping = "sea" == swimmer.mode and true == swimmer.inputDevice:isActionDown(NOWA_A_JUMP);
     setSwimSound(swimmer, false);
     swimmer.physicsComponent:setGravity(swimmer.originalGravity);
     swimmer.physicsComponent:setSpeed(swimmer.originalSpeed);
@@ -267,6 +273,10 @@ local function restoreSwimmer(id)
         applySpeedShoes(swimmer.visitor);
     end
     swimmer.playerController:setJumpForce(getLandJumpForce());
+    if (true == leftSeaJumping) then
+        seaJumpLock = true;
+        swimmer.playerController:setJumpForce(0);
+    end
 end
 
 local function countWaters(swimmer)
@@ -300,6 +310,8 @@ local function enterMode(swimmer, mode)
         setGravityFactor(swimmer, WATERFALL_GRAVITY_FACTOR);
     elseif ("sea" == mode) then
         setSpeedFactor(swimmer, SEA.swimSpeedFactor);
+        -- The jump out of the sea is the one of updatePool or the boarding (Boat.lua), never the one of the player controller.
+        swimmer.playerController:setJumpForce(0);
         -- The first nip comes a moment after falling in, every further one after SEA.biteInterval (Water["update"]).
         swimmer.biteTimer = SEA.firstBiteDelay;
     elseif ("deep" == mode) then
@@ -535,6 +547,7 @@ Water["disconnect"] = function()
     end
     lastSplashTimes = {};
     deadVisitors = {};
+    seaJumpLock = false;
     waterCount = math.max(0, waterCount - 1);
 
     if (nil ~= playerDeadListenerId) then
@@ -551,8 +564,18 @@ Water["update"] = function(dt)
     local player = AppStateManager:getGameObjectController():getGameObjectFromName(PLAYER_NAME);
     if (nil ~= player and nil == swimmers[player:getId()]) then
         local playerController = player:getPlayerControllerJumpNRunComponent();
-        if (nil ~= playerController and math.abs(playerController:getJumpForce() - getLandJumpForce()) > 0.01) then
-            playerController:setJumpForce(getLandJumpForce());
+        if (true == seaJumpLock) then
+            local inputDevice = player:getInputDeviceComponent();
+            if (nil == inputDevice or false == inputDevice:isActionDown(NOWA_A_JUMP)) then
+                seaJumpLock = false;
+            end
+        end
+        local wantedJumpForce = getLandJumpForce();
+        if (true == seaJumpLock) then
+            wantedJumpForce = 0;
+        end
+        if (nil ~= playerController and math.abs(playerController:getJumpForce() - wantedJumpForce) > 0.01) then
+            playerController:setJumpForce(wantedJumpForce);
         end
     end
 

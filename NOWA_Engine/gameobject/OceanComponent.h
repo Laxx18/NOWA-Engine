@@ -10,6 +10,8 @@
 
 #include "main/EventManager.h"
 
+#include <atomic>
+
 namespace NOWA
 {
     class EXPORTED OceanComponent : public GameObjectComponent
@@ -221,6 +223,20 @@ namespace NOWA
         Ogre::String getShoreCategories(void) const;
 
         /**
+         * @brief	Offset added to the camera position for the underwater test (fullscreen underwater effect, isCameraUnderwater).
+         *			A side view camera stands in front of the play plane, outside the ocean rect: e.g. 0 0 -11 for a camera 11 m in front.
+         */
+        void setUnderwaterCheckOffset(const Ogre::Vector3& offset);
+        Ogre::Vector3 getUnderwaterCheckOffset(void) const;
+
+        /**
+         * @brief	Game object whose position (plus 'Underwater Check Offset') decides the underwater effect instead of the camera, 0 = the camera.
+         *			For side view games: the camera stays above the water while the player swims, e.g. the player with offset 0 0.4 0 (feet + 0.4 m).
+         */
+        void setUnderwaterTargetId(unsigned long targetId);
+        unsigned long getUnderwaterTargetId(void) const;
+
+        /**
          * @brief	Bakes the shore map: for each texel of the ocean rect the ground height below the water surface is taken from every Terra
          *			(TerraComponent) or, where there is no Terra, from a physics ray (static bodies of 'Shore Categories'). From that a depth map
          *			and a distance-to-shore map are built and uploaded to the ocean. Generic: works with Terra, meshes, blocks, procedural stuff.
@@ -381,6 +397,14 @@ namespace NOWA
         {
             return "Shore Categories";
         }
+        static const Ogre::String AttrUnderwaterCheckOffset(void)
+        {
+            return "Underwater Check Offset";
+        }
+        static const Ogre::String AttrUnderwaterTargetId(void)
+        {
+            return "Underwater Target Id";
+        }
         static const Ogre::String AttrBakeShoreMap(void)
         {
             return "Bake Shore Map";
@@ -395,6 +419,9 @@ namespace NOWA
 
         // Sends the surf/foam values (no rebake needed) to the ocean
         void applyShoreParams(void);
+
+        // Logic thread: the underwater test of the 'Underwater Target Id' game object, result in targetUnderwater
+        void updateTargetUnderwater(void);
 
         Ogre::String mapOceanBrdfToString(Ogre::OceanBrdf::OceanBrdf brdf);
         Ogre::OceanBrdf::OceanBrdf mapStringToOceanBrdf(const Ogre::String& strBrdf);
@@ -443,8 +470,12 @@ namespace NOWA
         Variant* shoreFoamWidth;
         Variant* shallowTint;
         Variant* shoreCategories;
+        Variant* underwaterCheckOffset;
+        Variant* underwaterTargetId;
         Variant* bakeShoreMapAction;
         bool shoreBakePending;
+        // Written on the logic thread (update), read on the render thread (isCameraUnderwater, WorkspaceComponents).
+        std::atomic<bool> targetUnderwater;
     };
 
 } // namespace end

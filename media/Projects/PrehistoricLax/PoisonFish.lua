@@ -15,7 +15,8 @@ require("init");
 --            seconds, so the player sees in time where the next one comes from (Lax 2026-12-08: "they come out of nowhere").
 --   Warn     Its back shows at the surface for warnTime seconds and it wriggles (splash): the warning, now the timing counts.
 --   Jump     A leap in an arc over the water. The top of the arc is where the player will be at that time (his speed is taken into account,
---            the boat carries him), peakAbovePlayer over his feet: chest height. Ducking (half the height) or jumping lets it fly past.
+--            the boat carries him), peakAbovePlayer over his feet: chest height. Only a jump lets it fly past: when he ducks, the top of the
+--            arc follows him down (peakWhenDucking, at most peakFollowSpeed m/s), so ducking in the boat no longer helps (Lax 2026-12-09).
 --            If he is in the water, it snaps lower (peakInWater). A touch costs POISON_FISH.damage energy (hurtPlayerByPoison, PrehistoricLax.lua).
 --   Dive     Splash, under water again, then the pause (interval + a random part).
 --
@@ -137,18 +138,26 @@ local function startWarn(fish)
     playSplash(fish);
 end
 
-local function startJump(fish)
-    local feetY = player:getPosition().y;
+-- The top of the arc for the player with his feet at feetY: chest height, lower in the water and when he ducks.
+-- Never lower than minPeakAboveWater over the surface, never higher than maxPeak over the water.
+local function getPeakY(feetY)
     local peakY = feetY + POISON_FISH.peakAbovePlayer;
     if (feetY < POISON_FISH.waterY - 0.3) then
         peakY = feetY + POISON_FISH.peakInWater;
+    elseif (true == isPlayerDucking()) then
+        peakY = feetY + POISON_FISH.peakWhenDucking;
     end
-    -- Never lower than just above the surface, never higher than maxPeak over the water.
-    peakY = math.max(POISON_FISH.waterY + 0.5, math.min(POISON_FISH.waterY + POISON_FISH.maxPeak, peakY));
+    return math.max(POISON_FISH.waterY + POISON_FISH.minPeakAboveWater, math.min(POISON_FISH.waterY + POISON_FISH.maxPeak, peakY));
+end
+
+local function startJump(fish)
+    local feetY = player:getPosition().y;
     local meetX = predictPlayerX(POISON_FISH.jumpTime * 0.5);
     fish.endX = meetX + (meetX - fish.startX);
     fish.baseY = POISON_FISH.waterY - 0.6;
-    fish.peakY = peakY;
+    -- The feet at the start of the leap: a jump of the player lets it fly below him, only ducking is followed (updateFish).
+    fish.feetY = feetY;
+    fish.peakY = getPeakY(feetY);
     fish.state = "Jump";
     fish.timer = 0;
     fish.hasHit = false;
@@ -201,6 +210,10 @@ local function updateFish(fish, dt)
 
     if ("Jump" == fish.state) then
         fish.timer = fish.timer + dt;
+        -- Ducking (or standing up again) moves the top of the arc softly, so the fish does not jump in its flight.
+        local wantedPeakY = getPeakY(fish.feetY);
+        local maxStep = POISON_FISH.peakFollowSpeed * dt;
+        fish.peakY = fish.peakY + math.max(-maxStep, math.min(maxStep, wantedPeakY - fish.peakY));
         local s = math.min(1.0, fish.timer / POISON_FISH.jumpTime);
         local x = fish.startX + (fish.endX - fish.startX) * s;
         local y = fish.baseY + (fish.peakY - fish.baseY) * 4.0 * s * (1.0 - s);

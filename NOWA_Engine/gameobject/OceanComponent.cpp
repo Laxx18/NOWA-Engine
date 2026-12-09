@@ -98,8 +98,11 @@ namespace NOWA
         shoreFoamWidth(new Variant(OceanComponent::AttrShoreFoamWidth(), 1.5f, this->attributes)),
         shallowTint(new Variant(OceanComponent::AttrShallowTint(), 0.6f, this->attributes)),
         shoreCategories(new Variant(OceanComponent::AttrShoreCategories(), Ogre::String("All"), this->attributes)),
+        underwaterCheckOffset(new Variant(OceanComponent::AttrUnderwaterCheckOffset(), Ogre::Vector3::ZERO, this->attributes)),
+        underwaterTargetId(new Variant(OceanComponent::AttrUnderwaterTargetId(), static_cast<unsigned long>(0), this->attributes, true)),
         bakeShoreMapAction(new Variant(OceanComponent::AttrBakeShoreMap(), "Bake Shore Map Now", this->attributes)),
-        shoreBakePending(true)
+        shoreBakePending(true),
+        targetUnderwater(false)
     {
         this->cameraId->setDescription("The optional camera game object id which can be set. E.g. useful if the MinimapComponent is involved, to set the minimap camera, so that ocean is painted correctly on minimap. Can be left of, default is the "
                                        "main active camera.");
@@ -220,6 +223,15 @@ namespace NOWA
 
         this->shoreCategories->setDescription("Only for parts without Terra: categories of static physics bodies that count as ground for the shore map, "
                                               "e.g. 'All' or '+All-Bridge'. Dynamic bodies and trigger volumes are always ignored.");
+
+        this->underwaterCheckOffset->setDescription("Offset added to the camera position for the underwater test (fullscreen underwater effect). "
+                                                    "A side view camera stands in front of the play plane and so outside the ocean rect, e.g. 0 0 -11 "
+                                                    "for a camera 11 m in front of z 0. A negative y switches the effect on earlier, before the camera itself dives. "
+                                                    "With an 'Underwater Target Id' the offset is added to the position of that game object instead.");
+
+        this->underwaterTargetId->setDescription("Game object whose position (plus 'Underwater Check Offset') decides the fullscreen underwater effect instead "
+                                                 "of the camera, 0 = the camera. For side view games, where the camera stays above the water while the "
+                                                 "player swims: e.g. the player with offset 0 0.4 0 (his origin is at his feet).");
 
         this->bakeShoreMapAction->addUserData(GameObject::AttrActionExec());
         this->bakeShoreMapAction->addUserData(GameObject::AttrActionExecId(), "OceanComponent.BakeShoreMap");
@@ -401,6 +413,16 @@ namespace NOWA
             this->shoreCategories->setValue(XMLConverter::getAttrib(propertyElement, "data", "All"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "UnderwaterCheckOffset")
+        {
+            this->underwaterCheckOffset->setValue(XMLConverter::getAttribVector3(propertyElement, "data", Ogre::Vector3::ZERO));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "UnderwaterTargetId")
+        {
+            this->underwaterTargetId->setValue(XMLConverter::getAttribUnsignedLong(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         return true;
     }
@@ -518,6 +540,8 @@ namespace NOWA
         Ogre::String id = this->gameObjectPtr->getName() + this->getClassName() + "::update" + Ogre::StringConverter::toString(this->index);
         NOWA::GraphicsModule::getInstance()->removeTrackedClosure(id);
 
+        this->targetUnderwater.store(false);
+
         return true;
     }
 
@@ -525,6 +549,8 @@ namespace NOWA
     {
         if (false == notSimulating)
         {
+            this->updateTargetUnderwater();
+
             auto closureFunction = [this](Ogre::Real renderDt)
             {
                 if (nullptr != this->ocean)
@@ -582,6 +608,7 @@ namespace NOWA
                 this->ocean->setWaveTimeScale(this->waveTimeScale->getReal());
                 this->ocean->setWaveFrequencyScale(this->waveFrequencyScale->getReal());
                 this->ocean->setWaveChaos(this->waveChaos->getReal());
+                this->ocean->setUnderwaterCheckOffset(this->underwaterCheckOffset->getVector3());
 
                 this->ocean->setBasePixelDimension(32);
 
@@ -1023,6 +1050,14 @@ namespace NOWA
         {
             this->setShoreCategories(attribute->getString());
         }
+        else if (OceanComponent::AttrUnderwaterCheckOffset() == attribute->getName())
+        {
+            this->setUnderwaterCheckOffset(attribute->getVector3());
+        }
+        else if (OceanComponent::AttrUnderwaterTargetId() == attribute->getName())
+        {
+            this->setUnderwaterTargetId(attribute->getULong());
+        }
     }
 
     bool OceanComponent::executeAction(const Ogre::String& actionId, NOWA::Variant* attribute)
@@ -1248,6 +1283,18 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "ShoreCategories"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->shoreCategories->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "9"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "UnderwaterCheckOffset"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->underwaterCheckOffset->getVector3())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "2"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "UnderwaterTargetId"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->underwaterTargetId->getULong())));
         propertiesXML->append_node(propertyXML);
     }
 
@@ -1841,6 +1888,11 @@ namespace NOWA
 
     bool OceanComponent::isCameraUnderwater(void) const
     {
+        // A target game object decides instead of the camera (see setUnderwaterTargetId)
+        if (0 != this->underwaterTargetId->getULong())
+        {
+            return this->targetUnderwater.load();
+        }
         if (nullptr != this->ocean)
         {
             return this->ocean->isUnderwater();
@@ -2016,6 +2068,70 @@ namespace NOWA
     Ogre::String OceanComponent::getShoreCategories(void) const
     {
         return this->shoreCategories->getString();
+    }
+
+    void OceanComponent::setUnderwaterCheckOffset(const Ogre::Vector3& offset)
+    {
+        this->underwaterCheckOffset->setValue(offset);
+        if (nullptr != this->ocean)
+        {
+            // Read by Ocean::update on the render thread
+            Ogre::Ocean* ocean = this->ocean;
+            NOWA::GraphicsModule::RenderCommand renderCommand = [ocean, offset]()
+            {
+                ocean->setUnderwaterCheckOffset(offset);
+            };
+            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "OceanComponent::setUnderwaterCheckOffset");
+        }
+    }
+
+    Ogre::Vector3 OceanComponent::getUnderwaterCheckOffset(void) const
+    {
+        return this->underwaterCheckOffset->getVector3();
+    }
+
+    void OceanComponent::setUnderwaterTargetId(unsigned long targetId)
+    {
+        this->underwaterTargetId->setValue(targetId);
+        if (0 == targetId)
+        {
+            this->targetUnderwater.store(false);
+        }
+    }
+
+    unsigned long OceanComponent::getUnderwaterTargetId(void) const
+    {
+        return this->underwaterTargetId->getULong();
+    }
+
+    void OceanComponent::updateTargetUnderwater(void)
+    {
+        const unsigned long targetId = this->underwaterTargetId->getULong();
+        if (0 == targetId || nullptr == this->ocean)
+        {
+            this->targetUnderwater.store(false);
+            return;
+        }
+
+        GameObjectPtr targetGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(targetId);
+        if (nullptr == targetGameObjectPtr)
+        {
+            this->targetUnderwater.store(false);
+            return;
+        }
+
+        // Same small hysteresis as Ocean::update for the camera, so the effect does not flicker at the waterline. The ocean rect and its
+        // base height are only set when the ocean is created, so reading them here on the logic thread is fine.
+        const Ogre::Real hysteresis = 0.05f;
+        const Ogre::Vector3 checkPos = targetGameObjectPtr->getPosition() + this->underwaterCheckOffset->getVector3();
+        if (false == this->targetUnderwater.load())
+        {
+            this->targetUnderwater.store(this->ocean->isUnderwater(checkPos + Ogre::Vector3(0.0f, hysteresis, 0.0f)));
+        }
+        else
+        {
+            this->targetUnderwater.store(this->ocean->isUnderwater(checkPos - Ogre::Vector3(0.0f, hysteresis, 0.0f)));
+        }
     }
 
     void OceanComponent::applyShoreParams(void)

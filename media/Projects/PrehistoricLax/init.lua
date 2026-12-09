@@ -2223,7 +2223,7 @@ BOAT_COMMON =
     rockAngleDeg = 2.5,
     rockFrequency = 0.32,
     riderDip = 0.06,
-    boardReach = 1.5,
+    boardReach = 2.5,
     boardInset = 0.6,
     boardDrop = 0.1
 };
@@ -2285,6 +2285,11 @@ POISON_FISH =
     jumpLength = 7.0,
     peakAbovePlayer = 1.0,
     peakInWater = 0.5,
+    -- Ducking does not help (Lax 2026-12-09): the top of the arc follows him down to this height over his feet, at most peakFollowSpeed m/s
+    peakWhenDucking = 0.35,
+    peakFollowSpeed = 4.0,
+    -- The lowest top of the arc over the water surface (the ducking player in the boat stands just above it)
+    minPeakAboveWater = 0.25,
     maxPeak = 4.0,
     playerHeight = 1.32,
     playerDuckHeight = 0.66,
