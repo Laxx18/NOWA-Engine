@@ -16,6 +16,11 @@ GPL v3
 #include <unordered_set>
 #include <vector>
 
+namespace OgreNewt
+{
+    class Body;
+}
+
 namespace NOWA
 {
     class PlanetTerraComponent;
@@ -50,6 +55,15 @@ namespace NOWA
      * HlmsWind::PlanetUpFromNormalCustomParameter: the shader bends the blade only in the tangent plane of the planet (the blade
      * normal is the local up). Without it the world space wind would stretch the blades on the sides of the planet.
      *
+     * LAYERS: 'Rule Layer Weights' (R dirt, G grass, B sand, A rock, as ProceduralPlanetComponent paints them) is multiplied with
+     * the blend weights of PlanetTerra at the instance: 1 1 1 1 = everywhere, 0.2 1 0 0 = forest on grass, a little on dirt, never
+     * on sand or rock. Water stays free via the height range (min above the ocean radius).
+     *
+     * COLLISION: rules with 'Rule Collision Radius' > 0 get one static compound of cylinders per tile, but only for the tiles
+     * within 'Collision Distance' of the camera (created at most one per frame, destroyed again when out of range). The bodies carry
+     * the planet's PhysicsArtifactComponent as user data and the planet's category, so for the game the trees are part of the
+     * planet. They are only kept while the planet stands still (landed); when the planet moves they are destroyed.
+     *
      * RULE MESH empty = procedural cross-quad grass blades (one mesh per tile), else one Item per instance (Ogre-Next instances
      * equal mesh + datablock automatically).
      */
@@ -73,6 +87,9 @@ namespace NOWA
             Ogre::Vector2 scaleRange = Ogre::Vector2(0.8f, 1.2f);
             Ogre::Vector2 bladeSize = Ogre::Vector2(0.15f, 0.5f); // grass: half width, height
             bool castShadows = false;
+            Ogre::Vector4 layerWeights = Ogre::Vector4(1.0f, 1.0f, 1.0f, 1.0f); // R dirt, G grass, B sand, A rock
+            Ogre::Real collisionRadius = 0.0f;                                  // 0 = no collision
+            Ogre::Real collisionHeight = 4.0f;
         };
 
         /**
@@ -94,6 +111,18 @@ namespace NOWA
             Ogre::Vector3 position;
             Ogre::Quaternion orientation;
             Ogre::Real scale;
+        };
+
+        /**
+         * @brief Collision of one (tile, rule). Logic thread only.
+         */
+        struct TileCollision
+        {
+            Ogre::Vector3 origin; // planet-local tile origin
+            std::vector<MeshInstance> instances;
+            Ogre::Real collisionRadius = 0.0f;
+            Ogre::Real collisionHeight = 0.0f;
+            OgreNewt::Body* body = nullptr;
         };
 
     public:
@@ -241,6 +270,10 @@ namespace NOWA
 
         unsigned int getTilesPerFrame(void) const;
 
+        void setCollisionDistance(Ogre::Real collisionDistance);
+
+        Ogre::Real getCollisionDistance(void) const;
+
         void setRuleCount(unsigned int ruleCount);
 
         unsigned int getRuleCount(void) const;
@@ -285,6 +318,18 @@ namespace NOWA
 
         bool getRuleCastShadows(unsigned int index) const;
 
+        void setRuleLayerWeights(unsigned int index, const Ogre::Vector4& layerWeights);
+
+        Ogre::Vector4 getRuleLayerWeights(unsigned int index) const;
+
+        void setRuleCollisionRadius(unsigned int index, Ogre::Real collisionRadius);
+
+        Ogre::Real getRuleCollisionRadius(unsigned int index) const;
+
+        void setRuleCollisionHeight(unsigned int index, Ogre::Real collisionHeight);
+
+        Ogre::Real getRuleCollisionHeight(unsigned int index) const;
+
         /**
          * @brief Destroys all tiles, they are generated again around the camera (e.g. after sculpting the planet or changing a rule).
          */
@@ -311,6 +356,10 @@ namespace NOWA
         static Ogre::String AttrTilesPerFrame(void)
         {
             return "Tiles Per Frame";
+        }
+        static Ogre::String AttrCollisionDistance(void)
+        {
+            return "Collision Distance";
         }
         static Ogre::String AttrRegenerate(void)
         {
@@ -360,6 +409,18 @@ namespace NOWA
         {
             return "Rule Cast Shadows ";
         }
+        static Ogre::String AttrRuleLayerWeights(void)
+        {
+            return "Rule Layer Weights ";
+        }
+        static Ogre::String AttrRuleCollisionRadius(void)
+        {
+            return "Rule Collision Radius ";
+        }
+        static Ogre::String AttrRuleCollisionHeight(void)
+        {
+            return "Rule Collision Height ";
+        }
         static Ogre::String ActionRegenerate(void)
         {
             return "PlanetFoliageComponent.Regenerate";
@@ -405,6 +466,22 @@ namespace NOWA
 
         void ensureRootNode(void);
 
+        /**
+         * @brief 0..1: dot of the rule's layer weights with the PlanetTerra blend weights at the planet-local direction.
+         */
+        Ogre::Real getLayerFactor(const Ogre::Vector3& dir, const Ogre::Vector4& layerWeights);
+
+        /**
+         * @brief Creates the tile compounds within 'Collision Distance' (one per call at most), destroys the ones out of range.
+         */
+        void updateCollisions(const Ogre::Vector3& cameraLocal, Ogre::Real tileArc);
+
+        void createTileCollision(TileCollision& tileCollision);
+
+        void destroyTileCollision(TileCollision& tileCollision);
+
+        void destroyAllCollisions(void);
+
         void destroyRootNode(void);
 
     private:
@@ -414,6 +491,7 @@ namespace NOWA
         Variant* seed;
         Variant* tileSize;
         Variant* tilesPerFrame;
+        Variant* collisionDistance;
         Variant* regenerateButton;
         Variant* ruleCount;
 
@@ -427,6 +505,9 @@ namespace NOWA
         std::vector<Variant*> ruleScaleRanges;
         std::vector<Variant*> ruleBladeSizes;
         std::vector<Variant*> ruleCastShadows;
+        std::vector<Variant*> ruleLayerWeights;
+        std::vector<Variant*> ruleCollisionRadii;
+        std::vector<Variant*> ruleCollisionHeights;
 
         // Copy of the rule values for the generation (logic thread)
         std::vector<Rule> rules;
@@ -438,6 +519,17 @@ namespace NOWA
         std::unordered_map<uint64_t, std::shared_ptr<TileRender>> activeTiles;
         // Logic thread: wanted keys not created yet, nearest first
         std::vector<uint64_t> pendingKeys;
+
+        // Logic thread: collision data of the (tile, rule) entries of rules with a collision radius
+        std::unordered_map<uint64_t, TileCollision> tileCollisions;
+        // Planet transform when the collision bodies were created; they are destroyed as soon as the planet moves
+        Ogre::Vector3 collisionPlanetPosition;
+        Ogre::Quaternion collisionPlanetOrientation;
+
+        // Copy of the PlanetTerra blend weights (RGBA8, blendTexSize^2), taken on the first use and again on regenerate
+        std::vector<uint8_t> blendData;
+        int blendTexSize;
+        bool blendDataLoaded;
 
         Ogre::Vector3 lastScanCameraLocal;
         bool scanRequested;

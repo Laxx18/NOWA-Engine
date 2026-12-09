@@ -49,7 +49,7 @@
 // Diagnostic: logs the global game objects (position of node and body, Visible, every component with Activated true) when the simulation
 // snapshot is taken, right after it has been restored when stopping, and one second later. Shows whether a runtime value survives a stop.
 // Only at start and stop, no per frame cost. Comment out, when not needed anymore.
-// #define NOWA_SNAPSHOT_DIAG
+#define NOWA_SNAPSHOT_DIAG
 
 namespace
 {
@@ -1043,7 +1043,7 @@ namespace NOWA
 
     // Diagnostic (Lax 2026-12-07: Level39 in NOWA-Design only ~55 logic steps a second, Level38 ~120, the exe is fast): once a second the time of
     // all game object updates and the 10 most expensive game objects with their components. Comment out to switch it off.
-    // #define NOWA_LOGIC_UPDATE_DIAG
+#define NOWA_LOGIC_UPDATE_DIAG
 
 #ifdef NOWA_LOGIC_UPDATE_DIAG
     namespace

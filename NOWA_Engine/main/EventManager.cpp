@@ -8,7 +8,7 @@
 // Diagnostic (Lax 2026-12-07, Level39 slower in NOWA-Design than in the game): counts every event that is triggered (synchronous, the listeners
 // run inside the caller, e.g. inside a Lua update) or dispatched from the queue, per event name and sender (file:line), with the listener
 // count and the time spent in the listeners. Logged once per second as [EVENT-DIAG]. Logic thread only. Comment out to switch it off.
-// #define NOWA_EVENT_DIAG
+#define NOWA_EVENT_DIAG
 
 #ifdef NOWA_EVENT_DIAG
 #include <algorithm>

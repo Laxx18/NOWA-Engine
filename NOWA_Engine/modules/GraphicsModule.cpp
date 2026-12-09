@@ -28,8 +28,8 @@
 // Attention: TEMPORARY diagnostic for the suspended-render wait and for the render loop itself.
 // Comment the define out once the measurement is done. Everything it adds is aggregated, never one
 // log line per iteration.
-// #define NOWA_SUSPEND_WAIT_TIMING
-// #define CLOSURE_DEBUG
+#define NOWA_SUSPEND_WAIT_TIMING
+#define CLOSURE_DEBUG
 
 // Attention: TEMPORARY diagnostic for cyclic hitches that only appear with VSync on. Comment out when done.
 // Logs once per second (aggregated, never one line per frame):
@@ -40,7 +40,7 @@
 //                arrive in time, the picture stands still) and how many logic steps happened between two render frames (2 or more = jump).
 // Single lines are only written for outliers, with a hard cap per second.
 // [HITCH-WAIT] also names the Lua script line that caused a wait (when it came from Lua on the logic thread), e.g. "from PrehistoricLax.lua:3484".
-// #define NOWA_HITCH_DIAG
+#define NOWA_HITCH_DIAG
 
 #ifdef NOWA_SUSPEND_WAIT_TIMING
 

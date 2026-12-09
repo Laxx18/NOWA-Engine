@@ -4,6 +4,7 @@
 #include "camera/CameraManager.h"
 #include "gameobject/GameObjectController.h"
 #include "gameobject/GameObjectFactory.h"
+#include "gameobject/PhysicsArtifactComponent.h"
 #include "main/AppStateManager.h"
 #include "modules/GraphicsModule.h"
 #include "modules/LuaScriptApi.h"
@@ -113,9 +114,14 @@ namespace NOWA
         seed(new Variant(PlanetFoliageComponent::AttrSeed(), static_cast<unsigned int>(12345), this->attributes)),
         tileSize(new Variant(PlanetFoliageComponent::AttrTileSize(), 32.0f, this->attributes)),
         tilesPerFrame(new Variant(PlanetFoliageComponent::AttrTilesPerFrame(), static_cast<unsigned int>(2), this->attributes)),
+        collisionDistance(new Variant(PlanetFoliageComponent::AttrCollisionDistance(), 40.0f, this->attributes)),
         regenerateButton(new Variant(PlanetFoliageComponent::AttrRegenerate(), Ogre::String("Regenerate"), this->attributes)),
         ruleCount(new Variant(PlanetFoliageComponent::AttrRuleCount(), static_cast<unsigned int>(0), this->attributes)),
         rootNode(nullptr),
+        collisionPlanetPosition(Ogre::Vector3::ZERO),
+        collisionPlanetOrientation(Ogre::Quaternion::IDENTITY),
+        blendTexSize(0),
+        blendDataLoaded(false),
         lastScanCameraLocal(Ogre::Vector3(std::numeric_limits<Ogre::Real>::max())),
         scanRequested(true),
         meshCounter(0u)
@@ -126,6 +132,8 @@ namespace NOWA
         this->tileSize->setConstraints(8.0f, 256.0f);
         this->tilesPerFrame->setDescription("At most this many tiles are generated per frame (the nearest first).");
         this->tilesPerFrame->setConstraints(1u, 16u);
+        this->collisionDistance->setDescription("Tiles of rules with a collision radius get physics within this distance of the camera (m). 0 = no physics at all.");
+        this->collisionDistance->setConstraints(0.0f, 500.0f);
 
         this->regenerateButton->setDescription("Destroys all tiles, they are generated again around the camera (e.g. after sculpting the planet).");
         this->regenerateButton->addUserData(GameObject::AttrActionExec());
@@ -196,6 +204,11 @@ namespace NOWA
             this->tilesPerFrame->setValue(XMLConverter::getAttribUnsignedInt(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrCollisionDistance())
+        {
+            this->collisionDistance->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrRuleCount())
         {
             this->ruleCount->setValue(std::min(XMLConverter::getAttribUnsignedInt(propertyElement, "data"), MAX_RULES));
@@ -263,6 +276,21 @@ namespace NOWA
                 this->ruleCastShadows[i]->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
                 propertyElement = propertyElement->next_sibling("property");
             }
+            if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrRuleLayerWeights() + index)
+            {
+                this->ruleLayerWeights[i]->setValue(XMLConverter::getAttribVector4(propertyElement, "data"));
+                propertyElement = propertyElement->next_sibling("property");
+            }
+            if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrRuleCollisionRadius() + index)
+            {
+                this->ruleCollisionRadii[i]->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+                propertyElement = propertyElement->next_sibling("property");
+            }
+            if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrRuleCollisionHeight() + index)
+            {
+                this->ruleCollisionHeights[i]->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+                propertyElement = propertyElement->next_sibling("property");
+            }
         }
 
         this->readRulesFromVariants();
@@ -284,6 +312,9 @@ namespace NOWA
             this->ruleScaleRanges.resize(newSize, nullptr);
             this->ruleBladeSizes.resize(newSize, nullptr);
             this->ruleCastShadows.resize(newSize, nullptr);
+            this->ruleLayerWeights.resize(newSize, nullptr);
+            this->ruleCollisionRadii.resize(newSize, nullptr);
+            this->ruleCollisionHeights.resize(newSize, nullptr);
         }
 
         if (nullptr != this->ruleMeshes[i])
@@ -331,6 +362,18 @@ namespace NOWA
 
         this->ruleCastShadows[i] = new Variant(PlanetFoliageComponent::AttrRuleCastShadows() + index, !isGrass, this->attributes);
         this->ruleCastShadows[i]->setDescription("Only for meshes: casts shadows (grass never does).");
+
+        this->ruleLayerWeights[i] = new Variant(PlanetFoliageComponent::AttrRuleLayerWeights() + index, Ogre::Vector4(1.0f, 1.0f, 1.0f, 1.0f), this->attributes);
+        this->ruleLayerWeights[i]->setDescription("Weight per PlanetTerra layer: R dirt, G grass, B sand, A rock (as ProceduralPlanetComponent paints). "
+                                                  "Multiplied with the painted blend weights: 1 1 1 1 = everywhere, 0.2 1 0 0 = mostly on grass, never on sand or rock.");
+
+        this->ruleCollisionRadii[i] = new Variant(PlanetFoliageComponent::AttrRuleCollisionRadius() + index, isGrass ? 0.0f : 0.3f, this->attributes);
+        this->ruleCollisionRadii[i]->setDescription("Only for meshes: radius of the collision cylinder at scale 1 (m). 0 = no collision.");
+        this->ruleCollisionRadii[i]->setConstraints(0.0f, 20.0f);
+
+        this->ruleCollisionHeights[i] = new Variant(PlanetFoliageComponent::AttrRuleCollisionHeight() + index, 4.0f, this->attributes);
+        this->ruleCollisionHeights[i]->setDescription("Only for meshes: height of the collision cylinder at scale 1 (m), from the root upwards.");
+        this->ruleCollisionHeights[i]->setConstraints(0.1f, 100.0f);
     }
 
     void PlanetFoliageComponent::readRulesFromVariants(void)
@@ -350,6 +393,9 @@ namespace NOWA
             rule.scaleRange = this->ruleScaleRanges[i]->getVector2();
             rule.bladeSize = this->ruleBladeSizes[i]->getVector2();
             rule.castShadows = this->ruleCastShadows[i]->getBool();
+            rule.layerWeights = this->ruleLayerWeights[i]->getVector4();
+            rule.collisionRadius = true == rule.meshName.empty() ? 0.0f : this->ruleCollisionRadii[i]->getReal();
+            rule.collisionHeight = this->ruleCollisionHeights[i]->getReal();
         }
     }
 
@@ -424,6 +470,13 @@ namespace NOWA
         {
             return false;
         }
+
+        // Planet LOD running: stand exactly on the visible chunk surface (today's shape + detail octaves)
+        if (true == planetTerraComponent->isLodActive())
+        {
+            return planetTerraComponent->sampleSurfaceLocal(dir, outLocalPos, outFaceNormal);
+        }
+
         const PlanetTerra* planet = planetTerraComponent->getPlanetTerra();
         const std::vector<Ogre::Vector3>& vertices = planet->getVertices();
         const int segH = planet->getSegmentsH();
@@ -531,6 +584,12 @@ namespace NOWA
             {
                 this->destroyTile(it->second);
                 this->activeTiles.erase(it);
+            }
+            auto collisionIt = this->tileCollisions.find(key);
+            if (collisionIt != this->tileCollisions.end())
+            {
+                this->destroyTileCollision(collisionIt->second);
+                this->tileCollisions.erase(collisionIt);
             }
         }
 
@@ -665,6 +724,7 @@ namespace NOWA
         const int gridCells = std::max(1, static_cast<int>(std::ceil(std::sqrt(std::max(wantedCount, 1.0f)))));
         const Ogre::Real acceptProbability = wantedCount / static_cast<Ogre::Real>(gridCells * gridCells);
         const Ogre::Real slopeCos = std::cos(Ogre::Degree(rule.maxSlope).valueRadians());
+        const bool useLayers = rule.layerWeights != Ogre::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 
         std::vector<float> grassVertices;
         std::vector<Ogre::uint32> grassIndices;
@@ -706,6 +766,15 @@ namespace NOWA
                 if (faceNormal.dotProduct(dir) < slopeCos)
                 {
                     continue;
+                }
+                if (true == useLayers)
+                {
+                    // accept is uniform in [0, acceptProbability] here: thinning by the layer factor needs no extra random number,
+                    // so the pattern stays the same for every layer setting.
+                    if (accept > acceptProbability * this->getLayerFactor(dir, rule.layerWeights))
+                    {
+                        continue;
+                    }
                 }
 
                 Ogre::Vector3 up = dir * (1.0f - rule.alignToNormal) + faceNormal * rule.alignToNormal;
@@ -771,6 +840,16 @@ namespace NOWA
 
         std::shared_ptr<TileRender> tileRender = std::make_shared<TileRender>();
         this->activeTiles[key] = tileRender;
+
+        if (rule.collisionRadius > 0.0f && false == meshInstances.empty())
+        {
+            // The body itself is created by updateCollisions, only near the camera
+            TileCollision& tileCollision = this->tileCollisions[key];
+            tileCollision.origin = origin;
+            tileCollision.instances = meshInstances;
+            tileCollision.collisionRadius = rule.collisionRadius;
+            tileCollision.collisionHeight = rule.collisionHeight;
+        }
 
         if (grassVertices.empty() && meshInstances.empty())
         {
@@ -990,11 +1069,13 @@ namespace NOWA
 
     void PlanetFoliageComponent::destroyAllTiles(bool wait)
     {
+        this->destroyAllCollisions();
         for (auto& entry : this->activeTiles)
         {
             this->destroyTile(entry.second);
         }
         this->activeTiles.clear();
+        this->tileCollisions.clear();
         this->pendingKeys.clear();
         this->scanRequested = true;
 
@@ -1096,6 +1177,175 @@ namespace NOWA
         {
             this->pendingKeys.erase(this->pendingKeys.begin(), this->pendingKeys.begin() + consumed);
         }
+
+        this->updateCollisions(cameraLocal, tileArc);
+    }
+
+    Ogre::Real PlanetFoliageComponent::getLayerFactor(const Ogre::Vector3& dir, const Ogre::Vector4& layerWeights)
+    {
+        if (false == this->blendDataLoaded)
+        {
+            this->blendDataLoaded = true;
+            PlanetTerraComponent* planetTerraComponent = this->findPlanetTerraComponent();
+            if (nullptr != planetTerraComponent && nullptr != planetTerraComponent->getPlanetTerra())
+            {
+                this->blendData = planetTerraComponent->getPlanetTerra()->getBlendDataCopy();
+                this->blendTexSize = planetTerraComponent->getPlanetTerra()->getBlendTexSize();
+            }
+            if (this->blendTexSize <= 0 || this->blendData.size() < static_cast<size_t>(this->blendTexSize) * static_cast<size_t>(this->blendTexSize) * 4u)
+            {
+                // No painted layers (e.g. a moon without blend map): every layer counts fully
+                this->blendData.clear();
+            }
+        }
+
+        if (true == this->blendData.empty())
+        {
+            return 1.0f;
+        }
+
+        // Same mapping as the PlanetTerra UV sphere: dir = (sin(phi) cos(theta), cos(phi), sin(phi) sin(theta)), u = theta / 2pi, v = phi / pi
+        Ogre::Real theta = std::atan2(dir.z, dir.x);
+        if (theta < 0.0f)
+        {
+            theta += Ogre::Math::TWO_PI;
+        }
+        const Ogre::Real phi = std::acos(Ogre::Math::Clamp(dir.y, -1.0f, 1.0f));
+        const int size = this->blendTexSize;
+        const int px = std::min(size - 1, std::max(0, static_cast<int>(theta / Ogre::Math::TWO_PI * static_cast<Ogre::Real>(size))));
+        const int py = std::min(size - 1, std::max(0, static_cast<int>(phi / Ogre::Math::PI * static_cast<Ogre::Real>(size))));
+        const size_t index = (static_cast<size_t>(py) * static_cast<size_t>(size) + static_cast<size_t>(px)) * 4u;
+
+        const Ogre::Real factor = (layerWeights.x * this->blendData[index + 0u] + layerWeights.y * this->blendData[index + 1u] + layerWeights.z * this->blendData[index + 2u] + layerWeights.w * this->blendData[index + 3u]) / 255.0f;
+        return Ogre::Math::Clamp(factor, 0.0f, 1.0f);
+    }
+
+    void PlanetFoliageComponent::updateCollisions(const Ogre::Vector3& cameraLocal, Ogre::Real tileArc)
+    {
+        if (true == this->tileCollisions.empty())
+        {
+            return;
+        }
+
+        const Ogre::Real distance = this->collisionDistance->getReal();
+
+        // The bodies are static: as soon as the planet moves (orbit, teleport) they are destroyed. They come back when it stands
+        // still again (landed). Never moved per frame.
+        const Ogre::Vector3 planetPosition = this->gameObjectPtr->getPosition();
+        const Ogre::Quaternion planetOrientation = this->gameObjectPtr->getOrientation();
+        const bool planetMoved = planetPosition.squaredDistance(this->collisionPlanetPosition) > 1e-4f || false == planetOrientation.equals(this->collisionPlanetOrientation, Ogre::Degree(0.01f));
+        if (true == planetMoved)
+        {
+            this->destroyAllCollisions();
+            this->collisionPlanetPosition = planetPosition;
+            this->collisionPlanetOrientation = planetOrientation;
+            // Wait one frame: if the planet still moves next frame, nothing gets created
+            return;
+        }
+
+        bool createdOne = false;
+        for (auto& entry : this->tileCollisions)
+        {
+            TileCollision& tileCollision = entry.second;
+            const Ogre::Real tileDistance = tileCollision.origin.distance(cameraLocal) - tileArc * 0.75f;
+            if (nullptr == tileCollision.body)
+            {
+                if (distance > 0.0f && tileDistance < distance && false == createdOne)
+                {
+                    this->createTileCollision(tileCollision);
+                    createdOne = true;
+                }
+            }
+            else if (distance <= 0.0f || tileDistance > distance + tileArc)
+            {
+                this->destroyTileCollision(tileCollision);
+            }
+        }
+    }
+
+    void PlanetFoliageComponent::createTileCollision(TileCollision& tileCollision)
+    {
+        if (true == tileCollision.instances.empty() || nullptr == AppStateManager::getSingletonPtr()->getOgreNewtModule())
+        {
+            return;
+        }
+
+        OgreNewt::World* world = AppStateManager::getSingletonPtr()->getOgreNewtModule()->getOgreNewt();
+        if (nullptr == world)
+        {
+            return;
+        }
+
+        const unsigned int categoryId = this->gameObjectPtr->getCategoryId();
+        // Newton cylinders lie along X: turned upright like in ProceduralFoliageVolumeComponent::createFoliageCollision
+        const Ogre::Quaternion uprightFix(Ogre::Degree(90.0f), Ogre::Vector3::UNIT_Z);
+
+        std::vector<OgreNewt::CollisionPtr> collisions;
+        collisions.reserve(tileCollision.instances.size());
+        for (const MeshInstance& instance : tileCollision.instances)
+        {
+            const Ogre::Real radius = tileCollision.collisionRadius * instance.scale;
+            const Ogre::Real height = tileCollision.collisionHeight * instance.scale;
+            // Planet-local: tile origin + instance position, lifted by half the height along the instance up
+            const Ogre::Vector3 localPosition = tileCollision.origin + instance.position + instance.orientation * Ogre::Vector3(0.0f, height * 0.5f, 0.0f);
+            collisions.push_back(OgreNewt::CollisionPtr(new OgreNewt::CollisionPrimitives::Cylinder(world, radius, height, categoryId, instance.orientation * uprightFix, localPosition)));
+        }
+
+        OgreNewt::CollisionPtr compound(new OgreNewt::CollisionPrimitives::CompoundCollision(world, collisions, categoryId));
+
+        OgreNewt::Body* body = new OgreNewt::Body(world, this->gameObjectPtr->getSceneManager(), compound, true);
+        body->setPositionOrientation(this->collisionPlanetPosition, this->collisionPlanetOrientation);
+        body->setCollidable(true);
+        body->setAutoSleep(1);
+
+        // Same category and material group as the planet's PhysicsArtifact body. Without them the body has type 0 and
+        // the default material (m_userId 0 on a fresh body), so category filtered contacts (player, ship) ignore the trees.
+        body->setType(categoryId);
+        body->setMaterialGroupID(AppStateManager::getSingletonPtr()->getGameObjectController()->getMaterialID(this->gameObjectPtr.get(), world));
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[PlanetFoliageComponent] Tree collision tile for '" + this->gameObjectPtr->getName() + "': " + Ogre::StringConverter::toString(collisions.size()) + " cylinders.");
+
+        // For the game the trees are part of the planet (contacts, picking, gravity category)
+        auto physicsArtifactCompPtr = NOWA::makeStrongPtr(this->gameObjectPtr->getComponent<PhysicsArtifactComponent>());
+        if (nullptr != physicsArtifactCompPtr)
+        {
+            body->setUserData(OgreNewt::Any(dynamic_cast<PhysicsComponent*>(physicsArtifactCompPtr.get())));
+        }
+
+        tileCollision.body = body;
+    }
+
+    void PlanetFoliageComponent::destroyTileCollision(TileCollision& tileCollision)
+    {
+        if (nullptr == tileCollision.body)
+        {
+            return;
+        }
+
+        OgreNewt::Body* body = tileCollision.body;
+        tileCollision.body = nullptr;
+
+        // Like PhysicsComponent::destroyBody: wait for the running Newton update, then delete
+        OgreNewt::World* world = nullptr != AppStateManager::getSingletonPtr()->getOgreNewtModule() ? AppStateManager::getSingletonPtr()->getOgreNewtModule()->getOgreNewt() : nullptr;
+        if (nullptr != world && false == world->isShuttingDown())
+        {
+            world->Sync();
+        }
+
+        boost::shared_ptr<EventDataDeleteBody> deleteBodyEvent(boost::make_shared<EventDataDeleteBody>(body));
+        AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(deleteBodyEvent);
+
+        body->removeDestructorCallback();
+        body->setUserData(OgreNewt::Any(nullptr));
+        delete body;
+    }
+
+    void PlanetFoliageComponent::destroyAllCollisions(void)
+    {
+        for (auto& entry : this->tileCollisions)
+        {
+            this->destroyTileCollision(entry.second);
+        }
     }
 
     // =========================================================================
@@ -1124,6 +1374,11 @@ namespace NOWA
         if (PlanetFoliageComponent::AttrTilesPerFrame() == attribute->getName())
         {
             this->setTilesPerFrame(attribute->getUInt());
+            return;
+        }
+        if (PlanetFoliageComponent::AttrCollisionDistance() == attribute->getName())
+        {
+            this->setCollisionDistance(attribute->getReal());
             return;
         }
         if (PlanetFoliageComponent::AttrRuleCount() == attribute->getName())
@@ -1185,6 +1440,21 @@ namespace NOWA
                 this->setRuleCastShadows(i, attribute->getBool());
                 return;
             }
+            if (PlanetFoliageComponent::AttrRuleLayerWeights() + index == attribute->getName())
+            {
+                this->setRuleLayerWeights(i, attribute->getVector4());
+                return;
+            }
+            if (PlanetFoliageComponent::AttrRuleCollisionRadius() + index == attribute->getName())
+            {
+                this->setRuleCollisionRadius(i, attribute->getReal());
+                return;
+            }
+            if (PlanetFoliageComponent::AttrRuleCollisionHeight() + index == attribute->getName())
+            {
+                this->setRuleCollisionHeight(i, attribute->getReal());
+                return;
+            }
         }
     }
 
@@ -1205,6 +1475,7 @@ namespace NOWA
         writeProperty("2", PlanetFoliageComponent::AttrSeed(), Ogre::StringConverter::toString(this->seed->getUInt()));
         writeProperty("6", PlanetFoliageComponent::AttrTileSize(), Ogre::StringConverter::toString(this->tileSize->getReal()));
         writeProperty("2", PlanetFoliageComponent::AttrTilesPerFrame(), Ogre::StringConverter::toString(this->tilesPerFrame->getUInt()));
+        writeProperty("6", PlanetFoliageComponent::AttrCollisionDistance(), Ogre::StringConverter::toString(this->collisionDistance->getReal()));
         writeProperty("2", PlanetFoliageComponent::AttrRuleCount(), Ogre::StringConverter::toString(this->ruleCount->getUInt()));
 
         const unsigned int count = std::min(this->ruleCount->getUInt(), static_cast<unsigned int>(this->ruleMeshes.size()));
@@ -1221,6 +1492,9 @@ namespace NOWA
             writeProperty("8", PlanetFoliageComponent::AttrRuleScaleRange() + index, Ogre::StringConverter::toString(this->ruleScaleRanges[i]->getVector2()));
             writeProperty("8", PlanetFoliageComponent::AttrRuleBladeSize() + index, Ogre::StringConverter::toString(this->ruleBladeSizes[i]->getVector2()));
             writeProperty("12", PlanetFoliageComponent::AttrRuleCastShadows() + index, Ogre::StringConverter::toString(this->ruleCastShadows[i]->getBool()));
+            writeProperty("10", PlanetFoliageComponent::AttrRuleLayerWeights() + index, Ogre::StringConverter::toString(this->ruleLayerWeights[i]->getVector4()));
+            writeProperty("6", PlanetFoliageComponent::AttrRuleCollisionRadius() + index, Ogre::StringConverter::toString(this->ruleCollisionRadii[i]->getReal()));
+            writeProperty("6", PlanetFoliageComponent::AttrRuleCollisionHeight() + index, Ogre::StringConverter::toString(this->ruleCollisionHeights[i]->getReal()));
         }
     }
 
@@ -1251,6 +1525,9 @@ namespace NOWA
 
     void PlanetFoliageComponent::regenerate(void)
     {
+        // Painted layers may have changed: copy them again on the next use
+        this->blendDataLoaded = false;
+        this->blendData.clear();
         this->readRulesFromVariants();
         this->destroyAllTiles(false);
     }
@@ -1318,6 +1595,9 @@ namespace NOWA
             this->eraseVariants(this->ruleScaleRanges, ruleCount);
             this->eraseVariants(this->ruleBladeSizes, ruleCount);
             this->eraseVariants(this->ruleCastShadows, ruleCount);
+            this->eraseVariants(this->ruleLayerWeights, ruleCount);
+            this->eraseVariants(this->ruleCollisionRadii, ruleCount);
+            this->eraseVariants(this->ruleCollisionHeights, ruleCount);
         }
         this->regenerate();
     }
@@ -1465,6 +1745,59 @@ namespace NOWA
     bool PlanetFoliageComponent::getRuleCastShadows(unsigned int index) const
     {
         return index < this->ruleCastShadows.size() && nullptr != this->ruleCastShadows[index] ? this->ruleCastShadows[index]->getBool() : false;
+    }
+
+    void PlanetFoliageComponent::setRuleLayerWeights(unsigned int index, const Ogre::Vector4& layerWeights)
+    {
+        if (index < this->ruleLayerWeights.size() && nullptr != this->ruleLayerWeights[index])
+        {
+            this->ruleLayerWeights[index]->setValue(layerWeights);
+            this->regenerate();
+        }
+    }
+
+    Ogre::Vector4 PlanetFoliageComponent::getRuleLayerWeights(unsigned int index) const
+    {
+        return index < this->ruleLayerWeights.size() && nullptr != this->ruleLayerWeights[index] ? this->ruleLayerWeights[index]->getVector4() : Ogre::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+    }
+
+    void PlanetFoliageComponent::setRuleCollisionRadius(unsigned int index, Ogre::Real collisionRadius)
+    {
+        if (index < this->ruleCollisionRadii.size() && nullptr != this->ruleCollisionRadii[index])
+        {
+            this->ruleCollisionRadii[index]->setValue(collisionRadius);
+            this->regenerate();
+        }
+    }
+
+    Ogre::Real PlanetFoliageComponent::getRuleCollisionRadius(unsigned int index) const
+    {
+        return index < this->ruleCollisionRadii.size() && nullptr != this->ruleCollisionRadii[index] ? this->ruleCollisionRadii[index]->getReal() : 0.0f;
+    }
+
+    void PlanetFoliageComponent::setRuleCollisionHeight(unsigned int index, Ogre::Real collisionHeight)
+    {
+        if (index < this->ruleCollisionHeights.size() && nullptr != this->ruleCollisionHeights[index])
+        {
+            this->ruleCollisionHeights[index]->setValue(collisionHeight);
+            this->regenerate();
+        }
+    }
+
+    Ogre::Real PlanetFoliageComponent::getRuleCollisionHeight(unsigned int index) const
+    {
+        return index < this->ruleCollisionHeights.size() && nullptr != this->ruleCollisionHeights[index] ? this->ruleCollisionHeights[index]->getReal() : 4.0f;
+    }
+
+    void PlanetFoliageComponent::setCollisionDistance(Ogre::Real collisionDistance)
+    {
+        this->collisionDistance->setValue(collisionDistance);
+        // Out of range bodies are destroyed by updateCollisions, nothing to regenerate
+    }
+
+    Ogre::Real PlanetFoliageComponent::getCollisionDistance(void) const
+    {
+        return this->collisionDistance->getReal();
     }
 
     // =========================================================================

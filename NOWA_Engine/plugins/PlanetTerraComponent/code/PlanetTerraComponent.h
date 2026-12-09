@@ -11,12 +11,29 @@ GPL v3
 
 #include "gameobject/GameObjectComponent.h"
 #include "gameobject/PlanetTerraComponentBase.h"
-#include "planetterra/PlanetTerra.h"
 #include "main/Events.h"
+#include "planetterra/PlanetTerra.h"
 
 // OIS forward declarations (included via NOWAPrecompiled typically)
 #include "OISKeyboard.h"
 #include "OISMouse.h"
+
+#include <array>
+#include <atomic>
+#include <limits>
+#include <memory>
+#include <unordered_map>
+#include <unordered_set>
+
+namespace Ogre
+{
+    class HlmsPbsDatablock;
+}
+
+namespace OgreNewt
+{
+    class Body;
+}
 
 namespace NOWA
 {
@@ -239,6 +256,61 @@ namespace NOWA
         bool sampleHeightAndNormalAtDirection(const Ogre::Vector3& dirWorld, Ogre::Vector3& outWorldPos, Ogre::Vector3& outWorldNormal) const;
 
         size_t getVertexCount(void) const;
+
+        // ── Planet LOD (cube-sphere chunk quadtree) ─────────────────────────────
+        // Runs only while simulating (update() is called after connect()). In the editor the
+        // classic 64x64 PlanetTerra mesh is shown and sculpted as before.
+
+        void setLodEnabled(bool lodEnabled);
+        bool getLodEnabled(void) const;
+
+        // Target edge length of one quad at the finest level in metres. The deepest quadtree level
+        // is derived from it per planet: depth = log2((pi/2 * R) / (32 * quadSize)).
+        void setLodTargetQuadSize(Ogre::Real quadSize);
+        Ogre::Real getLodTargetQuadSize(void) const;
+
+        // A chunk is split when the camera is closer than factor * chunk edge length.
+        void setLodSplitFactor(Ogre::Real splitFactor);
+        Ogre::Real getLodSplitFactor(void) const;
+
+        // Fine detail noise on top of today's mountain shape, in metres. Invisible from orbit.
+        void setLodDetailAmplitude(Ogre::Real amplitude);
+        Ogre::Real getLodDetailAmplitude(void) const;
+
+        // Largest wavelength of the detail noise in metres. Octaves go down to 2x the quad size.
+        void setLodDetailWavelength(Ogre::Real wavelength);
+        Ogre::Real getLodDetailWavelength(void) const;
+
+        // Texture tile size in metres for the base and the 4 detail layers on LOD chunks.
+        void setLodTextureTileSize(Ogre::Real tileSize);
+        Ogre::Real getLodTextureTileSize(void) const;
+
+        // Chunks closer than this (edge length) use the fine 'LOD Texture Tile Size'; farther chunks get
+        // power-of-2 larger tiles, so no tiling grid is visible from far away.
+        void setLodTextureDetailDistance(Ogre::Real distance);
+        Ogre::Real getLodTextureDetailDistance(void) const;
+
+        // Radius around the camera in which exact collision tiles of the LOD surface are built (0 = off).
+        // Only while the planet stands still (landed). Then the coarse PhysicsArtifact hull is replaced by
+        // a hull that lies safely below the visible surface.
+        void setLodCollisionDistance(Ogre::Real distance);
+        Ogre::Real getLodCollisionDistance(void) const;
+
+        // Maximum chunk meshes built per frame (logic thread CPU + render thread upload).
+        void setLodChunksPerFrame(unsigned int chunksPerFrame);
+        unsigned int getLodChunksPerFrame(void) const;
+
+        // True while the chunk LOD is running and its height function is ready (only while simulating).
+        bool isLodActive(void) const;
+
+        // Samples the LOD surface (today's shape + detail octaves) along a planet-local direction.
+        // Same surface that the chunks render, so foliage stands exactly on the visible ground.
+        // Logic thread only. Returns false if the LOD is not active.
+        bool sampleSurfaceLocal(const Ogre::Vector3& dirLocal, Ogre::Vector3& outLocalPos, Ogre::Vector3& outLocalNormal) const;
+
+        // Surface height above the base radius along a planet-local direction (LOD surface). Logic thread only.
+        Ogre::Real getLodSurfaceHeight(const Ogre::Vector3& dirLocal) const;
+
     protected:
         /** @brief Left-click begins a brush stroke; captures pre-stroke snapshot for undo. */
         virtual bool mousePressed(const OIS::MouseEvent& evt, OIS::MouseButtonID id) override;
@@ -357,7 +429,44 @@ namespace NOWA
         {
             return "Bake Mesh";
         }
-        
+
+        static Ogre::String AttrLodEnabled()
+        {
+            return "LOD Enabled";
+        }
+        static Ogre::String AttrLodTargetQuadSize()
+        {
+            return "LOD Target Quad Size";
+        }
+        static Ogre::String AttrLodSplitFactor()
+        {
+            return "LOD Split Factor";
+        }
+        static Ogre::String AttrLodDetailAmplitude()
+        {
+            return "LOD Detail Amplitude";
+        }
+        static Ogre::String AttrLodDetailWavelength()
+        {
+            return "LOD Detail Wavelength";
+        }
+        static Ogre::String AttrLodTextureTileSize()
+        {
+            return "LOD Texture Tile Size";
+        }
+        static Ogre::String AttrLodChunksPerFrame()
+        {
+            return "LOD Chunks Per Frame";
+        }
+        static Ogre::String AttrLodTextureDetailDistance()
+        {
+            return "LOD Texture Detail Distance";
+        }
+        static Ogre::String AttrLodCollisionDistance()
+        {
+            return "LOD Collision Distance";
+        }
+
         static Ogre::String ActionBakeMesh()
         {
             return "PlanetTerraComponent.BakeMesh";
@@ -422,6 +531,81 @@ namespace NOWA
         // Fired by GameObjectFactory after each component postInit completes.
         // Used to wire the blend texture after DatablockPbsComponent is fully ready.
         void handleNewComponent(NOWA::EventDataPtr eventData);
+
+    private:
+        // ── Planet LOD internals ───────────────────────────────────────────────
+        // GPU side of one chunk. Created and destroyed on the render thread only; the logic
+        // thread only reads 'ready' (atomic) and passes the shared_ptr around in render commands.
+        struct LodChunkGpu
+        {
+            Ogre::Item* item = nullptr;
+            Ogre::MeshPtr mesh;
+            bool attached = false;          // render thread only
+            std::atomic<bool> ready{false}; // set by the render thread after creation
+        };
+        using LodChunkGpuPtr = std::shared_ptr<LodChunkGpu>;
+
+        // Logic side of one quadtree node that has (or gets) a mesh.
+        struct LodChunk
+        {
+            LodChunkGpuPtr current;           // built mesh (may be attached)
+            LodChunkGpuPtr pending;           // mesh in flight (first build or rebuild)
+            unsigned int builtVersion = 0u;   // height version of 'current'
+            unsigned int pendingVersion = 0u; // height version of 'pending'
+            bool rendered = false;            // logic: 'current' is requested to be attached
+        };
+
+        // Collected per frame, executed in one render command.
+        struct LodRenderBatch
+        {
+            std::vector<LodChunkGpuPtr> attach;
+            std::vector<LodChunkGpuPtr> detach;
+            std::vector<LodChunkGpuPtr> destroy;
+            std::vector<std::pair<LodChunkGpuPtr, LodChunkGpuPtr>> swaps; // old, new
+            int coarseVisible = -1;                                       // -1 unchanged, 0 hide, 1 show
+            bool syncProperties = false;
+
+            bool isEmpty(void) const
+            {
+                return attach.empty() && detach.empty() && destroy.empty() && swaps.empty() && -1 == coarseVisible && false == syncProperties;
+            }
+        };
+
+        static uint64_t lodMakeKey(int face, int level, int x, int y);
+        static void lodSplitKey(uint64_t key, int& face, int& level, int& x, int& y);
+        static Ogre::Vector3 lodFaceToDirection(int face, Ogre::Real s, Ogre::Real t);
+
+        void lodStart(void);
+        void lodStop(void);
+        void lodUpdate(Ogre::Real dt);
+        void lodRefreshHeightSource(void);
+        void lodInvalidateAll(void);
+        void lodBuildPermutation(unsigned int seed);
+        int lodComputeMaxDepth(void) const;
+
+        Ogre::Real lodCoarseHeight(const Ogre::Vector3& dir) const;
+        Ogre::Real lodDetailHeight(const Ogre::Vector3& dir) const;
+        Ogre::Real lodNoise3D(Ogre::Real x, Ogre::Real y, Ogre::Real z) const;
+
+        void lodSelectNode(int face, int level, int x, int y, const Ogre::Vector3& cameraLocal, std::vector<std::pair<Ogre::Real, uint64_t>>& outLeaves, std::unordered_set<uint64_t>& outSplit) const;
+        bool lodCover(uint64_t key, std::vector<uint64_t>& outRender) const;
+        bool lodIsReady(uint64_t key) const;
+        void lodRequestBuild(uint64_t key);
+        void lodBuildChunkData(uint64_t key, float*& outVertices, size_t& outVertexCount, Ogre::uint16*& outIndices, size_t& outIndexCount, Ogre::Aabb& outAabb) const;
+        void lodApplyTextureSetupInternal(Ogre::HlmsPbsDatablock* pbsDb);
+        void lodSyncItemPropertiesInternal(Ogre::Item* sourceItem, Ogre::Item* chunkItem);
+        void lodDestroyAllInternal(void);
+
+        // Collision (logic thread, Newton bodies like PlanetFoliageComponent tile collisions)
+        void lodUpdateCollision(const Ogre::Vector3& cameraLocal);
+        void lodDestroyCollision(bool reactivateArtifact);
+        void lodDestroyBodies(std::vector<OgreNewt::Body*>& bodies);
+        OgreNewt::Body* lodCreateStaticBody(const std::vector<float>& vertices, const std::vector<int>& indices, bool optimize);
+        OgreNewt::Body* lodCreateBaseBody(void);
+        OgreNewt::Body* lodCreateTileBody(uint64_t key);
+        static uint64_t lodDirectionToKey(const Ogre::Vector3& dir, int level);
+        bool lodRayIntersectLocal(const Ogre::Vector3& origin, const Ogre::Vector3& direction, Ogre::Real& outT) const;
+
     private:
         Ogre::String name;
         PlanetTerra* planet = nullptr;
@@ -470,6 +654,60 @@ namespace NOWA
         Variant* detail1NMTextureName = nullptr;
         Variant* detail2NMTextureName = nullptr;
         Variant* detail3NMTextureName = nullptr;
+        Variant* lodEnabled = nullptr;
+        Variant* lodTargetQuadSize = nullptr;
+        Variant* lodSplitFactor = nullptr;
+        Variant* lodDetailAmplitude = nullptr;
+        Variant* lodDetailWavelength = nullptr;
+        Variant* lodTextureTileSize = nullptr;
+        Variant* lodChunksPerFrame = nullptr;
+        Variant* lodTextureDetailDistance = nullptr;
+        Variant* lodCollisionDistance = nullptr;
+
+        // LOD state (logic thread unless noted)
+        bool lodRunning = false;     // between lodStart and lodStop
+        bool lodTextureMode = false; // datablock uses LOD UV setup (read in enqueueAndWait commands)
+        bool lodSelectionRequested = false;
+        bool lodRenderDirty = false;
+        bool lodCoarseVisible = true; // what the logic last requested for the 64x64 item
+        int lodMaxDepth = 0;
+        int lodSegH = 0;
+        int lodSegV = 0;
+        Ogre::Real lodRadius = 0.0f;
+        Ogre::Real lodSyncTimer = 0.0f;
+        unsigned int lodHeightVersion = 1u;
+        Ogre::Vector3 lodLastCameraLocal = Ogre::Vector3(std::numeric_limits<Ogre::Real>::max());
+        std::vector<float> lodCoarseHeights; // (segV+1)*(segH+1), height above radius
+        Ogre::Real lodHeightMin = 0.0f;      // min/max of lodCoarseHeights (ray march bounds)
+        Ogre::Real lodHeightMax = 0.0f;
+        // Last LOD ray (all chunk items of this planet forward the same ray to checkRayIntersect)
+        mutable bool lodRayCacheValid = false;
+        mutable unsigned int lodRayCacheHeightVersion = 0u;
+        mutable Ogre::Vector3 lodRayCacheOrigin = Ogre::Vector3::ZERO;
+        mutable Ogre::Vector3 lodRayCacheDirection = Ogre::Vector3::ZERO;
+        mutable Ogre::Vector3 lodRayCachePosition = Ogre::Vector3::ZERO;
+        mutable Ogre::Quaternion lodRayCacheOrientation = Ogre::Quaternion::IDENTITY;
+        mutable Ogre::Vector3 lodRayCacheScale = Ogre::Vector3::UNIT_SCALE;
+        mutable std::tuple<bool, Ogre::Vector3, Ogre::Vector3, Ogre::Real> lodRayCacheResult;
+        std::array<int, 512> lodPermutation{};
+        std::unordered_map<uint64_t, LodChunk> lodChunks;
+        std::unordered_set<uint64_t> lodSplitNodes;                    // split in the last selection (hysteresis + cover)
+        std::vector<std::pair<Ogre::Real, uint64_t>> lodDesiredLeaves; // distance, key
+        std::unordered_set<uint64_t> lodDesiredSet;
+        std::unordered_set<uint64_t> lodRenderedKeys;
+        LodRenderBatch lodBatch;
+
+        // Collision (logic thread)
+        std::unordered_map<uint64_t, OgreNewt::Body*> lodCollisionTiles;
+        OgreNewt::Body* lodBaseBody = nullptr;
+        bool lodArtifactDeactivated = false;
+        int lodStationaryFrames = 0;
+        Ogre::Vector3 lodCollisionPlanetPosition = Ogre::Vector3::ZERO;
+        Ogre::Quaternion lodCollisionPlanetOrientation = Ogre::Quaternion::IDENTITY;
+
+        // Render thread only
+        std::vector<LodChunkGpuPtr> lodRenderChunks;
+        unsigned int lodMeshCounter = 0u;
     };
 
     using PlanetTerraComponentPtr = boost::shared_ptr<PlanetTerraComponent>;

@@ -13541,6 +13541,22 @@ return {
 				returns = "(PlanetAtmosphereComponent)",
 				valuetype = "PlanetAtmosphereComponent"
 			},
+			getPlanetFoliageComponent =
+			{
+				type = "function",
+				description = "Gets the PlanetFoliageComponent from this game object.",
+				args = "()",
+				returns = "(PlanetFoliageComponent)",
+				valuetype = "PlanetFoliageComponent"
+			},
+			getPlanetFoliageComponentFromName =
+			{
+				type = "function",
+				description = "Gets the PlanetFoliageComponent by its name.",
+				args = "(string name)",
+				returns = "(PlanetFoliageComponent)",
+				valuetype = "PlanetFoliageComponent"
+			},
 			getPlanetMinimapComponentFromIndex =
 			{
 				type = "function",
@@ -16284,6 +16300,14 @@ return {
 				args = "(PlanetAtmosphereComponent other)",
 				returns = "(PlanetAtmosphereComponent)",
 				valuetype = "PlanetAtmosphereComponent"
+			},
+			castPlanetFoliageComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(PlanetFoliageComponent other)",
+				returns = "(PlanetFoliageComponent)",
+				valuetype = "PlanetFoliageComponent"
 			},
 			castPlanetMinimapComponent =
 			{
@@ -31839,6 +31863,95 @@ return {
 				args = "()",
 				returns = "(unumber)",
 				valuetype = "unumber"
+			}
+		}
+	},
+	PlanetFoliageComponent =
+	{
+		type = "class",
+		description = "Usage: Grass, bushes and trees on a planet (PlanetTerraComponent on the same game object), streamed in tiles around the camera. Nothing is stored: each tile is generated from the seed. Rule Mesh empty = procedural grass blades with a Wind datablock (Rule Grass Datablock). Meshes have Y up. Each rule has its own view distance (grass short, trees long).",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Streams the foliage around the camera, or destroys all of it.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the foliage is streamed.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setSeed =
+			{
+				type = "method",
+				description = "Sets the seed of the placement and generates the tiles again.",
+				args = "(number seed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSeed =
+			{
+				type = "function",
+				description = "Gets the seed of the placement.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setRuleDensity =
+			{
+				type = "method",
+				description = "Sets the instances per square meter of a rule.",
+				args = "(number index, number density)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getRuleDensity =
+			{
+				type = "function",
+				description = "Gets the instances per square meter of a rule.",
+				args = "(number index)",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setRuleViewDistance =
+			{
+				type = "method",
+				description = "Sets up to which camera distance the tiles of a rule exist (e.g. lower on the Steam Deck).",
+				args = "(number index, number distance)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getRuleViewDistance =
+			{
+				type = "function",
+				description = "Gets the view distance of a rule.",
+				args = "(number index)",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			regenerate =
+			{
+				type = "method",
+				description = "Destroys all tiles, they are generated again around the camera (e.g. after sculpting the planet).",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getActiveTileCount =
+			{
+				type = "function",
+				description = "Gets the number of (tile, rule) entries that exist right now.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
 			}
 		}
 	},

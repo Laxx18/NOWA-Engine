@@ -46,7 +46,7 @@
 
 // Diagnostic (Lax 2026-12-07, Level39 slow in NOWA-Design): when GameObjectController sets this map (NOWA_LOGIC_UPDATE_DIAG, only while
 // simulating, only on the logic thread), every component update is timed and summed per component class. nullptr = no cost but one compare.
-// #define NOWA_COMPONENT_UPDATE_DIAG
+#define NOWA_COMPONENT_UPDATE_DIAG
 
 #ifdef NOWA_COMPONENT_UPDATE_DIAG
 #include <chrono>

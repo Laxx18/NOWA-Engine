@@ -1,23 +1,34 @@
 #include "NOWAPrecompiled.h"
 #include "PlanetTerraComponent.h"
+#include "editor/EditorManager.h"
+#include "gameobject/DatablockPbsComponent.h"
 #include "gameobject/GameObjectController.h"
 #include "gameobject/GameObjectFactory.h"
-#include "gameobject/DatablockPbsComponent.h"
+#include "gameobject/PhysicsArtifactComponent.h"
 #include "main/AppStateManager.h"
 #include "main/Core.h"
 #include "main/InputDeviceCore.h"
+#include "modules/GraphicsModule.h"
 #include "modules/LuaScriptApi.h"
 #include "utilities/MathHelper.h"
 #include "utilities/XMLConverter.h"
-#include "editor/EditorManager.h"
 
 #include "OgreAbiUtils.h"
 #include "OgreImage2.h"
 #include "OgreLogManager.h"
 #include "OgreMesh2Serializer.h"
 
+#include "OgreHlmsPbsDatablock.h"
+#include "OgreSubMesh2.h"
+#include "Vao/OgreVaoManager.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <limits>
+#include <random>
 #include <system_error>
 
 namespace NOWA
@@ -29,10 +40,7 @@ namespace NOWA
     //  Constructor / Destructor
     // =========================================================================
 
-    PlanetTerraComponent::PlanetTerraComponent()
-        : PlanetTerraComponentBase(),
-        name("PlanetTerraComponent"),
-        hasModifiedData(false)
+    PlanetTerraComponent::PlanetTerraComponent() : PlanetTerraComponentBase(), name("PlanetTerraComponent"), hasModifiedData(false)
     {
         this->activated = new Variant(PlanetTerraComponent::AttrActivated(), true, this->attributes);
         this->radius = new Variant(PlanetTerraComponent::AttrRadius(), 50.0f, this->attributes);
@@ -56,38 +64,38 @@ namespace NOWA
         this->segmentsH->setDescription("Horizontal (longitude) tessellation. Higher = more detail. Must be >= 4.");
         this->segmentsV->setDescription("Vertical (latitude) tessellation. Higher = more detail. Must be >= 4.");
         this->blendTexSize->setDescription("Blend-weight texture resolution (square, RGBA8).\n"
-                                     "R = detail layer 0 weight, G = layer 1, B = layer 2, A = layer 3.\n"
-                                     "Wired automatically to PBSM_DETAIL_WEIGHT on the sibling DatablockPbsComponent.\n"
-                                     "DatablockPbsComponent starts with PlanetTerraDefaultMaterial (4 terrain layers). "
-                                     "Change detail0..3 textures there to customize terrain appearance.");
+                                           "R = detail layer 0 weight, G = layer 1, B = layer 2, A = layer 3.\n"
+                                           "Wired automatically to PBSM_DETAIL_WEIGHT on the sibling DatablockPbsComponent.\n"
+                                           "DatablockPbsComponent starts with PlanetTerraDefaultMaterial (4 terrain layers). "
+                                           "Change detail0..3 textures there to customize terrain appearance.");
         this->editMode->setDescription("Sculpt: move vertices with the brush. Paint: paint terrain layer blend weights.");
         this->brushMode->setDescription("Pull=raise, Push=lower, Smooth=average, Flatten=level, Inflate=puff outward.");
         this->paintLayer->setDescription("Which blend texture channel the paint brush writes to:\n"
-                                   "  0 = R → detail0 (base terrain, active everywhere by default)\n"
-                                   "  1 = G → detail1\n"
-                                   "  2 = B → detail2\n"
-                                   "  3 = A → detail3");
+                                         "  0 = R → detail0 (base terrain, active everywhere by default)\n"
+                                         "  1 = G → detail1\n"
+                                         "  2 = B → detail2\n"
+                                         "  3 = A → detail3");
         this->brushName->setDescription("Brush mask image. White = full strength, black = no effect.");
         this->brushSize->setDescription("Brush radius:\n  Sculpt mode: world units.\n  Paint mode: blend-texture pixels.");
         this->brushIntensity->setDescription("Brush strength per stroke application (0..1).");
         this->brushFalloff->setDescription("Falloff exponent. Higher = sharper edge.");
         this->bakeMesh->setDescription("Exports the current planet to a static .mesh file in the scene folder "
-                                 "and generates LOD levels. Baking does NOT remove this component.");
+                                       "and generates LOD levels. Baking does NOT remove this component.");
         this->bakeMesh->addUserData(GameObject::AttrActionExec());
         this->bakeMesh->addUserData(GameObject::AttrActionNeedRefresh());
         this->bakeMesh->addUserData(GameObject::AttrActionExecId(), PlanetTerraComponent::ActionBakeMesh());
 
         this->detailUVScale = new Variant(PlanetTerraComponent::AttrDetailUVScale(), 128.0f, this->attributes);
         this->detailUVScale->setDescription("UV tiling scale for all detail texture layers (diffuse + normal maps). "
-                                      "Higher = more tiling = smaller apparent texture on the sphere. "
-                                      "Formula: sphere_circumference / desired_tile_size_in_metres. "
-                                      "Radius 50 (circumference ~314m): 128 = ~2.5m per tile, 64 = ~5m per tile.");
+                                            "Higher = more tiling = smaller apparent texture on the sphere. "
+                                            "Formula: sphere_circumference / desired_tile_size_in_metres. "
+                                            "Radius 50 (circumference ~314m): 128 = ~2.5m per tile, 64 = ~5m per tile.");
 
         this->baseUVScale = new Variant(PlanetTerraComponent::AttrBaseUVScale(), 128.0f, this->attributes);
         this->baseUVScale->setDescription("UV tiling scale for the main diffuse and normal texture (UV set 1). "
-                                    "1 = tiles once across the whole sphere (good from-orbit look). "
-                                    "Set 64 for a radius-50 planet to tile every ~5m for close-up base terrain. "
-                                    "Changing this triggers a mesh rebuild.");
+                                          "1 = tiles once across the whole sphere (good from-orbit look). "
+                                          "Set 64 for a radius-50 planet to tile every ~5m for close-up base terrain. "
+                                          "Changing this triggers a mesh rebuild.");
 
         // ── Detail NM textures ────────────────────────────────────────────────
         // These are NOT loaded via the material JSON (doing so causes @piece blocks
@@ -108,6 +116,49 @@ namespace NOWA
         this->detail3NMTextureName = new Variant(PlanetTerraComponent::AttrDetail3NMTextureName(), Ogre::String("mntn_black_n.dds"), this->attributes);
         this->detail3NMTextureName->setDescription("BC5_SNORM DDS normal map for detail layer 3.");
         this->addAttributeFilePathData(detail3NMTextureName);
+
+        // ── Planet LOD (cube-sphere chunk quadtree, active while simulating) ──
+        this->lodEnabled = new Variant(PlanetTerraComponent::AttrLodEnabled(), true, this->attributes);
+        this->lodEnabled->setDescription("Cube-sphere chunk quadtree while simulating: fine terrain near the camera, coarse far away. "
+                                         "Mountain shape = today's planet heights (smoothly interpolated) plus small detail octaves. "
+                                         "In the editor the classic mesh is shown and sculpted.");
+
+        this->lodTargetQuadSize = new Variant(PlanetTerraComponent::AttrLodTargetQuadSize(), 2.0f, this->attributes);
+        this->lodTargetQuadSize->setDescription("Edge length of one quad at the finest LOD level in metres. "
+                                                "The quadtree depth is derived per planet from the radius (32 quads per chunk).");
+        this->lodTargetQuadSize->setConstraints(0.25f, 100.0f);
+
+        this->lodSplitFactor = new Variant(PlanetTerraComponent::AttrLodSplitFactor(), 2.0f, this->attributes);
+        this->lodSplitFactor->setDescription("A chunk is split when the camera is closer than factor * chunk edge length. Higher = finer further away, more chunks.");
+        this->lodSplitFactor->setConstraints(1.0f, 8.0f);
+
+        this->lodDetailAmplitude = new Variant(PlanetTerraComponent::AttrLodDetailAmplitude(), 1.5f, this->attributes);
+        this->lodDetailAmplitude->setDescription("Height of the fine detail noise on top of the planet shape in metres (0 = off). Invisible from orbit.");
+        this->lodDetailAmplitude->setConstraints(0.0f, 50.0f);
+
+        this->lodDetailWavelength = new Variant(PlanetTerraComponent::AttrLodDetailWavelength(), 32.0f, this->attributes);
+        this->lodDetailWavelength->setDescription("Largest wavelength of the detail noise in metres. Octaves go down to 2x the quad size.");
+        this->lodDetailWavelength->setConstraints(1.0f, 1000.0f);
+
+        this->lodTextureTileSize = new Variant(PlanetTerraComponent::AttrLodTextureTileSize(), 4.0f, this->attributes);
+        this->lodTextureTileSize->setDescription("Texture tile size in metres on LOD chunks for the base and the 4 detail layers "
+                                                 "(replaces Base/Detail UV Scale while the LOD runs). The blend map stays as painted.");
+        this->lodTextureTileSize->setConstraints(0.25f, 1000.0f);
+
+        this->lodChunksPerFrame = new Variant(PlanetTerraComponent::AttrLodChunksPerFrame(), static_cast<unsigned int>(4), this->attributes);
+        this->lodChunksPerFrame->setDescription("Maximum LOD chunk meshes built per frame (CPU on the logic thread, upload on the render thread).");
+        this->lodChunksPerFrame->setConstraints(1u, 64u);
+
+        this->lodTextureDetailDistance = new Variant(PlanetTerraComponent::AttrLodTextureDetailDistance(), 40.0f, this->attributes);
+        this->lodTextureDetailDistance->setDescription("Chunks whose edge is longer than this (metres) get a coarser texture tiling (doubled per level). "
+                                                       "Avoids the tiling grid visible from far away; only near chunks use 'Texture Tile Size'.");
+        this->lodTextureDetailDistance->setConstraints(1.0f, 100000.0f);
+
+        this->lodCollisionDistance = new Variant(PlanetTerraComponent::AttrLodCollisionDistance(), 120.0f, this->attributes);
+        this->lodCollisionDistance->setDescription("While the planet stands still (landed): exact collision tiles matching the visible LOD surface "
+                                                   "within this distance around the camera, the PhysicsArtifact hull is replaced by a hull slightly below the surface. "
+                                                   "0 = keep the PhysicsArtifact hull.");
+        this->lodCollisionDistance->setConstraints(0.0f, 2000.0f);
 
         // ── Constraints ───────────────────────────────────────────────────────
         this->radius->setConstraints(10.0f, 50000.0f);
@@ -219,6 +270,51 @@ namespace NOWA
             baseUVScale->setValue(XMLConverter::getAttribReal(propertyElement, "data", 1.0f));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrLodEnabled())
+        {
+            this->lodEnabled->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrLodTargetQuadSize())
+        {
+            this->lodTargetQuadSize->setValue(XMLConverter::getAttribReal(propertyElement, "data", 2.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrLodSplitFactor())
+        {
+            this->lodSplitFactor->setValue(XMLConverter::getAttribReal(propertyElement, "data", 2.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrLodDetailAmplitude())
+        {
+            this->lodDetailAmplitude->setValue(XMLConverter::getAttribReal(propertyElement, "data", 1.5f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrLodDetailWavelength())
+        {
+            this->lodDetailWavelength->setValue(XMLConverter::getAttribReal(propertyElement, "data", 32.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrLodTextureTileSize())
+        {
+            this->lodTextureTileSize->setValue(XMLConverter::getAttribReal(propertyElement, "data", 4.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrLodChunksPerFrame())
+        {
+            this->lodChunksPerFrame->setValue(XMLConverter::getAttribUnsignedInt(propertyElement, "data", 4u));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrLodTextureDetailDistance())
+        {
+            this->lodTextureDetailDistance->setValue(XMLConverter::getAttribReal(propertyElement, "data", 40.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrLodCollisionDistance())
+        {
+            this->lodCollisionDistance->setValue(XMLConverter::getAttribReal(propertyElement, "data", 120.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         this->planetLoadedFromFile = true;
         return true;
@@ -289,6 +385,9 @@ namespace NOWA
                                                                                 " nodePos=" + Ogre::StringConverter::toString(this->gameObjectPtr->getSceneNode()->_getDerivedPositionUpdated()) +
                                                                                 " nodeRot=" + Ogre::StringConverter::toString(this->gameObjectPtr->getSceneNode()->_getDerivedOrientationUpdated()));
 
+        // LOD first: sets lodTextureMode, which wireBlend applies to the datablock (UV1 for the detail maps)
+        this->lodStart();
+
         this->wireBlendTextureToPbsDatablock();
 
         return true;
@@ -296,6 +395,9 @@ namespace NOWA
 
     bool PlanetTerraComponent::disconnect(void)
     {
+        // Destroys all chunks, shows the 64x64 mesh again and restores the editor UV setup
+        this->lodStop();
+
         removeInputListener();
         return true;
     }
@@ -348,6 +450,15 @@ namespace NOWA
         cloned->setBrushSize(brushSize->getReal());
         cloned->setBrushIntensity(brushIntensity->getReal());
         cloned->setBrushFalloff(brushFalloff->getReal());
+        cloned->lodEnabled->setValue(this->lodEnabled->getBool());
+        cloned->lodTargetQuadSize->setValue(this->lodTargetQuadSize->getReal());
+        cloned->lodSplitFactor->setValue(this->lodSplitFactor->getReal());
+        cloned->lodDetailAmplitude->setValue(this->lodDetailAmplitude->getReal());
+        cloned->lodDetailWavelength->setValue(this->lodDetailWavelength->getReal());
+        cloned->lodTextureTileSize->setValue(this->lodTextureTileSize->getReal());
+        cloned->lodChunksPerFrame->setValue(this->lodChunksPerFrame->getUInt());
+        cloned->lodTextureDetailDistance->setValue(this->lodTextureDetailDistance->getReal());
+        cloned->lodCollisionDistance->setValue(this->lodCollisionDistance->getReal());
 
         clonedGameObjectPtr->addComponent(cloned);
         cloned->setOwner(clonedGameObjectPtr);
@@ -358,7 +469,8 @@ namespace NOWA
 
     void PlanetTerraComponent::update(Ogre::Real dt, bool notSimulating)
     {
-        // PlanetTerra has no per-frame GPU update (unlike Terra's shadow mapper).
+        // Chunk quadtree: selection + CPU builds here, GPU work batched into one render command per frame.
+        this->lodUpdate(dt);
     }
 
     bool PlanetTerraComponent::canStaticAddComponent(GameObject* gameObject)
@@ -407,6 +519,15 @@ namespace NOWA
         addProp(AttrBrushFalloff(), "6", XMLConverter::ConvertString(doc, brushFalloff->getReal()));
         addProp(AttrDetailUVScale(), "6", XMLConverter::ConvertString(doc, detailUVScale->getReal()));
         addProp(AttrBaseUVScale(), "6", XMLConverter::ConvertString(doc, baseUVScale->getReal()));
+        addProp(AttrLodEnabled(), "12", XMLConverter::ConvertString(doc, this->lodEnabled->getBool()));
+        addProp(AttrLodTargetQuadSize(), "6", XMLConverter::ConvertString(doc, this->lodTargetQuadSize->getReal()));
+        addProp(AttrLodSplitFactor(), "6", XMLConverter::ConvertString(doc, this->lodSplitFactor->getReal()));
+        addProp(AttrLodDetailAmplitude(), "6", XMLConverter::ConvertString(doc, this->lodDetailAmplitude->getReal()));
+        addProp(AttrLodDetailWavelength(), "6", XMLConverter::ConvertString(doc, this->lodDetailWavelength->getReal()));
+        addProp(AttrLodTextureTileSize(), "6", XMLConverter::ConvertString(doc, this->lodTextureTileSize->getReal()));
+        addProp(AttrLodChunksPerFrame(), "2", XMLConverter::ConvertString(doc, this->lodChunksPerFrame->getUInt()));
+        addProp(AttrLodTextureDetailDistance(), "6", XMLConverter::ConvertString(doc, this->lodTextureDetailDistance->getReal()));
+        addProp(AttrLodCollisionDistance(), "6", XMLConverter::ConvertString(doc, this->lodCollisionDistance->getReal()));
 
         // Save the heavy geometry data to the binary sidecar
         this->savePlanetDataToFile();
@@ -479,6 +600,42 @@ namespace NOWA
         else if (AttrBaseUVScale() == attribute->getName())
         {
             this->setBaseUVScale(attribute->getReal());
+        }
+        else if (AttrLodEnabled() == attribute->getName())
+        {
+            this->setLodEnabled(attribute->getBool());
+        }
+        else if (AttrLodTargetQuadSize() == attribute->getName())
+        {
+            this->setLodTargetQuadSize(attribute->getReal());
+        }
+        else if (AttrLodSplitFactor() == attribute->getName())
+        {
+            this->setLodSplitFactor(attribute->getReal());
+        }
+        else if (AttrLodDetailAmplitude() == attribute->getName())
+        {
+            this->setLodDetailAmplitude(attribute->getReal());
+        }
+        else if (AttrLodDetailWavelength() == attribute->getName())
+        {
+            this->setLodDetailWavelength(attribute->getReal());
+        }
+        else if (AttrLodTextureTileSize() == attribute->getName())
+        {
+            this->setLodTextureTileSize(attribute->getReal());
+        }
+        else if (AttrLodChunksPerFrame() == attribute->getName())
+        {
+            this->setLodChunksPerFrame(attribute->getUInt());
+        }
+        else if (AttrLodTextureDetailDistance() == attribute->getName())
+        {
+            this->setLodTextureDetailDistance(attribute->getReal());
+        }
+        else if (AttrLodCollisionDistance() == attribute->getName())
+        {
+            this->setLodCollisionDistance(attribute->getReal());
         }
     }
 
@@ -553,6 +710,12 @@ namespace NOWA
             this->gameObjectPtr->init(this->planet->getItem());
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(cmd), "PlanetTerraComponent::createPlanet");
+
+        // Rebuilt while simulating (e.g. setRadius from Lua): the LOD runs again on the new heights
+        if (true == this->bConnected)
+        {
+            this->lodStart();
+        }
     }
 
     void PlanetTerraComponent::destroyPlanet(void)
@@ -561,6 +724,9 @@ namespace NOWA
         {
             return;
         }
+
+        // Chunks hang at the planet node and use the planet item's datablock: remove them first.
+        this->lodStop();
 
         // Tell DatablockPbsComponent to re-clone on next postInit.
         // destroyPlanet() creates a new Item in createPlanet(), which starts with
@@ -986,6 +1152,18 @@ namespace NOWA
         pbsDb->setTextureUvSource(Ogre::PBSM_DIFFUSE, 1u);
         pbsDb->setTextureUvSource(Ogre::PBSM_NORMAL, 1u);
 
+        // Detail maps: UV1 in LOD tiles while the LOD runs, UV0 * Detail UV Scale otherwise
+        this->lodApplyTextureSetupInternal(pbsDb);
+
+        // LOD chunks use the same (cloned) datablock as the planet item
+        for (const LodChunkGpuPtr& gpu : this->lodRenderChunks)
+        {
+            if (nullptr != gpu->item && gpu->item->getNumSubItems() > 0)
+            {
+                gpu->item->getSubItem(0)->setDatablock(pbsDb);
+            }
+        }
+
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[PlanetTerraComponent] Blend texture wired + UV1 assigned for '" + this->gameObjectPtr->getName() + "' datablock='" + *dbName + "'.");
     }
 
@@ -1015,7 +1193,7 @@ namespace NOWA
             return;
         }
 
-         // Only persist data that was actually modified or previously loaded.
+        // Only persist data that was actually modified or previously loaded.
         // Fresh flat procedural planets (never sculpted/painted) produce no useful
         // sidecar -- skipping keeps the scene folder clean, especially when
         // UniversumComponent generates dozens of planets.
@@ -1169,6 +1347,9 @@ namespace NOWA
             this->planet->uploadBlendData();
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(cmd), "PlanetTerraComponent::setPlanetData");
+
+        // E.g. ProceduralPlanetComponent::generateProceduralPlanet while simulating: rebuild all chunks
+        this->lodInvalidateAll();
     }
 
     void PlanetTerraComponent::setDynamic(bool dynamic)
@@ -1238,6 +1419,19 @@ namespace NOWA
         if (nullptr == this->planet)
         {
             return false;
+        }
+        // While the chunk LOD runs: the visible (and, near the camera, colliding) LOD surface,
+        // so landing gradient and height match what the ship actually touches.
+        if (true == this->isLodActive())
+        {
+            const Ogre::Quaternion orientation = this->gameObjectPtr->getOrientation();
+            Ogre::Vector3 lodLocalPos, lodLocalNormal;
+            if (true == this->sampleSurfaceLocal(orientation.Inverse() * dirWorld, lodLocalPos, lodLocalNormal))
+            {
+                outWorldPos = this->gameObjectPtr->getPosition() + orientation * (lodLocalPos * this->gameObjectPtr->getScale());
+                outWorldNormal = orientation * lodLocalNormal;
+                return true;
+            }
         }
         Ogre::Vector3 localPos, localNormal;
         if (false == this->planet->sampleHeightAndNormalAtDirection(dirWorld, localPos, localNormal))
@@ -1457,7 +1651,144 @@ namespace NOWA
             return std::make_tuple(false, Ogre::Vector3::ZERO, Ogre::Vector3::UNIT_Y, static_cast<Ogre::Real>(-1.0f));
         }
 
+        // While the chunk LOD runs, rays (landing raycast, ground checks, picking) hit the visible LOD surface,
+        // not the hidden 64x64 mesh. Every chunk item of this planet forwards here, so the same ray is
+        // asked several times in a row -> one cached result.
+        if (true == this->isLodActive())
+        {
+            // The cache is only used on the logic thread (editor picking can run on the render thread)
+            const bool useCache = false == NOWA::GraphicsModule::getInstance()->isRenderThread();
+            if (true == useCache && true == this->lodRayCacheValid && this->lodRayCacheHeightVersion == this->lodHeightVersion && ray.getOrigin() == this->lodRayCacheOrigin && ray.getDirection() == this->lodRayCacheDirection &&
+                position == this->lodRayCachePosition && orientation == this->lodRayCacheOrientation && scale == this->lodRayCacheScale)
+            {
+                return this->lodRayCacheResult;
+            }
+
+            std::tuple<bool, Ogre::Vector3, Ogre::Vector3, Ogre::Real> result = std::make_tuple(false, Ogre::Vector3::ZERO, Ogre::Vector3::UNIT_Y, static_cast<Ogre::Real>(-1.0f));
+
+            const Ogre::Quaternion inverseOrientation = orientation.Inverse();
+            const Ogre::Vector3 localOrigin = (inverseOrientation * (ray.getOrigin() - position)) / scale;
+            Ogre::Vector3 localDirection = (inverseOrientation * ray.getDirection()) / scale;
+            if (localDirection.normalise() > 1e-12f)
+            {
+                Ogre::Real t = 0.0f;
+                if (true == this->lodRayIntersectLocal(localOrigin, localDirection, t))
+                {
+                    const Ogre::Vector3 localHit = localOrigin + localDirection * t;
+                    Ogre::Vector3 surfacePos, surfaceNormal;
+                    if (false == this->sampleSurfaceLocal(localHit, surfacePos, surfaceNormal))
+                    {
+                        surfaceNormal = localHit.normalisedCopy();
+                    }
+                    const Ogre::Vector3 worldHit = position + orientation * (localHit * scale);
+                    result = std::make_tuple(true, worldHit, orientation * surfaceNormal, static_cast<Ogre::Real>(worldHit.distance(ray.getOrigin())));
+                }
+            }
+
+            if (false == useCache)
+            {
+                return result;
+            }
+            this->lodRayCacheValid = true;
+            this->lodRayCacheHeightVersion = this->lodHeightVersion;
+            this->lodRayCacheOrigin = ray.getOrigin();
+            this->lodRayCacheDirection = ray.getDirection();
+            this->lodRayCachePosition = position;
+            this->lodRayCacheOrientation = orientation;
+            this->lodRayCacheScale = scale;
+            this->lodRayCacheResult = result;
+            return result;
+        }
+
         return this->planet->checkRayIntersect(ray, position, orientation, scale);
+    }
+
+    bool PlanetTerraComponent::lodRayIntersectLocal(const Ogre::Vector3& origin, const Ogre::Vector3& direction, Ogre::Real& outT) const
+    {
+        // Ray march against the LOD height function (planet-local, direction normalised).
+        const Ogre::Real radius = this->lodRadius;
+        const Ogre::Real detail = std::fabs(this->lodDetailAmplitude->getReal());
+        const Ogre::Real margin = detail * 2.0f + (this->lodHeightMax - this->lodHeightMin) * 0.25f + 5.0f;
+        const Ogre::Real outerRadius = radius + this->lodHeightMax + margin;
+        const Ogre::Real innerRadius = std::max(0.0f, radius + this->lodHeightMin - margin);
+
+        // Segment inside the shell between the inner and outer bounding sphere
+        const Ogre::Real b = origin.dotProduct(direction);
+        const Ogre::Real cOuter = origin.squaredLength() - outerRadius * outerRadius;
+        const Ogre::Real discOuter = b * b - cOuter;
+        if (discOuter < 0.0f)
+        {
+            return false;
+        }
+        const Ogre::Real sqrtOuter = std::sqrt(discOuter);
+        Ogre::Real tStart = std::max(0.0f, -b - sqrtOuter);
+        Ogre::Real tEnd = -b + sqrtOuter;
+        if (tEnd <= tStart)
+        {
+            return false;
+        }
+        const Ogre::Real cInner = origin.squaredLength() - innerRadius * innerRadius;
+        const Ogre::Real discInner = b * b - cInner;
+        if (discInner >= 0.0f)
+        {
+            const Ogre::Real tInner = -b - std::sqrt(discInner);
+            if (tInner > tStart)
+            {
+                tEnd = std::min(tEnd, tInner);
+            }
+        }
+
+        auto heightAbove = [this, &origin, &direction, radius](Ogre::Real t) -> Ogre::Real
+        {
+            const Ogre::Vector3 p = origin + direction * t;
+            const Ogre::Real length = p.length();
+            if (length < 1e-6f)
+            {
+                return -1.0f;
+            }
+            return length - (radius + this->getLodSurfaceHeight(p / length));
+        };
+
+        Ogre::Real t = tStart;
+        Ogre::Real f = heightAbove(t);
+        if (f <= 0.0f)
+        {
+            // Starts below the surface: like the triangle test (front faces only), no hit
+            return false;
+        }
+
+        const Ogre::Real minStep = std::max(0.05f, this->lodTargetQuadSize->getReal() * 0.25f);
+        const Ogre::Real maxStep = 100.0f;
+        for (int iteration = 0; iteration < 4096 && t < tEnd; ++iteration)
+        {
+            // Steps relative to the height above ground (slopes up to ~60 degrees cannot be skipped), at least minStep
+            const Ogre::Real step = Ogre::Math::Clamp(f * 0.5f, minStep, maxStep);
+            const Ogre::Real tNext = std::min(t + step, tEnd);
+            const Ogre::Real fNext = heightAbove(tNext);
+            if (fNext <= 0.0f)
+            {
+                // Refine between t (above) and tNext (below)
+                Ogre::Real low = t;
+                Ogre::Real high = tNext;
+                for (int i = 0; i < 20; ++i)
+                {
+                    const Ogre::Real mid = 0.5f * (low + high);
+                    if (heightAbove(mid) > 0.0f)
+                    {
+                        low = mid;
+                    }
+                    else
+                    {
+                        high = mid;
+                    }
+                }
+                outT = 0.5f * (low + high);
+                return true;
+            }
+            t = tNext;
+            f = fNext;
+        }
+        return false;
     }
 
     void PlanetTerraComponent::setSegmentsH(unsigned int s)
@@ -1628,10 +1959,17 @@ namespace NOWA
                 return;
             }
 
-            // Detail layers 0-3
-            for (Ogre::uint8 layer = 0u; layer < 4u; ++layer)
+            // Detail layers 0-3 (while the LOD runs, its own tile size is used, see lodApplyTextureSetupInternal)
+            if (true == this->lodTextureMode)
             {
-                pbsDb->setDetailMapOffsetScale(layer, Ogre::Vector4(0.0f, 0.0f, scale, scale));
+                this->lodApplyTextureSetupInternal(pbsDb);
+            }
+            else
+            {
+                for (Ogre::uint8 layer = 0u; layer < 4u; ++layer)
+                {
+                    pbsDb->setDetailMapOffsetScale(layer, Ogre::Vector4(0.0f, 0.0f, scale, scale));
+                }
             }
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(cmd), "PlanetTerraComponent::setDetailUVScale");
@@ -1650,6 +1988,1845 @@ namespace NOWA
     float PlanetTerraComponent::getBrushFalloff() const
     {
         return this->brushFalloff->getReal();
+    }
+
+    // =========================================================================
+    //  Planet LOD: cube-sphere chunk quadtree
+    // =========================================================================
+    //
+    // Threading:
+    //   Logic thread: quadtree selection, height sampling, CPU vertex generation, batch assembly.
+    //   Render thread: VB/IB/VAO/Mesh/Item creation, attach/detach/destroy, property sync.
+    //   The only shared state is LodChunkGpu::ready (atomic). Everything else is handed over
+    //   by value (moved) into GraphicsModule render commands. No mutex.
+    //
+    // Chunks are attached directly to the planet scene node with planet-local vertex positions
+    // (|pos| <= ~3000 m, float precision < 1 mm). So they move with the planet, GameObject::setVisible
+    // (which only touches the attached objects of the node) also hides them, and SceneNode::setStatic
+    // switches them together with the planet item.
+
+    namespace
+    {
+        // Chunk meshes are rebuilt from the height function, never reloaded. A no-op loader only keeps
+        // Ogre from logging "manually loaded, but no manual loader" for every chunk (log I/O per chunk).
+        class LodChunkMeshLoader : public Ogre::ManualResourceLoader
+        {
+        public:
+            void loadResource(Ogre::Resource* resource) override
+            {
+                (void)resource;
+            }
+        };
+        LodChunkMeshLoader lodChunkMeshLoader;
+
+        // Logic-thread time budget per planet and frame for LOD work (chunk CPU builds + collision tiles)
+        constexpr double LOD_FRAME_BUDGET_MS = 2.0;
+
+        inline double lodElapsedMs(const std::chrono::steady_clock::time_point& start)
+        {
+            return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+        }
+
+        constexpr int LOD_QUADS = 32;                 // quads per chunk edge
+        constexpr int LOD_VERTS = LOD_QUADS + 1;      // vertices per chunk edge
+        constexpr int LOD_GRID = LOD_VERTS + 2;       // vertices per edge incl. the extra ring for border normals
+        constexpr size_t LOD_FLOATS_PER_VERTEX = 14u; // pos3 normal3 tangent4 uv0 2 uv1 2 (same layout as PlanetTerra)
+
+        // Cube faces: U x V == axis (outward), so the grid triangles are CCW seen from outside.
+        const Ogre::Vector3 LOD_FACE_AXIS[6] = {Ogre::Vector3(1.0f, 0.0f, 0.0f), Ogre::Vector3(-1.0f, 0.0f, 0.0f), Ogre::Vector3(0.0f, 1.0f, 0.0f), Ogre::Vector3(0.0f, -1.0f, 0.0f), Ogre::Vector3(0.0f, 0.0f, 1.0f), Ogre::Vector3(0.0f, 0.0f, -1.0f)};
+        const Ogre::Vector3 LOD_FACE_U[6] = {Ogre::Vector3(0.0f, 0.0f, -1.0f), Ogre::Vector3(0.0f, 0.0f, 1.0f), Ogre::Vector3(1.0f, 0.0f, 0.0f), Ogre::Vector3(1.0f, 0.0f, 0.0f), Ogre::Vector3(1.0f, 0.0f, 0.0f), Ogre::Vector3(-1.0f, 0.0f, 0.0f)};
+        const Ogre::Vector3 LOD_FACE_V[6] = {Ogre::Vector3(0.0f, 1.0f, 0.0f), Ogre::Vector3(0.0f, 1.0f, 0.0f), Ogre::Vector3(0.0f, 0.0f, -1.0f), Ogre::Vector3(0.0f, 0.0f, 1.0f), Ogre::Vector3(0.0f, 1.0f, 0.0f), Ogre::Vector3(0.0f, 1.0f, 0.0f)};
+
+        inline float lodFade(float t)
+        {
+            return t * t * t * (t * (t * 6.0f - 15.0f) + 10.0f);
+        }
+
+        inline float lodLerp(float a, float b, float t)
+        {
+            return a + t * (b - a);
+        }
+
+        inline float lodGrad(int hash, float x, float y, float z)
+        {
+            const int h = hash & 15;
+            const float u = (h < 8) ? x : y;
+            const float v = (h < 4) ? y : ((h == 12 || h == 14) ? x : z);
+            return ((h & 1) ? -u : u) + ((h & 2) ? -v : v);
+        }
+
+        inline float lodCatmullRom(float p0, float p1, float p2, float p3, float t)
+        {
+            const float t2 = t * t;
+            const float t3 = t2 * t;
+            return 0.5f * ((2.0f * p1) + (-p0 + p2) * t + (2.0f * p0 - 5.0f * p1 + 4.0f * p2 - p3) * t2 + (-p0 + 3.0f * p1 - 3.0f * p2 + p3) * t3);
+        }
+    }
+
+    uint64_t PlanetTerraComponent::lodMakeKey(int face, int level, int x, int y)
+    {
+        return (static_cast<uint64_t>(face & 0xFF) << 56) | (static_cast<uint64_t>(level & 0xFF) << 48) | (static_cast<uint64_t>(x & 0xFFFFFF) << 24) | static_cast<uint64_t>(y & 0xFFFFFF);
+    }
+
+    void PlanetTerraComponent::lodSplitKey(uint64_t key, int& face, int& level, int& x, int& y)
+    {
+        face = static_cast<int>((key >> 56) & 0xFF);
+        level = static_cast<int>((key >> 48) & 0xFF);
+        x = static_cast<int>((key >> 24) & 0xFFFFFF);
+        y = static_cast<int>(key & 0xFFFFFF);
+    }
+
+    Ogre::Vector3 PlanetTerraComponent::lodFaceToDirection(int face, Ogre::Real s, Ogre::Real t)
+    {
+        // Equal-angle cube map: s, t in [-1, 1] map to +-45 degrees, so the cells are almost
+        // equally sized over the whole face (no poles, no seam at theta = 0).
+        const Ogre::Real a = std::tan(s * Ogre::Math::PI * 0.25f);
+        const Ogre::Real b = std::tan(t * Ogre::Math::PI * 0.25f);
+        Ogre::Vector3 dir = LOD_FACE_AXIS[face] + LOD_FACE_U[face] * a + LOD_FACE_V[face] * b;
+        dir.normalise();
+        return dir;
+    }
+
+    int PlanetTerraComponent::lodComputeMaxDepth(void) const
+    {
+        const Ogre::Real faceArc = this->lodRadius * Ogre::Math::HALF_PI;
+        const Ogre::Real quadSize = std::max(0.1f, this->lodTargetQuadSize->getReal());
+        const Ogre::Real ratio = faceArc / (static_cast<Ogre::Real>(LOD_QUADS) * quadSize);
+        if (ratio <= 1.0f)
+        {
+            return 0;
+        }
+        const int depth = static_cast<int>(std::floor(std::log2(ratio) + 0.5f));
+        return std::max(0, std::min(depth, 20));
+    }
+
+    void PlanetTerraComponent::lodBuildPermutation(unsigned int seed)
+    {
+        std::array<int, 256> p;
+        for (int i = 0; i < 256; ++i)
+        {
+            p[i] = i;
+        }
+        std::mt19937 rng(seed);
+        std::shuffle(p.begin(), p.end(), rng);
+        for (int i = 0; i < 512; ++i)
+        {
+            this->lodPermutation[i] = p[i & 255];
+        }
+    }
+
+    void PlanetTerraComponent::lodRefreshHeightSource(void)
+    {
+        // Height source = today's 64x64 PlanetTerra heights (sculpted and/or procedurally generated),
+        // so the mountain shape seen from orbit stays exactly the same. Copied once (logic thread) so
+        // that chunk generation never touches PlanetTerra while it is being edited.
+        this->lodCoarseHeights.clear();
+        if (nullptr == this->planet)
+        {
+            return;
+        }
+
+        const std::vector<Ogre::Vector3>& vertices = this->planet->getVertices();
+        this->lodSegH = this->planet->getSegmentsH();
+        this->lodSegV = this->planet->getSegmentsV();
+        this->lodRadius = this->planet->getRadius();
+
+        const size_t count = static_cast<size_t>(this->lodSegH + 1) * static_cast<size_t>(this->lodSegV + 1);
+        if (this->lodSegH <= 0 || this->lodSegV <= 0 || vertices.size() < count)
+        {
+            return;
+        }
+
+        this->lodCoarseHeights.resize(count);
+        this->lodHeightMin = std::numeric_limits<Ogre::Real>::max();
+        this->lodHeightMax = -std::numeric_limits<Ogre::Real>::max();
+        for (size_t i = 0u; i < count; ++i)
+        {
+            this->lodCoarseHeights[i] = vertices[i].length() - this->lodRadius;
+            this->lodHeightMin = std::min(this->lodHeightMin, this->lodCoarseHeights[i]);
+            this->lodHeightMax = std::max(this->lodHeightMax, this->lodCoarseHeights[i]);
+        }
+        this->lodRayCacheValid = false;
+    }
+
+    Ogre::Real PlanetTerraComponent::lodCoarseHeight(const Ogre::Vector3& dir) const
+    {
+        if (true == this->lodCoarseHeights.empty())
+        {
+            return 0.0f;
+        }
+
+        // Same mapping as PlanetTerra::generateBaseSphere: row v from the north pole (phi), column h around Y (theta).
+        const Ogre::Real phi = std::acos(Ogre::Math::Clamp(dir.y, -1.0f, 1.0f));
+        Ogre::Real theta = std::atan2(dir.z, dir.x);
+        if (theta < 0.0f)
+        {
+            theta += Ogre::Math::TWO_PI;
+        }
+
+        const int segH = this->lodSegH;
+        const int segV = this->lodSegV;
+        const Ogre::Real fv = phi / Ogre::Math::PI * static_cast<Ogre::Real>(segV);
+        const Ogre::Real fh = theta / Ogre::Math::TWO_PI * static_cast<Ogre::Real>(segH);
+
+        const int v1 = std::max(0, std::min(static_cast<int>(std::floor(fv)), segV - 1));
+        const Ogre::Real tv = Ogre::Math::Clamp(fv - static_cast<Ogre::Real>(v1), 0.0f, 1.0f);
+        const int hFloor = static_cast<int>(std::floor(fh));
+        const Ogre::Real th = Ogre::Math::Clamp(fh - static_cast<Ogre::Real>(hFloor), 0.0f, 1.0f);
+
+        const std::vector<float>& heights = this->lodCoarseHeights;
+        auto at = [&heights, segH, segV](int v, int h) -> float
+        {
+            v = std::max(0, std::min(v, segV));
+            h = ((h % segH) + segH) % segH; // column segH duplicates column 0
+            return heights[static_cast<size_t>(v) * static_cast<size_t>(segH + 1) + static_cast<size_t>(h)];
+        };
+
+        // Catmull-Rom passes exactly through the 64x64 vertex heights (same shape as from orbit),
+        // but is smooth in between, so no single flat triangles are visible any more.
+        float rows[4];
+        for (int r = 0; r < 4; ++r)
+        {
+            const int v = v1 - 1 + r;
+            rows[r] = lodCatmullRom(at(v, hFloor - 1), at(v, hFloor), at(v, hFloor + 1), at(v, hFloor + 2), th);
+        }
+        return lodCatmullRom(rows[0], rows[1], rows[2], rows[3], tv);
+    }
+
+    Ogre::Real PlanetTerraComponent::lodNoise3D(Ogre::Real x, Ogre::Real y, Ogre::Real z) const
+    {
+        // Improved Perlin noise, permutation seeded per planet (lodBuildPermutation).
+        const Ogre::Real fx = std::floor(x);
+        const Ogre::Real fy = std::floor(y);
+        const Ogre::Real fz = std::floor(z);
+        const int X = static_cast<int>(fx) & 255;
+        const int Y = static_cast<int>(fy) & 255;
+        const int Z = static_cast<int>(fz) & 255;
+        x -= fx;
+        y -= fy;
+        z -= fz;
+        const float u = lodFade(x);
+        const float v = lodFade(y);
+        const float w = lodFade(z);
+
+        const std::array<int, 512>& p = this->lodPermutation;
+        const int A = p[X] + Y;
+        const int AA = p[A] + Z;
+        const int AB = p[A + 1] + Z;
+        const int B = p[X + 1] + Y;
+        const int BA = p[B] + Z;
+        const int BB = p[B + 1] + Z;
+
+        return lodLerp(lodLerp(lodLerp(lodGrad(p[AA], x, y, z), lodGrad(p[BA], x - 1.0f, y, z), u), lodLerp(lodGrad(p[AB], x, y - 1.0f, z), lodGrad(p[BB], x - 1.0f, y - 1.0f, z), u), v),
+            lodLerp(lodLerp(lodGrad(p[AA + 1], x, y, z - 1.0f), lodGrad(p[BA + 1], x - 1.0f, y, z - 1.0f), u), lodLerp(lodGrad(p[AB + 1], x, y - 1.0f, z - 1.0f), lodGrad(p[BB + 1], x - 1.0f, y - 1.0f, z - 1.0f), u), v), w);
+    }
+
+    Ogre::Real PlanetTerraComponent::lodDetailHeight(const Ogre::Vector3& dir) const
+    {
+        const Ogre::Real amplitude = this->lodDetailAmplitude->getReal();
+        if (amplitude <= 0.0f)
+        {
+            return 0.0f;
+        }
+
+        // Octaves from 'LOD Detail Wavelength' down to 2x the quad size (finer would only alias).
+        const Ogre::Real wavelength = std::max(1.0f, this->lodDetailWavelength->getReal());
+        const Ogre::Real quadSize = std::max(0.1f, this->lodTargetQuadSize->getReal());
+        const int octaves = std::max(1, std::min(static_cast<int>(std::floor(std::log2(wavelength / (2.0f * quadSize)))) + 1, 8));
+
+        // Metres on the sphere / wavelength. The noise lattice is 3D, so there is no seam anywhere.
+        const Ogre::Vector3 p = dir * (this->lodRadius / wavelength);
+
+        Ogre::Real sum = 0.0f;
+        Ogre::Real norm = 0.0f;
+        Ogre::Real octaveAmplitude = 1.0f;
+        Ogre::Real frequency = 1.0f;
+        for (int o = 0; o < octaves; ++o)
+        {
+            // Offset per octave decorrelates the lattices
+            const Ogre::Real offset = static_cast<Ogre::Real>(o) * 17.31f;
+            Ogre::Real n = this->lodNoise3D(p.x * frequency + offset, p.y * frequency - offset, p.z * frequency + offset * 0.5f);
+            if (0 == o)
+            {
+                // Largest octave ridged: small sharp crests instead of round bumps
+                const Ogre::Real ridge = 1.0f - std::fabs(n);
+                n = ridge * ridge * 2.0f - 1.0f;
+            }
+            sum += n * octaveAmplitude;
+            norm += octaveAmplitude;
+            octaveAmplitude *= 0.5f;
+            frequency *= 2.0f;
+        }
+        return amplitude * sum / norm;
+    }
+
+    Ogre::Real PlanetTerraComponent::getLodSurfaceHeight(const Ogre::Vector3& dirLocal) const
+    {
+        Ogre::Vector3 dir = dirLocal;
+        if (dir.squaredLength() < 1e-12f)
+        {
+            return 0.0f;
+        }
+        dir.normalise();
+        return this->lodCoarseHeight(dir) + this->lodDetailHeight(dir);
+    }
+
+    bool PlanetTerraComponent::isLodActive(void) const
+    {
+        return true == this->lodRunning && false == this->lodCoarseHeights.empty();
+    }
+
+    bool PlanetTerraComponent::sampleSurfaceLocal(const Ogre::Vector3& dirLocal, Ogre::Vector3& outLocalPos, Ogre::Vector3& outLocalNormal) const
+    {
+        if (false == this->isLodActive() || dirLocal.squaredLength() < 1e-12f)
+        {
+            return false;
+        }
+
+        const Ogre::Vector3 dir = dirLocal.normalisedCopy();
+        const Ogre::Real radius = this->lodRadius;
+
+        const Ogre::Vector3 p0 = dir * (radius + this->getLodSurfaceHeight(dir));
+
+        // Normal from two neighbour samples one quad away (same scale as the chunk normals)
+        const Ogre::Vector3 tangentA = dir.perpendicular().normalisedCopy();
+        const Ogre::Vector3 tangentB = dir.crossProduct(tangentA).normalisedCopy();
+        const Ogre::Real step = std::max(0.25f, this->lodTargetQuadSize->getReal()) / std::max(1.0f, radius);
+
+        const Ogre::Vector3 dirA = (dir + tangentA * step).normalisedCopy();
+        const Ogre::Vector3 dirB = (dir + tangentB * step).normalisedCopy();
+        const Ogre::Vector3 pA = dirA * (radius + this->getLodSurfaceHeight(dirA));
+        const Ogre::Vector3 pB = dirB * (radius + this->getLodSurfaceHeight(dirB));
+
+        Ogre::Vector3 normal = (pA - p0).crossProduct(pB - p0);
+        if (normal.squaredLength() < 1e-12f)
+        {
+            normal = dir;
+        }
+        normal.normalise();
+        if (normal.dotProduct(dir) < 0.0f)
+        {
+            normal = -normal;
+        }
+
+        outLocalPos = p0;
+        outLocalNormal = normal;
+        return true;
+    }
+
+    void PlanetTerraComponent::lodStart(void)
+    {
+        if (true == this->lodRunning || nullptr == this->planet || false == this->lodEnabled->getBool())
+        {
+            return;
+        }
+
+        this->lodRefreshHeightSource();
+        if (true == this->lodCoarseHeights.empty())
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PlanetTerraComponent] LOD: no height data for '" + this->gameObjectPtr->getName() + "', LOD not started.");
+            return;
+        }
+
+        this->lodBuildPermutation(static_cast<unsigned int>(this->gameObjectPtr->getId() & 0xFFFFFFFFul));
+        this->lodMaxDepth = this->lodComputeMaxDepth();
+        this->lodChunks.clear();
+        this->lodSplitNodes.clear();
+        this->lodDesiredLeaves.clear();
+        this->lodDesiredSet.clear();
+        this->lodRenderedKeys.clear();
+        this->lodBatch = LodRenderBatch();
+        this->lodLastCameraLocal = Ogre::Vector3(std::numeric_limits<Ogre::Real>::max());
+        this->lodSelectionRequested = true;
+        this->lodRenderDirty = true;
+        this->lodCoarseVisible = true;
+        this->lodSyncTimer = 0.0f;
+        ++this->lodHeightVersion;
+        this->lodRunning = true;
+        this->lodTextureMode = true;
+
+        // UV set 1 of the chunks is in tiles of 'LOD Texture Tile Size': base + detail maps use it.
+        PlanetTerra* p = this->planet;
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, p]()
+        {
+            if (nullptr == p->getItem())
+            {
+                return;
+            }
+            Ogre::HlmsPbsDatablock* pbsDb = dynamic_cast<Ogre::HlmsPbsDatablock*>(p->getItem()->getSubItem(0)->getDatablock());
+            if (nullptr != pbsDb)
+            {
+                this->lodApplyTextureSetupInternal(pbsDb);
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PlanetTerraComponent::lodStart");
+
+        const Ogre::Real finestQuad = this->lodRadius * Ogre::Math::HALF_PI / static_cast<Ogre::Real>(1 << this->lodMaxDepth) / static_cast<Ogre::Real>(LOD_QUADS);
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[PlanetTerraComponent] LOD started for '" + this->gameObjectPtr->getName() + "' radius=" + Ogre::StringConverter::toString(this->lodRadius) +
+                                                                               " maxDepth=" + Ogre::StringConverter::toString(this->lodMaxDepth) + " finestQuad=" + Ogre::StringConverter::toString(finestQuad) + " m");
+    }
+
+    void PlanetTerraComponent::lodStop(void)
+    {
+        if (false == this->lodRunning)
+        {
+            return;
+        }
+
+        // PhysicsArtifact hull back into the world, LOD collision bodies away
+        this->lodDestroyCollision(true);
+
+        this->lodRunning = false;
+        this->lodTextureMode = false;
+
+        PlanetTerra* p = this->planet;
+        const bool goVisible = this->gameObjectPtr->isVisible();
+
+        // enqueueAndWait: all chunk builds enqueued before are executed first (FIFO), so every
+        // chunk Item is in lodRenderChunks when this runs.
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, p, goVisible]()
+        {
+            this->lodDestroyAllInternal();
+
+            if (nullptr != p && nullptr != p->getItem())
+            {
+                p->getItem()->setVisible(goVisible);
+
+                Ogre::HlmsPbsDatablock* pbsDb = dynamic_cast<Ogre::HlmsPbsDatablock*>(p->getItem()->getSubItem(0)->getDatablock());
+                if (nullptr != pbsDb)
+                {
+                    this->lodApplyTextureSetupInternal(pbsDb);
+                }
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PlanetTerraComponent::lodStop");
+
+        this->lodChunks.clear();
+        this->lodSplitNodes.clear();
+        this->lodDesiredLeaves.clear();
+        this->lodDesiredSet.clear();
+        this->lodRenderedKeys.clear();
+        this->lodBatch = LodRenderBatch();
+        this->lodCoarseHeights.clear();
+        this->lodCoarseVisible = true;
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[PlanetTerraComponent] LOD stopped for '" + this->gameObjectPtr->getName() + "'.");
+    }
+
+    void PlanetTerraComponent::lodInvalidateAll(void)
+    {
+        if (false == this->lodRunning)
+        {
+            return;
+        }
+        // All chunks become stale: they are rebuilt in place (old mesh stays visible until the new one is ready).
+        this->lodRefreshHeightSource();
+        ++this->lodHeightVersion;
+        this->lodSelectionRequested = true;
+    }
+
+    void PlanetTerraComponent::lodSelectNode(int face, int level, int x, int y, const Ogre::Vector3& cameraLocal, std::vector<std::pair<Ogre::Real, uint64_t>>& outLeaves, std::unordered_set<uint64_t>& outSplit) const
+    {
+        const int n = 1 << level;
+        const Ogre::Real invN = 1.0f / static_cast<Ogre::Real>(n);
+        const Ogre::Real sc = -1.0f + (2.0f * static_cast<Ogre::Real>(x) + 1.0f) * invN;
+        const Ogre::Real tc = -1.0f + (2.0f * static_cast<Ogre::Real>(y) + 1.0f) * invN;
+
+        const Ogre::Vector3 dir = lodFaceToDirection(face, sc, tc);
+        const Ogre::Vector3 center = dir * (this->lodRadius + this->lodCoarseHeight(dir));
+        const Ogre::Real edge = this->lodRadius * Ogre::Math::HALF_PI * invN;
+        const Ogre::Real distance = std::max(0.0f, cameraLocal.distance(center) - edge * 0.75f);
+
+        const uint64_t key = lodMakeKey(face, level, x, y);
+
+        // Hysteresis: a node that is split stays split a bit longer, so nothing flickers at the border
+        const bool wasSplit = this->lodSplitNodes.find(key) != this->lodSplitNodes.end();
+        const Ogre::Real threshold = std::max(1.0f, this->lodSplitFactor->getReal()) * edge * (true == wasSplit ? 1.25f : 1.0f);
+
+        if (level < this->lodMaxDepth && distance < threshold)
+        {
+            outSplit.insert(key);
+            this->lodSelectNode(face, level + 1, 2 * x, 2 * y, cameraLocal, outLeaves, outSplit);
+            this->lodSelectNode(face, level + 1, 2 * x + 1, 2 * y, cameraLocal, outLeaves, outSplit);
+            this->lodSelectNode(face, level + 1, 2 * x, 2 * y + 1, cameraLocal, outLeaves, outSplit);
+            this->lodSelectNode(face, level + 1, 2 * x + 1, 2 * y + 1, cameraLocal, outLeaves, outSplit);
+        }
+        else
+        {
+            outLeaves.emplace_back(distance, key);
+        }
+    }
+
+    bool PlanetTerraComponent::lodIsReady(uint64_t key) const
+    {
+        const auto it = this->lodChunks.find(key);
+        return it != this->lodChunks.end() && nullptr != it->second.current && true == it->second.current->ready.load(std::memory_order_acquire);
+    }
+
+    bool PlanetTerraComponent::lodCover(uint64_t key, std::vector<uint64_t>& outRender) const
+    {
+        // Returns true if the area of 'key' is fully covered by ready chunks (added to outRender).
+        // Missing fine chunks fall back to their nearest ready ancestor, so there are never holes:
+        // the old (coarser) chunk stays visible until all its children are built, and on merge the
+        // children stay until the parent is built.
+        int face, level, x, y;
+        lodSplitKey(key, face, level, x, y);
+
+        if (this->lodSplitNodes.find(key) == this->lodSplitNodes.end())
+        {
+            // Desired leaf
+            if (true == this->lodIsReady(key))
+            {
+                outRender.push_back(key);
+                return true;
+            }
+            if (level < this->lodMaxDepth)
+            {
+                const uint64_t children[4] = {lodMakeKey(face, level + 1, 2 * x, 2 * y), lodMakeKey(face, level + 1, 2 * x + 1, 2 * y), lodMakeKey(face, level + 1, 2 * x, 2 * y + 1), lodMakeKey(face, level + 1, 2 * x + 1, 2 * y + 1)};
+                if (true == this->lodIsReady(children[0]) && true == this->lodIsReady(children[1]) && true == this->lodIsReady(children[2]) && true == this->lodIsReady(children[3]))
+                {
+                    outRender.insert(outRender.end(), children, children + 4);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        const size_t mark = outRender.size();
+        bool allCovered = true;
+        allCovered = this->lodCover(lodMakeKey(face, level + 1, 2 * x, 2 * y), outRender) && allCovered;
+        allCovered = this->lodCover(lodMakeKey(face, level + 1, 2 * x + 1, 2 * y), outRender) && allCovered;
+        allCovered = this->lodCover(lodMakeKey(face, level + 1, 2 * x, 2 * y + 1), outRender) && allCovered;
+        allCovered = this->lodCover(lodMakeKey(face, level + 1, 2 * x + 1, 2 * y + 1), outRender) && allCovered;
+        if (true == allCovered)
+        {
+            return true;
+        }
+
+        outRender.resize(mark);
+        if (true == this->lodIsReady(key))
+        {
+            outRender.push_back(key);
+            return true;
+        }
+        return false;
+    }
+
+    void PlanetTerraComponent::lodBuildChunkData(uint64_t key, float*& outVertices, size_t& outVertexCount, Ogre::uint16*& outIndices, size_t& outIndexCount, Ogre::Aabb& outAabb) const
+    {
+        int face, level, x, y;
+        lodSplitKey(key, face, level, x, y);
+
+        const Ogre::Real radius = this->lodRadius;
+        const int n = 1 << level;
+        const Ogre::Real s0 = -1.0f + 2.0f * static_cast<Ogre::Real>(x) / static_cast<Ogre::Real>(n);
+        const Ogre::Real t0 = -1.0f + 2.0f * static_cast<Ogre::Real>(y) / static_cast<Ogre::Real>(n);
+        const Ogre::Real ds = 2.0f / static_cast<Ogre::Real>(n) / static_cast<Ogre::Real>(LOD_QUADS);
+        const Ogre::Real quadMetres = radius * Ogre::Math::HALF_PI / static_cast<Ogre::Real>(n) / static_cast<Ogre::Real>(LOD_QUADS);
+
+        // Skirt: border ring pulled down, hides the cracks between neighbours of different levels
+        const Ogre::Real skirtDepth = std::max(1.0f, quadMetres * 3.0f + std::fabs(this->lodDetailAmplitude->getReal()) * 2.0f);
+
+        // Texture tiling: near chunks use 'Texture Tile Size'. Chunks with a longer edge than 'Texture Detail Distance'
+        // (= far away, coarse levels) double the tile size per level, so no fine tiling grid shows from a distance.
+        // Power of two keeps the tiles of neighbouring levels aligned (one coarse tile = 2^k fine tiles).
+        Ogre::Real tileSize = std::max(0.1f, this->lodTextureTileSize->getReal());
+        const Ogre::Real chunkEdge = radius * Ogre::Math::HALF_PI / static_cast<Ogre::Real>(n);
+        const Ogre::Real detailDistance = std::max(1.0f, this->lodTextureDetailDistance->getReal());
+        if (chunkEdge > detailDistance)
+        {
+            tileSize *= std::exp2(std::ceil(std::log2(chunkEdge / detailDistance)));
+        }
+        const Ogre::Real uv1Scale = Ogre::Math::PI * 0.25f * radius / tileSize; // face parameter -> tiles
+
+        // Positions with one extra ring around the chunk, so the normals at the border use the
+        // neighbour heights (same normals as the neighbour chunk -> no lighting seams).
+        const size_t gridCount = static_cast<size_t>(LOD_GRID) * static_cast<size_t>(LOD_GRID);
+        std::vector<Ogre::Vector3> positions(gridCount);
+        std::vector<Ogre::Vector3> dirs(gridCount);
+        std::vector<float> heights(gridCount);
+        for (int j = -1; j <= LOD_QUADS + 1; ++j)
+        {
+            for (int i = -1; i <= LOD_QUADS + 1; ++i)
+            {
+                const Ogre::Real s = s0 + static_cast<Ogre::Real>(i) * ds;
+                const Ogre::Real t = t0 + static_cast<Ogre::Real>(j) * ds;
+                const Ogre::Vector3 dir = lodFaceToDirection(face, s, t);
+                const Ogre::Real h = this->lodCoarseHeight(dir) + this->lodDetailHeight(dir);
+                const size_t g = static_cast<size_t>(j + 1) * static_cast<size_t>(LOD_GRID) + static_cast<size_t>(i + 1);
+                dirs[g] = dir;
+                heights[g] = h;
+                positions[g] = dir * (radius + h);
+            }
+        }
+        auto gi = [](int i, int j) -> size_t
+        {
+            return static_cast<size_t>(j + 1) * static_cast<size_t>(LOD_GRID) + static_cast<size_t>(i + 1);
+        };
+
+        // Equirectangular UV0 (blend weight map + paint brush, same as PlanetTerra). A chunk that
+        // crosses the u = 0/1 seam gets u + 1 on the low side, the blend texture wraps.
+        const size_t innerCount = static_cast<size_t>(LOD_VERTS) * static_cast<size_t>(LOD_VERTS);
+        std::vector<Ogre::Vector2> uv0(innerCount);
+        Ogre::Real minU = 2.0f;
+        Ogre::Real maxU = -1.0f;
+        for (int j = 0; j <= LOD_QUADS; ++j)
+        {
+            for (int i = 0; i <= LOD_QUADS; ++i)
+            {
+                const Ogre::Vector3& d = dirs[gi(i, j)];
+                Ogre::Real u = std::atan2(d.z, d.x) / Ogre::Math::TWO_PI;
+                if (u < 0.0f)
+                {
+                    u += 1.0f;
+                }
+                const Ogre::Real v = std::acos(Ogre::Math::Clamp(d.y, -1.0f, 1.0f)) / Ogre::Math::PI;
+                uv0[static_cast<size_t>(j) * LOD_VERTS + static_cast<size_t>(i)] = Ogre::Vector2(u, v);
+                minU = std::min(minU, u);
+                maxU = std::max(maxU, u);
+            }
+        }
+        if (maxU - minU > 0.5f)
+        {
+            for (Ogre::Vector2& uv : uv0)
+            {
+                if (uv.x < 0.5f)
+                {
+                    uv.x += 1.0f;
+                }
+            }
+        }
+
+        const size_t skirtCount = 4u * static_cast<size_t>(LOD_VERTS);
+        outVertexCount = innerCount + skirtCount;
+        outVertices = reinterpret_cast<float*>(OGRE_MALLOC_SIMD(outVertexCount * LOD_FLOATS_PER_VERTEX * sizeof(float), Ogre::MEMCATEGORY_GEOMETRY));
+
+        Ogre::Vector3 minPos(std::numeric_limits<Ogre::Real>::max());
+        Ogre::Vector3 maxPos(-std::numeric_limits<Ogre::Real>::max());
+
+        auto writeVertex = [&](size_t index, const Ogre::Vector3& position, const Ogre::Vector3& normal, const Ogre::Vector4& tangent, const Ogre::Vector2& uvA, const Ogre::Vector2& uvB)
+        {
+            float* o = outVertices + index * LOD_FLOATS_PER_VERTEX;
+            o[0] = position.x;
+            o[1] = position.y;
+            o[2] = position.z;
+            o[3] = normal.x;
+            o[4] = normal.y;
+            o[5] = normal.z;
+            o[6] = tangent.x;
+            o[7] = tangent.y;
+            o[8] = tangent.z;
+            o[9] = tangent.w;
+            o[10] = uvA.x;
+            o[11] = uvA.y;
+            o[12] = uvB.x;
+            o[13] = uvB.y;
+            minPos.makeFloor(position);
+            maxPos.makeCeil(position);
+        };
+
+        std::vector<Ogre::Vector3> innerNormals(innerCount);
+        std::vector<Ogre::Vector4> innerTangents(innerCount);
+        std::vector<Ogre::Vector2> innerUv1(innerCount);
+
+        for (int j = 0; j <= LOD_QUADS; ++j)
+        {
+            for (int i = 0; i <= LOD_QUADS; ++i)
+            {
+                const size_t index = static_cast<size_t>(j) * LOD_VERTS + static_cast<size_t>(i);
+                const Ogre::Vector3& position = positions[gi(i, j)];
+
+                // Central differences: along s (= +U, = +uv1.x) and along t (= +V, = +uv1.y)
+                const Ogre::Vector3 alongS = positions[gi(i + 1, j)] - positions[gi(i - 1, j)];
+                const Ogre::Vector3 alongT = positions[gi(i, j + 1)] - positions[gi(i, j - 1)];
+
+                Ogre::Vector3 normal = alongS.crossProduct(alongT);
+                if (normal.squaredLength() < 1e-12f)
+                {
+                    normal = dirs[gi(i, j)];
+                }
+                normal.normalise();
+
+                Ogre::Vector3 tangent = alongS - normal * normal.dotProduct(alongS);
+                if (tangent.squaredLength() < 1e-12f)
+                {
+                    tangent = normal.perpendicular();
+                }
+                tangent.normalise();
+                // Same handedness rule as PlanetTerra::recalculateTangents
+                const Ogre::Real hand = (normal.crossProduct(tangent).dotProduct(alongT) < 0.0f) ? -1.0f : 1.0f;
+
+                const Ogre::Real s = s0 + static_cast<Ogre::Real>(i) * ds;
+                const Ogre::Real t = t0 + static_cast<Ogre::Real>(j) * ds;
+                const Ogre::Vector2 uv1(s * uv1Scale, t * uv1Scale);
+
+                innerNormals[index] = normal;
+                innerTangents[index] = Ogre::Vector4(tangent.x, tangent.y, tangent.z, hand);
+                innerUv1[index] = uv1;
+
+                writeVertex(index, position, normal, innerTangents[index], uv0[index], uv1);
+            }
+        }
+
+        // Skirt vertices: bottom (j = 0), top (j = 32), left (i = 0), right (i = 32), each 33 vertices.
+        auto innerIndex = [](int edge, int k) -> size_t
+        {
+            switch (edge)
+            {
+            case 0:
+                return static_cast<size_t>(k);
+            case 1:
+                return static_cast<size_t>(LOD_QUADS) * LOD_VERTS + static_cast<size_t>(k);
+            case 2:
+                return static_cast<size_t>(k) * LOD_VERTS;
+            default:
+                return static_cast<size_t>(k) * LOD_VERTS + static_cast<size_t>(LOD_QUADS);
+            }
+        };
+        for (int edge = 0; edge < 4; ++edge)
+        {
+            for (int k = 0; k <= LOD_QUADS; ++k)
+            {
+                const size_t src = innerIndex(edge, k);
+                const int i = static_cast<int>(src % LOD_VERTS);
+                const int j = static_cast<int>(src / LOD_VERTS);
+                const size_t g = gi(i, j);
+                const Ogre::Vector3 position = dirs[g] * (radius + heights[g] - skirtDepth);
+                const size_t dst = innerCount + static_cast<size_t>(edge) * LOD_VERTS + static_cast<size_t>(k);
+                writeVertex(dst, position, innerNormals[src], innerTangents[src], uv0[src], innerUv1[src]);
+            }
+        }
+
+        // Indices (16 bit, 1221 vertices)
+        outIndexCount = static_cast<size_t>(LOD_QUADS) * LOD_QUADS * 6u + 4u * static_cast<size_t>(LOD_QUADS) * 6u;
+        outIndices = reinterpret_cast<Ogre::uint16*>(OGRE_MALLOC_SIMD(outIndexCount * sizeof(Ogre::uint16), Ogre::MEMCATEGORY_GEOMETRY));
+        size_t w = 0u;
+        for (int j = 0; j < LOD_QUADS; ++j)
+        {
+            for (int i = 0; i < LOD_QUADS; ++i)
+            {
+                const Ogre::uint16 a = static_cast<Ogre::uint16>(j * LOD_VERTS + i);
+                const Ogre::uint16 b = static_cast<Ogre::uint16>(j * LOD_VERTS + i + 1);
+                const Ogre::uint16 c = static_cast<Ogre::uint16>((j + 1) * LOD_VERTS + i);
+                const Ogre::uint16 d = static_cast<Ogre::uint16>((j + 1) * LOD_VERTS + i + 1);
+                // (b - a) x (c - a) = U x V = outward -> CCW from outside
+                outIndices[w++] = a;
+                outIndices[w++] = b;
+                outIndices[w++] = c;
+                outIndices[w++] = b;
+                outIndices[w++] = d;
+                outIndices[w++] = c;
+            }
+        }
+        for (int edge = 0; edge < 4; ++edge)
+        {
+            // Bottom and right face outward with (a, a', b)(b, a', b'), top and left with (a, b, a')(b, b', a').
+            const bool firstWinding = (0 == edge || 3 == edge);
+            for (int k = 0; k < LOD_QUADS; ++k)
+            {
+                const Ogre::uint16 a = static_cast<Ogre::uint16>(innerIndex(edge, k));
+                const Ogre::uint16 b = static_cast<Ogre::uint16>(innerIndex(edge, k + 1));
+                const Ogre::uint16 as = static_cast<Ogre::uint16>(innerCount + static_cast<size_t>(edge) * LOD_VERTS + static_cast<size_t>(k));
+                const Ogre::uint16 bs = static_cast<Ogre::uint16>(innerCount + static_cast<size_t>(edge) * LOD_VERTS + static_cast<size_t>(k + 1));
+                if (true == firstWinding)
+                {
+                    outIndices[w++] = a;
+                    outIndices[w++] = as;
+                    outIndices[w++] = b;
+                    outIndices[w++] = b;
+                    outIndices[w++] = as;
+                    outIndices[w++] = bs;
+                }
+                else
+                {
+                    outIndices[w++] = a;
+                    outIndices[w++] = b;
+                    outIndices[w++] = as;
+                    outIndices[w++] = b;
+                    outIndices[w++] = bs;
+                    outIndices[w++] = as;
+                }
+            }
+        }
+
+        outAabb = Ogre::Aabb::newFromExtents(minPos, maxPos);
+    }
+
+    void PlanetTerraComponent::lodRequestBuild(uint64_t key)
+    {
+        float* vertices = nullptr;
+        Ogre::uint16* indices = nullptr;
+        size_t vertexCount = 0u;
+        size_t indexCount = 0u;
+        Ogre::Aabb aabb;
+        this->lodBuildChunkData(key, vertices, vertexCount, indices, indexCount, aabb);
+
+        LodChunkGpuPtr gpu = std::make_shared<LodChunkGpu>();
+        LodChunk& chunk = this->lodChunks[key];
+        chunk.pending = gpu;
+        chunk.pendingVersion = this->lodHeightVersion;
+
+        PlanetTerra* p = this->planet;
+        Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
+        const Ogre::String meshName = this->gameObjectPtr->getName() + "_LodChunk_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()) + "_" + Ogre::StringConverter::toString(++this->lodMeshCounter);
+
+        // enqueue (no wait): the logic thread never blocks on chunk creation
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, p, gpu, vertices, vertexCount, indices, indexCount, aabb, meshName, sceneManager]()
+        {
+            Ogre::VaoManager* vaoManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getVaoManager();
+
+            Ogre::VertexElement2Vec elements;
+            elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT3, Ogre::VES_POSITION));
+            elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT3, Ogre::VES_NORMAL));
+            elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT4, Ogre::VES_TANGENT));
+            elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT2, Ogre::VES_TEXTURE_COORDINATES));
+            elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT2, Ogre::VES_TEXTURE_COORDINATES));
+
+            Ogre::VertexBufferPacked* vertexBuffer = nullptr;
+            Ogre::IndexBufferPacked* indexBuffer = nullptr;
+            try
+            {
+                vertexBuffer = vaoManager->createVertexBuffer(elements, vertexCount, Ogre::BT_IMMUTABLE, vertices, false);
+                indexBuffer = vaoManager->createIndexBuffer(Ogre::IndexBufferPacked::IT_16BIT, indexCount, Ogre::BT_IMMUTABLE, indices, false);
+            }
+            catch (Ogre::Exception& e)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PlanetTerraComponent] LOD chunk buffer creation failed: " + e.getDescription());
+                if (nullptr != vertexBuffer)
+                {
+                    vaoManager->destroyVertexBuffer(vertexBuffer);
+                }
+                OGRE_FREE_SIMD(vertices, Ogre::MEMCATEGORY_GEOMETRY);
+                OGRE_FREE_SIMD(indices, Ogre::MEMCATEGORY_GEOMETRY);
+                gpu->ready.store(true, std::memory_order_release); // empty chunk, never attached
+                return;
+            }
+            // keepAsShadow = false: the data was copied, free our copies
+            OGRE_FREE_SIMD(vertices, Ogre::MEMCATEGORY_GEOMETRY);
+            OGRE_FREE_SIMD(indices, Ogre::MEMCATEGORY_GEOMETRY);
+
+            Ogre::VertexBufferPackedVec vertexBuffers;
+            vertexBuffers.push_back(vertexBuffer);
+            Ogre::VertexArrayObject* vao = vaoManager->createVertexArrayObject(vertexBuffers, indexBuffer, Ogre::OT_TRIANGLE_LIST);
+
+            gpu->mesh = Ogre::MeshManager::getSingleton().createManual(meshName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME, &lodChunkMeshLoader);
+            Ogre::SubMesh* subMesh = gpu->mesh->createSubMesh();
+            subMesh->mVao[Ogre::VpNormal].push_back(vao);
+            subMesh->mVao[Ogre::VpShadow].push_back(vao);
+            gpu->mesh->_setBounds(aabb, false);
+            gpu->mesh->_setBoundingSphereRadius(aabb.getRadiusOrigin());
+
+            gpu->item = sceneManager->createItem(gpu->mesh, Ogre::SCENE_DYNAMIC);
+            gpu->item->setName(meshName);
+
+            if (nullptr != p && nullptr != p->getItem())
+            {
+                Ogre::Item* coarseItem = p->getItem();
+                // Same GameObject in the user any: editor picking / MathHelper raycasts land on PlanetTerraComponent::checkRayIntersect
+                gpu->item->getUserObjectBindings().setUserAny(coarseItem->getUserObjectBindings().getUserAny());
+                this->lodSyncItemPropertiesInternal(coarseItem, gpu->item);
+            }
+
+            this->lodRenderChunks.push_back(gpu);
+            gpu->ready.store(true, std::memory_order_release);
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "PlanetTerraComponent::lodBuildChunk");
+    }
+
+    void PlanetTerraComponent::lodSyncItemPropertiesInternal(Ogre::Item* sourceItem, Ogre::Item* chunkItem)
+    {
+        if (nullptr == sourceItem || nullptr == chunkItem)
+        {
+            return;
+        }
+
+        if (sourceItem->getNumSubItems() > 0 && chunkItem->getNumSubItems() > 0)
+        {
+            Ogre::HlmsDatablock* datablock = sourceItem->getSubItem(0)->getDatablock();
+            if (nullptr != datablock && chunkItem->getSubItem(0)->getDatablock() != datablock)
+            {
+                chunkItem->getSubItem(0)->setDatablock(datablock);
+            }
+        }
+        if (chunkItem->getCastShadows() != sourceItem->getCastShadows())
+        {
+            chunkItem->setCastShadows(sourceItem->getCastShadows());
+        }
+        if (chunkItem->getRenderQueueGroup() != sourceItem->getRenderQueueGroup())
+        {
+            chunkItem->setRenderQueueGroup(sourceItem->getRenderQueueGroup());
+        }
+        if (chunkItem->getVisibilityFlags() != sourceItem->getVisibilityFlags())
+        {
+            chunkItem->setVisibilityFlags(sourceItem->getVisibilityFlags());
+        }
+        if (chunkItem->getQueryFlags() != sourceItem->getQueryFlags())
+        {
+            chunkItem->setQueryFlags(sourceItem->getQueryFlags());
+        }
+    }
+
+    void PlanetTerraComponent::lodApplyTextureSetupInternal(Ogre::HlmsPbsDatablock* pbsDb)
+    {
+        if (nullptr == pbsDb)
+        {
+            return;
+        }
+
+        // Never touch the shared template (see wireBlendTextureToPbsDatablockInternal)
+        const Ogre::String* dbName = pbsDb->getNameStr();
+        if (nullptr == dbName || dbName->find("__") == Ogre::String::npos)
+        {
+            return;
+        }
+
+        // LOD chunks: UV1 is in tiles of 'LOD Texture Tile Size' (metres on the cube face), so base and
+        // detail maps use UV1 with scale 1. Without LOD the detail maps use UV0 * 'Detail UV Scale' as before.
+        // The detail weight (blend) map always stays on UV0 (equirectangular, same as the paint brush).
+        const Ogre::uint8 detailUvSet = true == this->lodTextureMode ? 1u : 0u;
+        const Ogre::Real detailScale = true == this->lodTextureMode ? 1.0f : std::max(1.0f, this->detailUVScale->getReal());
+
+        const Ogre::PbsTextureTypes detailTypes[8] = {Ogre::PBSM_DETAIL0, Ogre::PBSM_DETAIL1, Ogre::PBSM_DETAIL2, Ogre::PBSM_DETAIL3, Ogre::PBSM_DETAIL0_NM, Ogre::PBSM_DETAIL1_NM, Ogre::PBSM_DETAIL2_NM, Ogre::PBSM_DETAIL3_NM};
+        for (int i = 0; i < 8; ++i)
+        {
+            if (pbsDb->getTextureUvSource(detailTypes[i]) != detailUvSet)
+            {
+                pbsDb->setTextureUvSource(detailTypes[i], detailUvSet);
+            }
+        }
+        for (Ogre::uint8 layer = 0u; layer < 4u; ++layer)
+        {
+            pbsDb->setDetailMapOffsetScale(layer, Ogre::Vector4(0.0f, 0.0f, detailScale, detailScale));
+        }
+    }
+
+    void PlanetTerraComponent::lodDestroyAllInternal(void)
+    {
+        Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
+        for (LodChunkGpuPtr& gpu : this->lodRenderChunks)
+        {
+            if (nullptr != gpu->item)
+            {
+                if (true == gpu->item->isAttached())
+                {
+                    gpu->item->detachFromParent();
+                }
+                gpu->attached = false;
+                sceneManager->destroyItem(gpu->item);
+                gpu->item = nullptr;
+            }
+            if (false == gpu->mesh.isNull())
+            {
+                Ogre::MeshManager::getSingleton().remove(gpu->mesh->getHandle());
+                gpu->mesh.reset();
+            }
+        }
+        this->lodRenderChunks.clear();
+    }
+
+    void PlanetTerraComponent::lodUpdate(Ogre::Real dt)
+    {
+        if (false == this->lodRunning || nullptr == this->planet || true == this->lodCoarseHeights.empty())
+        {
+            return;
+        }
+
+        Ogre::Camera* camera = nullptr;
+        if (nullptr != AppStateManager::getSingletonPtr()->getCameraManager())
+        {
+            camera = AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCamera();
+        }
+        if (nullptr == camera)
+        {
+            return;
+        }
+
+        // Camera in planet-local coordinates (chunks hang at the planet node)
+        Ogre::Vector3 cameraLocal = this->gameObjectPtr->getOrientation().Inverse() * (camera->getDerivedPosition() - this->gameObjectPtr->getPosition());
+        cameraLocal /= this->gameObjectPtr->getScale();
+
+        const std::chrono::steady_clock::time_point frameStart = std::chrono::steady_clock::now();
+
+        // Collision matching the visible surface (only while the planet stands still)
+        this->lodUpdateCollision(cameraLocal);
+
+        LodRenderBatch& batch = this->lodBatch;
+
+        // 1) Promote finished builds. A rebuilt chunk replaces its old mesh in one render command (no gap).
+        for (auto& entry : this->lodChunks)
+        {
+            LodChunk& chunk = entry.second;
+            if (nullptr != chunk.pending && true == chunk.pending->ready.load(std::memory_order_acquire))
+            {
+                LodChunkGpuPtr old = chunk.current;
+                chunk.current = chunk.pending;
+                chunk.pending.reset();
+                chunk.builtVersion = chunk.pendingVersion;
+                if (nullptr != old)
+                {
+                    if (true == chunk.rendered)
+                    {
+                        batch.swaps.emplace_back(old, chunk.current);
+                    }
+                    else
+                    {
+                        batch.destroy.push_back(old);
+                    }
+                }
+                this->lodRenderDirty = true;
+            }
+        }
+
+        // 2) Quadtree selection, only when the camera moved noticeably
+        const Ogre::Real finestEdge = this->lodRadius * Ogre::Math::HALF_PI / static_cast<Ogre::Real>(1 << this->lodMaxDepth);
+        if (true == this->lodSelectionRequested || cameraLocal.distance(this->lodLastCameraLocal) > std::max(0.5f, finestEdge * 0.125f))
+        {
+            this->lodSelectionRequested = false;
+            this->lodLastCameraLocal = cameraLocal;
+
+            std::vector<std::pair<Ogre::Real, uint64_t>> leaves;
+            std::unordered_set<uint64_t> split;
+            leaves.reserve(this->lodDesiredLeaves.size() + 16u);
+            for (int face = 0; face < 6; ++face)
+            {
+                this->lodSelectNode(face, 0, 0, 0, cameraLocal, leaves, split);
+            }
+            std::sort(leaves.begin(), leaves.end(),
+                [](const std::pair<Ogre::Real, uint64_t>& a, const std::pair<Ogre::Real, uint64_t>& b)
+                {
+                    return a.first < b.first;
+                });
+
+            this->lodSplitNodes.swap(split);
+            this->lodDesiredLeaves.swap(leaves);
+            this->lodDesiredSet.clear();
+            for (const auto& leaf : this->lodDesiredLeaves)
+            {
+                this->lodDesiredSet.insert(leaf.second);
+            }
+            this->lodRenderDirty = true;
+        }
+
+        // 3) Builds within the per-frame budget: the 6 face roots first (they are the fallback that
+        //    covers everything and are never destroyed), then missing leaves by distance, then stale ones.
+        //    Besides 'Chunks Per Frame' a time budget: as soon as this frame's LOD work (incl. a collision tile)
+        //    took LOD_FRAME_BUDGET_MS, the rest waits for the next frame (at least one build per frame).
+        const unsigned int maxBuilds = std::max(1u, this->lodChunksPerFrame->getUInt());
+        unsigned int budget = maxBuilds;
+        unsigned int built = 0u;
+        auto checkTimeBudget = [&built, &budget, &frameStart]()
+        {
+            if (built >= 1u && lodElapsedMs(frameStart) >= LOD_FRAME_BUDGET_MS)
+            {
+                budget = built;
+            }
+        };
+        auto needsBuild = [this](uint64_t key, bool allowStale) -> bool
+        {
+            const auto it = this->lodChunks.find(key);
+            if (it == this->lodChunks.end())
+            {
+                return true;
+            }
+            const LodChunk& chunk = it->second;
+            if (nullptr != chunk.pending)
+            {
+                return false;
+            }
+            if (nullptr == chunk.current)
+            {
+                return true;
+            }
+            return true == allowStale && chunk.builtVersion != this->lodHeightVersion;
+        };
+        for (int face = 0; face < 6 && built < budget; ++face)
+        {
+            const uint64_t rootKey = lodMakeKey(face, 0, 0, 0);
+            if (true == needsBuild(rootKey, true))
+            {
+                this->lodRequestBuild(rootKey);
+                ++built;
+                checkTimeBudget();
+            }
+        }
+        for (size_t i = 0u; i < this->lodDesiredLeaves.size() && built < budget; ++i)
+        {
+            const uint64_t key = this->lodDesiredLeaves[i].second;
+            if (true == needsBuild(key, false))
+            {
+                this->lodRequestBuild(key);
+                ++built;
+                checkTimeBudget();
+            }
+        }
+        for (size_t i = 0u; i < this->lodDesiredLeaves.size() && built < budget; ++i)
+        {
+            const uint64_t key = this->lodDesiredLeaves[i].second;
+            if (true == needsBuild(key, true))
+            {
+                this->lodRequestBuild(key);
+                ++built;
+                checkTimeBudget();
+            }
+        }
+
+        // 4) Which ready chunks are shown
+        if (true == this->lodRenderDirty)
+        {
+            this->lodRenderDirty = false;
+
+            std::vector<uint64_t> renderKeys;
+            renderKeys.reserve(this->lodDesiredLeaves.size() + 16u);
+            bool covered = true;
+            for (int face = 0; face < 6; ++face)
+            {
+                covered = this->lodCover(lodMakeKey(face, 0, 0, 0), renderKeys) && covered;
+            }
+            if (false == covered)
+            {
+                // Until the 6 roots exist: the classic 64x64 mesh, no chunk (no z-fighting)
+                renderKeys.clear();
+            }
+
+            std::unordered_set<uint64_t> newRendered(renderKeys.begin(), renderKeys.end());
+            for (const uint64_t key : this->lodRenderedKeys)
+            {
+                if (newRendered.find(key) == newRendered.end())
+                {
+                    auto it = this->lodChunks.find(key);
+                    if (it != this->lodChunks.end() && true == it->second.rendered)
+                    {
+                        it->second.rendered = false;
+                        if (nullptr != it->second.current)
+                        {
+                            batch.detach.push_back(it->second.current);
+                        }
+                    }
+                }
+            }
+            for (const uint64_t key : renderKeys)
+            {
+                auto it = this->lodChunks.find(key);
+                if (it != this->lodChunks.end() && false == it->second.rendered)
+                {
+                    it->second.rendered = true;
+                    batch.attach.push_back(it->second.current);
+                }
+            }
+            this->lodRenderedKeys.swap(newRendered);
+
+            const bool wantCoarseVisible = false == covered;
+            if (wantCoarseVisible != this->lodCoarseVisible)
+            {
+                this->lodCoarseVisible = wantCoarseVisible;
+                batch.coarseVisible = true == wantCoarseVisible ? 1 : 0;
+            }
+
+            // 5) Destroy chunks nobody needs any more (not desired, not shown, no build in flight; roots stay)
+            for (auto it = this->lodChunks.begin(); it != this->lodChunks.end();)
+            {
+                int face, level, x, y;
+                lodSplitKey(it->first, face, level, x, y);
+                LodChunk& chunk = it->second;
+                const bool keep = 0 == level || true == chunk.rendered || nullptr != chunk.pending || this->lodDesiredSet.find(it->first) != this->lodDesiredSet.end();
+                if (true == keep)
+                {
+                    ++it;
+                    continue;
+                }
+                if (nullptr != chunk.current)
+                {
+                    batch.destroy.push_back(chunk.current);
+                }
+                it = this->lodChunks.erase(it);
+            }
+        }
+
+        // 6) Periodic property sync (datablock, shadows, render queue, flags) and re-hiding of the
+        //    64x64 item (GameObject::setVisible shows every object attached to the node again)
+        this->lodSyncTimer += dt;
+        if (this->lodSyncTimer >= 0.5f)
+        {
+            this->lodSyncTimer = 0.0f;
+            batch.syncProperties = true;
+        }
+
+        if (true == batch.isEmpty())
+        {
+            return;
+        }
+
+        // 7) One render command for everything collected this frame
+        PlanetTerra* p = this->planet;
+        Ogre::SceneNode* node = this->gameObjectPtr->getSceneNode();
+        Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
+        const bool goVisible = this->gameObjectPtr->isVisible();
+        const bool coarseShouldBeVisible = this->lodCoarseVisible;
+        LodRenderBatch work = std::move(batch);
+        this->lodBatch = LodRenderBatch();
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, p, node, sceneManager, goVisible, coarseShouldBeVisible, work = std::move(work)]()
+        {
+            if (nullptr == node)
+            {
+                return;
+            }
+            Ogre::Item* coarseItem = nullptr != p ? p->getItem() : nullptr;
+
+            auto attachGpu = [&](const LodChunkGpuPtr& gpu)
+            {
+                if (nullptr == gpu || nullptr == gpu->item || true == gpu->attached)
+                {
+                    return;
+                }
+                if (gpu->item->isStatic() != node->isStatic())
+                {
+                    gpu->item->setStatic(node->isStatic());
+                }
+                if (nullptr != coarseItem)
+                {
+                    this->lodSyncItemPropertiesInternal(coarseItem, gpu->item);
+                }
+                node->attachObject(gpu->item);
+                gpu->item->setVisible(goVisible);
+                gpu->attached = true;
+                if (true == node->isStatic())
+                {
+                    sceneManager->notifyStaticDirty(node);
+                }
+            };
+            auto detachGpu = [&](const LodChunkGpuPtr& gpu)
+            {
+                if (nullptr == gpu || nullptr == gpu->item || false == gpu->attached)
+                {
+                    return;
+                }
+                node->detachObject(gpu->item);
+                gpu->attached = false;
+                if (true == node->isStatic())
+                {
+                    sceneManager->notifyStaticDirty(node);
+                }
+            };
+            auto destroyGpu = [&](const LodChunkGpuPtr& gpu)
+            {
+                if (nullptr == gpu)
+                {
+                    return;
+                }
+                detachGpu(gpu);
+                if (nullptr != gpu->item)
+                {
+                    sceneManager->destroyItem(gpu->item);
+                    gpu->item = nullptr;
+                }
+                if (false == gpu->mesh.isNull())
+                {
+                    Ogre::MeshManager::getSingleton().remove(gpu->mesh->getHandle());
+                    gpu->mesh.reset();
+                }
+                auto found = std::find(this->lodRenderChunks.begin(), this->lodRenderChunks.end(), gpu);
+                if (found != this->lodRenderChunks.end())
+                {
+                    *found = this->lodRenderChunks.back();
+                    this->lodRenderChunks.pop_back();
+                }
+            };
+
+            for (const auto& swap : work.swaps)
+            {
+                if (nullptr != swap.first && true == swap.first->attached)
+                {
+                    detachGpu(swap.first);
+                    attachGpu(swap.second);
+                }
+                destroyGpu(swap.first);
+            }
+            for (const LodChunkGpuPtr& gpu : work.detach)
+            {
+                detachGpu(gpu);
+            }
+            for (const LodChunkGpuPtr& gpu : work.attach)
+            {
+                attachGpu(gpu);
+            }
+            for (const LodChunkGpuPtr& gpu : work.destroy)
+            {
+                destroyGpu(gpu);
+            }
+
+            if (nullptr != coarseItem)
+            {
+                const bool coarseVisible = true == coarseShouldBeVisible && true == goVisible;
+                if (coarseItem->getVisible() != coarseVisible)
+                {
+                    coarseItem->setVisible(coarseVisible);
+                }
+
+                if (true == work.syncProperties)
+                {
+                    for (const LodChunkGpuPtr& gpu : this->lodRenderChunks)
+                    {
+                        this->lodSyncItemPropertiesInternal(coarseItem, gpu->item);
+                    }
+                }
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "PlanetTerraComponent::lodUpdate");
+    }
+
+    // ── LOD attribute setters / getters ─────────────────────────────────────
+
+    void PlanetTerraComponent::setLodEnabled(bool lodEnabled)
+    {
+        this->lodEnabled->setValue(lodEnabled);
+        if (true == lodEnabled && true == this->bConnected)
+        {
+            this->lodStart();
+        }
+        else if (false == lodEnabled)
+        {
+            this->lodStop();
+        }
+    }
+
+    bool PlanetTerraComponent::getLodEnabled(void) const
+    {
+        return this->lodEnabled->getBool();
+    }
+
+    void PlanetTerraComponent::setLodTargetQuadSize(Ogre::Real quadSize)
+    {
+        this->lodTargetQuadSize->setValue(Ogre::Math::Clamp(quadSize, 0.25f, 100.0f));
+        if (true == this->lodRunning)
+        {
+            this->lodStop();
+            this->lodStart();
+        }
+    }
+
+    Ogre::Real PlanetTerraComponent::getLodTargetQuadSize(void) const
+    {
+        return this->lodTargetQuadSize->getReal();
+    }
+
+    void PlanetTerraComponent::setLodSplitFactor(Ogre::Real splitFactor)
+    {
+        this->lodSplitFactor->setValue(Ogre::Math::Clamp(splitFactor, 1.0f, 8.0f));
+        this->lodSelectionRequested = true;
+    }
+
+    Ogre::Real PlanetTerraComponent::getLodSplitFactor(void) const
+    {
+        return this->lodSplitFactor->getReal();
+    }
+
+    void PlanetTerraComponent::setLodDetailAmplitude(Ogre::Real amplitude)
+    {
+        this->lodDetailAmplitude->setValue(Ogre::Math::Clamp(amplitude, 0.0f, 50.0f));
+        if (true == this->lodRunning)
+        {
+            this->lodInvalidateAll();
+        }
+    }
+
+    Ogre::Real PlanetTerraComponent::getLodDetailAmplitude(void) const
+    {
+        return this->lodDetailAmplitude->getReal();
+    }
+
+    void PlanetTerraComponent::setLodDetailWavelength(Ogre::Real wavelength)
+    {
+        this->lodDetailWavelength->setValue(Ogre::Math::Clamp(wavelength, 1.0f, 1000.0f));
+        if (true == this->lodRunning)
+        {
+            this->lodInvalidateAll();
+        }
+    }
+
+    Ogre::Real PlanetTerraComponent::getLodDetailWavelength(void) const
+    {
+        return this->lodDetailWavelength->getReal();
+    }
+
+    void PlanetTerraComponent::setLodTextureTileSize(Ogre::Real tileSize)
+    {
+        this->lodTextureTileSize->setValue(Ogre::Math::Clamp(tileSize, 0.25f, 1000.0f));
+        if (true == this->lodRunning)
+        {
+            this->lodInvalidateAll();
+        }
+    }
+
+    Ogre::Real PlanetTerraComponent::getLodTextureTileSize(void) const
+    {
+        return this->lodTextureTileSize->getReal();
+    }
+
+    void PlanetTerraComponent::setLodChunksPerFrame(unsigned int chunksPerFrame)
+    {
+        this->lodChunksPerFrame->setValue(std::max(1u, std::min(chunksPerFrame, 64u)));
+    }
+
+    unsigned int PlanetTerraComponent::getLodChunksPerFrame(void) const
+    {
+        return this->lodChunksPerFrame->getUInt();
+    }
+
+    // ── LOD collision ───────────────────────────────────────────────────────
+    //
+    // While the LOD runs, the visible surface (smooth + detail) differs from the 64x64 PhysicsArtifact hull by
+    // up to several metres. Raycasts (player ground rays) ignore Newton's collision mode, so a disabled hull
+    // would still be hit. Therefore, while the planet stands still (landed, orbit paused):
+    //   1. a base hull (64x64 grid, each vertex at the lowest LOD height around it, minus a margin) replaces
+    //      the PhysicsArtifact body (that one is removed from the world via setActivated(false)), so far away
+    //      objects still have ground, always a bit below the visible surface;
+    //   2. exact tiles (finest LOD level, same vertices as the visible chunks) around the camera.
+    // As soon as the planet moves, everything is destroyed and the PhysicsArtifact body is active again
+    // (bodies are static, never moved per frame). All bodies carry the PhysicsArtifactComponent as user data,
+    // so contacts, gravity category and landing logic see "the planet" like before.
+
+    uint64_t PlanetTerraComponent::lodDirectionToKey(const Ogre::Vector3& dir, int level)
+    {
+        const Ogre::Real ax = std::fabs(dir.x);
+        const Ogre::Real ay = std::fabs(dir.y);
+        const Ogre::Real az = std::fabs(dir.z);
+        int face;
+        if (ax >= ay && ax >= az)
+        {
+            face = dir.x >= 0.0f ? 0 : 1;
+        }
+        else if (ay >= az)
+        {
+            face = dir.y >= 0.0f ? 2 : 3;
+        }
+        else
+        {
+            face = dir.z >= 0.0f ? 4 : 5;
+        }
+
+        // Inverse of lodFaceToDirection: dir ~ axis + U * tan(s * pi/4) + V * tan(t * pi/4)
+        const Ogre::Real major = std::max(1e-6f, dir.dotProduct(LOD_FACE_AXIS[face]));
+        const Ogre::Real s = std::atan(dir.dotProduct(LOD_FACE_U[face]) / major) * 4.0f / Ogre::Math::PI;
+        const Ogre::Real t = std::atan(dir.dotProduct(LOD_FACE_V[face]) / major) * 4.0f / Ogre::Math::PI;
+
+        const int n = 1 << level;
+        const int x = std::max(0, std::min(static_cast<int>(std::floor((s + 1.0f) * 0.5f * static_cast<Ogre::Real>(n))), n - 1));
+        const int y = std::max(0, std::min(static_cast<int>(std::floor((t + 1.0f) * 0.5f * static_cast<Ogre::Real>(n))), n - 1));
+        return lodMakeKey(face, level, x, y);
+    }
+
+    OgreNewt::Body* PlanetTerraComponent::lodCreateStaticBody(const std::vector<float>& vertices, const std::vector<int>& indices, bool optimize)
+    {
+        OgreNewt::World* world = nullptr != AppStateManager::getSingletonPtr()->getOgreNewtModule() ? AppStateManager::getSingletonPtr()->getOgreNewtModule()->getOgreNewt() : nullptr;
+        if (nullptr == world || true == vertices.empty() || true == indices.empty())
+        {
+            return nullptr;
+        }
+
+        // The hull is in planet-local metres; the planet node scale is baked into the vertices (TreeCollision is mesh-local)
+        const Ogre::Vector3 scale = this->gameObjectPtr->getScale();
+        const float* sourceVertices = vertices.data();
+        std::vector<float> scaledVertices;
+        if (false == scale.positionEquals(Ogre::Vector3::UNIT_SCALE, 1e-5f))
+        {
+            scaledVertices.resize(vertices.size());
+            for (size_t i = 0; i + 2u < vertices.size(); i += 3u)
+            {
+                scaledVertices[i] = vertices[i] * scale.x;
+                scaledVertices[i + 1u] = vertices[i + 1u] * scale.y;
+                scaledVertices[i + 2u] = vertices[i + 2u] * scale.z;
+            }
+            sourceVertices = scaledVertices.data();
+        }
+
+        const unsigned int categoryId = this->gameObjectPtr->getCategoryId();
+        OgreNewt::CollisionPtr collision(new OgreNewt::CollisionPrimitives::TreeCollision(world, static_cast<int>(vertices.size() / 3u), static_cast<int>(indices.size()), sourceVertices, indices.data(), optimize, categoryId));
+
+        OgreNewt::Body* body = new OgreNewt::Body(world, this->gameObjectPtr->getSceneManager(), collision, true);
+        body->setPositionOrientation(this->lodCollisionPlanetPosition, this->lodCollisionPlanetOrientation);
+        body->setCollidable(true);
+        body->setAutoSleep(1);
+
+        // Same category and material group as the PhysicsArtifact body (ray category filters, gravity, contact callbacks)
+        body->setType(categoryId);
+        body->setMaterialGroupID(AppStateManager::getSingletonPtr()->getGameObjectController()->getMaterialID(this->gameObjectPtr.get(), world));
+
+        auto physicsArtifactCompPtr = NOWA::makeStrongPtr(this->gameObjectPtr->getComponent<PhysicsArtifactComponent>());
+        if (nullptr != physicsArtifactCompPtr)
+        {
+            body->setUserData(OgreNewt::Any(dynamic_cast<PhysicsComponent*>(physicsArtifactCompPtr.get())));
+        }
+        return body;
+    }
+
+    OgreNewt::Body* PlanetTerraComponent::lodCreateBaseBody(void)
+    {
+        const int segH = this->lodSegH;
+        const int segV = this->lodSegV;
+        const std::vector<float>& heights = this->lodCoarseHeights;
+        if (segH <= 0 || segV <= 0 || heights.size() < static_cast<size_t>(segH + 1) * static_cast<size_t>(segV + 1))
+        {
+            return nullptr;
+        }
+
+        const Ogre::Real radius = this->lodRadius;
+        // Below everything the detail noise and the smooth interpolation can do around a vertex
+        const Ogre::Real margin = std::fabs(this->lodDetailAmplitude->getReal()) + 2.0f;
+        auto at = [&heights, segH, segV](int v, int h) -> float
+        {
+            v = std::max(0, std::min(v, segV));
+            h = ((h % segH) + segH) % segH; // column segH duplicates column 0
+            return heights[static_cast<size_t>(v) * static_cast<size_t>(segH + 1) + static_cast<size_t>(h)];
+        };
+
+        // Only array lookups (no noise, no interpolation): each vertex at the lowest half-way height
+        // towards its 8 neighbours, minus the margin. Cheap enough for one frame.
+        std::vector<float> vertices;
+        vertices.reserve(static_cast<size_t>(segH + 1) * static_cast<size_t>(segV + 1) * 3u);
+        for (int v = 0; v <= segV; ++v)
+        {
+            const Ogre::Real phi = static_cast<Ogre::Real>(v) / static_cast<Ogre::Real>(segV) * Ogre::Math::PI;
+            for (int h = 0; h <= segH; ++h)
+            {
+                const Ogre::Real theta = static_cast<Ogre::Real>(h) / static_cast<Ogre::Real>(segH) * Ogre::Math::TWO_PI;
+                const Ogre::Vector3 dir(std::sin(phi) * std::cos(theta), std::cos(phi), std::sin(phi) * std::sin(theta));
+
+                const float own = at(v, h);
+                float minHeight = own;
+                for (int dv = -1; dv <= 1; ++dv)
+                {
+                    for (int dh = -1; dh <= 1; ++dh)
+                    {
+                        minHeight = std::min(minHeight, 0.5f * (own + at(v + dv, h + dh)));
+                    }
+                }
+
+                const Ogre::Vector3 position = dir * (radius + minHeight - margin);
+                vertices.push_back(position.x);
+                vertices.push_back(position.y);
+                vertices.push_back(position.z);
+            }
+        }
+
+        // Same triangles as PlanetTerra::generateBaseSphere (CCW from outside); degenerate pole triangles are skipped by Newton
+        std::vector<int> indices;
+        indices.reserve(static_cast<size_t>(segH) * static_cast<size_t>(segV) * 6u);
+        for (int v = 0; v < segV; ++v)
+        {
+            for (int h = 0; h < segH; ++h)
+            {
+                const int tl = v * (segH + 1) + h;
+                const int tr = tl + 1;
+                const int bl = (v + 1) * (segH + 1) + h;
+                const int br = bl + 1;
+                indices.push_back(tl);
+                indices.push_back(tr);
+                indices.push_back(bl);
+                indices.push_back(tr);
+                indices.push_back(br);
+                indices.push_back(bl);
+            }
+        }
+
+        return this->lodCreateStaticBody(vertices, indices, false);
+    }
+
+    OgreNewt::Body* PlanetTerraComponent::lodCreateTileBody(uint64_t key)
+    {
+        int face, level, x, y;
+        lodSplitKey(key, face, level, x, y);
+
+        const Ogre::Real radius = this->lodRadius;
+        const int n = 1 << level;
+        const Ogre::Real s0 = -1.0f + 2.0f * static_cast<Ogre::Real>(x) / static_cast<Ogre::Real>(n);
+        const Ogre::Real t0 = -1.0f + 2.0f * static_cast<Ogre::Real>(y) / static_cast<Ogre::Real>(n);
+        const Ogre::Real ds = 2.0f / static_cast<Ogre::Real>(n) / static_cast<Ogre::Real>(LOD_QUADS);
+
+        // Exactly the vertices of the visible chunk of this key
+        std::vector<float> vertices;
+        vertices.reserve(static_cast<size_t>(LOD_VERTS) * LOD_VERTS * 3u);
+        for (int j = 0; j <= LOD_QUADS; ++j)
+        {
+            for (int i = 0; i <= LOD_QUADS; ++i)
+            {
+                const Ogre::Vector3 dir = lodFaceToDirection(face, s0 + static_cast<Ogre::Real>(i) * ds, t0 + static_cast<Ogre::Real>(j) * ds);
+                const Ogre::Vector3 position = dir * (radius + this->lodCoarseHeight(dir) + this->lodDetailHeight(dir));
+                vertices.push_back(position.x);
+                vertices.push_back(position.y);
+                vertices.push_back(position.z);
+            }
+        }
+
+        std::vector<int> indices;
+        indices.reserve(static_cast<size_t>(LOD_QUADS) * LOD_QUADS * 6u);
+        for (int j = 0; j < LOD_QUADS; ++j)
+        {
+            for (int i = 0; i < LOD_QUADS; ++i)
+            {
+                const int a = j * LOD_VERTS + i;
+                const int b = a + 1;
+                const int c = a + LOD_VERTS;
+                const int d = c + 1;
+                indices.push_back(a);
+                indices.push_back(b);
+                indices.push_back(c);
+                indices.push_back(b);
+                indices.push_back(d);
+                indices.push_back(c);
+            }
+        }
+
+        return this->lodCreateStaticBody(vertices, indices, false);
+    }
+
+    void PlanetTerraComponent::lodDestroyBodies(std::vector<OgreNewt::Body*>& bodies)
+    {
+        if (true == bodies.empty())
+        {
+            return;
+        }
+
+        // Like PhysicsComponent::destroyBody: wait once for the running Newton update, then delete
+        OgreNewt::World* world = nullptr != AppStateManager::getSingletonPtr()->getOgreNewtModule() ? AppStateManager::getSingletonPtr()->getOgreNewtModule()->getOgreNewt() : nullptr;
+        if (nullptr != world && false == world->isShuttingDown())
+        {
+            world->Sync();
+        }
+
+        for (OgreNewt::Body* body : bodies)
+        {
+            if (nullptr == body)
+            {
+                continue;
+            }
+            boost::shared_ptr<EventDataDeleteBody> deleteBodyEvent(boost::make_shared<EventDataDeleteBody>(body));
+            AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(deleteBodyEvent);
+
+            body->removeDestructorCallback();
+            body->setUserData(OgreNewt::Any(nullptr));
+            delete body;
+        }
+        bodies.clear();
+    }
+
+    void PlanetTerraComponent::lodDestroyCollision(bool reactivateArtifact)
+    {
+        std::vector<OgreNewt::Body*> bodies;
+        bodies.reserve(this->lodCollisionTiles.size() + 1u);
+        for (auto& entry : this->lodCollisionTiles)
+        {
+            bodies.push_back(entry.second);
+        }
+        this->lodCollisionTiles.clear();
+
+        // The PhysicsArtifact hull comes back BEFORE the base hull goes, so nothing falls through
+        if (true == reactivateArtifact && true == this->lodArtifactDeactivated)
+        {
+            auto physicsArtifactCompPtr = NOWA::makeStrongPtr(this->gameObjectPtr->getComponent<PhysicsArtifactComponent>());
+            if (nullptr != physicsArtifactCompPtr)
+            {
+                physicsArtifactCompPtr->setActivated(true);
+            }
+            this->lodArtifactDeactivated = false;
+        }
+
+        if (nullptr != this->lodBaseBody)
+        {
+            bodies.push_back(this->lodBaseBody);
+            this->lodBaseBody = nullptr;
+        }
+
+        this->lodDestroyBodies(bodies);
+        this->lodStationaryFrames = 0;
+    }
+
+    void PlanetTerraComponent::lodUpdateCollision(const Ogre::Vector3& cameraLocal)
+    {
+        auto physicsArtifactCompPtr = NOWA::makeStrongPtr(this->gameObjectPtr->getComponent<PhysicsArtifactComponent>());
+        if (nullptr == physicsArtifactCompPtr || nullptr == AppStateManager::getSingletonPtr()->getOgreNewtModule())
+        {
+            return;
+        }
+
+        const Ogre::Real distance = this->lodCollisionDistance->getReal();
+        if (distance <= 0.0f)
+        {
+            this->lodDestroyCollision(true);
+            return;
+        }
+
+        // Static bodies: destroyed as soon as the planet moves (orbit, teleport), built again when it stands still
+        const Ogre::Vector3 planetPosition = this->gameObjectPtr->getPosition();
+        const Ogre::Quaternion planetOrientation = this->gameObjectPtr->getOrientation();
+        const bool planetMoved = planetPosition.squaredDistance(this->lodCollisionPlanetPosition) > 1e-4f || false == planetOrientation.equals(this->lodCollisionPlanetOrientation, Ogre::Degree(0.01f));
+        if (true == planetMoved)
+        {
+            if (nullptr != this->lodBaseBody || false == this->lodCollisionTiles.empty() || true == this->lodArtifactDeactivated)
+            {
+                this->lodDestroyCollision(true);
+            }
+            this->lodCollisionPlanetPosition = planetPosition;
+            this->lodCollisionPlanetOrientation = planetOrientation;
+            this->lodStationaryFrames = 0;
+            return;
+        }
+
+        // Only for the planet the camera is on / close to. All other planets keep their PhysicsArtifact hull
+        // (otherwise every planet whose orbit stands still for a moment would build and destroy hulls).
+        const Ogre::Real radius = this->lodRadius;
+        const Ogre::Real cameraDistance = cameraLocal.length();
+        if (cameraDistance < 1e-3f)
+        {
+            return;
+        }
+        const Ogre::Vector3 cameraDir = cameraLocal / cameraDistance;
+        const Ogre::Real altitude = cameraDistance - (radius + this->getLodSurfaceHeight(cameraDir));
+        const Ogre::Real activationAltitude = std::max(300.0f, distance * 2.0f);
+        if (altitude > activationAltitude * 1.25f)
+        {
+            if (nullptr != this->lodBaseBody || false == this->lodCollisionTiles.empty() || true == this->lodArtifactDeactivated)
+            {
+                this->lodDestroyCollision(true);
+            }
+            this->lodStationaryFrames = 0;
+            return;
+        }
+
+        // Standing still for a while first (~0.25 s): Universum pauses the orbit when landing, then teleports
+        if (this->lodStationaryFrames < 30)
+        {
+            if (altitude <= activationAltitude)
+            {
+                ++this->lodStationaryFrames;
+            }
+            return;
+        }
+
+        // 1) Base hull (a bit below the visible surface everywhere). The PhysicsArtifact body stays in the world
+        //    until the exact tiles under the camera exist (step 3), so nothing standing on the planet drops.
+        if (nullptr == this->lodBaseBody)
+        {
+            this->lodBaseBody = this->lodCreateBaseBody();
+            return; // one big Newton build per frame
+        }
+
+        // 2) Exact tiles of the finest level around the camera
+        const int level = this->lodMaxDepth;
+        const Ogre::Real edge = radius * Ogre::Math::HALF_PI / static_cast<Ogre::Real>(1 << level);
+        const Ogre::Real step = std::max(1.0f, edge * 0.5f);
+
+        std::unordered_set<uint64_t> wanted;
+        std::unordered_set<uint64_t> keep;
+        std::vector<uint64_t> wantedOrdered;
+        if (altitude < distance * 1.5f)
+        {
+            const Ogre::Vector3 tangentA = cameraDir.perpendicular().normalisedCopy();
+            const Ogre::Vector3 tangentB = cameraDir.crossProduct(tangentA).normalisedCopy();
+            const Ogre::Real keepDistance = distance * 1.5f;
+            const int k = static_cast<int>(std::ceil(keepDistance / step));
+            for (int a = -k; a <= k; ++a)
+            {
+                for (int b = -k; b <= k; ++b)
+                {
+                    const Ogre::Real planar = std::sqrt(static_cast<Ogre::Real>(a * a + b * b)) * step;
+                    if (planar > keepDistance)
+                    {
+                        continue;
+                    }
+                    const Ogre::Vector3 dir = (cameraDir + tangentA * (static_cast<Ogre::Real>(a) * step / radius) + tangentB * (static_cast<Ogre::Real>(b) * step / radius)).normalisedCopy();
+                    const uint64_t key = lodDirectionToKey(dir, level);
+                    keep.insert(key);
+                    if (altitude < distance && planar <= distance && wanted.insert(key).second)
+                    {
+                        wantedOrdered.push_back(key); // a, b loops run outwards-in-rows; good enough, max 1 per frame
+                    }
+                }
+            }
+        }
+
+        // Destroy tiles out of the keep radius (hysteresis 1.5x)
+        std::vector<OgreNewt::Body*> remove;
+        for (auto it = this->lodCollisionTiles.begin(); it != this->lodCollisionTiles.end();)
+        {
+            if (keep.find(it->first) == keep.end())
+            {
+                remove.push_back(it->second);
+                it = this->lodCollisionTiles.erase(it);
+            }
+            else
+            {
+                ++it;
+            }
+        }
+        this->lodDestroyBodies(remove);
+
+        // 3) Missing tiles, nearest to the camera first. The first time (right after landing) the 9 nearest
+        //    are built at once, so the ground under the player is exact before the artifact hull leaves; later 1 per frame.
+        std::vector<std::pair<Ogre::Real, uint64_t>> missing;
+        for (const uint64_t key : wantedOrdered)
+        {
+            if (this->lodCollisionTiles.find(key) != this->lodCollisionTiles.end())
+            {
+                continue;
+            }
+            int face, keyLevel, x, y;
+            lodSplitKey(key, face, keyLevel, x, y);
+            const Ogre::Real invN = 1.0f / static_cast<Ogre::Real>(1 << keyLevel);
+            const Ogre::Vector3 center = lodFaceToDirection(face, -1.0f + (2.0f * static_cast<Ogre::Real>(x) + 1.0f) * invN, -1.0f + (2.0f * static_cast<Ogre::Real>(y) + 1.0f) * invN) * radius;
+            missing.emplace_back(center.squaredDistance(cameraLocal), key);
+        }
+        const size_t tileBudget = false == this->lodArtifactDeactivated ? 9u : 1u;
+        if (missing.size() > tileBudget)
+        {
+            std::partial_sort(missing.begin(), missing.begin() + tileBudget, missing.end(),
+                [](const std::pair<Ogre::Real, uint64_t>& a, const std::pair<Ogre::Real, uint64_t>& b)
+                {
+                    return a.first < b.first;
+                });
+            missing.resize(tileBudget);
+        }
+        for (const auto& entry : missing)
+        {
+            OgreNewt::Body* body = this->lodCreateTileBody(entry.second);
+            if (nullptr != body)
+            {
+                this->lodCollisionTiles[entry.second] = body;
+            }
+        }
+
+        // 4) Now the PhysicsArtifact hull (64x64, does not match the visible surface) leaves the world
+        if (false == this->lodArtifactDeactivated)
+        {
+            physicsArtifactCompPtr->setActivated(false);
+            this->lodArtifactDeactivated = true;
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
+                "[PlanetTerraComponent] LOD collision active for '" + this->gameObjectPtr->getName() + "': base hull below the surface + " + Ogre::StringConverter::toString(this->lodCollisionTiles.size()) + " exact tiles around the camera.");
+        }
+    }
+
+    void PlanetTerraComponent::setLodTextureDetailDistance(Ogre::Real distance)
+    {
+        this->lodTextureDetailDistance->setValue(Ogre::Math::Clamp(distance, 1.0f, 100000.0f));
+        if (true == this->lodRunning)
+        {
+            this->lodInvalidateAll();
+        }
+    }
+
+    Ogre::Real PlanetTerraComponent::getLodTextureDetailDistance(void) const
+    {
+        return this->lodTextureDetailDistance->getReal();
+    }
+
+    void PlanetTerraComponent::setLodCollisionDistance(Ogre::Real distance)
+    {
+        this->lodCollisionDistance->setValue(Ogre::Math::Clamp(distance, 0.0f, 2000.0f));
+    }
+
+    Ogre::Real PlanetTerraComponent::getLodCollisionDistance(void) const
+    {
+        return this->lodCollisionDistance->getReal();
     }
 
     // =========================================================================
