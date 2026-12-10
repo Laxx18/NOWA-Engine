@@ -1096,7 +1096,7 @@ ANKYLOSAURUS =
     swipeReachY = 1.8,
     swipeStrengthFactor = 3.0,
     swipeKnockbackHorizontal = 9.0,
-    swipeKnockbackUp = 5.0,
+    swipeKnockbackUp = 4.0,
     -- Attack_3: strong tail spin, throws the player far away (10 * 5 = 50).
     -- Attack_3 winds up until 0.5 s, the spin passes him at 0.55 .. 0.75 s (formerly 0.7).
     spinImpactTime = 0.62,
@@ -2241,7 +2241,7 @@ SEA =
 {
     tagName = "Sea",
     -- Lax 2026-12-09: falling out of the boat costs fallDamage energy at once (the first nip), then biteDamage every biteInterval.
-    fallDamage = 25,
+    fallDamage = 15,
     biteDamage = 5,
     biteInterval = 0.8,
     firstBiteDelay = 0.35,
@@ -5377,7 +5377,7 @@ EnemyProfiles =
     Coyote = 
     {
         level = 3, energy = 50, strength = 25, experience = 20,
-        attackImpactDelay = 0.3, attackDuration = 1.33, attackCooldown = 1.0, damageDuration = 0.6,
+        attackImpactDelay = 0.1, attackDuration = 1, attackCooldown = 0.5, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1,
         -- Enemy balance 2026-12-07: only the second hit in a row (within ENEMY_COMBAT.poiseWindow) makes it run away (Coyote.lua).
         telegraphTime = 0.35, activeTime = 0.15, retreatAfterHits = 2,

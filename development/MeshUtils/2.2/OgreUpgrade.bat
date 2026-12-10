@@ -1,67 +1,61 @@
 @echo off
+setlocal
 title Ogre Mesh Safe Converter
 
+set "ROOT=%~dp0"
+set "TOOL=%ROOT%development\MeshUtils\2.2\OgreMeshTool.exe"
+set "MODELS=%ROOT%media\models"
+
 echo.
 echo ==========================================
-echo   OGRE SAFE MESH CONVERSION (LEGACY SAFE)
+echo   OGRE SAFE MESH CONVERSION (RECURSIVE)
 echo ==========================================
+echo.
+echo Tool  : %TOOL%
+echo Models: %MODELS%
 echo.
 
-REM Ensure tool exists
-if not exist OgreMeshTool.exe (
+if not exist "%TOOL%" (
     echo ERROR: OgreMeshTool.exe not found!
     pause
-    exit /b
+    exit /b 1
 )
 
-REM --------------------------------------------------
-REM STEP 1 — Normalize & repair legacy meshes
-REM --------------------------------------------------
+if not exist "%MODELS%" (
+    echo ERROR: Models folder not found!
+    pause
+    exit /b 1
+)
+
 echo STEP 1: Normalizing meshes...
 echo.
-
-for %%f in (*.mesh) do (
+for /r "%MODELS%" %%f in (*.mesh) do (
     echo [Normalize] %%f
-    OgreMeshTool.exe -U "%%f"
+    "%TOOL%" -U "%%f"
 )
-
 echo.
 
-REM --------------------------------------------------
-REM STEP 2 — Generate tangents (required for PBS)
-REM --------------------------------------------------
 echo STEP 2: Generating tangents...
 echo.
-
-for %%f in (*.mesh) do (
+for /r "%MODELS%" %%f in (*.mesh) do (
     echo [Tangents] %%f
-    OgreMeshTool.exe -t -ts 4 "%%f"
+    "%TOOL%" -t -ts 4 "%%f"
 )
-
 echo.
 
-REM --------------------------------------------------
-REM STEP 3 — Convert to Ogre v2 (SAFE MODE)
-REM --------------------------------------------------
 echo STEP 3: Converting to v2 format...
 echo.
-
-for %%f in (*.mesh) do (
+for /r "%MODELS%" %%f in (*.mesh) do (
     echo [Convert v2] %%f
-    OgreMeshTool.exe -v2 -e "%%f"
+    "%TOOL%" -v2 -e "%%f"
 )
-
 echo.
 
-REM --------------------------------------------------
-REM STEP 4 — Convert skeletons
-REM --------------------------------------------------
-echo STEP 4: Conerting skeletons...
+echo STEP 4: Converting skeletons...
 echo.
-
-for %%f in (*.skeleton) do (
+for /r "%MODELS%" %%f in (*.skeleton) do (
     echo [Skeleton] %%f
-    OgreMeshTool.exe "%%f"
+    "%TOOL%" "%%f"
 )
 
 echo.
@@ -69,8 +63,5 @@ echo ==========================================
 echo SAFE conversion complete.
 echo ==========================================
 echo.
-echo If meshes are visible now, you can run
-echo the optimization script next.
-echo.
-
 pause
+endlocal

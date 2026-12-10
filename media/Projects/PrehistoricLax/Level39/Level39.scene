@@ -6,7 +6,7 @@
 		<ambient>
 			<ambientLightUpperHemisphere r="0.3" g="0.5" b="0.7"/>
 			<ambientLightLowerHemisphere r="0.6" g="0.45" b="0.3" a="1"/>
-			<hemisphereDir x="7.45058e-08" y="1" z="1.19209e-07"/>
+			<hemisphereDir x="-5.96047e-08" y="0.707107" z="0.707107"/>
 			<envmapScale x="1"/>
 		</ambient>
 		<shadows>
@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="14.4638" y="111.525" z="4.13047"/>
-			<rotation qw="0.993534" qx="0.00867044" qy="0.113199" qz="-0.000987872"/>
+			<position x="12.6044" y="115.249" z="1.29817"/>
+			<rotation qw="0.983326" qx="-0.17973" qy="-0.0272462" qz="-0.00497999"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="12.6044 115.249 1.29817"/>
-					<property type="9" name="CameraOrientation" data="-20.7161 -3.17431 0"/>
+					<property type="9" name="CameraPosition" data="20.6072 117.658 8.57917"/>
+					<property type="9" name="CameraOrientation" data="5.79849 -9.82852 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -111,7 +111,7 @@
 		</node>
 		<node name="SunLight" id="1479238507">
 			<position x="139" y="159" z="-6"/>
-			<rotation qw="0.915976" qx="-0.37941" qy="-0.0499502" qz="-0.12059"/>
+			<rotation qw="0.915976" qx="-0.379409" qy="-0.0499501" qz="-0.12059"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -165,7 +165,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -806,7 +806,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_7" id="303590793">
-			<position x="1" y="116" z="-10"/>
+			<position x="1" y="115" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_7" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -836,7 +836,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="27"/>
-					<property type="2" name="Rows" data="1"/>
+					<property type="2" name="Rows" data="2"/>
 					<property type="6" name="Depth" data="10"/>
 					<property type="7" name="Datablock" data="blockJungleStone"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
@@ -39752,8 +39752,8 @@
 			</item>
 		</node>
 		<node name="SM_PROP_rowboat_paddle_01_0" id="982173628">
-			<position x="87" y="1.2" z="-9.5"/>
-			<rotation qw="0.906308" qx="0" qy="-0.422618" qz="0"/>
+			<position x="86.8462" y="1.2" z="-9.6832"/>
+			<rotation qw="0.433328" qx="0.0215705" qy="-0.900961" qz="-0.00550394"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="SM_PROP_rowboat_paddle_01_0" meshFile="SM_PROP_rowboat_paddle_01.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="M_wood_05"/>
@@ -40958,7 +40958,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="1"/>
-					<property type="2" name="Rows" data="6"/>
+					<property type="2" name="Rows" data="5"/>
 					<property type="6" name="Depth" data="1"/>
 					<property type="7" name="Datablock" data="blockJungleStone"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
@@ -43619,36 +43619,6 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Show" data="true"/>
-				</userData>
-			</item>
-		</node>
-		<node name="SM_PROP_brazier_03_0" id="2294074548">
-			<position x="120" y="2.5" z="-9"/>
-			<rotation qw="0.0871558" qx="0" qy="0.996195" qz="0"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="SM_PROP_brazier_03_0" meshFile="SM_PROP_brazier_03.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="M_metal_01"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2613003656"/>
-					<property type="7" name="Category" data="Default"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="0 0 1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="40"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="40"/>
-					<property type="7" name="DataBlock0" data="M_metal_01"/>
 				</userData>
 			</item>
 		</node>
@@ -66553,7 +66523,7 @@
 			</item>
 		</node>
 		<node name="Pipe_0" id="755487750">
-			<position x="16.6405" y="110.385" z="-25.6032"/>
+			<position x="16.6405" y="109.619" z="-25.6032"/>
 			<rotation qw="-4.37114e-08" qx="0" qy="1" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -66597,7 +66567,7 @@
 					<property type="7" name="Pipe Datablock" data="city_roof_01"/>
 					<property type="7" name="Near Datablock" data="city_roof_01"/>
 					<property type="8" name="Pipe UV Tiling" data="0.01 0.01"/>
-					<property type="7" name="Path Data" data="AgAAAAUAAABgdYbBH8XcQrymCcEAAAAAAAIAAABgdYbBAAAAAF3TzMEfxdxCH8XcQmB1hsEAAAAAXdPMwSk46EIpOOhCAAAAAAACAAAAYHWGwQAAAABd08zBKTjoQik46EKjlmDBAAAAAF3TzMFhbORCYWzkQgAAAAAAAgAAAKOWYMEAAAAAXdPMwWFs5EJhbORC4D84wQAAAABd08zBp8PlQqfD5UIAAAAAAAIAAADgPzjBAAAAAF3TzMGnw+VCp8PlQvoNKMEAAAAAXdPMwZdw5kKXcOZCAAAAAAACAAAA+g0owQAAAABd08zBl3DmQpdw5kJ6iyjBAAAAAF3TzMFQmOhCUJjoQg=="/>
+					<property type="7" name="Path Data" data="AgAAAAUAAAACy4fBH8XcQgs9K8IAAAAAAAIAAAACy4fBAAAAAAo9b8IfxdxCH8XcQgLLh8EAAAAACj1vwik46EIpOOhCAAAAAAACAAAAAsuHwQAAAAAKPW/CKTjoQik46ELnQWPBAAAAAAo9b8JhbORCYWzkQgAAAAAAAgAAAOdBY8EAAAAACj1vwmFs5EJhbORCJOs6wQAAAAAKPW/Cp8PlQqfD5UIAAAAAAAIAAAAk6zrBAAAAAAo9b8Knw+VCp8PlQj65KsEAAAAACj1vwpdw5kKXcOZCAAAAAAACAAAAPrkqwQAAAAAKPW/Cl3DmQpdw5kK+NivBAAAAAAo9b8JQmOhCUJjoQg=="/>
 				</userData>
 			</item>
 		</node>
@@ -66737,36 +66707,6 @@
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_wood_planks_05"/>
-				</userData>
-			</item>
-		</node>
-		<node name="SM_PROP_stool_02_0" id="3114100701">
-			<position x="16.6587" y="110.258" z="-8.55617"/>
-			<rotation qw="0.642788" qx="0" qy="0.766045" qz="0"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="SM_PROP_stool_02_0" meshFile="SM_PROP_stool_02.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="M_metal_02"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1429551990"/>
-					<property type="7" name="Category" data="Default"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="0 0 1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="M_metal_02"/>
 				</userData>
 			</item>
 		</node>
