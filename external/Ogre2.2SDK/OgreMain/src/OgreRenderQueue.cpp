@@ -346,6 +346,75 @@ namespace Ogre
     void RenderQueue::render( RenderSystem *rs, uint8 firstRq, uint8 lastRq, bool casterPass,
                               bool dualParaboloid )
     {
+        // Undoes what is still in progress if an exception escapes. Otherwise the compile queue
+        // workers keep waiting and the next updateSceneGraph() deadlocks, buffers stay mapped
+        // and the next render() executes the commands recorded so far.
+        struct RenderExceptionGuard
+        {
+            RenderQueue *renderQueue;
+            ParallelHlmsCompileQueue *startedCompileQueue;
+            IndirectBufferPacked *mappedIndirectBuffer;
+            bool bPreExecutionPending;
+            bool bRenderingStarted;
+            void forEachHlms( void ( Hlms::*fn )( CommandBuffer * ) )
+            {
+                for( size_t i = 0; i < HLMS_MAX; ++i )
+                {
+                    Hlms *hlms = renderQueue->mHlmsManager->getHlms( static_cast<HlmsTypes>( i ) );
+                    if( hlms )
+                        ( hlms->*fn )( renderQueue->mCommandBuffer );
+                }
+            }
+            ~RenderExceptionGuard()
+            {
+                // Already unwinding the original exception, so swallow any new ones.
+                if( startedCompileQueue )
+                {
+                    try
+                    {
+                        startedCompileQueue->stopAndWait( renderQueue->mSceneManager );
+                    }
+                    catch( ... )
+                    {
+                    }
+                }
+                if( mappedIndirectBuffer )
+                {
+                    try
+                    {
+                        mappedIndirectBuffer->unmap( UO_KEEP_PERSISTENT );
+                    }
+                    catch( ... )
+                    {
+                    }
+                }
+                if( bPreExecutionPending )
+                {
+                    try
+                    {
+                        forEachHlms( &Hlms::preCommandBufferExecution );  // unmaps const/tex buffers
+                    }
+                    catch( ... )
+                    {
+                    }
+                }
+                if( bRenderingStarted )
+                {
+                    try
+                    {
+                        renderQueue->mCommandBuffer->clear();
+                        forEachHlms( &Hlms::postCommandBufferExecution );
+                    }
+                    catch( ... )
+                    {
+                    }
+                    // mLastVaoName & co. describe commands that were just discarded.
+                    renderQueue->clearState();
+                    --renderQueue->mRenderingStarted;
+                }
+            }
+        } renderExceptionGuard = { this, 0, 0, true, true };
+
         if( mLastWasCasterPass != casterPass )
         {
             clearState();
@@ -389,6 +458,7 @@ namespace Ogre
         {
             parallelCompileQueue = &mParallelHlmsCompileQueue;
             mParallelHlmsCompileQueue.start( mRoot, mSceneManager, casterPass );
+            renderExceptionGuard.startedCompileQueue = parallelCompileQueue;
         }
 
         bool supportsIndirectBuffers = mVaoManager->supportsIndirectBuffers();
@@ -405,6 +475,7 @@ namespace Ogre
             {
                 indirectDraw = static_cast<unsigned char *>(
                     indirectBuffer->map( 0, indirectBuffer->getNumElements() ) );
+                renderExceptionGuard.mappedIndirectBuffer = indirectBuffer;
             }
             else
             {
@@ -500,9 +571,11 @@ namespace Ogre
             }
         }
 
+        renderExceptionGuard.mappedIndirectBuffer = 0;
         if( supportsIndirectBuffers && indirectBuffer )
             indirectBuffer->unmap( UO_KEEP_PERSISTENT );
 
+        renderExceptionGuard.startedCompileQueue = 0;
         if( parallelCompileQueue )
             mParallelHlmsCompileQueue.stopAndWait( mSceneManager );
 
@@ -511,6 +584,7 @@ namespace Ogre
         OgreProfileBeginGroup( "Command Execution", OGREPROF_RENDERING );
         OgreProfileGpuBegin( "Command Execution" );
 
+        renderExceptionGuard.bPreExecutionPending = false;
         for( size_t i = 0; i < HLMS_MAX; ++i )
         {
             Hlms *hlms = mHlmsManager->getHlms( static_cast<HlmsTypes>( i ) );
@@ -527,6 +601,7 @@ namespace Ogre
                 hlms->postCommandBufferExecution( mCommandBuffer );
         }
 
+        renderExceptionGuard.bRenderingStarted = false;
         --mRenderingStarted;
 
         OgreProfileGpuEnd( "Command Execution" );
@@ -1231,7 +1306,7 @@ namespace Ogre
         // There is no need to incur in the perf penalty of locking mMutex because we guarantee
         // no more entries will be added to mRequests. (Unless I missed something?).
         // The mMutex locks (and mSemaphore) already guarantee ordering.
-        mKeepCompiling.store( false, std::memory_order::memory_order_relaxed );
+        mKeepCompiling.store( false, std::memory_order_relaxed );
         mSemaphore.increment( static_cast<uint32_t>( sceneManager->getNumWorkerThreads() ) );
         sceneManager->waitForParallelHlmsCompile();
 
@@ -1302,8 +1377,7 @@ namespace Ogre
 
                 if( request.reservedStubEntry->flags == HLMS_CACHE_FLAGS_COMPILATION_REQUIRED )
                 {
-                    mCompilationIncompleteCounter.fetch_add( 1,
-                                                             std::memory_order::memory_order_relaxed );
+                    mCompilationIncompleteCounter.fetch_add( 1, std::memory_order_relaxed );
                 }
             }
             catch( Exception & )
@@ -1398,7 +1472,7 @@ namespace Ogre
             // mKeepCompiling = true it won't add more work.
             //
             // We use memory_order_relaxed because the mutex already guarantees ordering.
-            bKeepCompiling = mKeepCompiling.load( std::memory_order::memory_order_relaxed );
+            bKeepCompiling = mKeepCompiling.load( std::memory_order_relaxed );
             mMutex.unlock();
 
             if( bWorkGrabbed )
@@ -1412,8 +1486,7 @@ namespace Ogre
                                             request.renderableHash, request.finalHash, threadIdx );
                     if( request.reservedStubEntry->flags == HLMS_CACHE_FLAGS_COMPILATION_REQUIRED )
                     {
-                        mCompilationIncompleteCounter.fetch_add(
-                            1, std::memory_order::memory_order_relaxed );
+                        mCompilationIncompleteCounter.fetch_add( 1, std::memory_order_relaxed );
                     }
                 }
                 catch( Exception & )
@@ -1422,7 +1495,7 @@ namespace Ogre
                     // We can only report one exception.
                     if( !mExceptionFound )
                     {
-                        mKeepCompiling.store( false, std::memory_order::memory_order_relaxed );
+                        mKeepCompiling.store( false, std::memory_order_relaxed );
                         mExceptionFound = true;
                         mThreadedException = std::current_exception();
                     }

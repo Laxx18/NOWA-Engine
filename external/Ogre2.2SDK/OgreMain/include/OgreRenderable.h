@@ -258,7 +258,7 @@ namespace Ogre
         bool getUseIdentityView() const { return mUseIdentityView; }
 
         /// Used by ParticleSystemDef to indicate Hlms they want specific shader code.
-        virtual ParticleType::ParticleType getParticleType() const;
+        virtual ParticleType::ParticleType getParticleType() const { return ParticleType::NotParticle; }
 
         /** Gets a list of lights, ordered relative to how close they are to this renderable.
         @remarks

@@ -222,13 +222,12 @@ namespace Ogre
     //-----------------------------------------------------------------------------------
     void TextureGpuManager::destroyAll()
     {
-        mMutex.lock();
+        ScopedLock lock( mMutex );
         abortAllRequests();
         destroyAllStagingBuffers();
         destroyAllAsyncTextureTicket();
         destroyAllTextures();
         destroyAllPools();
-        mMutex.unlock();
     }
     //-----------------------------------------------------------------------------------
     void TextureGpuManager::abortAllRequests()
@@ -1776,9 +1775,12 @@ namespace Ogre
                         else if( filters & TextureFilter::TypePrepareForNormalMapping )
                             fallbackFormat = PFG_RG8_SNORM;
 
-                        // Continue loading using a fallback
-                        image->loadDynamicImage( mErrorFallbackTexData, 2u, 2u, 1u,
-                                                 texture->getTextureType(), fallbackFormat, false, 1u );
+                        // Continue loading using a fallback. A copy, as filters expect to own it
+                        uint8 *fallbackData = reinterpret_cast<uint8 *>(
+                            OGRE_MALLOC_SIMD( sizeof( mErrorFallbackTexData ), MEMCATEGORY_RESOURCE ) );
+                        memcpy( fallbackData, mErrorFallbackTexData, sizeof( mErrorFallbackTexData ) );
+                        image->loadDynamicImage( fallbackData, 2u, 2u, 1u, texture->getTextureType(),
+                                                 fallbackFormat, true, 1u );
                         autoDeleteImage = true;
                     }
                 }
@@ -2353,8 +2355,21 @@ namespace Ogre
         std::sort( mStreamingData.availableStagingTex.begin(), mStreamingData.availableStagingTex.end(),
                    OrderByStagingTexture );
 
-        fulfillUsageStats();
-        fulfillMinimumBudget();
+        try
+        {
+            fulfillUsageStats();
+            fulfillMinimumBudget();
+        }
+        catch( ... )
+        {
+            // Give back the staging textures picked so far: destroyAllStagingBuffers only
+            // knows availableStagingTex
+            mStreamingData.availableStagingTex.insert( mStreamingData.availableStagingTex.end(),
+                                                       mTmpAvailableStagingTex.begin(),
+                                                       mTmpAvailableStagingTex.end() );
+            mTmpAvailableStagingTex.clear();
+            throw;
+        }
 
         {
             // The textures that are left are wasting memory, thus can be removed.
@@ -2929,9 +2944,12 @@ namespace Ogre
                     else if( loadRequest.filters & TextureFilter::TypePrepareForNormalMapping )
                         fallbackFormat = PFG_RG8_SNORM;
 
-                    // Continue loading using a fallback
-                    img->loadDynamicImage( mErrorFallbackTexData, 2u, 2u, 1u,
-                                           loadRequest.texture->getTextureType(), fallbackFormat, false,
+                    // Continue loading using a fallback. A copy, as filters expect to own it
+                    uint8 *fallbackData = reinterpret_cast<uint8 *>(
+                        OGRE_MALLOC_SIMD( sizeof( mErrorFallbackTexData ), MEMCATEGORY_RESOURCE ) );
+                    memcpy( fallbackData, mErrorFallbackTexData, sizeof( mErrorFallbackTexData ) );
+                    img->loadDynamicImage( fallbackData, 2u, 2u, 1u,
+                                           loadRequest.texture->getTextureType(), fallbackFormat, true,
                                            1u );
                 }
             }
@@ -3525,7 +3543,16 @@ namespace Ogre
                 mainData.usedStagingTex.swap( workerData.usedStagingTex );
                 if( mStreamingData.workerThreadRan )
                 {
-                    fullfillBudget();
+                    try
+                    {
+                        fullfillBudget();
+                    }
+                    catch( ... )
+                    {
+                        // The caller may catch it (e.g. device lost) and keep going
+                        mMutex.unlock();
+                        throw;
+                    }
                     mStreamingData.workerThreadRan = false;
                 }
 

@@ -3774,7 +3774,35 @@ end
 PrehistoricLax["onEnemyNearPlayer"] = function(eventData)
     local enemyGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(eventData["enemyId"]);
     breakSpeedRampAtEnemy(enemyGameObject);
+    -- A body that hurts by touching him (the dive of the toucan, Toucan.lua sendDiveTouch).
+    if (true == eventData["touch"]) then
+        hitPlayerByTouch(enemyGameObject);
+        do return end;
+    end
     tryStartEnemyAttack(enemyGameObject, true == eventData["counter"]);
+end
+
+-- The hit of a body that hurts by the touch itself, sent only while it overlaps the player (the dive of the toucan): no wind-up, no
+-- impact delay, no facing test. Lax 2026-12-09: with the wind-up / active window in front of the enemy (startEnemyAttack) the diving
+-- toucan was past the player before its window opened and only bounced off him. The trade rule stays: a swing in its damage window wins.
+function hitPlayerByTouch(enemyGameObject)
+    if (nil == enemyGameObject or true == deadEnemies[enemyGameObject:getId()]) then
+        do return end;
+    end
+    if (false == canPlayerBeHit()) then
+        do return end;
+    end
+    local profile = getEnemyProfile(enemyGameObject:getTagName());
+    if (nil == profile) then
+        do return end;
+    end
+    if (true == passiveEnemies[enemyGameObject:getId()] and true ~= profile.hurtsWhileVulnerable) then
+        do return end;
+    end
+    if (true == isPlayerSwingBeatingEnemy(enemyGameObject)) then
+        do return end;
+    end
+    hitPlayer(enemyGameObject:getPosition(), profile);
 end
 
 -- Every landed blow on an enemy (EnemyHitEvent of WeaponStick.lua and the other weapons, not the killing one, not a blocked one):

@@ -220,6 +220,22 @@ local function sendTouchingPlayer()
     end
 end
 
+-- The dive hurts by the touch itself (Lax 2026-12-09, Level40: no toucan hit Lax, they only bounced off him). Since the blows of the
+-- enemies have an impact delay and an active window only in FRONT of the enemy (enemy balance, PrehistoricLax.lua), the toucan diving
+-- at diveSpeed was already past the player when its window opened. Now it sends the event with touch = true while its body overlaps
+-- the player (same box as the ToucanUp), and the player's script hurts him at once (hitPlayerByTouch: no wind-up, no facing, but the
+-- trade rule: a swing in its damage window wins).
+local function sendDiveTouch()
+    local delta = getToucanPosition() - player:getPosition();
+    if (math.abs(delta.x) <= config.touchHalfWidth + config.playerHalfWidth and delta.y >= -config.touchHalfHeight
+        and delta.y <= config.playerHeight + config.touchHalfHeight) then
+        local eventData = {};
+        eventData["enemyId"] = toucanId;
+        eventData["touch"] = true;
+        AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyNearPlayerEvent, eventData);
+    end
+end
+
 -- Tells the player's script that the player is within the attack reach. It decides whether the attack may start
 -- (cooldown, i-frames, facing, trade rule).
 local function sendNearPlayer()
@@ -739,7 +755,7 @@ DiveState["execute"] = function(gameObject, dt)
     -- Only the dive hurts from a distance. Otherwise just running into the toucan does (contact). Not in the water: the swoop goes on
     -- over him (it was aimed before he fell in), but it does not hurt.
     if (false == isPlayerSwimming()) then
-        sendNearPlayer();
+        sendDiveTouch();
     end
 end
 

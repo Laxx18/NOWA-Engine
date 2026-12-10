@@ -2157,10 +2157,25 @@ namespace Ogre
         ObjectMemoryManagerVec::const_iterator it = request.objectMemManager->begin();
         ObjectMemoryManagerVec::const_iterator en = request.objectMemManager->end();
 
+        const size_t numParticleRqs = std::max( mParticleSysDefMemoryManager.getNumRenderQueues(),
+                                                mParticleSysMemoryManager.getNumRenderQueues() );
+
         while( it != en )
         {
             ObjectMemoryManager *memoryManager = *it;
-            const size_t numRenderQueues = memoryManager->getNumRenderQueues();
+            const size_t numRenderQueues =
+                std::max( memoryManager->getNumRenderQueues(), numParticleRqs );
+            // numParticleRqs may exceed the number of RQs this memoryManager has (e.g. the light
+            // and decal managers only have a few). We must still iterate those RQs to add the
+            // particle systems, but must not query this manager's objects in them as
+            // memoryManager->getFirstObjectData will assert or crash.
+            const size_t numManagerRqs = memoryManager->_getTotalRenderQueues();
+
+            // Particle systems don't belong to any of these memory managers. Add them only once
+            // (while processing the first manager), otherwise they get drawn once per manager
+            // (e.g. twice with SCENE_DYNAMIC and SCENE_STATIC).
+            const bool addParticleSystems =
+                request.addToRenderQueue && it == request.objectMemManager->begin();
 
             size_t firstRq = std::min<size_t>( request.firstRq, numRenderQueues );
             size_t lastRq = std::min<size_t>( request.lastRq, numRenderQueues );
@@ -2171,7 +2186,8 @@ namespace Ogre
                     *( visibleObjectsPerRq.begin() + i );
 
                 ObjectData objData;
-                const size_t totalObjs = memoryManager->getFirstObjectData( objData, i );
+                const size_t totalObjs =
+                    i < numManagerRqs ? memoryManager->getFirstObjectData( objData, i ) : 0u;
 
                 const uint8 currRqId = static_cast<uint8>( i );
 
@@ -2225,8 +2241,8 @@ namespace Ogre
                     }
                 }
 
-                if( mRenderQueue->getRenderQueueMode( currRqId ) == RenderQueue::PARTICLE_SYSTEM &&
-                    request.addToRenderQueue )
+                if( addParticleSystems &&
+                    mRenderQueue->getRenderQueueMode( currRqId ) == RenderQueue::PARTICLE_SYSTEM )
                 {
                     mParticleSystemManager2->_addToRenderQueue( threadIdx, mNumWorkerThreads,
                                                                 mRenderQueue, currRqId, visibilityMask,

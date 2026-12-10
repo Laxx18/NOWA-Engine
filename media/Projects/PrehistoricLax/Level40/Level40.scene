@@ -6,7 +6,7 @@
 		<ambient>
 			<ambientLightUpperHemisphere r="0.3" g="0.5" b="0.7"/>
 			<ambientLightLowerHemisphere r="0.6" g="0.45" b="0.3" a="1"/>
-			<hemisphereDir x="0.57735" y="0.57735" z="0.57735"/>
+			<hemisphereDir x="0.57735" y="0.577351" z="0.57735"/>
 			<envmapScale x="1"/>
 		</ambient>
 		<shadows>
@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="577.811" y="23.6705" z="-3.39582"/>
-			<rotation qw="0.999258" qx="0.0297585" qy="0.0244269" qz="-0.00072745"/>
+			<position x="591.913" y="26.611" z="6.11585"/>
+			<rotation qw="0.986034" qx="-0.0626156" qy="0.154015" qz="0.00978032"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="591.913 26.611 6.11585"/>
-					<property type="9" name="CameraOrientation" data="-7.26709 17.7553 2.15172e-07"/>
+					<property type="9" name="CameraPosition" data="64.8258 34.9618 2.93317"/>
+					<property type="9" name="CameraOrientation" data="-18.1597 -5.57826 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -4293,7 +4293,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_60" id="3212793810">
-			<position x="45.8608" y="24.3924" z="-10"/>
+			<position x="45.8608" y="21.9839" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_60" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -4503,7 +4503,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_63" id="3212793375">
-			<position x="49.2688" y="19.7596" z="-10"/>
+			<position x="49.2688" y="19.2715" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_63" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -4571,7 +4571,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_64" id="3212792070">
-			<position x="53.8477" y="16.6931" z="-10"/>
+			<position x="53.8477" y="16.425" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_64" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -5851,7 +5851,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_81" id="3214686495">
-			<position x="54.1285" y="33.7059" z="-10"/>
+			<position x="54.1285" y="33.016" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_81" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -5862,7 +5862,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -5919,7 +5919,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_82" id="3214686930">
-			<position x="59" y="35" z="-10"/>
+			<position x="59" y="34.52" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_82" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -6191,7 +6191,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_268" id="2024486540">
-			<position x="49.0018" y="31.4981" z="-10"/>
+			<position x="51.0099" y="29.6866" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_268" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -12235,29 +12235,41 @@
 					<property type="12" name="HasCommonScript" data="true"/>
 					<property type="12" name="ScriptGlobal" data="true"/>
 					<property type="2" name="OrderIndex" data="10"/>
-					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
+					<property type="7" name="ComponentPhysicsActiveCompoundComponent" data="PhysicsActiveCompoundComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="1 0.2 3.6"/>
-					<property type="9" name="OffsetPosition" data="0 -0.2 -0.3"/>
+					<property type="9" name="CollisionSize" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 0"/>
-					<property type="6" name="Mass" data="10"/>
-					<property type="9" name="MassOrigin" data="0 0 0"/>
-					<property type="6" name="LinearDamping" data="1"/>
-					<property type="9" name="AngularDamping" data="1 1 1"/>
-					<property type="6" name="Density" data="1"/>
-					<property type="9" name="Gravity" data="0 -16.9 0"/>
+					<property type="6" name="Mass" data="500"/>
+					<property type="9" name="MassOrigin" data="0 -0.6 0"/>
+					<property type="6" name="LinearDamping" data="0.2"/>
+					<property type="9" name="AngularDamping" data="6 6 6"/>
+					<property type="6" name="Density" data="0.35"/>
+					<property type="9" name="Gravity" data="0 -19.8 0"/>
 					<property type="7" name="GravitySourceCategory" data=""/>
 					<property type="9" name="ConstraintDirection" data="0 0 1"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="6" name="MinSpeed" data="1"/>
-					<property type="6" name="MaxSpeed" data="5"/>
-					<property type="7" name="CollisionType" data="Box"/>
+					<property type="6" name="MaxSpeed" data="8"/>
+					<property type="7" name="CollisionType" data="Compound"/>
 					<property type="9" name="ConstraintAxis" data="0 0 1"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
 					<property type="12" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType0" data="Box"/>
+					<property type="9" name="CollisionPosition0" data="0 -0.2 -0.3"/>
+					<property type="10" name="CollisionOrientation0" data="0 0 0 0"/>
+					<property type="9" name="CollisionSize0" data="1 0.2 3.6"/>
+					<property type="7" name="CollisionType1" data="Box"/>
+					<property type="9" name="CollisionPosition1" data="0 0.2 -2.025"/>
+					<property type="10" name="CollisionOrientation1" data="0 0 0 0"/>
+					<property type="9" name="CollisionSize1" data="1 0.6 0.15"/>
+					<property type="7" name="CollisionType2" data="Box"/>
+					<property type="9" name="CollisionPosition2" data="0 0.2 1.425"/>
+					<property type="10" name="CollisionOrientation2" data="0 0 0 0"/>
+					<property type="9" name="CollisionSize2" data="1 0.6 0.15"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Paddle"/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -12341,29 +12353,41 @@
 					<property type="7" name="DataBlock0" data="M_metal_01"/>
 					<property type="7" name="DataBlock1" data="M_wood_planks_03"/>
 					<property type="7" name="DataBlock2" data="M_wood_07"/>
-					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
+					<property type="7" name="ComponentPhysicsActiveCompoundComponent" data="PhysicsActiveCompoundComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="1 0.2 3.6"/>
-					<property type="9" name="OffsetPosition" data="0 -0.2 -0.3"/>
+					<property type="9" name="CollisionSize" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 0"/>
-					<property type="6" name="Mass" data="10"/>
-					<property type="9" name="MassOrigin" data="0 0 0"/>
-					<property type="6" name="LinearDamping" data="1"/>
-					<property type="9" name="AngularDamping" data="1 1 1"/>
-					<property type="6" name="Density" data="1"/>
-					<property type="9" name="Gravity" data="0 -16.9 0"/>
+					<property type="6" name="Mass" data="500"/>
+					<property type="9" name="MassOrigin" data="0 -0.6 0"/>
+					<property type="6" name="LinearDamping" data="0.2"/>
+					<property type="9" name="AngularDamping" data="6 6 6"/>
+					<property type="6" name="Density" data="0.35"/>
+					<property type="9" name="Gravity" data="0 -19.8 0"/>
 					<property type="7" name="GravitySourceCategory" data=""/>
 					<property type="9" name="ConstraintDirection" data="0 0 1"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="6" name="MinSpeed" data="1"/>
-					<property type="6" name="MaxSpeed" data="5"/>
-					<property type="7" name="CollisionType" data="Box"/>
+					<property type="6" name="MaxSpeed" data="8"/>
+					<property type="7" name="CollisionType" data="Compound"/>
 					<property type="9" name="ConstraintAxis" data="0 0 1"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
 					<property type="12" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType0" data="Box"/>
+					<property type="9" name="CollisionPosition0" data="0 -0.2 -0.3"/>
+					<property type="10" name="CollisionOrientation0" data="0 0 0 0"/>
+					<property type="9" name="CollisionSize0" data="1 0.2 3.6"/>
+					<property type="7" name="CollisionType1" data="Box"/>
+					<property type="9" name="CollisionPosition1" data="0 0.2 -2.025"/>
+					<property type="10" name="CollisionOrientation1" data="0 0 0 0"/>
+					<property type="9" name="CollisionSize1" data="1 0.6 0.15"/>
+					<property type="7" name="CollisionType2" data="Box"/>
+					<property type="9" name="CollisionPosition2" data="0 0.2 1.425"/>
+					<property type="10" name="CollisionOrientation2" data="0 0 0 0"/>
+					<property type="9" name="CollisionSize2" data="1 0.6 0.15"/>
 					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -13904,7 +13928,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_200" id="2024139410">
-			<position x="54.1285" y="34.7059" z="-10"/>
+			<position x="54.1285" y="34.016" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_200" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -13972,7 +13996,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_201" id="2024139845">
-			<position x="59" y="36" z="-10"/>
+			<position x="59" y="35.52" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_201" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -37171,7 +37195,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_51" id="3212590230">
-			<position x="44" y="29.1983" z="-10"/>
+			<position x="44" y="26.2808" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_51" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -37207,7 +37231,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="2"/>
-					<property type="2" name="Rows" data="2"/>
+					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="10"/>
 					<property type="7" name="Datablock" data="blockJungleStone"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
@@ -38848,6 +38872,80 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="2" name="RootId" data="461304190"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Platform Block_62" id="3212792940">
+			<position x="46.9861" y="28.8822" z="-10"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Platform Block_62" meshFile="Procedural.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="blockJungleStone"/>
+				<subitem index="1" datablockName="blockJungleGrass"/>
+				<subitem index="2" datablockName="blockJungleGrassCap"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="138349500"/>
+					<property type="7" name="Category" data="Platform"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="true"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="40"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="40"/>
+					<property type="7" name="DataBlock0" data="blockJungleStone"/>
+					<property type="7" name="DataBlock1" data="blockJungleGrass"/>
+					<property type="7" name="DataBlock2" data="blockJungleGrassCap"/>
+					<property type="7" name="ComponentProceduralBlockComponent" data="ProceduralBlockComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="2" name="Columns" data="2"/>
+					<property type="2" name="Rows" data="1"/>
+					<property type="6" name="Depth" data="10"/>
+					<property type="7" name="Datablock" data="blockJungleStone"/>
+					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="12" name="Use Gradient" data="false"/>
+					<property type="6" name="Bevel Size" data="0"/>
+					<property type="7" name="Top Datablock" data="blockJungleGrass"/>
+					<property type="6" name="Top Cap Height" data="0.3"/>
+					<property type="7" name="Cap Datablock" data="blockJungleGrassCap"/>
+					<property type="12" name="Bevel Left" data="false"/>
+					<property type="12" name="Bevel Right" data="false"/>
+					<property type="12" name="Use Grass" data="false"/>
+					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
+					<property type="6" name="Grass Density" data="20"/>
+					<property type="6" name="Grass Blade Width" data="0.15"/>
+					<property type="6" name="Grass Blade Height" data="0.5"/>
+					<property type="12" name="Use Trees" data="false"/>
+					<property type="7" name="Tree Mesh" data="treeAOG-17birTall.mesh"/>
+					<property type="6" name="Tree Spacing" data="8"/>
+					<property type="6" name="Tree Z Start" data="0.5"/>
+					<property type="6" name="Tree Scale" data="1"/>
+					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
+					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="6" name="Mass" data="10000"/>
+					<property type="12" name="Serialize" data="false"/>
+					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>

@@ -189,7 +189,10 @@ namespace Ogre
                     }
                 }
 
-                if( bCacheable )
+                // Stub entries (HLMS_CACHE_FLAGS_COMPILATION_REQUIRED / _REQUESTED) haven't been
+                // compiled yet, so their HlmsPso has no macroblock/blendblock. They cannot be
+                // cached; they will be compiled (and cached) on a later run.
+                if( bCacheable && ( *itor )->flags == HLMS_CACHE_FLAGS_NONE )
                 {
                     Pso pso( hlms->mRenderableCache[renderableIdx], hlms->mPassCache[passIdx], *itor );
                     mCache.pso.push_back( pso );
@@ -280,8 +283,7 @@ namespace Ogre
                 if( !jobParams.exceptionFound )
                 {
                     // Force the other threads to stop iterating. We're aborting.
-                    jobParams.currentEntry.store( jobParams.numEntries,
-                                                  std::memory_order::memory_order_relaxed );
+                    jobParams.currentEntry.store( jobParams.numEntries, std::memory_order_relaxed );
                     jobParams.exceptionFound = true;
                     jobParams.threadedException = std::current_exception();
                 }
@@ -817,6 +819,7 @@ namespace Ogre
                 load( dataStream, pso.renderableCache );
                 load( dataStream, pso.passProperties );
 
+                pso.pso.vertexElements.clear();
                 const uint32 numVertexElements = read<uint32>( dataStream );
                 pso.pso.vertexElements.reserve( numVertexElements );
 

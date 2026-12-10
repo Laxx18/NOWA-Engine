@@ -109,6 +109,12 @@ namespace Ogre
         {
             pseudoRootNode = sceneManager->createSceneNode( SCENE_DYNAMIC );
             pseudoRootNode->setIndestructibleByClearScene( true );
+            // If user called CompositorManager::addWorkspace after SceneManager::updateSceneGraph,
+            // then this pseudoRootNode will trigger unnecessary asserts. Make sure this doesn't happen
+            // by forcing a _getFullTransformUpdated(). The cost should be negligible unless the user
+            // is creating and destroying lots of workspaces (but that in itself is a VERY expensive
+            // operation).
+            pseudoRootNode->_getFullTransformUpdated();
         }
 
         // Create the local textures
@@ -557,7 +563,7 @@ namespace Ogre
         {
             Light const *light = mShadowMapCastingLights[itor->light].light;
 
-            if( light )
+            if( light && light->isAttached() )
             {
                 Camera *texCamera = itShadowCamera->camera;
 
@@ -718,7 +724,7 @@ namespace Ogre
         }
         else
         {
-            return true;
+            return false;
         }
     }
     //-----------------------------------------------------------------------------------
@@ -819,9 +825,9 @@ namespace Ogre
 
         if( shadowMapIdx < mShadowMapCastingLights.size() )
         {
-            if( mDefinition->mShadowMapTexDefinitions[shadowMapIdx].shadowMapTechnique ==
-                    SHADOWMAP_PSSM &&
-                isShadowMapIdxActive( shadowMapIdx ) )
+            if( isShadowMapIdxActive( shadowMapIdx ) &&
+                mDefinition->mShadowMapTexDefinitions[shadowMapIdx].shadowMapTechnique ==
+                    SHADOWMAP_PSSM )
             {
                 assert( dynamic_cast<PSSMShadowCameraSetup *>(
                     mShadowMapCameras[shadowMapIdx].shadowCameraSetup.get() ) );
@@ -841,9 +847,9 @@ namespace Ogre
 
         if( shadowMapIdx < mShadowMapCastingLights.size() )
         {
-            if( mDefinition->mShadowMapTexDefinitions[shadowMapIdx].shadowMapTechnique ==
-                    SHADOWMAP_PSSM &&
-                isShadowMapIdxActive( shadowMapIdx ) )
+            if( isShadowMapIdxActive( shadowMapIdx ) &&
+                mDefinition->mShadowMapTexDefinitions[shadowMapIdx].shadowMapTechnique ==
+                    SHADOWMAP_PSSM )
             {
                 assert( dynamic_cast<PSSMShadowCameraSetup *>(
                     mShadowMapCameras[shadowMapIdx].shadowCameraSetup.get() ) );
@@ -863,9 +869,9 @@ namespace Ogre
 
         if( shadowMapIdx < mShadowMapCastingLights.size() )
         {
-            if( mDefinition->mShadowMapTexDefinitions[shadowMapIdx].shadowMapTechnique ==
-                    SHADOWMAP_PSSM &&
-                isShadowMapIdxActive( shadowMapIdx ) )
+            if( isShadowMapIdxActive( shadowMapIdx ) &&
+                mDefinition->mShadowMapTexDefinitions[shadowMapIdx].shadowMapTechnique ==
+                    SHADOWMAP_PSSM )
             {
                 assert( dynamic_cast<PSSMShadowCameraSetup *>(
                     mShadowMapCameras[shadowMapIdx].shadowCameraSetup.get() ) );
@@ -890,7 +896,7 @@ namespace Ogre
             mDefinition->mShadowMapTexDefinitions[shadowMapIdx];
 
         float fAutoConstantBiasScale = 1.0f;
-        if( shadowMapDef.autoNormalOffsetBiasScale != 0.0f )
+        if( shadowMapDef.autoNormalOffsetBiasScale != 0.0f && isShadowMapIdxActive( shadowMapIdx ) )
         {
             Light const *light = mShadowMapCastingLights[shadowMapDef.light].light;
             OGRE_ASSERT_HIGH( light && "Can't call this function if isShadowMapIdxActive is false!" );

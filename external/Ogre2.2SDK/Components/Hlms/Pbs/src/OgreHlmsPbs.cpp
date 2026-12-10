@@ -169,6 +169,7 @@ namespace Ogre
     const IdString PbsProperty::FirstValidDetailMapNm = IdString( "first_valid_detail_map_nm" );
     const IdString PbsProperty::EmissiveConstant = IdString( "emissive_constant" );
     const IdString PbsProperty::EmissiveAsLightmap = IdString( "emissive_as_lightmap" );
+    const IdString PbsProperty::EncodedLightmaps = IdString( "hlms_encoded_lightmaps" );
 
     const IdString PbsProperty::Pcf = IdString( "pcf" );
     const IdString PbsProperty::PcfIterations = IdString( "pcf_iterations" );
@@ -181,6 +182,8 @@ namespace Ogre
     const IdString PbsProperty::AmbientFixed = IdString( "ambient_fixed" );
     const IdString PbsProperty::AmbientHemisphere = IdString( "ambient_hemisphere" );
     const IdString PbsProperty::AmbientHemisphereInverted = IdString( "ambient_hemisphere_inverted" );
+    const IdString PbsProperty::AmbientHemiStandard = IdString( "ambient_hemi_standard" );
+    const IdString PbsProperty::AmbientHemiRimSquared = IdString( "ambient_hemi_rim_squared" );
     const IdString PbsProperty::AmbientSh = IdString( "ambient_sh" );
     const IdString PbsProperty::AmbientShMonochrome = IdString( "ambient_sh_monochrome" );
     const IdString PbsProperty::TargetEnvprobeMap = IdString( "target_envprobe_map" );
@@ -329,6 +332,7 @@ namespace Ogre
         mUseLightBuffers( false ),
         mIndustryCompatible( false ),
         mDefaultBrdfWithDiffuseFresnel( false ),
+        mEncodedLightmaps( false ),
         mShadowFilter( PCF_3x3 ),
         mEsmK( 600u ),
         mAmbientLightMode( AmbientAutoNormal )
@@ -818,9 +822,12 @@ namespace Ogre
         if( brdf & PbsBrdf::FLAG_FULL_LEGACY )
             setProperty( kNoTid, PbsProperty::RoughnessIsShininess, 1 );
 
+        const int32 uvCount = getProperty( kNoTid, HlmsBaseProp::UvCount );
+        const int32 maxValidUv = std::max( 0, uvCount - 1 );
+
         for( size_t i = 0u; i < PBSM_REFLECTION; ++i )
         {
-            uint8 uvSource = datablock->mUvSource[i];
+            const int32 uvSource = std::min<int32>( datablock->mUvSource[i], maxValidUv );
             setProperty( kNoTid, *PbsProperty::UvSourcePtrs[i], uvSource );
 
             if( datablock->getTexture( static_cast<uint8>( i ) ) &&
@@ -1527,9 +1534,14 @@ namespace Ogre
 
             for( size_t i = 0u; i < maxActiveActors; ++i )
             {
-                barrierSolver.resolveTransition(
-                    resourceTransitions, mPlanarReflections->getTexture( (uint8)i ),
-                    ResourceLayout::Texture, ResourceAccess::Read, 1u << PixelShader );
+                // Null when there are fewer active actors than the maximum
+                TextureGpu *texture = mPlanarReflections->getTexture( (uint8)i );
+                if( texture )
+                {
+                    barrierSolver.resolveTransition( resourceTransitions, texture,
+                                                     ResourceLayout::Texture, ResourceAccess::Read,
+                                                     1u << PixelShader );
+                }
             }
         }
 #endif
@@ -1570,6 +1582,9 @@ namespace Ogre
 
         if( shadowNode && mShadowFilter == ExponentialShadowMaps )
             setProperty( kNoTid, PbsProperty::ExponentialShadowMaps, mEsmK );
+
+        if( mEncodedLightmaps )
+            setProperty( kNoTid, PbsProperty::EncodedLightmaps, 1 );
 
         // The properties need to be set before preparePassHash so that
         // they are considered when building the HlmsCache's hash.
@@ -1713,13 +1728,20 @@ namespace Ogre
 
             if( ambientMode == AmbientFixed )
                 setProperty( kNoTid, PbsProperty::AmbientFixed, 1 );
-            if( ambientMode == AmbientHemisphereNormal || ambientMode == AmbientHemisphereInverted )
+            else if( ambientMode == AmbientHemisphereNormal || ambientMode == AmbientHemisphereInverted )
             {
                 setProperty( kNoTid, PbsProperty::AmbientHemisphere, 1 );
+                setProperty( kNoTid, PbsProperty::AmbientHemiStandard, 1 );
                 if( ambientMode == AmbientHemisphereInverted )
                     setProperty( kNoTid, PbsProperty::AmbientHemisphereInverted, 1 );
             }
-            if( ambientMode == AmbientSh || ambientMode == AmbientShMonochrome )
+            else if( ambientMode == AmbientHemisphereRim || ambientMode == AmbientHemisphereRimSquared )
+            {
+                setProperty( kNoTid, PbsProperty::AmbientHemisphere, 1 );
+                if( ambientMode == AmbientHemisphereRimSquared )
+                    setProperty( kNoTid, PbsProperty::AmbientHemiRimSquared, 1 );
+            }
+            else if( ambientMode == AmbientSh || ambientMode == AmbientShMonochrome )
             {
                 setProperty( kNoTid, PbsProperty::AmbientSh, 1 );
                 if( ambientMode == AmbientShMonochrome )
@@ -1971,14 +1993,15 @@ namespace Ogre
                 mapSize += 4u * 4u;
 
             // vec3 ambientUpperHemi + float envMapScale
-            if( ( ambientMode >= AmbientFixed && ambientMode <= AmbientHemisphereInverted ) ||
+            if( ( ambientMode >= AmbientFixed && ambientMode <= AmbientHemisphereRimSquared ) ||
                 envMapScale != 1.0f || vctNeedsAmbientHemi )
             {
                 mapSize += 4 * 4;
             }
 
             // vec3 ambientLowerHemi + padding + vec3 ambientHemisphereDir + padding
-            if( ambientMode == AmbientHemisphereNormal || ambientMode == AmbientHemisphereInverted ||
+            if( ( ambientMode >= AmbientHemisphereNormal &&
+                  ambientMode <= AmbientHemisphereRimSquared ) ||
                 vctNeedsAmbientHemi )
             {
                 mapSize += 8 * 4;
@@ -2244,12 +2267,20 @@ namespace Ogre
             const TextureGpuVec &contiguousShadowMapTex =
                 shadowNode ? shadowNode->getContiguousShadowMapTex() : c_emptyTextureContainer;
 
+            const size_t numShadowMapTexDefs =
+                shadowNode ? shadowNode->getDefinition()->getNumShadowTextureDefinitions() : 0u;
+
             for( size_t i = 0u; i < numShadowMapLights; ++i )
             {
                 // Skip inactive lights (e.g. no directional lights are available
                 // and there's a shadow map that only accepts dir lights)
-                while( !shadowNode->isShadowMapIdxActive( shadowMapTexIdx ) )
+                while( shadowMapTexIdx < numShadowMapTexDefs &&
+                       !shadowNode->isShadowMapIdxActive( shadowMapTexIdx ) )
+                {
                     ++shadowMapTexIdx;
+                }
+                // preparePassHashBase capped NumShadowMapLights to the active shadow maps
+                OGRE_ASSERT_LOW( shadowMapTexIdx < numShadowMapTexDefs );
 
                 // mat4 shadowRcv[numShadowMapLights].texViewProj
                 Matrix4 viewProjTex = shadowNode->getViewProjectionMatrix( shadowMapTexIdx );
@@ -2373,7 +2404,7 @@ namespace Ogre
             }
 
             // vec3 ambientUpperHemi + padding
-            if( ( ambientMode >= AmbientFixed && ambientMode <= AmbientHemisphereInverted ) ||
+            if( ( ambientMode >= AmbientFixed && ambientMode <= AmbientHemisphereRimSquared ) ||
                 envMapScale != 1.0f || vctNeedsAmbientHemi )
             {
                 *passBufferPtr++ = static_cast<float>( upperHemisphere.r );
@@ -2383,7 +2414,8 @@ namespace Ogre
             }
 
             // vec3 ambientLowerHemi + padding + vec3 ambientHemisphereDir + padding
-            if( ambientMode == AmbientHemisphereNormal || ambientMode == AmbientHemisphereInverted ||
+            if( ( ambientMode >= AmbientHemisphereNormal &&
+                  ambientMode <= AmbientHemisphereRimSquared ) ||
                 vctNeedsAmbientHemi )
             {
                 *passBufferPtr++ = static_cast<float>( lowerHemisphere.r );
@@ -3672,7 +3704,7 @@ namespace Ogre
             currentMappedTexBuffer = mStartMappedTexBuffer + currentConstOffset;
         }
 
-        *reinterpret_cast<float *RESTRICT_ALIAS>( currentMappedConstBuffer + 1 ) =
+        *reinterpret_cast<float * RESTRICT_ALIAS>( currentMappedConstBuffer + 1 ) =
             datablock->mShadowConstantBias * mConstantBiasScale;
 #if !OGRE_NO_FINE_LIGHT_MASK_GRANULARITY
         *( currentMappedConstBuffer + 2u ) = queuedRenderable.movableObject->getLightMask();
@@ -3696,9 +3728,13 @@ namespace Ogre
             {
                 const uint8 activeActorIdx = queuedRenderable.renderable->mCustomParameter & 0x7F;
                 TextureGpu *planarReflTex = mPlanarReflections->getTexture( activeActorIdx );
-                *commandBuffer->addCommand<CbTexture>() = CbTexture(
-                    uint16( mPlanarReflectionSlotIdx ), planarReflTex, mPlanarReflectionsSamplerblock );
-                mLastBoundPlanarReflection = queuedRenderable.renderable->mCustomParameter;
+                if( planarReflTex )
+                {
+                    *commandBuffer->addCommand<CbTexture>() =
+                        CbTexture( uint16( mPlanarReflectionSlotIdx ), planarReflTex,
+                                   mPlanarReflectionsSamplerblock );
+                    mLastBoundPlanarReflection = queuedRenderable.renderable->mCustomParameter;
+                }
             }
 #endif
             if( datablock->mTexturesDescSet != mLastDescTexture )
@@ -4022,6 +4058,11 @@ namespace Ogre
     void HlmsPbs::setIndustryCompatible( bool bIndustryCompatible )
     {
         mIndustryCompatible = bIndustryCompatible;
+    }
+    //-----------------------------------------------------------------------------------
+    void HlmsPbs::setEncodedLightmaps( bool bEncodedLightmaps )
+    {
+        mEncodedLightmaps = bEncodedLightmaps;
     }
 #if !OGRE_NO_JSON
     //-----------------------------------------------------------------------------------

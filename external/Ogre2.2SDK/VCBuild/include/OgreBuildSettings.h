@@ -7,6 +7,8 @@
 #define OGRE_DEBUG_LEVEL_DEBUG 0
 #define OGRE_DEBUG_LEVEL_RELEASE 0
 
+/* #undef OGRE_NAME_IS_OGRE_NEXT */
+
 #if 0
 #    define OGRE_DEBUG_MODE 
 #endif
