@@ -2686,6 +2686,8 @@ PrehistoricLax["connect"] = function(gameObject)
     initPyramidPuzzle();
     initLeverPuzzle();
     initSlideShoes();
+    -- Debug switch: true shows the collision hulls of all enemies of the level (see showEnemyCollisionHulls in init.lua).
+    showEnemyCollisionHulls(false);
     initLava();
     initDiving();
     
@@ -2924,6 +2926,7 @@ PrehistoricLax["disconnect"] = function()
     resetPyramidPuzzle();
     resetLeverPuzzle();
     resetSlideShoes();
+    hideEnemyCollisionHulls();
     resetLava();
     resetDiving();
 

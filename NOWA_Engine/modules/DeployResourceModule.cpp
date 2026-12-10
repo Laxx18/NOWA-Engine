@@ -168,8 +168,51 @@ namespace
         return false;
     }
 
+    // "development" folders hold authoring material (concepts, source images ...) of a game or project and are never deployed, whichever project is deployed
+    bool isDevelopmentFolderName(const Ogre::String& folderName)
+    {
+        return "development" == toLower(folderName);
+    }
+
+    // True if any folder of the generic ('/' separated) relative path is a "development" folder
+    bool containsDevelopmentFolder(const Ogre::String& relativePath)
+    {
+        size_t start = 0;
+        while (start <= relativePath.size())
+        {
+            size_t end = relativePath.find('/', start);
+            if (Ogre::String::npos == end)
+            {
+                end = relativePath.size();
+            }
+            if (true == isDevelopmentFolderName(relativePath.substr(start, end - start)))
+            {
+                return true;
+            }
+            start = end + 1;
+        }
+        return false;
+    }
+
+    // For directory iterators: checks the folder name only (never throws, a folder name that is not representable in the ANSI code page is not "development")
+    bool isDevelopmentFolder(const fs::path& folder)
+    {
+        try
+        {
+            return isDevelopmentFolderName(folder.filename().string());
+        }
+        catch (const std::exception&)
+        {
+            return false;
+        }
+    }
+
     bool isExcluded(const Ogre::String& relativePath)
     {
+        if (true == containsDevelopmentFolder(relativePath))
+        {
+            return true;
+        }
         for (const char* folder : excludedFolders)
         {
             if (true == isInsideFolder(relativePath, folder))
@@ -194,6 +237,7 @@ namespace
     }
 
     // Relative path of 'path' below 'root' in generic form ('/' separated), or empty if 'path' is not below 'root'
+    // Relative path of 'path' below 'root' in generic form ('/' separated), or empty if 'path' is not below 'root'
     Ogre::String getRelativePath(const fs::path& path, const fs::path& root)
     {
         std::error_code errorCode;
@@ -202,12 +246,24 @@ namespace
         {
             return Ogre::String();
         }
-        const Ogre::String relativeString = relative.generic_string();
-        if (0 == relativeString.compare(0, 2, ".."))
+
+        try
         {
+            const Ogre::String relativeString = relative.generic_string();
+            if (0 == relativeString.compare(0, 2, ".."))
+            {
+                return Ogre::String();
+            }
+            return relativeString;
+        }
+        catch (const std::exception&)
+        {
+            // generic_string() converts to the ANSI code page and throws for characters that are not part of it
+            const auto utf8Path = relative.generic_u8string();
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                "[DeployResourceModule] Warning: skipping path with characters not representable in the ANSI code page: '" + Ogre::String(utf8Path.begin(), utf8Path.end()) + "'. Rename it.");
             return Ogre::String();
         }
-        return relativeString;
     }
 
     bool readTextFile(const fs::path& filePath, Ogre::String& content)
@@ -1008,7 +1064,7 @@ namespace
                 break;
             }
 
-            if (true == it->is_directory() && 0 == it.depth() && "media" == toLower(it->path().filename().string()))
+            if (true == it->is_directory() && ((0 == it.depth() && "media" == toLower(it->path().filename().string())) || true == isDevelopmentFolder(it->path())))
             {
                 it.disable_recursion_pending();
                 continue;
@@ -1051,6 +1107,12 @@ namespace
 
             if (true == it->is_directory())
             {
+                if (true == isDevelopmentFolder(it->path()))
+                {
+                    it.disable_recursion_pending();
+                    continue;
+                }
+
                 const Ogre::String folderName = toLower(it->path().filename().string());
                 if ("x64" == folderName || "debug" == folderName || "release" == folderName || ".vs" == folderName || "bin" == folderName || "obj" == folderName || "build" == folderName)
                 {
@@ -1113,6 +1175,11 @@ namespace
             {
                 break;
             }
+            if (true == it->is_directory() && true == isDevelopmentFolder(it->path()))
+            {
+                it.disable_recursion_pending();
+                continue;
+            }
             if (false == it->is_regular_file())
             {
                 continue;
@@ -1152,7 +1219,7 @@ namespace
             if (true == it->is_directory())
             {
                 const Ogre::String relativePath = getRelativePath(it->path(), context.mediaRoot);
-                if ((true == skipTopLevelMediaFolder && 0 == it.depth() && "media" == toLower(it->path().filename().string())) || true == isExcluded(relativePath))
+                if ((true == skipTopLevelMediaFolder && 0 == it.depth() && "media" == toLower(it->path().filename().string())) || true == isDevelopmentFolder(it->path()) || true == isExcluded(relativePath))
                 {
                     it.disable_recursion_pending();
                 }

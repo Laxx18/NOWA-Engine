@@ -834,6 +834,13 @@ namespace NOWA
     void PhysicsRagDollComponentV2::showDebugData(void)
     {
         GameObjectComponent::showDebugData();
+        // Attention: formerly only the flag was toggled, the hulls appeared at the next state change at the earliest (e.g. the death). A script
+        // (showEnemyCollisionHulls in PrehistoricLax init.lua) or the editor switching it while the game runs saw nothing. Now at once while
+        // simulating; internalShowDebugData shows the hulls of the current state (rag bones, or the single body when inactive).
+        if (true == this->isSimulating)
+        {
+            this->internalShowDebugData(true);
+        }
     }
 
     void PhysicsRagDollComponentV2::internalShowDebugData(bool activate)

@@ -1231,10 +1231,15 @@ WHEEL_PUZZLES =
         lidOpenRate = 60,
         solvedFlag = "WheelPuzzle_Level40_Solved",
         openedFlag = "WheelPuzzle_Level40_Opened",
+        turnHintFlag = "WheelPuzzle_Level40_TurnHint",
+        -- The chest becomes solid (like the chest of Level10) once Lax stands at least this far (x) from it: it appears right where he
+        -- stands at the middle wheel and must not push him away.
+        chestSolidDistanceX = 1.0,
         lines =
         {
             notInFront = { "I have to stand right in front of a wheel." },
-            turnHint = { "Left, right: turn the wheel. B: let go." },
+            -- Only the very first time (world flag turnHintFlag). No button names: the mapping is up to the player (Lax 2026-12-10).
+            turnHint = { "Let's see which way this thing turns." },
             solved = { "Done it! Neat." },
             alreadySolved = { "It fits. I am not touching that again." },
             chestOpen = { "A chest! Let us see what Agathe hid in there." },
@@ -1252,6 +1257,43 @@ WHEEL_PUZZLES =
 --   frontReach / behindReach: how far in front of him (resp. already behind his middle) an enemy is hit, along x.
 --   verticalReach, depthReach: the enemy must be on his height (y) and his walking line (z).
 --   knockbackFactor: how hard the corpse flies away. enemyRefreshTime: seconds between two lookups of the enemies of the scene.
+-- Debug (Lax 2026-12-10): shows the collision hulls of all enemies of the scene (category Enemy, its PhysicsComponent: PhysicsActiveComponent
+-- and every derivation, ragdoll, compound, ...). Switched in the connect of PrehistoricLax.lua (showEnemyCollisionHulls(true / false)),
+-- switched back in its disconnect. Enemies spawned later (SpawnComponent) are not included. The ragdoll hulls need the engine fix of
+-- PhysicsRagDollComponentV2::showDebugData (2026-12-10), before it only showed them after a state change.
+EnemyHullDebug = EnemyHullDebug or { ids = {} };
+
+function showEnemyCollisionHulls(show)
+    hideEnemyCollisionHulls();
+    if (true ~= show) then
+        do return end;
+    end
+    local controller = AppStateManager:getGameObjectController();
+    local enemies = controller:getGameObjectsFromCategory("Enemy");
+    -- Attention: the table from C++ starts at index 0, pairs() does not care.
+    for key, object in pairs(enemies) do
+        local enemy = controller:castGameObject(object);
+        local physicsComponent = enemy:getPhysicsComponent();
+        if (nil ~= physicsComponent) then
+            -- showDebugData toggles: remembered, so the disconnect switches exactly these back off.
+            physicsComponent:showDebugData();
+            EnemyHullDebug.ids[#EnemyHullDebug.ids + 1] = enemy:getId();
+        end
+    end
+    log("[EnemyHullDebug] Collision hulls shown: " .. tostring(#EnemyHullDebug.ids));
+end
+
+function hideEnemyCollisionHulls()
+    local controller = AppStateManager:getGameObjectController();
+    for i = 1, #EnemyHullDebug.ids do
+        local enemy = controller:getGameObjectFromId(EnemyHullDebug.ids[i]);
+        if (nil ~= enemy and nil ~= enemy:getPhysicsComponent()) then
+            enemy:getPhysicsComponent():showDebugData();
+        end
+    end
+    EnemyHullDebug.ids = {};
+end
+
 SLIDE_SHOES =
 {
     minSpeed = 6.0,

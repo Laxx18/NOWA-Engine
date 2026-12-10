@@ -2264,8 +2264,8 @@ EN: No letters. Only a piece of a picture on each wheel.
 DE: Keine Buchstaben. Nur ein Stück von einem Bild auf jedem Rad.
 EN: I have to stand right in front of a wheel.
 DE: Ich muss direkt vor einem Rad stehen.
-EN: Left, right: turn the wheel. B: let go.
-DE: Links, rechts: Rad drehen. B: loslassen.
+EN: Let's see which way this thing turns.
+DE: Mal sehen, in welche Richtung sich das Ding dreht.
 EN: Done it! Neat.
 DE: Geschafft! Sauber.
 EN: It fits. I am not touching that again.
