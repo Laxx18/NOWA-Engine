@@ -20,6 +20,13 @@
 		<Bone Shape="Hull" Size="0.4 0 0" Mass="1" SkeletonBone="Ankylosaurus Tail" Name="TailBase" CenterOnBone="true" />
 		<Bone Shape="Hull" Size="0.4 0 0" Mass="0.5" SkeletonBone="Ankylosaurus Tail02" Name="TailTip" CenterOnBone="true" />
 	</Bones>
+	<!-- State "Animation" (PhysicsRagDollComponentV2 takes this section instead of Bones, 2026-12-13): only the tail as kinematic hit zones that
+	     follow the clips. The body and the head are the ellipsoid of the component. Hull = convex hull of the vertices weighted to the bone
+	     (Size x = weight threshold), so TailTip is the club. Skeleton: Tail (0 0.70 -0.75) -> Tail02 (0 0.70 -1.41). No joints in this state. -->
+	<AnimationBones>
+		<Bone Shape="Hull" Size="0.4 0 0" Mass="40" SkeletonBone="Ankylosaurus Tail" Name="TailBase" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.4 0 0" Mass="30" SkeletonBone="Ankylosaurus Tail02" Name="TailTip" CenterOnBone="true" />
+	</AnimationBones>
 	<Joints>
 		<Joint Type="JointHingeComponent" Child="Belly" Parent="Root" Pin="0 0 1" Friction="8" MinTwistAngle="-8" MaxTwistAngle="8" Spring="false" />
 		<Joint Type="JointHingeComponent" Child="Chest" Parent="Belly" Pin="0 0 1" Friction="8" MinTwistAngle="-8" MaxTwistAngle="8" Spring="false" />

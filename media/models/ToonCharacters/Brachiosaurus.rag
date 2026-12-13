@@ -4,12 +4,15 @@
      These three hulls are KINEMATIC and follow the animated bones: the blows of the club hit the head where it is seen.
      Capsule: Size x = length along the bone (towards ChildBone), y = radius. Bones of the skeleton (derived, scale 1):
      Neck (0 1.99 1.11) -> Head (0 3.30 1.73) -> L Upper Mouth (0.05 3.13 2.36); Tail (0 1.43 -0.70) -> Tail02 (0 1.35 -1.39).
-     No joints: the state "Animation" builds none, and the brachiosaurus never ragdolls (Die clip). -->
+     No joints: the state "Animation" builds none, and the brachiosaurus never ragdolls (Die clip).
+     Tail (2026-12-13): the skeleton has only Tail and Tail02, the rest of the tail behind Tail02 is skinned to Tail02. The capsule is
+     centred between both bones, so with 0.7 it ended at Tail02 and nearly vanished in the body box (which reaches z -1.2).
+     Now 1.8 long: from about z -0.15 to z -1.95 (plus the radius), so the club also hits the tail behind the body. -->
 <RagDoll>
 	<Bones>
 		<Bone Name="Neck" SkeletonBone="Brachiosaurus Neck" ChildBone="Brachiosaurus Head" Shape="Capsule" Size="1.3 0.32 0.32" Mass="200"/>
 		<Bone Name="Head" SkeletonBone="Brachiosaurus Head" ChildBone="Brachiosaurus L Upper Mouth" Shape="Capsule" Size="0.6 0.3 0.3" Mass="80"/>
-		<Bone Name="Tail" SkeletonBone="Brachiosaurus Tail" ChildBone="Brachiosaurus Tail02" Shape="Capsule" Size="0.7 0.28 0.28" Mass="100"/>
+		<Bone Name="Tail" SkeletonBone="Brachiosaurus Tail" ChildBone="Brachiosaurus Tail02" Shape="Capsule" Size="1.8 0.28 0.28" Mass="100"/>
 	</Bones>
 	<Joints>
 	</Joints>

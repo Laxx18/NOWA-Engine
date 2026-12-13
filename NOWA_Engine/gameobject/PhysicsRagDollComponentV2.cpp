@@ -883,6 +883,13 @@ namespace NOWA
                         (*it).ragBone->detachFromNode();
                     }
                 }
+
+                // Attention: in the ANIMATION state the component keeps its own dynamic body (e.g. the box around the belly of the brachiosaurus)
+                // besides the kinematic hulls of the bones. Formerly only the bone hulls were drawn, so the body looked as if it had no collision.
+                if (true == animationHulls && nullptr != this->physicsBody)
+                {
+                    this->physicsBody->showDebugCollision(false, true == activate && true == this->bShowDebugData);
+                }
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PhysicsRagDollComponentV2::internalShowDebugData");
         }
@@ -1403,7 +1410,18 @@ namespace NOWA
     {
         RagBone* parentRagBone = nullptr;
 
-        rapidxml::xml_node<>* bonesXmlElement = rootXmlElement->first_node("Bones");
+        // The state "Animation" takes the optional section 'AnimationBones', if the .rag has one. So one file holds both: the full death ragdoll
+        // in 'Bones' (with joints) and only the kinematic hit zones that follow the animation (e.g. the tail of the ankylosaurus) in 'AnimationBones'.
+        // Without the section the state "Animation" uses 'Bones' as before (Brachiosaurus.rag).
+        rapidxml::xml_node<>* bonesXmlElement = nullptr;
+        if (PhysicsRagDollComponentV2::ANIMATION == this->rdState)
+        {
+            bonesXmlElement = rootXmlElement->first_node("AnimationBones");
+        }
+        if (nullptr == bonesXmlElement)
+        {
+            bonesXmlElement = rootXmlElement->first_node("Bones");
+        }
         if (nullptr == bonesXmlElement)
         {
             Ogre::LogManager::getSingleton().logMessage("[PhysicsRagDollComponentV2] Error: cannot find 'Bones' XML element in xml file: " + this->boneConfigFile->getString());

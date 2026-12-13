@@ -12923,7 +12923,7 @@
 					<property type="12" name="Collidable" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="7" name="BoneConfigFile" data="Ankylosaurus.rag"/>
-					<property type="7" name="State" data="Inactive"/>
+					<property type="7" name="State" data="Animation"/>
 					<property type="7" name="ComponentAnimationComponentV2" data="AnimationComponentV2"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -16559,7 +16559,7 @@
 					<property type="12" name="Collidable" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="7" name="BoneConfigFile" data="Ankylosaurus.rag"/>
-					<property type="7" name="State" data="Inactive"/>
+					<property type="7" name="State" data="Animation"/>
 					<property type="7" name="ComponentAnimationComponentV2" data="AnimationComponentV2"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>

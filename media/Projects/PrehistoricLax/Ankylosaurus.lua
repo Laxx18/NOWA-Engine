@@ -492,6 +492,13 @@ Ankylosaurus["onEnemyDead"] = function(eventData)
     -- Lax' clip list has a Die clip: it dies with it, no ragdoll throw (heavy armoured body). Then it is deleted.
     blendAnimation(AnimationBlender.ANIM_DEAD_1, false, 0.15);
 
+    -- The tail hulls (PhysicsRagDollComponentV2 state "Animation", AnimationBones in Ankylosaurus.rag) go away at once, like the hit zones
+    -- of the brachiosaurus: else the player gets stuck on the tail of the dying body. State "Inactive" = only the ellipsoid of the body.
+    local ragDollComponent = anky:getPhysicsRagDollComponentV2();
+    if (nil ~= ragDollComponent) then
+        ragDollComponent:setState("Inactive");
+    end
+
     AppStateManager:getGameObjectController():deleteDelayedGameObject(ankyId, profile.deathDeleteDelay);
 end
 
