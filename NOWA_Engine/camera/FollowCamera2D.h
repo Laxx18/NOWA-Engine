@@ -223,6 +223,14 @@ namespace NOWA
         bool isEdgeOrthographicEnabled(void) const;
 
         /**
+         * @brief Forces the orthographic projection everywhere, not only at the edges (e.g. a key the player presses for precise jumps).
+         *        Uses the same morph as the edges, so it blends in over the edge blend time. Works whether the edge morph is enabled or not.
+         */
+        void setForcedOrthographic(bool forced);
+
+        bool isForcedOrthographic(void) const;
+
+        /**
          * @brief 0 = pure perspective, 1 = pure orthographic, anything between = blending.
          */
         Ogre::Real getEdgeOrthographicMorph(void) const;
@@ -388,6 +396,8 @@ namespace NOWA
 
         // ── Edge orthographic morph ──────────────────────────────────────────────────
         bool edgeOrthographicEnabled;
+        // Orthographic everywhere, see setForcedOrthographic. Logic thread only, like edgeOrthographicActive.
+        bool forcedOrthographic;
         Ogre::Real edgeOrthoBlendTime;
 
         // The blend as a LINEAR ramp in 0..1, stepped by dt / blendTime. edgeOrthoMorph below is

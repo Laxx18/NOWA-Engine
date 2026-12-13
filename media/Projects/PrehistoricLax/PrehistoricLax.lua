@@ -339,6 +339,8 @@ local isHeavyAttack = false;
 local heavyAttackKeyWasDown = false;
 -- The use key (gamepad LB / Steam Deck L1, keyboard U), read on its rising edge in updateUseKey.
 local useKeyWasDown = false;
+-- The camera key (gamepad R3, keyboard V), read on its rising edge in updateCameraModeKey.
+local cameraModeKeyWasDown = false;
 
 -- True while the swing is inside its damage window. This used to be the whole lifetime of the
 -- overlay, which is where the long echo came from: the overlay stays active until the clip is
@@ -2543,6 +2545,8 @@ PrehistoricLax["connect"] = function(gameObject)
     -- run left behind and with the zones of a room that no longer exists.
     followCamera2DComponent:setZoom(1.0, 0.0);
     followCamera2DComponent:clearCameraZones();
+    -- The 2D the player switched on with the camera key stays on in the next level (see updateCameraModeKey).
+    followCamera2DComponent:setForcedOrthographic(true == Session.cameraOrthographic);
     
     AppStateManager:getGameObjectController():activatePlayerController(true, prehistoricLax:getId(), true);
 
@@ -2966,6 +2970,7 @@ PrehistoricLax["update"] = function(dt)
     updateMapKey();
     updateHeavyAttackKey();
     updateUseKey();
+    updateCameraModeKey();
     updateVerbPopup(dt);
 
     updateEnergyTrail(dt);
@@ -3479,6 +3484,29 @@ function updateUseKey()
     end
 
     handleVerb("Use");
+end
+
+-- The camera key switches between 3D (perspective) and 2D (orthographic), e.g. for precise jumps. Works at any time in the game, in both camera
+-- modes of the menu ("Dynamic" morphs to 2D at the level edges anyway, "2.5D" never does). The camera blends over in the edge blend time.
+-- Kept in Session for the next levels until the game is quit. Not while the key belongs to something else: ui mode, map, number pad, piano,
+-- pyramid dial, shop.
+function updateCameraModeKey()
+    local keyDown = inputDeviceComponent:isActionDown(NOWA_A_CAMERA_MODE);
+    local pressed = (true == keyDown and false == cameraModeKeyWasDown);
+    cameraModeKeyWasDown = keyDown;
+
+    if (false == pressed) then
+        do return end;
+    end
+
+    if (true == isUiModeActive or true == isMapViewOpen() or true == playerController:isInState("NumpadState") or true == playerController:isInState("PianoState")
+        or true == playerController:isInState("DialState") or true == playerController:isInState("ShopState")) then
+        do return end;
+    end
+
+    Session.cameraOrthographic = (true ~= Session.cameraOrthographic);
+    followCamera2DComponent:setForcedOrthographic(Session.cameraOrthographic);
+    log("[PrehistoricLax] Camera key -> " .. (true == Session.cameraOrthographic and "2D (orthographic)" or "3D (perspective)"));
 end
 
 function initFootSlope()

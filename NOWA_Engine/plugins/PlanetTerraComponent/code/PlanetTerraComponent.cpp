@@ -3532,6 +3532,164 @@ namespace NOWA
         return this->lodCreateStaticBody(vertices, indices, false);
     }
 
+    namespace
+    {
+        // Shore wall: invisible vertical collision fence along the coast line, so characters stop at the water
+        // instead of walking into the sea (no swimming on planets). Settings come from a PlanetOceanComponent on
+        // the same game object, read through its attributes (no link dependency between the two plugins).
+        struct ShoreWallSettings
+        {
+            bool enabled = false;
+            Ogre::Real level = 0.0f;  // planet-local radius of the fence line (sea level - wading depth)
+            Ogre::Real height = 0.0f; // fence height above the coast line
+        };
+
+        ShoreWallSettings lodGetShoreWallSettings(GameObject* gameObject)
+        {
+            ShoreWallSettings settings;
+            if (nullptr == gameObject)
+            {
+                return settings;
+            }
+
+            for (auto& component : *gameObject->getComponents())
+            {
+                GameObjectCompPtr componentPtr = std::get<COMPONENT>(component);
+                if (nullptr == componentPtr || "PlanetOceanComponent" != componentPtr->getClassName())
+                {
+                    continue;
+                }
+
+                Variant* activatedAttribute = componentPtr->getAttribute("Activated");
+                Variant* wallAttribute = componentPtr->getAttribute("Shore Wall");
+                Variant* radiusAttribute = componentPtr->getAttribute("Radius");
+                Variant* wadingAttribute = componentPtr->getAttribute("Shore Wall Wading Depth");
+                Variant* heightAttribute = componentPtr->getAttribute("Shore Wall Height");
+                if (nullptr == wallAttribute || nullptr == radiusAttribute || nullptr == wadingAttribute || nullptr == heightAttribute)
+                {
+                    continue;
+                }
+                if ((nullptr != activatedAttribute && false == activatedAttribute->getBool()) || false == wallAttribute->getBool())
+                {
+                    continue;
+                }
+
+                settings.enabled = true;
+                settings.level = radiusAttribute->getReal() - std::max(0.0f, wadingAttribute->getReal());
+                settings.height = std::max(0.5f, heightAttribute->getReal());
+                return settings;
+            }
+            return settings;
+        }
+
+        // Marching squares over the tile grid: every quad edge whose ends lie on different sides of the fence line
+        // gives a crossing point; 2 crossings = one fence segment, 4 (saddle) = two. Shared tile borders use the same
+        // vertices, so the fence is continuous over tiles. Each segment becomes a vertical double-sided quad from
+        // 1 m below the ground up to the fence height.
+        void lodAppendShoreWall(std::vector<float>& vertices, std::vector<int>& indices, int vertsPerEdge, const ShoreWallSettings& settings)
+        {
+            const int quadsPerEdge = vertsPerEdge - 1;
+            const size_t gridVertexCount = static_cast<size_t>(vertsPerEdge) * static_cast<size_t>(vertsPerEdge);
+            if (vertices.size() < gridVertexCount * 3u)
+            {
+                return;
+            }
+
+            auto positionAt = [&vertices, vertsPerEdge](int i, int j) -> Ogre::Vector3
+            {
+                const size_t index = (static_cast<size_t>(j) * static_cast<size_t>(vertsPerEdge) + static_cast<size_t>(i)) * 3u;
+                return Ogre::Vector3(vertices[index], vertices[index + 1u], vertices[index + 2u]);
+            };
+
+            std::vector<std::pair<Ogre::Vector3, Ogre::Vector3>> segments;
+
+            for (int j = 0; j < quadsPerEdge; ++j)
+            {
+                for (int i = 0; i < quadsPerEdge; ++i)
+                {
+                    // Corners in cyclic order: (i,j) (i+1,j) (i+1,j+1) (i,j+1)
+                    const Ogre::Vector3 corners[4] = {positionAt(i, j), positionAt(i + 1, j), positionAt(i + 1, j + 1), positionAt(i, j + 1)};
+                    Ogre::Real radii[4];
+                    int wetCount = 0;
+                    for (int c = 0; c < 4; ++c)
+                    {
+                        radii[c] = corners[c].length();
+                        if (radii[c] < settings.level)
+                        {
+                            ++wetCount;
+                        }
+                    }
+                    if (0 == wetCount || 4 == wetCount)
+                    {
+                        continue;
+                    }
+
+                    Ogre::Vector3 crossings[4];
+                    int crossingCount = 0;
+                    for (int e = 0; e < 4; ++e)
+                    {
+                        const int a = e;
+                        const int b = (e + 1) % 4;
+                        const bool wetA = radii[a] < settings.level;
+                        const bool wetB = radii[b] < settings.level;
+                        if (wetA == wetB)
+                        {
+                            continue;
+                        }
+                        const Ogre::Real denominator = radii[b] - radii[a];
+                        const Ogre::Real t = std::fabs(denominator) > 1e-6f ? Ogre::Math::Clamp((settings.level - radii[a]) / denominator, 0.0f, 1.0f) : 0.5f;
+                        crossings[crossingCount++] = corners[a] + (corners[b] - corners[a]) * t;
+                    }
+
+                    if (2 == crossingCount)
+                    {
+                        segments.emplace_back(crossings[0], crossings[1]);
+                    }
+                    else if (4 == crossingCount)
+                    {
+                        segments.emplace_back(crossings[0], crossings[1]);
+                        segments.emplace_back(crossings[2], crossings[3]);
+                    }
+                }
+            }
+
+            for (const auto& segment : segments)
+            {
+                if (segment.first.squaredDistance(segment.second) < 1e-6f)
+                {
+                    continue;
+                }
+
+                const Ogre::Vector3 up0 = segment.first.normalisedCopy();
+                const Ogre::Vector3 up1 = segment.second.normalisedCopy();
+                const Ogre::Vector3 wall[4] = {segment.first - up0, segment.second - up1, segment.second + up1 * settings.height, segment.first + up0 * settings.height};
+
+                const int base = static_cast<int>(vertices.size() / 3u);
+                for (int c = 0; c < 4; ++c)
+                {
+                    vertices.push_back(wall[c].x);
+                    vertices.push_back(wall[c].y);
+                    vertices.push_back(wall[c].z);
+                }
+
+                // Both windings: the fence must block from the land side and from the water side
+                indices.push_back(base + 0);
+                indices.push_back(base + 1);
+                indices.push_back(base + 2);
+                indices.push_back(base + 0);
+                indices.push_back(base + 2);
+                indices.push_back(base + 3);
+
+                indices.push_back(base + 0);
+                indices.push_back(base + 2);
+                indices.push_back(base + 1);
+                indices.push_back(base + 0);
+                indices.push_back(base + 3);
+                indices.push_back(base + 2);
+            }
+        }
+    }
+
     OgreNewt::Body* PlanetTerraComponent::lodCreateTileBody(uint64_t key)
     {
         int face, level, x, y;
@@ -3575,6 +3733,13 @@ namespace NOWA
                 indices.push_back(d);
                 indices.push_back(c);
             }
+        }
+
+        // Invisible fence along the coast line (PlanetOceanComponent "Shore Wall")
+        const ShoreWallSettings shoreWall = lodGetShoreWallSettings(this->gameObjectPtr.get());
+        if (true == shoreWall.enabled)
+        {
+            lodAppendShoreWall(vertices, indices, LOD_VERTS, shoreWall);
         }
 
         return this->lodCreateStaticBody(vertices, indices, false);

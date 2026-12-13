@@ -504,6 +504,7 @@ namespace NOWA
         keyConfigLabels[i++]->setCaptionWithReplacing("#{Pause}:");
         keyConfigLabels[i++]->setCaptionWithReplacing("#{Grid}:");
         keyConfigLabels[i++]->setCaptionWithReplacing("Use:");
+        keyConfigLabels[i++]->setCaptionWithReplacing("Camera 2D / 3D:");
 
         this->okButton = MyGUI::Gui::getInstancePtr()->createWidgetReal<MyGUI::Button>("Button", 0.0f, 0.0f, 0.05f, 0.02f, MyGUI::Align::Left, "Popup", "okButton");
         this->okButton->attachToWidget(this->widget);

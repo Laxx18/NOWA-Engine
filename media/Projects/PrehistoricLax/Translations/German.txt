@@ -45,6 +45,12 @@ EN: Ultra
 DE: Ultra
 EN: HDR:
 DE: HDR:
+EN: Camera:
+DE: Kamera:
+EN: Dynamic
+DE: Dynamisch
+EN: 2.5D
+DE: 2,5D
 EN: Music volume:
 DE: Musiklautstärke:
 EN: Sound volume:
@@ -129,6 +135,8 @@ EN: Heavy blow:
 DE: Schwerer Schlag:
 EN: Use:
 DE: Benutzen:
+EN: Camera 2D / 3D:
+DE: Kamera 2D / 3D:
 EN: Back / close:
 DE: Zurück / schließen:
 EN: Point & click:
@@ -143,6 +151,8 @@ EN: Attack / use:
 DE: Angreifen / benutzen:
 EN: Use / lift / put down:
 DE: Benutzen / hochheben / abstellen:
+EN: Switch camera 3D / 2D:
+DE: Kamera 3D / 2D umschalten:
 EN: Point & click mode on / off:
 DE: Zeigen & Klicken an / aus:
 EN: Point & click: choose:

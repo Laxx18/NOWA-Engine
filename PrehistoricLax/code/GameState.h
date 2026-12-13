@@ -47,15 +47,18 @@ public:
 	virtual void resume(void) override;
 
 	/**
-	 * @brief	Reads the effect settings (HDR) of the configuration menu. Missing file or entry: HDR on.
+	 * @brief	Reads the effect settings (HDR, camera mode) of the configuration menu. Missing file or entry: HDR on, camera mode "Dynamic".
+	 * @param[out] outHdr				HDR on or off.
+	 * @param[out] outDynamicCamera		Camera mode "Dynamic" (true): the camera morphs to orthographic at the left / right edge of a level.
+	 *									Camera mode "2.5D" (false): always perspective. The player can switch to 2D at any time anyway (CAMERA_MODE key, PrehistoricLax.lua).
 	 * @note	Stored in an own small file in the save folder of the project, not in the save games, because it belongs to the player's machine.
 	 */
-	static void loadEffectSettings(bool& outHdr);
+	static void loadEffectSettings(bool& outHdr, bool& outDynamicCamera);
 
 	/**
-	 * @brief	Writes the effect settings (HDR) of the configuration menu.
+	 * @brief	Writes the effect settings (HDR, camera mode) of the configuration menu.
 	 */
-	static void saveEffectSettings(bool hdr);
+	static void saveEffectSettings(bool hdr, bool dynamicCamera);
 
 	/**
 	 * @brief	Gets the level music, which is currently playing. May be null, e.g. if LEVEL_MUSIC in init.lua has no entry for the scene.
@@ -219,7 +222,8 @@ private:
 	void applyLevelMusicVolume(void);
 
 	/**
-	 * @brief	Switches the HdrEffectComponent of the game object "GameCamera" according to the effect settings.
+	 * @brief	Switches the HdrEffectComponent of the game object "GameCamera" and the edge orthographic morph of the CameraBehaviorFollow2DComponent
+	 *			(camera mode) according to the effect settings.
 	 *			Called after each scene load and when the game goes on after the menu, so a change in the configuration menu is visible at once.
 	 */
 	void applyEffectSettings(void);

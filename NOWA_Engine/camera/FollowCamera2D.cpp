@@ -71,6 +71,7 @@ namespace NOWA
         hitstopRemaining(0.0f),
         followHeld(false),
         edgeOrthographicEnabled(false),
+        forcedOrthographic(false),
         edgeOrthoBlendTime(0.35f),
         edgeOrthoBlend(0.0f),
         edgeOrthoMorph(0.0f),
@@ -605,6 +606,17 @@ namespace NOWA
         return this->edgeOrthographicEnabled;
     }
 
+    void FollowCamera2D::setForcedOrthographic(bool forced)
+    {
+        // Only the target changes: updateEdgeOrthographic blends there over edgeOrthoBlendTime, exactly like at the edges.
+        this->forcedOrthographic = forced;
+    }
+
+    bool FollowCamera2D::isForcedOrthographic(void) const
+    {
+        return this->forcedOrthographic;
+    }
+
     Ogre::Real FollowCamera2D::getEdgeOrthographicMorph(void) const
     {
         return this->edgeOrthoMorph;
@@ -657,7 +669,8 @@ namespace NOWA
             }
         }
 
-        this->edgeOrthographicActive = this->edgeOrthographicEnabled && (shouldEnterOrtho || shouldStayOrtho);
+        // Forced (the player switched to 2D) wins over everything, also when the edge morph is disabled (camera mode "2.5D").
+        this->edgeOrthographicActive = this->forcedOrthographic || (this->edgeOrthographicEnabled && (shouldEnterOrtho || shouldStayOrtho));
 
         // ── The orthographic window ──────────────────────────────────────────────────
         // Built from the TRUE view extents at the play plane, NOT from mostRightUp.

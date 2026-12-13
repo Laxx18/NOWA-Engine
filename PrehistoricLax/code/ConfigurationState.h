@@ -110,6 +110,8 @@ private:
     MyGUI::ComboBox* fsaaCombo;
     MyGUI::ComboBox* shadowQualityCombo;
     MyGUI::Button* hdrCheck;
+    // Camera mode: index 0 "Dynamic" (orthographic at the level edges), index 1 "2.5D" (always perspective), see GameState::loadEffectSettings
+    MyGUI::ComboBox* cameraModeCombo;
 
     unsigned int initialWidth;
     unsigned int initialHeight;
@@ -118,6 +120,7 @@ private:
     short initialShadowQuality;
     bool graphicsRestartRequired;
     bool initialHdr;
+    bool initialDynamicCamera;
 
     // ── Sound tab widgets ───────────────────────────────────────────────
     MyGUI::ScrollBar* soundSlider;

@@ -175,7 +175,7 @@ namespace
         {NOWA::InputDeviceModule::CAMERA_BACKWARD, "CAMERA_BACKWARD"}, {NOWA::InputDeviceModule::CAMERA_LEFT, "CAMERA_LEFT"}, {NOWA::InputDeviceModule::CAMERA_RIGHT, "CAMERA_RIGHT"}, {NOWA::InputDeviceModule::CAMERA_UP, "CAMERA_UP"},
         {NOWA::InputDeviceModule::CAMERA_DOWN, "CAMERA_DOWN"}, {NOWA::InputDeviceModule::CONSOLE, "CONSOLE"}, {NOWA::InputDeviceModule::WEAPON_CHANGE_FORWARD, "WEAPON_CHANGE_FORWARD"},
         {NOWA::InputDeviceModule::WEAPON_CHANGE_BACKWARD, "WEAPON_CHANGE_BACKWARD"}, {NOWA::InputDeviceModule::FLASH_LIGHT, "FLASH_LIGHT"}, {NOWA::InputDeviceModule::PAUSE, "PAUSE"}, {NOWA::InputDeviceModule::GRID, "GRID"},
-        {NOWA::InputDeviceModule::USE, "USE"}};
+        {NOWA::InputDeviceModule::USE, "USE"}, {NOWA::InputDeviceModule::CAMERA_MODE, "CAMERA_MODE"}};
 }
 
 namespace NOWA
@@ -528,6 +528,8 @@ namespace NOWA
         this->keyboardMapping[Action::SELECT] = OIS::KC_LSHIFT;
         this->keyboardMapping[Action::GRID] = OIS::KC_LCONTROL;
         this->keyboardMapping[Action::USE] = OIS::KC_U;
+        // V for 'view': switches the camera between 3D and 2D (PrehistoricLax)
+        this->keyboardMapping[Action::CAMERA_MODE] = OIS::KC_V;
         this->keyboardMapping[Action::UP] = OIS::KC_UP;
         this->keyboardMapping[Action::DOWN] = OIS::KC_DOWN;
         this->keyboardMapping[Action::LEFT] = OIS::KC_LEFT;
@@ -554,7 +556,9 @@ namespace NOWA
         // LB (Steam Deck: L1) is the shortcut for 'Use'. WEAPON_CHANGE_BACKWARD formerly sat here, it has no default button anymore (like WEAPON_CHANGE_FORWARD).
         this->buttonMapping[Action::USE] = JoyStickButton::BUTTON_LB;
         this->buttonMapping[Action::COWER] = JoyStickButton::BUTTON_LEFT_STICK;
-        this->buttonMapping[Action::RELOAD] = JoyStickButton::BUTTON_RIGHT_STICK;
+        // R3 (pressing the right stick) switches the camera between 3D and 2D. The right stick is not used for anything else in PrehistoricLax, so it is
+        // never pressed by accident in a hard jump passage (L3 is, while running). RELOAD formerly sat here, it has no default button anymore.
+        this->buttonMapping[Action::CAMERA_MODE] = JoyStickButton::BUTTON_RIGHT_STICK;
         this->buttonMapping[Action::INVENTORY] = JoyStickButton::BUTTON_SELECT;
         this->buttonMapping[Action::START] = JoyStickButton::BUTTON_START;
         this->buttonMapping[Action::PAUSE] = JoyStickButton::BUTTON_START;

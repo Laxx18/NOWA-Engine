@@ -44,37 +44,44 @@ namespace NOWA
         wave3Amplitude(new Variant(PlanetOceanComponent::AttrWave3Amplitude(), 0.02f, this->attributes)),
         wave3Frequency(new Variant(PlanetOceanComponent::AttrWave3Frequency(), 8.0f, this->attributes)),
         wave3Speed(new Variant(PlanetOceanComponent::AttrWave3Speed(), 0.6f, this->attributes)),
-        wave3Direction(new Variant(PlanetOceanComponent::AttrWave3Direction(), 4.3f, this->attributes))
+        wave3Direction(new Variant(PlanetOceanComponent::AttrWave3Direction(), 4.3f, this->attributes)),
+        shoreWall(new Variant(PlanetOceanComponent::AttrShoreWall(), true, this->attributes)),
+        shoreWallWadingDepth(new Variant(PlanetOceanComponent::AttrShoreWallWadingDepth(), 0.3f, this->attributes)),
+        shoreWallHeight(new Variant(PlanetOceanComponent::AttrShoreWallHeight(), 8.0f, this->attributes))
     {
         this->activated->setDescription("Enable or disable the ocean animation.");
-        this->radius->setDescription("Ocean sphere radius. MUST be larger than terrain radius + hill amplitude to avoid "
-                                     "terrain hills poking through the ocean surface. Example: terrain radius=50, amplitude=5 -> hills reach 55m, "
-                                     "so ocean radius must be at least 56 or higher.");
-        this->segmentsH->setDescription("Horizontal tessellation of the sphere. 32 is sufficient for smooth waves.");
-        this->segmentsV->setDescription("Vertical tessellation of the sphere.");
+        this->radius->setDescription("Sea level radius (planet-local). Terrain below this radius is under water, terrain above it is land.");
+        this->segmentsH->setDescription("Minimum horizontal tessellation of the sphere. Raised automatically so the flat triangles never sag more than 0.2 m below the sea level (see log: effective segments).");
+        this->segmentsV->setDescription("Minimum vertical tessellation of the sphere. Raised automatically like SegmentsH.");
         this->datablock->setDescription("PBS material name. Defaults to PlanetOceanDefaultMaterial.");
         this->deepColour->setDescription("Deep ocean diffuse colour.");
-        this->shallowColour->setDescription("Shallow water emissive tint blended in at wave crests.");
+        this->shallowColour->setDescription("Shallow water tint (used by the depth based ocean shader). No longer written as emissive.");
         this->roughness->setDescription("PBS roughness [0.001, 1]. Uses specular_fresnel workflow. 0.06 = calm ocean. Keep metalness at 0 for water.");
         this->transparency->setDescription("Water transparency [0=opaque, 1=fully transparent].");
         this->reflectionMap->setDescription("Optional cubemap texture name for environment reflections. Leave empty to skip.");
-        this->waveAmplitudeScale->setDescription("Global amplitude multiplier for all waves. 0 = flat ocean. Amplitudes scale automatically with planet radius.");
-        this->wave0Amplitude->setDescription("Wave 0: crest height in metres on a 50m reference planet. Scales with radius.");
-        this->wave0Frequency->setDescription("Wave 0: cycles per hemisphere (radius-independent). 2 = two crests across equator.");
+        this->waveAmplitudeScale->setDescription("Global amplitude multiplier for all waves of the near ocean. 0 = flat. The sea level shell itself is never displaced.");
+        this->wave0Amplitude->setDescription("Wave 0: crest height in metres (absolute, not scaled by the planet radius). Used by the near ocean.");
+        this->wave0Frequency->setDescription("Wave 0: frequency. Used by the near ocean.");
         this->wave0Speed->setDescription("Wave 0: phase speed in radians per second.");
         this->wave0Direction->setDescription("Wave 0: propagation direction angle in radians (0 = +X axis).");
-        this->wave1Amplitude->setDescription("Wave 1: crest height in metres on a 50m reference planet.");
-        this->wave1Frequency->setDescription("Wave 1: cycles per hemisphere.");
+        this->wave1Amplitude->setDescription("Wave 1: crest height in metres (absolute). Used by the near ocean.");
+        this->wave1Frequency->setDescription("Wave 1: frequency. Used by the near ocean.");
         this->wave1Speed->setDescription("Wave 1: phase speed in radians per second.");
         this->wave1Direction->setDescription("Wave 1: propagation direction angle in radians.");
-        this->wave2Amplitude->setDescription("Wave 2: crest height in metres on a 50m reference planet.");
-        this->wave2Frequency->setDescription("Wave 2: cycles per hemisphere.");
+        this->wave2Amplitude->setDescription("Wave 2: crest height in metres (absolute). Used by the near ocean.");
+        this->wave2Frequency->setDescription("Wave 2: frequency. Used by the near ocean.");
         this->wave2Speed->setDescription("Wave 2: phase speed in radians per second.");
         this->wave2Direction->setDescription("Wave 2: propagation direction angle in radians.");
-        this->wave3Amplitude->setDescription("Wave 3: crest height in metres on a 50m reference planet.");
-        this->wave3Frequency->setDescription("Wave 3: cycles per hemisphere.");
+        this->wave3Amplitude->setDescription("Wave 3: crest height in metres (absolute). Used by the near ocean.");
+        this->wave3Frequency->setDescription("Wave 3: frequency. Used by the near ocean.");
         this->wave3Speed->setDescription("Wave 3: phase speed in radians per second.");
         this->wave3Direction->setDescription("Wave 3: propagation direction angle in radians.");
+        this->shoreWall->setDescription("Invisible collision fence along the coast line, so characters stop at the water (no swimming). "
+                                        "Built by the PlanetTerraComponent on the same game object into its exact LOD collision tiles near the camera.");
+        this->shoreWallWadingDepth->setDescription("How deep a character may wade into the water before the fence stops him, in metres.");
+        this->shoreWallHeight->setDescription("Height of the invisible fence above the coast line, in metres. Must be higher than the jump height.");
+        this->shoreWallWadingDepth->setConstraints(0.0f, 5.0f);
+        this->shoreWallHeight->setConstraints(0.5f, 100.0f);
 
         this->addAttributeFilePathData(this->reflectionMap);
     }
@@ -263,6 +270,21 @@ namespace NOWA
             this->wave3Direction->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrShoreWall())
+        {
+            this->shoreWall->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrShoreWallWadingDepth())
+        {
+            this->shoreWallWadingDepth->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrShoreWallHeight())
+        {
+            this->shoreWallHeight->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         return success;
     }
@@ -302,10 +324,13 @@ namespace NOWA
     {
         if (false == notSimulating && true == this->activated->getBool())
         {
-            NOWA::GraphicsModule::getInstance()->updateTrackedClosure(this->oceanUpdateClosureId, [this](Ogre::Real renderDt)
-            {
-               this->ocean->update(static_cast<float>(renderDt));
-            }, false);
+            NOWA::GraphicsModule::getInstance()->updateTrackedClosure(
+                this->oceanUpdateClosureId,
+                [this](Ogre::Real renderDt)
+                {
+                    this->ocean->update(static_cast<float>(renderDt));
+                },
+                false);
         }
     }
 
@@ -436,6 +461,19 @@ namespace NOWA
         {
             this->setWave3Direction(attribute->getReal());
         }
+        else if (PlanetOceanComponent::AttrShoreWall() == attribute->getName())
+        {
+            // Read by PlanetTerraComponent when it builds its collision tiles
+            this->shoreWall->setValue(attribute->getBool());
+        }
+        else if (PlanetOceanComponent::AttrShoreWallWadingDepth() == attribute->getName())
+        {
+            this->shoreWallWadingDepth->setValue(attribute->getReal());
+        }
+        else if (PlanetOceanComponent::AttrShoreWallHeight() == attribute->getName())
+        {
+            this->shoreWallHeight->setValue(attribute->getReal());
+        }
     }
 
     void PlanetOceanComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -479,6 +517,9 @@ namespace NOWA
         writeAttr("6", "Wave3 Frequency", XMLConverter::ConvertString(doc, this->wave3Frequency->getReal()));
         writeAttr("6", "Wave3 Speed", XMLConverter::ConvertString(doc, this->wave3Speed->getReal()));
         writeAttr("6", "Wave3 Direction", XMLConverter::ConvertString(doc, this->wave3Direction->getReal()));
+        writeAttr("12", "Shore Wall", XMLConverter::ConvertString(doc, this->shoreWall->getBool()));
+        writeAttr("6", "Shore Wall Wading Depth", XMLConverter::ConvertString(doc, this->shoreWallWadingDepth->getReal()));
+        writeAttr("6", "Shore Wall Height", XMLConverter::ConvertString(doc, this->shoreWallHeight->getReal()));
     }
 
     Ogre::String PlanetOceanComponent::getClassName(void) const
@@ -522,6 +563,9 @@ namespace NOWA
         clonedCompPtr->wave3Frequency->setValue(this->wave3Frequency->getReal());
         clonedCompPtr->wave3Speed->setValue(this->wave3Speed->getReal());
         clonedCompPtr->wave3Direction->setValue(this->wave3Direction->getReal());
+        clonedCompPtr->shoreWall->setValue(this->shoreWall->getBool());
+        clonedCompPtr->shoreWallWadingDepth->setValue(this->shoreWallWadingDepth->getReal());
+        clonedCompPtr->shoreWallHeight->setValue(this->shoreWallHeight->getReal());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
         clonedCompPtr->setOwner(clonedGameObjectPtr);
@@ -973,21 +1017,24 @@ namespace NOWA
             //// Register ocean item with game object so movableObject is valid.
             //// doNotDestroyMovableObject=true so init() won't destroy the planet item.
             //// It only updates movableObject pointer + flags.
-            //this->gameObjectPtr->setDoNotDestroyMovableObject(true);
-            //this->gameObjectPtr->init(this->ocean->getItem());
+            // this->gameObjectPtr->setDoNotDestroyMovableObject(true);
+            // this->gameObjectPtr->init(this->ocean->getItem());
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCmd), "PlanetOceanComponent::createOcean");
 
         // NOTE: setDoNotDestroyMovableObject moved inside render command above.
 
         this->oceanUpdateClosureId = this->gameObjectPtr->getName() + PlanetOceanComponent::getStaticClassName() + "::waveUpdate";
-        NOWA::GraphicsModule::getInstance()->updateTrackedClosure(this->oceanUpdateClosureId, [this](Ogre::Real renderDt)
-        {
-            if (nullptr != this->ocean && true == this->activated->getBool())
+        NOWA::GraphicsModule::getInstance()->updateTrackedClosure(
+            this->oceanUpdateClosureId,
+            [this](Ogre::Real renderDt)
             {
-                this->ocean->update(static_cast<float>(renderDt));
-            }
-        }, false);
+                if (nullptr != this->ocean && true == this->activated->getBool())
+                {
+                    this->ocean->update(static_cast<float>(renderDt));
+                }
+            },
+            false);
     }
 
     void PlanetOceanComponent::destroyOcean(void)
@@ -1073,7 +1120,7 @@ namespace NOWA
         return makeStrongPtr<PlanetOceanComponent>(gameObject->getComponentFromName<PlanetOceanComponent>(name)).get();
     }
 
-    void PlanetOceanComponent::createStaticApiForLua(lua_State* lua,luabind::class_<GameObject>& gameObjectClass,luabind::class_<GameObjectController>& gameObjectControllerClass)
+    void PlanetOceanComponent::createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
     {
         module(lua)[class_<PlanetOceanComponent, GameObjectComponent>("PlanetOceanComponent")
                 .def("setActivated", &PlanetOceanComponent::setActivated)

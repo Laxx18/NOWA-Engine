@@ -1820,7 +1820,8 @@ namespace NOWA
         shakeDecay(new Variant(CameraBehaviorFollow2DComponent::AttrShakeDecay(), 1.6f, this->attributes)),
         edgeOrthographic(new Variant(CameraBehaviorFollow2DComponent::AttrEdgeOrthographic(), false, this->attributes)),
         edgeOrthoBlendTime(new Variant(CameraBehaviorFollow2DComponent::AttrEdgeOrthoBlendTime(), 0.35f, this->attributes)),
-        bottomHudMargin(new Variant(CameraBehaviorFollow2DComponent::AttrBottomHudMargin(), 0.0f, this->attributes))
+        bottomHudMargin(new Variant(CameraBehaviorFollow2DComponent::AttrBottomHudMargin(), 0.0f, this->attributes)),
+        forcedOrthographic(false)
     {
         this->lookaheadFactor->setDescription("Seconds of the player's current velocity the camera leads by: x across, y vertically. ZERO BY DEFAULT - at 0 "
                                               "this camera behaves exactly as it did before the lookahead existed.\n"
@@ -2254,6 +2255,7 @@ namespace NOWA
         followCamera->setZoomBlendTime(this->zoomBlendTime->getReal());
         followCamera->setShakeParameters(this->shakeMaxOffset->getVector2(), this->shakeFrequency->getReal(), this->shakeDecay->getReal());
         followCamera->setEdgeOrthographicEnabled(this->edgeOrthographic->getBool(), this->edgeOrthoBlendTime->getReal());
+        followCamera->setForcedOrthographic(this->forcedOrthographic);
         followCamera->setBottomHudMargin(this->bottomHudMargin->getReal());
     }
 
@@ -2419,6 +2421,17 @@ namespace NOWA
     Ogre::Real CameraBehaviorFollow2DComponent::getEdgeOrthoBlendTime(void) const
     {
         return this->edgeOrthoBlendTime->getReal();
+    }
+
+    void CameraBehaviorFollow2DComponent::setForcedOrthographic(bool forced)
+    {
+        this->forcedOrthographic = forced;
+        this->applyTuning();
+    }
+
+    bool CameraBehaviorFollow2DComponent::getForcedOrthographic(void) const
+    {
+        return this->forcedOrthographic;
     }
 
     void CameraBehaviorFollow2DComponent::setBottomHudMargin(Ogre::Real bottomHudMargin)
@@ -2682,6 +2695,8 @@ namespace NOWA
                 .def("getEdgeOrthographic", &CameraBehaviorFollow2DComponent::getEdgeOrthographic)
                 .def("setEdgeOrthoBlendTime", &CameraBehaviorFollow2DComponent::setEdgeOrthoBlendTime)
                 .def("getEdgeOrthoBlendTime", &CameraBehaviorFollow2DComponent::getEdgeOrthoBlendTime)
+                .def("setForcedOrthographic", &CameraBehaviorFollow2DComponent::setForcedOrthographic)
+                .def("getForcedOrthographic", &CameraBehaviorFollow2DComponent::getForcedOrthographic)
                 .def("setBottomHudMargin", &CameraBehaviorFollow2DComponent::setBottomHudMargin)
                 .def("getBottomHudMargin", &CameraBehaviorFollow2DComponent::getBottomHudMargin)];
 
@@ -2729,6 +2744,9 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("CameraBehaviorFollow2DComponent", "void setEdgeOrthoBlendTime(float blendTime)",
             "Seconds the orthographic morph takes each way. 0 restores the old hard switch, which is where the pop came from.");
         LuaScriptApi::getInstance()->addClassToCollection("CameraBehaviorFollow2DComponent", "float getEdgeOrthoBlendTime()", "Gets the orthographic morph blend time.");
+        LuaScriptApi::getInstance()->addClassToCollection("CameraBehaviorFollow2DComponent", "void setForcedOrthographic(bool forced)",
+            "Orthographic everywhere, not only at the edges (e.g. the player switches to 2D for precise jumps). Blends in and out over the edge blend time. Works also when the edge morph is off. Runtime only, not saved.");
+        LuaScriptApi::getInstance()->addClassToCollection("CameraBehaviorFollow2DComponent", "bool getForcedOrthographic()", "Whether the orthographic projection is forced everywhere.");
         LuaScriptApi::getInstance()->addClassToCollection("CameraBehaviorFollow2DComponent", "void setBottomHudMargin(float bottomHudMargin)",
             "Sets the meters the camera may go below the lower scene bound, so the floor hidden behind a HUD at the bottom of the screen becomes visible. Only the lower clamp moves. 0 = off.");
         LuaScriptApi::getInstance()->addClassToCollection("CameraBehaviorFollow2DComponent", "float getBottomHudMargin()", "Gets the bottom HUD margin in meters.");

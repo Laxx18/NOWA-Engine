@@ -24,6 +24,31 @@
 
 #include <cmath>
 
+namespace
+{
+    // Maximum distance in metres between a flat ocean triangle and the true sea level sphere.
+    // Keeps the coast line of the macro ocean in line with the exact LOD terrain.
+    constexpr float kMaxSag = 0.2f;
+
+    // Upper limit for the automatic segment count (74k vertices, ~5 MB per ocean).
+    constexpr int kMaxSegmentsH = 384;
+    constexpr int kMaxSegmentsV = 192;
+
+    // Detail normal map: resolution and tile sizes in metres.
+    constexpr Ogre::uint32 kDetailTexSize = 128u;
+    constexpr Ogre::uint8 kDetailMipCount = 8u; // 128, 64, 32, 16, 8, 4, 2, 1
+    constexpr float kDetailTile0 = 24.0f;
+    constexpr float kDetailTile1 = 6.5f;
+    constexpr float kDetailWeight0 = 0.8f;
+    constexpr float kDetailWeight1 = 0.5f;
+
+    // Scroll speeds in tiles per second (tile 0: ~0.3 m/s, tile 1: ~0.23 m/s, crossing directions).
+    constexpr float kScroll0U = 0.011f;
+    constexpr float kScroll0V = 0.006f;
+    constexpr float kScroll1U = -0.031f;
+    constexpr float kScroll1V = 0.017f;
+}
+
 namespace NOWA
 {
     // =========================================================================
@@ -36,12 +61,12 @@ namespace NOWA
         attachedNode(nullptr),
         oceanItem(nullptr),
         vertexBuffer(nullptr),
-        noiseTexture(nullptr),
-        normalMapWeight(0.9f),
+        detailNormalTexture(nullptr),
         vertexCount(0u),
         indexCount(0u),
         oceanTime(0.0f),
         waveAmplitudeScale(1.0f),
+        shallowColour(0.0f, 0.12f, 0.18f),
         radius(52.0f),
         segmentsH(32),
         segmentsV(32)
@@ -87,10 +112,9 @@ namespace NOWA
     bool PlanetOcean::create(float radius, int segmentsH, int segmentsV, Ogre::SceneNode* attachNode, const Ogre::String& datablockName)
     {
         this->radius = radius;
-        this->segmentsH = segmentsH;
-        this->segmentsV = segmentsV;
         this->attachedNode = attachNode;
 
+        this->computeEffectiveSegments(segmentsH, segmentsV);
         this->generateBaseSphere();
 
         const Ogre::String meshName = this->objectName + "_OceanMesh";
@@ -103,18 +127,20 @@ namespace NOWA
         }
 
         this->setDatablockByName(datablockName);
-        this->initNormalMapTexture();
+        this->initDetailNormalTexture();
+        this->bindDetailNormalMaps();
+        this->updateDetailScroll();
 
         if (this->oceanItem->isStatic() != attachedNode->isStatic())
         {
             this->oceanItem->setStatic(attachedNode->isStatic());
         }
+
         this->attachedNode->attachObject(this->oceanItem);
 
-        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[PlanetOcean] Created ocean '" + this->objectName + "' radius=" + Ogre::StringConverter::toString(this->radius) +
-                                                                               " segH=" + Ogre::StringConverter::toString(this->segmentsH) + " segV=" + Ogre::StringConverter::toString(this->segmentsV) +
-                                                                               " verts=" + Ogre::StringConverter::toString(static_cast<unsigned int>(this->vertexCount)));
-
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
+            "[PlanetOcean] Created ocean '" + this->objectName + "' radius=" + Ogre::StringConverter::toString(this->radius) + " segH=" + Ogre::StringConverter::toString(this->segmentsH) + " segV=" + Ogre::StringConverter::toString(this->segmentsV) +
+                " (requested " + Ogre::StringConverter::toString(segmentsH) + "x" + Ogre::StringConverter::toString(segmentsV) + ")" + " verts=" + Ogre::StringConverter::toString(static_cast<unsigned int>(this->vertexCount)));
         return true;
     }
 
@@ -139,24 +165,52 @@ namespace NOWA
         // vertexBuffer is owned by the VAO, destroyed with the mesh above.
         this->vertexBuffer = nullptr;
 
-        if (nullptr != this->noiseTexture)
+        // The item is gone, so nothing references the clone anymore.
+        this->destroyClonedDatablock();
+
+        if (nullptr != this->detailNormalTexture)
         {
-            Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager()->destroyTexture(this->noiseTexture);
-            this->noiseTexture = nullptr;
+            Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager()->destroyTexture(this->detailNormalTexture);
+            this->detailNormalTexture = nullptr;
         }
     }
 
     void PlanetOcean::update(float deltaTime)
     {
         this->oceanTime += deltaTime;
-        this->updateAndUpload();
-        // Commented out, because immese frames drop. Need another approach here!
-        // this->updateNormalMap();
+
+        // The macro shell is static (no vertex upload). Only the detail normal maps scroll.
+        this->updateDetailScroll();
     }
 
     // =========================================================================
     //  Material helpers
     // =========================================================================
+
+    Ogre::HlmsPbsDatablock* PlanetOcean::getPbsDatablock() const
+    {
+        if (nullptr == this->oceanItem)
+        {
+            return nullptr;
+        }
+        return dynamic_cast<Ogre::HlmsPbsDatablock*>(this->oceanItem->getSubItem(0)->getDatablock());
+    }
+
+    void PlanetOcean::destroyClonedDatablock()
+    {
+        if (true == this->clonedDatablockName.empty())
+        {
+            return;
+        }
+
+        Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingleton().getHlmsManager();
+        Ogre::HlmsDatablock* clonedDatablock = hlmsManager->getDatablockNoDefault(this->clonedDatablockName);
+        if (nullptr != clonedDatablock)
+        {
+            clonedDatablock->getCreator()->destroyDatablock(this->clonedDatablockName);
+        }
+        this->clonedDatablockName.clear();
+    }
 
     void PlanetOcean::setDatablockByName(const Ogre::String& name)
     {
@@ -165,25 +219,50 @@ namespace NOWA
             return;
         }
 
-        Ogre::HlmsDatablock* db = Ogre::Root::getSingleton().getHlmsManager()->getDatablockNoDefault(name);
-
-        if (nullptr != db)
-        {
-            this->oceanItem->getSubItem(0)->setDatablock(db);
-        }
-        else
+        Ogre::HlmsDatablock* sourceDatablock = Ogre::Root::getSingleton().getHlmsManager()->getDatablockNoDefault(name);
+        if (nullptr == sourceDatablock)
         {
             Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PlanetOcean] Datablock '" + name + "' not found.");
+            return;
+        }
+
+        // Every ocean gets its own clone: detail tile scale depends on the radius, colours are per planet.
+        // A globally unique name, because destroyed datablock names can still be pending in Ogre.
+        static Ogre::uint32 s_datablockCloneId = 0u;
+        ++s_datablockCloneId;
+        const Ogre::String cloneName = this->objectName + "_PlanetOceanDb_" + Ogre::StringConverter::toString(s_datablockCloneId);
+
+        Ogre::HlmsDatablock* clonedDatablock = sourceDatablock->clone(cloneName);
+        if (nullptr == clonedDatablock)
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PlanetOcean] Could not clone datablock '" + name + "', using it shared.");
+            this->oceanItem->getSubItem(0)->setDatablock(sourceDatablock);
+            this->destroyClonedDatablock();
+            return;
+        }
+
+        this->oceanItem->getSubItem(0)->setDatablock(clonedDatablock);
+
+        // Old clone is not used by the item anymore.
+        this->destroyClonedDatablock();
+        this->clonedDatablockName = cloneName;
+
+        // No emissive: the old shallow colour emissive made the whole ocean glow in one flat teal.
+        Ogre::HlmsPbsDatablock* pbsDatablock = dynamic_cast<Ogre::HlmsPbsDatablock*>(clonedDatablock);
+        if (nullptr != pbsDatablock)
+        {
+            pbsDatablock->setEmissive(Ogre::Vector3::ZERO);
+        }
+
+        if (nullptr != this->detailNormalTexture)
+        {
+            this->bindDetailNormalMaps();
         }
     }
 
     void PlanetOcean::setDeepColour(const Ogre::Vector3& colour)
     {
-        if (nullptr == this->oceanItem)
-        {
-            return;
-        }
-        Ogre::HlmsPbsDatablock* db = dynamic_cast<Ogre::HlmsPbsDatablock*>(this->oceanItem->getSubItem(0)->getDatablock());
+        Ogre::HlmsPbsDatablock* db = this->getPbsDatablock();
         if (nullptr != db)
         {
             db->setDiffuse(colour);
@@ -192,41 +271,29 @@ namespace NOWA
 
     void PlanetOcean::setShallowColour(const Ogre::Vector3& colour)
     {
-        if (nullptr == this->oceanItem)
-        {
-            return;
-        }
-        Ogre::HlmsPbsDatablock* db = dynamic_cast<Ogre::HlmsPbsDatablock*>(this->oceanItem->getSubItem(0)->getDatablock());
+        // Stored for the depth based shallow tint of the ocean shader. It is NOT written as emissive anymore:
+        // emissive ignores light, depth and view angle and painted the whole ocean in one flat teal.
+        this->shallowColour = colour;
+
+        Ogre::HlmsPbsDatablock* db = this->getPbsDatablock();
         if (nullptr != db)
         {
-            db->setEmissive(colour);
+            db->setEmissive(Ogre::Vector3::ZERO);
         }
     }
 
     void PlanetOcean::setRoughness(float roughness)
     {
-        if (nullptr == this->oceanItem)
-        {
-            return;
-        }
-        Ogre::HlmsPbsDatablock* db = dynamic_cast<Ogre::HlmsPbsDatablock*>(this->oceanItem->getSubItem(0)->getDatablock());
+        Ogre::HlmsPbsDatablock* db = this->getPbsDatablock();
         if (nullptr != db)
         {
             db->setRoughness(roughness);
-            // Re-apply normalMapWeight: setRoughness may trigger HLMS recompile
-            // and the component calls setRoughness AFTER create() sets the normal map,
-            // so we must ensure normalMapWeight is always re-applied here.
-            db->setNormalMapWeight(this->normalMapWeight);
         }
     }
 
     void PlanetOcean::setTransparency(float transparency)
     {
-        if (nullptr == this->oceanItem)
-        {
-            return;
-        }
-        Ogre::HlmsPbsDatablock* db = dynamic_cast<Ogre::HlmsPbsDatablock*>(this->oceanItem->getSubItem(0)->getDatablock());
+        Ogre::HlmsPbsDatablock* db = this->getPbsDatablock();
         if (nullptr != db)
         {
             db->setTransparency(transparency, Ogre::HlmsPbsDatablock::Transparent, true);
@@ -239,69 +306,177 @@ namespace NOWA
         {
             return;
         }
-        Ogre::HlmsPbsDatablock* db = dynamic_cast<Ogre::HlmsPbsDatablock*>(this->oceanItem->getSubItem(0)->getDatablock());
+
+        Ogre::HlmsPbsDatablock* db = this->getPbsDatablock();
         if (nullptr == db)
         {
             return;
         }
+
         Ogre::TextureGpuManager* texMgr = Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager();
+
         Ogre::TextureGpu* cubemap = texMgr->createOrRetrieveTexture(cubemapName, Ogre::GpuPageOutStrategy::SaveToSystemRam, 0u, Ogre::TextureTypes::TypeCube, Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME,
             Ogre::TextureFilter::FilterTypes::TypeGenerateDefaultMipmaps, 0u);
+
         if (nullptr != cubemap)
         {
             cubemap->scheduleTransitionTo(Ogre::GpuResidency::Resident);
+
             Ogre::HlmsSamplerblock samplerRef;
             samplerRef.mU = Ogre::TAM_WRAP;
             samplerRef.mV = Ogre::TAM_WRAP;
             samplerRef.mW = Ogre::TAM_WRAP;
+
             db->setTexture(Ogre::PBSM_REFLECTION, cubemap, &samplerRef);
         }
     }
 
     // =========================================================================
-    //  initNormalMapTexture -- called ONCE from create()
-    //  Creates the 64x64 GPU texture, sets it on PBSM_NORMAL, and does the first fill.
+    //  Detail normal map -- generated ONCE in create()
+    //
+    //  Seamless 128x128 tile: every wave has whole-number cycles per tile, so the
+    //  texture wraps without seams. Mip levels are built on the CPU by averaging
+    //  the normals and renormalising (far water gets calmer instead of shimmering).
+    //  Bound to detail normal slots 0 and 1 with two tile sizes in metres; the
+    //  animation is only the scrolling offset in updateDetailScroll().
     // =========================================================================
 
-    void PlanetOcean::initNormalMapTexture()
+    void PlanetOcean::initDetailNormalTexture()
     {
         if (nullptr == this->oceanItem)
         {
             return;
         }
-        Ogre::HlmsPbsDatablock* db = dynamic_cast<Ogre::HlmsPbsDatablock*>(this->oceanItem->getSubItem(0)->getDatablock());
-        if (nullptr == db)
+
+        Ogre::TextureGpuManager* texMgr = this->sceneManager->getDestinationRenderSystem()->getTextureGpuManager();
+
+        if (nullptr != this->detailNormalTexture)
+        {
+            texMgr->destroyTexture(this->detailNormalTexture);
+            this->detailNormalTexture = nullptr;
+        }
+
+        struct DetailWave
+        {
+            float kx;        // whole cycles per tile in u
+            float ky;        // whole cycles per tile in v
+            float steepness; // slope contribution
+            float phase;
+        };
+
+        // Sum of steepness ~0.53 -> max tilt ~28 degrees, typical much less.
+        const DetailWave detailWaves[10] = {{1.0f, 2.0f, 0.100f, 0.0f}, {2.0f, -1.0f, 0.090f, 1.3f}, {-3.0f, 1.0f, 0.070f, 2.1f}, {3.0f, 4.0f, 0.060f, 0.7f}, {-5.0f, 2.0f, 0.050f, 4.0f}, {4.0f, -5.0f, 0.045f, 5.2f}, {7.0f, 3.0f, 0.035f, 3.3f},
+            {-6.0f, -7.0f, 0.030f, 1.9f}, {9.0f, -4.0f, 0.025f, 0.4f}, {-2.0f, 11.0f, 0.020f, 2.8f}};
+
+        const float TWO_PI = Ogre::Math::TWO_PI;
+
+        // Mip 0 normals as floats.
+        std::vector<Ogre::Vector3> normals(static_cast<size_t>(kDetailTexSize) * kDetailTexSize);
+
+        for (Ogre::uint32 py = 0u; py < kDetailTexSize; ++py)
+        {
+            for (Ogre::uint32 px = 0u; px < kDetailTexSize; ++px)
+            {
+                const float u = static_cast<float>(px) / static_cast<float>(kDetailTexSize);
+                const float v = static_cast<float>(py) / static_cast<float>(kDetailTexSize);
+
+                float dhdu = 0.0f;
+                float dhdv = 0.0f;
+
+                for (int w = 0; w < 10; ++w)
+                {
+                    const DetailWave& dw = detailWaves[w];
+                    const float len = std::sqrt(dw.kx * dw.kx + dw.ky * dw.ky);
+                    const float phase = (dw.kx * u + dw.ky * v) * TWO_PI + dw.phase;
+                    const float c = dw.steepness * std::cos(phase);
+                    dhdu += c * dw.kx / len;
+                    dhdv += c * dw.ky / len;
+                }
+
+                Ogre::Vector3 n(-dhdu, -dhdv, 1.0f);
+                n.normalise();
+                normals[static_cast<size_t>(py) * kDetailTexSize + px] = n;
+            }
+        }
+
+        // Globally unique name: destroyTexture() defers name removal to the end of the frame.
+        static Ogre::uint32 s_detailTexId = 0u;
+        ++s_detailTexId;
+        const Ogre::String texName = this->objectName + "_WaterDetailNormal_" + Ogre::StringConverter::toString(s_detailTexId);
+
+        this->detailNormalTexture = texMgr->createTexture(texName, Ogre::GpuPageOutStrategy::Discard, 0u, Ogre::TextureTypes::Type2D);
+        this->detailNormalTexture->setResolution(kDetailTexSize, kDetailTexSize);
+        this->detailNormalTexture->setNumMipmaps(kDetailMipCount);
+        this->detailNormalTexture->setPixelFormat(Ogre::PFG_RGBA8_UNORM);
+        this->detailNormalTexture->_transitionTo(Ogre::GpuResidency::Resident, static_cast<Ogre::uint8*>(nullptr));
+        this->detailNormalTexture->_setNextResidencyStatus(Ogre::GpuResidency::Resident);
+
+        Ogre::uint32 mipSize = kDetailTexSize;
+        std::vector<Ogre::Vector3> mipNormals = normals;
+
+        for (Ogre::uint8 mip = 0u; mip < kDetailMipCount; ++mip)
+        {
+            if (mip > 0u)
+            {
+                // Box filter the previous level, renormalise.
+                const Ogre::uint32 prevSize = mipSize;
+                mipSize = std::max(1u, mipSize / 2u);
+
+                std::vector<Ogre::Vector3> next(static_cast<size_t>(mipSize) * mipSize);
+                for (Ogre::uint32 y = 0u; y < mipSize; ++y)
+                {
+                    for (Ogre::uint32 x = 0u; x < mipSize; ++x)
+                    {
+                        const Ogre::uint32 x0 = std::min(prevSize - 1u, x * 2u);
+                        const Ogre::uint32 x1 = std::min(prevSize - 1u, x * 2u + 1u);
+                        const Ogre::uint32 y0 = std::min(prevSize - 1u, y * 2u);
+                        const Ogre::uint32 y1 = std::min(prevSize - 1u, y * 2u + 1u);
+
+                        Ogre::Vector3 sum =
+                            mipNormals[static_cast<size_t>(y0) * prevSize + x0] + mipNormals[static_cast<size_t>(y0) * prevSize + x1] + mipNormals[static_cast<size_t>(y1) * prevSize + x0] + mipNormals[static_cast<size_t>(y1) * prevSize + x1];
+                        sum.normalise();
+                        next[static_cast<size_t>(y) * mipSize + x] = sum;
+                    }
+                }
+                mipNormals.swap(next);
+            }
+
+            Ogre::StagingTexture* stagingTex = texMgr->getStagingTexture(mipSize, mipSize, 1u, 1u, Ogre::PFG_RGBA8_UNORM);
+            stagingTex->startMapRegion();
+            Ogre::TextureBox texBox = stagingTex->mapRegion(mipSize, mipSize, 1u, 1u, Ogre::PFG_RGBA8_UNORM);
+
+            for (Ogre::uint32 j = 0u; j < mipSize; ++j)
+            {
+                for (Ogre::uint32 i = 0u; i < mipSize; ++i)
+                {
+                    const Ogre::Vector3& n = mipNormals[static_cast<size_t>(j) * mipSize + i];
+                    Ogre::uint8* dst = reinterpret_cast<Ogre::uint8*>(texBox.at(i, j, 0u));
+                    dst[0] = static_cast<Ogre::uint8>(Ogre::Math::Clamp((n.x + 1.0f) * 127.5f, 0.0f, 255.0f));
+                    dst[1] = static_cast<Ogre::uint8>(Ogre::Math::Clamp((n.y + 1.0f) * 127.5f, 0.0f, 255.0f));
+                    dst[2] = static_cast<Ogre::uint8>(Ogre::Math::Clamp((n.z + 1.0f) * 127.5f, 0.0f, 255.0f));
+                    dst[3] = 255u;
+                }
+            }
+
+            stagingTex->stopMapRegion();
+            stagingTex->upload(texBox, this->detailNormalTexture, mip, nullptr, nullptr, false);
+            texMgr->removeStagingTexture(stagingTex);
+        }
+
+        this->detailNormalTexture->notifyDataIsReady();
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[PlanetOcean] Detail normal map created: " + texName + " (" + Ogre::StringConverter::toString(kDetailTexSize) + "x" + Ogre::StringConverter::toString(kDetailTexSize) + ", " +
+                                                                               Ogre::StringConverter::toString(static_cast<int>(kDetailMipCount)) + " mips).");
+    }
+
+    void PlanetOcean::bindDetailNormalMaps()
+    {
+        Ogre::HlmsPbsDatablock* db = this->getPbsDatablock();
+        if (nullptr == db || nullptr == this->detailNormalTexture)
         {
             return;
         }
 
-        const Ogre::uint32 texSize = 128u;
-
-        Ogre::TextureGpuManager* texMgr = this->sceneManager->getDestinationRenderSystem()->getTextureGpuManager();
-
-        if (nullptr != this->noiseTexture)
-        {
-            texMgr->destroyTexture(this->noiseTexture);
-            this->noiseTexture = nullptr;
-        }
-
-        // Static counter: incremented globally so each initNormalMapTexture() call
-        // gets a name that has NEVER been used before, even across destroy+create cycles.
-        // destroyTexture() in Ogre-Next defers name removal to end-of-frame, so a member
-        // counter that resets on new PlanetOcean() always collides on the second create.
-        static Ogre::uint32 s_noiseTexId = 0u;
-        ++s_noiseTexId;
-        const Ogre::String texName = this->objectName + "_WaterNoise_" + Ogre::StringConverter::toString(s_noiseTexId);
-
-        this->noiseTexture = texMgr->createTexture(texName, Ogre::GpuPageOutStrategy::Discard, 0u, Ogre::TextureTypes::Type2D);
-
-        this->noiseTexture->setResolution(texSize, texSize);
-        this->noiseTexture->setNumMipmaps(1u);
-        this->noiseTexture->setPixelFormat(Ogre::PFG_RGBA8_UNORM);
-        this->noiseTexture->_transitionTo(Ogre::GpuResidency::Resident, static_cast<Ogre::uint8*>(nullptr));
-        this->noiseTexture->_setNextResidencyStatus(Ogre::GpuResidency::Resident);
-
-        // Bind to datablock immediately so PBS compiles with the normal map.
         Ogre::HlmsSamplerblock samplerRef;
         samplerRef.mU = Ogre::TAM_WRAP;
         samplerRef.mV = Ogre::TAM_WRAP;
@@ -309,15 +484,46 @@ namespace NOWA
         samplerRef.mMinFilter = Ogre::FO_LINEAR;
         samplerRef.mMagFilter = Ogre::FO_LINEAR;
         samplerRef.mMipFilter = Ogre::FO_LINEAR;
-        db->setTexture(Ogre::PBSM_NORMAL, this->noiseTexture, &samplerRef);
-        // normalMapWeight stored as member so setRoughness() can re-apply it
-        // after the component's Variant value overrides whatever we set here.
-        db->setNormalMapWeight(this->normalMapWeight);
 
-        // Fill with t=0 data immediately.
-        this->updateNormalMap();
+        db->setTexture(Ogre::PBSM_DETAIL0_NM, this->detailNormalTexture, &samplerRef);
+        db->setTexture(Ogre::PBSM_DETAIL1_NM, this->detailNormalTexture, &samplerRef);
 
-        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[PlanetOcean] Water normal map texture created: " + texName + " (" + Ogre::StringConverter::toString(texSize) + "x" + Ogre::StringConverter::toString(texSize) + ").");
+        db->setDetailNormalWeight(0u, kDetailWeight0);
+        db->setDetailNormalWeight(1u, kDetailWeight1);
+    }
+
+    void PlanetOcean::updateDetailScroll()
+    {
+        Ogre::HlmsPbsDatablock* db = this->getPbsDatablock();
+        if (nullptr == db || nullptr == this->detailNormalTexture)
+        {
+            return;
+        }
+
+        // UV0 is equirectangular: u spans the equator (2 * PI * R), v spans pole to pole (PI * R).
+        // Whole-number scales so the tile wraps seamlessly at the u = 0 / 1 seam.
+        float nodeScale = 1.0f;
+        if (nullptr != this->attachedNode)
+        {
+            nodeScale = this->attachedNode->getScale().x;
+        }
+        const float worldRadius = this->radius * nodeScale;
+
+        const float scale0U = std::max(1.0f, std::round(Ogre::Math::TWO_PI * worldRadius / kDetailTile0));
+        const float scale0V = std::max(1.0f, std::round(Ogre::Math::PI * worldRadius / kDetailTile0));
+        const float scale1U = std::max(1.0f, std::round(Ogre::Math::TWO_PI * worldRadius / kDetailTile1));
+        const float scale1V = std::max(1.0f, std::round(Ogre::Math::PI * worldRadius / kDetailTile1));
+
+        const float t = this->oceanTime;
+
+        // Offsets wrapped to [0, 1): keeps float precision over long sessions.
+        const float offset0U = t * kScroll0U - std::floor(t * kScroll0U);
+        const float offset0V = t * kScroll0V - std::floor(t * kScroll0V);
+        const float offset1U = t * kScroll1U - std::floor(t * kScroll1U);
+        const float offset1V = t * kScroll1V - std::floor(t * kScroll1V);
+
+        db->setDetailMapOffsetScale(0u, Ogre::Vector4(offset0U, offset0V, scale0U, scale0V));
+        db->setDetailMapOffsetScale(1u, Ogre::Vector4(offset1U, offset1V, scale1U, scale1V));
     }
 
     void PlanetOcean::setDynamic(bool dynamic)
@@ -326,126 +532,6 @@ namespace NOWA
         {
             this->oceanItem->setStatic(!dynamic);
         }
-    }
-
-    // =========================================================================
-    //  updateNormalMap -- called EVERY frame from update()
-    //
-    //  Regenerates the 64x64 normal map with time-varying phase offsets so the
-    //  water surface appears to animate. Cost: 64*64*8 = 32768 sin() + 4096
-    //  normalize() calls ≈ 0.3ms on the render thread. Negligible.
-    //
-    //  Frequencies are scaled by radius/50 so physical wave spacing is the same
-    //  on any planet size:
-    //    On r=50:  freq=6 → 314m/6 = 52m  (large swell)
-    //              freq=24 → 314m/24 = 13m (medium chop)
-    //              freq=48 → 314m/48 = 6.5m (fine ripple)
-    //    On r=500: same physical spacing, more UV cycles to compensate
-    // =========================================================================
-
-    void PlanetOcean::updateNormalMap()
-    {
-        if (nullptr == this->noiseTexture || nullptr == this->oceanItem)
-        {
-            return;
-        }
-
-        const Ogre::uint32 texSize = 128u;
-        const float TWO_PI = Ogre::Math::TWO_PI;
-
-        // amp * freq * 2PI = steepness (gradient contribution per wave).
-        // Old code had amp=0.10, freq=85 -> gradient = 0.10 * 85 * 6.28 = 53 per wave.
-        // 8 waves * 53 = 424 max -> normalize(-424, 0, 1) -> normals horizontal -> giant blobs.
-        // Fix: store steepness directly. c = steepness * cos(phase).
-        // Total max gradient = sum of steepnesses = 0.37 -> tilt = atan(0.37) = 20 degrees.
-        struct NMWave
-        {
-            float angle;
-            float freqPhys;
-            float steepness;
-            float speed;
-        };
-        const NMWave nmWaves[8] = {
-            {0.000f, 85.0f, 0.050f, 0.50f},  // East
-            {0.785f, 140.0f, 0.040f, 0.70f}, // NE
-            {1.571f, 110.0f, 0.045f, 0.60f}, // North
-            {2.356f, 170.0f, 0.035f, 0.80f}, // NW
-            {3.142f, 95.0f, 0.048f, 0.55f},  // West
-            {3.927f, 155.0f, 0.038f, 0.75f}, // SW
-            {4.712f, 125.0f, 0.042f, 0.90f}, // South
-            {5.498f, 190.0f, 0.032f, 0.65f}  // SE
-        };
-
-        // Scale frequency by radius so physical wave spacing stays constant.
-        const float radiusScale = this->radius / 50.0f;
-        const float t = this->oceanTime;
-
-        // 128x128x4 = 65536 bytes -- use vector to avoid stack overflow.
-        std::vector<Ogre::uint8> pixels(static_cast<size_t>(texSize) * texSize * 4u);
-
-        for (Ogre::uint32 py = 0u; py < texSize; ++py)
-        {
-            for (Ogre::uint32 px = 0u; px < texSize; ++px)
-            {
-                float u = (static_cast<float>(px) + 0.5f) / static_cast<float>(texSize);
-                float v = (static_cast<float>(py) + 0.5f) / static_cast<float>(texSize);
-
-                float dhdu = 0.0f;
-                float dhdv = 0.0f;
-
-                for (int w = 0; w < 8; ++w)
-                {
-                    float cx = std::cos(nmWaves[w].angle);
-                    float sy = std::sin(nmWaves[w].angle);
-                    float freq = nmWaves[w].freqPhys * radiusScale;
-                    float phase = (cx * u + sy * v) * freq * TWO_PI - nmWaves[w].speed * t + nmWaves[w].angle;
-                    // c = steepness * cos(phase) -- bounded by steepness, freq-independent.
-                    float c = nmWaves[w].steepness * std::cos(phase);
-                    dhdu += c * cx;
-                    dhdv += c * sy;
-                }
-
-                float nx = -dhdu;
-                float ny = -dhdv;
-                float nz = 1.0f;
-                float invLen = 1.0f / std::sqrt(nx * nx + ny * ny + nz * nz);
-                nx *= invLen;
-                ny *= invLen;
-                nz *= invLen;
-
-                Ogre::uint32 idx = (py * texSize + px) * 4u;
-                pixels[idx + 0u] = static_cast<Ogre::uint8>((nx + 1.0f) * 127.5f);
-                pixels[idx + 1u] = static_cast<Ogre::uint8>((ny + 1.0f) * 127.5f);
-                pixels[idx + 2u] = static_cast<Ogre::uint8>((nz + 1.0f) * 127.5f);
-                pixels[idx + 3u] = 255u;
-            }
-        }
-
-        // Upload via staging texture.
-        Ogre::TextureGpuManager* texMgr = this->sceneManager->getDestinationRenderSystem()->getTextureGpuManager();
-
-        Ogre::StagingTexture* stagingTex = texMgr->getStagingTexture(texSize, texSize, 1u, 1u, Ogre::PFG_RGBA8_UNORM);
-        stagingTex->startMapRegion();
-        Ogre::TextureBox texBox = stagingTex->mapRegion(texSize, texSize, 1u, 1u, Ogre::PFG_RGBA8_UNORM);
-
-        for (Ogre::uint32 j = 0u; j < texSize; ++j)
-        {
-            for (Ogre::uint32 i = 0u; i < texSize; ++i)
-            {
-                Ogre::uint8* dst = reinterpret_cast<Ogre::uint8*>(texBox.at(i, j, 0u));
-                const Ogre::uint32 src = (j * texSize + i) * 4u;
-                dst[0] = pixels[src + 0u];
-                dst[1] = pixels[src + 1u];
-                dst[2] = pixels[src + 2u];
-                dst[3] = pixels[src + 3u];
-            }
-        }
-
-        stagingTex->stopMapRegion();
-        stagingTex->upload(texBox, this->noiseTexture, 0u, nullptr, nullptr, false);
-        texMgr->removeStagingTexture(stagingTex);
-        stagingTex = nullptr;
-        this->noiseTexture->notifyDataIsReady();
     }
 
     void PlanetOcean::setWave(int index, const WaveParams& params)
@@ -517,9 +603,42 @@ namespace NOWA
         return this->oceanTime;
     }
 
+    int PlanetOcean::getEffectiveSegmentsH() const
+    {
+        return this->segmentsH;
+    }
+
+    int PlanetOcean::getEffectiveSegmentsV() const
+    {
+        return this->segmentsV;
+    }
+
     // =========================================================================
     //  Geometry generation (called once at create())
     // =========================================================================
+
+    void PlanetOcean::computeEffectiveSegments(int requestedH, int requestedV)
+    {
+        int segH = std::max(3, requestedH);
+        int segV = std::max(2, requestedV);
+
+        if (this->radius > kMaxSag)
+        {
+            // Chord sag of an arc with half angle a: R * (1 - cos(a)). The centre of a quad lies about
+            // sqrt(2) further away from its corners than an edge midpoint, hence the division.
+            const float halfAngle = std::acos(1.0f - kMaxSag / this->radius) / Ogre::Math::Sqrt(2.0f);
+            if (halfAngle > 0.0f)
+            {
+                const int neededH = static_cast<int>(std::ceil(Ogre::Math::PI / halfAngle));
+                const int neededV = static_cast<int>(std::ceil(Ogre::Math::PI / (2.0f * halfAngle)));
+                segH = std::max(segH, std::min(neededH, kMaxSegmentsH));
+                segV = std::max(segV, std::min(neededV, kMaxSegmentsV));
+            }
+        }
+
+        this->segmentsH = segH;
+        this->segmentsV = segV;
+    }
 
     void PlanetOcean::generateBaseSphere()
     {
@@ -539,18 +658,19 @@ namespace NOWA
         for (int v = 0; v <= this->segmentsV; ++v)
         {
             const float phi = static_cast<float>(v) / static_cast<float>(this->segmentsV) * PI;
+            const float sinPhi = std::sin(phi);
+            const float cosPhi = std::cos(phi);
+
             for (int h = 0; h <= this->segmentsH; ++h)
             {
                 const float theta = static_cast<float>(h) / static_cast<float>(this->segmentsH) * TWO_PI;
-                const float sinPhi = std::sin(phi);
-                const float cosPhi = std::cos(phi);
 
                 Ogre::Vector3 dir(sinPhi * std::cos(theta), cosPhi, sinPhi * std::sin(theta));
                 this->baseDirs[vIdx] = dir;
+
                 this->uvCoords[vIdx] = Ogre::Vector2(static_cast<float>(h) / static_cast<float>(this->segmentsH), static_cast<float>(v) / static_cast<float>(this->segmentsV));
 
-                // Precompute tangent from UV longitude direction -- constant for UV sphere.
-                // T = d(pos)/d(theta) normalised = (-sin(theta), 0, cos(theta)) projected to surface.
+                // Tangent = direction of increasing u (longitude): d(pos)/d(theta) normalised.
                 Ogre::Vector3 T(-std::sin(theta), 0.0f, std::cos(theta));
                 // At poles switch to a safe fallback.
                 if (sinPhi < 0.01f)
@@ -558,8 +678,11 @@ namespace NOWA
                     T = Ogre::Vector3(1.0f, 0.0f, 0.0f);
                 }
                 T.normalise();
-                float w = (this->uvCoords[vIdx].x > 0.5f) ? -1.0f : 1.0f;
-                this->tangents[vIdx] = Ogre::Vector4(T.x, T.y, T.z, w);
+
+                // cross(N, T) points along increasing v (towards the south pole) everywhere on this sphere,
+                // so the handedness is the same for every vertex. The old code flipped it for u > 0.5,
+                // which mirrored the normal map on half of the planet.
+                this->tangents[vIdx] = Ogre::Vector4(T.x, T.y, T.z, 1.0f);
 
                 ++vIdx;
             }
@@ -575,9 +698,11 @@ namespace NOWA
                 const uint32_t tr = static_cast<uint32_t>(v * (this->segmentsH + 1) + h + 1);
                 const uint32_t bl = static_cast<uint32_t>((v + 1) * (this->segmentsH + 1) + h);
                 const uint32_t br = static_cast<uint32_t>((v + 1) * (this->segmentsH + 1) + h + 1);
+
                 this->indices[iIdx++] = tl;
                 this->indices[iIdx++] = bl;
                 this->indices[iIdx++] = tr;
+
                 this->indices[iIdx++] = tr;
                 this->indices[iIdx++] = bl;
                 this->indices[iIdx++] = br;
@@ -598,7 +723,7 @@ namespace NOWA
 
         constexpr size_t fpv = 12u;
 
-        // Pack initial frame: position = baseDirs * radius, normal = baseDirs.
+        // Position = baseDirs * radius, normal = baseDirs. Never changes afterwards.
         float* vd = reinterpret_cast<float*>(OGRE_MALLOC_SIMD(this->vertexCount * fpv * sizeof(float), Ogre::MEMCATEGORY_GEOMETRY));
 
         for (size_t i = 0u; i < this->vertexCount; ++i)
@@ -606,6 +731,7 @@ namespace NOWA
             const Ogre::Vector3& d = this->baseDirs[i];
             const Ogre::Vector4& tg = this->tangents[i];
             const Ogre::Vector2& uv = this->uvCoords[i];
+
             size_t o = i * fpv;
             vd[o++] = d.x * this->radius;
             vd[o++] = d.y * this->radius;
@@ -621,8 +747,9 @@ namespace NOWA
             vd[o] = uv.y;
         }
 
+        // BT_DYNAMIC_DEFAULT like before (data is copied, CPU array freed right away). Not BT_IMMUTABLE with
+        // keepAsShadow = false: D3D11 creates immutable buffers delayed and still reads the initial data later.
         this->vertexBuffer = vaoManager->createVertexBuffer(elems, this->vertexCount, Ogre::BT_DYNAMIC_DEFAULT, vd, false);
-
         OGRE_FREE_SIMD(vd, Ogre::MEMCATEGORY_GEOMETRY);
 
         // Index buffer.
@@ -631,6 +758,7 @@ namespace NOWA
         {
             id[i] = this->indices[i];
         }
+
         Ogre::IndexBufferPacked* indexBuffer = vaoManager->createIndexBuffer(Ogre::IndexBufferPacked::IT_32BIT, this->indexCount, Ogre::BT_IMMUTABLE, id, true);
 
         Ogre::VertexBufferPackedVec vertexBuffers;
@@ -639,113 +767,27 @@ namespace NOWA
         Ogre::VertexArrayObject* vao = vaoManager->createVertexArrayObject(vertexBuffers, indexBuffer, Ogre::OT_TRIANGLE_LIST);
 
         Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().createManual(meshName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME);
-
         Ogre::SubMesh* subMesh = mesh->createSubMesh();
         subMesh->mVao[Ogre::VpNormal].push_back(vao);
         subMesh->mVao[Ogre::VpShadow].push_back(vao);
 
-        // Bounds: add max possible wave height (all 4 waves at peak * radiusScale).
-        float maxWaveH = 0.0f;
-        for (int w = 0; w < 4; ++w)
-        {
-            maxWaveH += this->waves[static_cast<size_t>(w)].amplitude;
-        }
-        maxWaveH = maxWaveH * this->waveAmplitudeScale * (this->radius / 50.0f) + 2.0f;
-
-        const float boundsRadius = this->radius + maxWaveH;
+        // Bounds: static shell plus a small margin.
+        const float boundsRadius = this->radius + 2.0f;
         mesh->_setBounds(Ogre::Aabb(Ogre::Vector3::ZERO, Ogre::Vector3(boundsRadius)), false);
         mesh->_setBoundingSphereRadius(boundsRadius);
 
+        // The CPU copies are only needed while building.
+        this->baseDirs.clear();
+        this->baseDirs.shrink_to_fit();
+        this->uvCoords.clear();
+        this->uvCoords.shrink_to_fit();
+        this->tangents.clear();
+        this->tangents.shrink_to_fit();
+        this->indices.clear();
+        this->indices.shrink_to_fit();
+
         this->oceanMesh = mesh;
         return this->sceneManager->createItem(mesh, Ogre::SCENE_DYNAMIC);
-    }
-
-    // =========================================================================
-    //  updateAndUpload -- the only hot-path function, called every render frame
-    //
-    //  Single pass over all vertices:
-    //    1. Evaluate 4 Gerstner waves (4 sin() per vertex, constants pre-hoisted)
-    //    2. Compute normal as normalize(displacedPos) -- exact for a sphere
-    //    3. Pack pos + normal + tangent(precomputed) + uv into SIMD staging buffer
-    //    4. Upload to BT_DYNAMIC_DEFAULT vertex buffer
-    // =========================================================================
-
-    void PlanetOcean::updateAndUpload()
-    {
-        if (nullptr == this->vertexBuffer)
-        {
-            return;
-        }
-
-        const float t = this->oceanTime;
-        const float radiusScale = this->radius / 50.0f;
-        const float globalScale = this->waveAmplitudeScale * radiusScale;
-
-        // Hoist all per-wave constants out of the vertex loop.
-        float wCos[4];
-        float wSin[4];
-        float wAmp[4];
-        float wFreq[4];
-        float wPhaseOffset[4];
-        for (int w = 0; w < 4; ++w)
-        {
-            const WaveParams& wv = this->waves[static_cast<size_t>(w)];
-            wCos[w] = std::cos(wv.directionAngle);
-            wSin[w] = std::sin(wv.directionAngle);
-            wAmp[w] = wv.amplitude * globalScale;
-            wFreq[w] = wv.frequency * Ogre::Math::TWO_PI;
-            wPhaseOffset[w] = wv.speed * t;
-        }
-
-        constexpr size_t fpv = 12u;
-        float* vd = reinterpret_cast<float*>(OGRE_MALLOC_SIMD(this->vertexCount * fpv * sizeof(float), Ogre::MEMCATEGORY_GEOMETRY));
-
-        for (size_t i = 0u; i < this->vertexCount; ++i)
-        {
-            const Ogre::Vector3& dir = this->baseDirs[i];
-
-            // Wave displacement.
-            float h = 0.0f;
-            for (int w = 0; w < 4; ++w)
-            {
-                float dot = dir.x * wCos[w] + dir.z * wSin[w];
-                float phase = wFreq[w] * dot - wPhaseOffset[w];
-                h += wAmp[w] * std::sin(phase);
-            }
-
-            // Displaced position.
-            float r = this->radius + h;
-            float px = dir.x * r;
-            float py = dir.y * r;
-            float pz = dir.z * r;
-
-            // Normal = normalize(displacedPos).
-            // Exact for a sphere; negligible error for small wave amplitudes.
-            float invLen = 1.0f / std::sqrt(px * px + py * py + pz * pz);
-            float nx = px * invLen;
-            float ny = py * invLen;
-            float nz = pz * invLen;
-
-            // Pack.
-            const Ogre::Vector4& tg = this->tangents[i];
-            const Ogre::Vector2& uv = this->uvCoords[i];
-            size_t o = i * fpv;
-            vd[o++] = px;
-            vd[o++] = py;
-            vd[o++] = pz;
-            vd[o++] = nx;
-            vd[o++] = ny;
-            vd[o++] = nz;
-            vd[o++] = tg.x;
-            vd[o++] = tg.y;
-            vd[o++] = tg.z;
-            vd[o++] = tg.w;
-            vd[o++] = uv.x;
-            vd[o] = uv.y;
-        }
-
-        this->vertexBuffer->upload(vd, 0u, this->vertexCount);
-        OGRE_FREE_SIMD(vd, Ogre::MEMCATEGORY_GEOMETRY);
     }
 
 } // namespace NOWA

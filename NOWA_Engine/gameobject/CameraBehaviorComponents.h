@@ -948,6 +948,14 @@ namespace NOWA
         Ogre::Real getEdgeOrthoBlendTime(void) const;
 
         /**
+         * @brief Orthographic everywhere (e.g. the player switches to 2D for precise jumps), blended in and out like the edge morph.
+         *        Works also when the edge morph is disabled. Runtime only, not saved with the scene.
+         */
+        void setForcedOrthographic(bool forced);
+
+        bool getForcedOrthographic(void) const;
+
+        /**
          * @brief Sets the meters the camera may go below the lower scene bound, so the floor hidden behind
          *        a HUD at the bottom of the screen (statusbar) becomes visible. Only the lower clamp moves.
          * @param[in] bottomHudMargin The extra meters, 0 = off
@@ -1097,6 +1105,8 @@ namespace NOWA
         Variant* edgeOrthographic;
         Variant* edgeOrthoBlendTime;
         Variant* bottomHudMargin;
+        // Runtime only (no attribute), see setForcedOrthographic. Kept here, because the FollowCamera2D is created later in setActivated.
+        bool forcedOrthographic;
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////////////////

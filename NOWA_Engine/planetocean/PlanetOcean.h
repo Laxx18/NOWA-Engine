@@ -24,18 +24,26 @@ namespace NOWA
 {
     /**
      * @class PlanetOcean
-     * @brief Spherical ocean mesh animated via CPU Gerstner waves.
+     * @brief Spherical ocean shell around a planet (macro ocean, seen from orbit and from the ground).
      *
      * Vertex format: pos(3) + normal(3) + tangent(4) + uv(2) = 12 floats.
-     * The vertex buffer is BT_DYNAMIC_DEFAULT and re-uploaded every render frame.
      *
-     * Wave model: 4 configurable Gerstner waves. frequency = cycles per hemisphere
-     * (radius-independent). amplitude calibrated for 50m reference planet, scales with radius.
+     * The shell is STATIC: it is built once and never displaced, so the sea level is the same everywhere.
+     * The old CPU Gerstner displacement scaled the amplitude with radius/50 and used wave lengths of half a
+     * planet, which lifted and lowered whole coast lines by several metres (tide-like flooding).
      *
-     * Normal map: procedurally generated 64x64 texture re-uploaded every frame with
-     * time-varying phase offsets, giving animated water ripple appearance without
-     * any PBS UV animation support. Frequencies scale with radius so physical wave
-     * size is consistent regardless of planet scale.
+     * The segment count is raised automatically so the flat triangles never sag more than MaxSag metres below
+     * the true sea level (a 32x32 sphere sagged up to 4.6 m at R 958 and 12.6 m at R 2620).
+     *
+     * Surface detail: one seamless tiling normal map (generated once, with mipmaps) bound to the PBS detail
+     * normal slots 0 and 1 with tile sizes in metres. Animation = scrolling the detail map offsets every frame
+     * (only a const buffer update, no texture upload, no vertex upload).
+     *
+     * Each ocean works on its own clone of the given datablock, so several planets with different radii do not
+     * overwrite each other's detail scale or colours.
+     *
+     * The wave parameters are stored for the upcoming near ocean (shader waves in metres); the macro shell does
+     * not use them.
      */
     class EXPORTED PlanetOcean
     {
@@ -43,8 +51,8 @@ namespace NOWA
         struct WaveParams
         {
             float directionAngle; // Propagation direction angle in radians (0 = +X axis)
-            float amplitude;      // Crest height in metres on 50m reference planet
-            float frequency;      // Cycles per hemisphere (radius-independent)
+            float amplitude;      // Crest height in metres (absolute, NOT scaled by the planet radius)
+            float frequency;      // Wave frequency (used by the near ocean)
             float speed;          // Phase speed in radians per second
             float steepness;      // Reserved for future Gerstner Q term
         };
@@ -59,7 +67,7 @@ namespace NOWA
 
         void destroy();
 
-        /** Advance time, update geometry and normal map. Render thread only. */
+        /** Advance time and scroll the detail normal maps. Render thread only. */
         void update(float deltaTime);
 
         // ---- Material --------------------------------------------------------
@@ -88,26 +96,32 @@ namespace NOWA
         float getRadius() const;
         float getOceanTime() const;
 
+        /** Segment counts actually used for the mesh (after the automatic sag limit). */
+        int getEffectiveSegmentsH() const;
+        int getEffectiveSegmentsV() const;
+
         void setDynamic(bool dynamic);
+
     private:
+        /** Raises segmentsH/segmentsV so the chord sag stays below MaxSag metres. */
+        void computeEffectiveSegments(int requestedH, int requestedV);
+
         void generateBaseSphere();
         Ogre::Item* buildItem(const Ogre::String& meshName);
 
-        /** Single-pass wave + sphere-normal + pack + geometry upload. */
-        void updateAndUpload();
+        Ogre::HlmsPbsDatablock* getPbsDatablock() const;
 
-        /**
-         * @brief Regenerates the 64x64 water normal map with time-varying phases
-         *        and uploads to GPU. Called every frame from update().
-         *        Frequencies are scaled by radius so physical wave size is constant.
-         */
-        void updateNormalMap();
+        /** Destroys the datablock clone of this ocean. The item must not use it anymore. */
+        void destroyClonedDatablock();
 
-        /**
-         * @brief Creates the GPU texture and staging resources. Called once from create().
-         *        Sets PBSM_NORMAL on the PBS datablock.
-         */
-        void initNormalMapTexture();
+        /** Generates the seamless detail normal map (with mipmaps) once and uploads it. */
+        void initDetailNormalTexture();
+
+        /** Binds the detail normal map to detail slots 0 and 1 and sets weights and tile scales. */
+        void bindDetailNormalMaps();
+
+        /** Scrolls the detail map offsets with the ocean time. Cheap, called every frame. */
+        void updateDetailScroll();
 
     private:
         Ogre::String objectName;
@@ -117,8 +131,8 @@ namespace NOWA
         Ogre::MeshPtr oceanMesh;
 
         Ogre::VertexBufferPacked* vertexBuffer;
-        Ogre::TextureGpu* noiseTexture;
-        float normalMapWeight;
+        Ogre::TextureGpu* detailNormalTexture;
+        Ogre::String clonedDatablockName;
 
         // Base sphere data computed once at create().
         std::vector<Ogre::Vector3> baseDirs;
@@ -132,6 +146,8 @@ namespace NOWA
         std::array<WaveParams, 4> waves;
         float oceanTime;
         float waveAmplitudeScale;
+
+        Ogre::Vector3 shallowColour;
 
         float radius;
         int segmentsH;

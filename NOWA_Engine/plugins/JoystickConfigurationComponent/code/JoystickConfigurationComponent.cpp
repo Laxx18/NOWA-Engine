@@ -29,7 +29,7 @@ namespace
         {NOWA::InputDeviceModule::SAVE, "Save:"}, {NOWA::InputDeviceModule::LOAD, "Load:"}, {NOWA::InputDeviceModule::CAMERA_FORWARD, "Camera forward:"}, {NOWA::InputDeviceModule::CAMERA_BACKWARD, "Camera backward:"},
         {NOWA::InputDeviceModule::CAMERA_LEFT, "Camera left:"}, {NOWA::InputDeviceModule::CAMERA_RIGHT, "Camera right:"}, {NOWA::InputDeviceModule::CAMERA_UP, "Camera up:"}, {NOWA::InputDeviceModule::CAMERA_DOWN, "Camera down:"},
         {NOWA::InputDeviceModule::CONSOLE, "Console:"}, {NOWA::InputDeviceModule::WEAPON_CHANGE_FORWARD, "Next weapon:"}, {NOWA::InputDeviceModule::WEAPON_CHANGE_BACKWARD, "Previous weapon:"}, {NOWA::InputDeviceModule::FLASH_LIGHT, "Flash light:"},
-        {NOWA::InputDeviceModule::GRID, "Grid:"}, {NOWA::InputDeviceModule::USE, "Use:"}};
+        {NOWA::InputDeviceModule::GRID, "Grid:"}, {NOWA::InputDeviceModule::USE, "Use:"}, {NOWA::InputDeviceModule::CAMERA_MODE, "Camera 2D / 3D:"}};
 
     const size_t configurableActionCount = sizeof(configurableActions) / sizeof(configurableActions[0]);
 }

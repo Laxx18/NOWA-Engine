@@ -14,10 +14,11 @@ GPL v3
 namespace NOWA
 {
     /**
-     * @brief Spherical ocean component animated via CPU Gerstner waves.
+     * @brief Spherical ocean component (static sea level shell with animated detail normals).
      *        Drop onto any GameObject. The ocean sphere is created automatically
-     *        during postInit and animated each frame. Radius should be set slightly
-     *        larger than any terrain sphere beneath it.
+     *        during postInit. Radius = sea level, planet-local.
+     *        Shore Wall: a PlanetTerraComponent on the same GameObject builds an invisible collision fence
+     *        along the coast line into its LOD collision tiles, so characters stop at the water.
      */
     class EXPORTED PlanetOceanComponent : public GameObjectComponent, public Ogre::Plugin
     {
@@ -238,10 +239,11 @@ namespace NOWA
          */
         static Ogre::String getStaticInfoText(void)
         {
-            return "Usage: Creates an animated spherical ocean around the parent GameObject. "
-                   "Set Radius slightly larger than any terrain sphere beneath it. "
-                   "Four independent Gerstner waves are configurable with direction, amplitude, "
-                   "frequency and speed. Transparency and reflection cubemap are also configurable.";
+            return "Usage: Creates a spherical ocean around the parent GameObject. "
+                   "Radius is the sea level. The sea level never moves; the surface detail is animated in the material. "
+                   "The wave attributes are kept for the near ocean (shader waves in metres). "
+                   "Shore Wall: together with a PlanetTerraComponent on the same GameObject, characters stop at the coast line. "
+                   "Transparency and reflection cubemap are also configurable.";
         }
 
         /**
@@ -358,6 +360,18 @@ namespace NOWA
         {
             return "Wave3 Direction";
         }
+        static const Ogre::String AttrShoreWall(void)
+        {
+            return "Shore Wall";
+        }
+        static const Ogre::String AttrShoreWallWadingDepth(void)
+        {
+            return "Shore Wall Wading Depth";
+        }
+        static const Ogre::String AttrShoreWallHeight(void)
+        {
+            return "Shore Wall Height";
+        }
         static Ogre::String DefaultMaterialName(void)
         {
             return "PlanetOceanDefaultMaterial";
@@ -400,6 +414,9 @@ namespace NOWA
         Variant* wave3Frequency;
         Variant* wave3Speed;
         Variant* wave3Direction;
+        Variant* shoreWall;
+        Variant* shoreWallWadingDepth;
+        Variant* shoreWallHeight;
 
         bool postInitDone;
         Ogre::String oceanUpdateClosureId;

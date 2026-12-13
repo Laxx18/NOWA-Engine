@@ -4645,6 +4645,22 @@ return {
 				returns = "(number)",
 				valuetype = "number"
 			},
+			setForcedOrthographic =
+			{
+				type = "method",
+				description = "Orthographic everywhere, not only at the edges (e.g. the player switches to 2D for precise jumps). Blends in and out over the edge blend time. Works also when the edge morph is off. Runtime only, not saved.",
+				args = "(boolean forced)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getForcedOrthographic =
+			{
+				type = "function",
+				description = "Whether the orthographic projection is forced everywhere.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
 			setBottomHudMargin =
 			{
 				type = "method",
@@ -18374,6 +18390,10 @@ return {
 			NOWA_A_USE =
 			{
 				type = "value"
+			},
+			NOWA_A_CAMERA_MODE =
+			{
+				type = "value"
 			}
 		}
 	},
@@ -27403,6 +27423,11 @@ return {
 	{
 		type = "singleton",
 		description = "Mapped camera left action (does not matter if keyboard or joystick is used)."
+	},
+	NOWA_A_CAMERA_MODE =
+	{
+		type = "singleton",
+		description = "Mapped camera mode action, switches between 3D and 2D (does not matter if keyboard or joystick is used)."
 	},
 	NOWA_A_CAMERA_RIGHT =
 	{

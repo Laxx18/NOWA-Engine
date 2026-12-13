@@ -211,10 +211,11 @@ void GameState::resume(void)
 	this->applyEffectSettings();
 }
 
-void GameState::loadEffectSettings(bool& outHdr)
+void GameState::loadEffectSettings(bool& outHdr, bool& outDynamicCamera)
 {
 	// Defaults
 	outHdr = true;
+	outDynamicCamera = true;
 
 	Ogre::String filePathName = getEffectSettingsFilePathName();
 	if (true == filePathName.empty())
@@ -249,10 +250,15 @@ void GameState::loadEffectSettings(bool& outHdr)
 		{
 			outHdr = enabled;
 		}
+		// "Dynamic" or "2.5D", anything unknown stays at the default "Dynamic"
+		else if ("CameraMode" == name)
+		{
+			outDynamicCamera = ("2.5D" != value);
+		}
 	}
 }
 
-void GameState::saveEffectSettings(bool hdr)
+void GameState::saveEffectSettings(bool hdr, bool dynamicCamera)
 {
 	Ogre::String filePathName = getEffectSettingsFilePathName();
 	if (true == filePathName.empty())
@@ -269,6 +275,7 @@ void GameState::saveEffectSettings(bool hdr)
 	}
 
 	file << "HDR=" << (true == hdr ? "1" : "0") << "\n";
+	file << "CameraMode=" << (true == dynamicCamera ? "Dynamic" : "2.5D") << "\n";
 }
 
 void GameState::applyEffectSettings(void)
@@ -278,14 +285,28 @@ void GameState::applyEffectSettings(void)
 		return;
 	}
 
+	bool hdr = true;
+	bool dynamicCamera = true;
+	GameState::loadEffectSettings(hdr, dynamicCamera);
+
+	// Camera mode: "Dynamic" = orthographic morph at the left / right edge of a level, "2.5D" = always perspective. The 2D the player switches on
+	// with the CAMERA_MODE key (setForcedOrthographic, PrehistoricLax.lua) is independent of it and works in both modes.
+	// Attention: before the "GameCamera" check below, the follow behavior sits on the player, not on the camera.
+	std::vector<NOWA::GameObjectPtr> followGameObjects = this->gameObjectController->getGameObjectsFromComponent(NOWA::CameraBehaviorFollow2DComponent::getStaticClassName());
+	for (const auto& followGameObject : followGameObjects)
+	{
+		auto followCompPtr = NOWA::makeStrongPtr(followGameObject->getComponent<NOWA::CameraBehaviorFollow2DComponent>());
+		if (nullptr != followCompPtr && dynamicCamera != followCompPtr->getEdgeOrthographic())
+		{
+			followCompPtr->setEdgeOrthographic(dynamicCamera);
+		}
+	}
+
 	NOWA::GameObjectPtr cameraGameObject = this->gameObjectController->getGameObjectFromName("GameCamera");
 	if (nullptr == cameraGameObject)
 	{
 		return;
 	}
-
-	bool hdr = true;
-	GameState::loadEffectSettings(hdr);
 
 	// Attention: The component lives in a plugin, so it is found by class name and switched via the virtual GameObjectComponent::setActivated.
 	// setActivated does nothing, if the state does not change, so the workspace is only rebuilt, when something really changed.
@@ -305,7 +326,7 @@ void GameState::applyEffectSettings(void)
 		}
 	}
 
-	Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[GameState] Effect settings applied: HDR " + Ogre::StringConverter::toString(hdr));
+	Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[GameState] Effect settings applied: HDR " + Ogre::StringConverter::toString(hdr) + ", camera mode " + (true == dynamicCamera ? "Dynamic" : "2.5D"));
 }
 
 void GameState::openMenu(void)

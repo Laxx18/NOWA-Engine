@@ -41,6 +41,8 @@ namespace
         { InputDeviceModule::ATTACK_1, "Attack:" },
         { InputDeviceModule::ATTACK_2, "Heavy blow:" },
         { InputDeviceModule::USE, "Use:" },
+        // Switches the camera between 3D and 2D at any time (PrehistoricLax.lua, updateCameraModeKey)
+        { InputDeviceModule::CAMERA_MODE, "Camera 2D / 3D:" },
         // B: closes the map, a plate, the piano and the pyramid dial
         { InputDeviceModule::ACTION, "Back / close:" },
         { InputDeviceModule::INVENTORY, "Point & click:" },
@@ -87,6 +89,8 @@ namespace
         { "Attack / use:", InputDeviceModule::ATTACK_1, InputDeviceModule::ATTACK_1, HELP_SINGLE, nullptr, nullptr, nullptr },
         { "Heavy blow (black belt):", InputDeviceModule::ATTACK_2, InputDeviceModule::ATTACK_2, HELP_SINGLE, nullptr, nullptr, nullptr },
         { "Use / lift / put down:", InputDeviceModule::USE, InputDeviceModule::USE, HELP_SINGLE, nullptr, nullptr, nullptr },
+        // PrehistoricLax.lua updateCameraModeKey: 3D (perspective) <-> 2D (orthographic), e.g. for precise jumps
+        { "Switch camera 3D / 2D:", InputDeviceModule::CAMERA_MODE, InputDeviceModule::CAMERA_MODE, HELP_SINGLE, nullptr, nullptr, nullptr },
         // PlayerCarry.lua tryThrowCarriedObject: the punch key throws, held up throws high
         { "Throw high (while carrying):", InputDeviceModule::UP, InputDeviceModule::ATTACK_1, HELP_PLUS, nullptr, nullptr, nullptr },
         // B (ACTION) closes the map too
@@ -547,8 +551,10 @@ void ConfigurationState::enter(void)
     this->fsaaCombo = nullptr;
     this->shadowQualityCombo = nullptr;
     this->hdrCheck = nullptr;
+    this->cameraModeCombo = nullptr;
     this->graphicsRestartRequired = false;
     this->initialHdr = true;
+    this->initialDynamicCamera = true;
 
     this->soundSlider = nullptr;
     this->musicSlider = nullptr;
@@ -869,6 +875,17 @@ void ConfigurationState::createGraphicsTab(void)
     this->hdrCheck = this->graphicsPanel->createWidgetReal<MyGUI::Button>("WoodCheckBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
     this->hdrCheck->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyCheckBoxClick);
     posY += rowHeight;
+
+    // Camera mode, no restart either: GameState switches the edge morph of the follow camera like HDR. "Dynamic" = orthographic at the left / right
+    // edge of a level, "2.5D" = always perspective. The player can switch to 2D at any time anyway (CAMERA_MODE key).
+    this->createLabel(this->graphicsPanel, "Camera:", posY);
+    this->cameraModeCombo = this->graphicsPanel->createWidgetReal<MyGUI::ComboBox>("WoodComboBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
+    this->cameraModeCombo->setComboModeDrop(true);
+    this->cameraModeCombo->setEditReadOnly(true);
+    this->cameraModeCombo->addItem(translateText("Dynamic"));
+    this->cameraModeCombo->addItem(translateText("2.5D"));
+    this->cameraModeCombo->eventComboAccept += MyGUI::newDelegate(this, &ConfigurationState::notifyGraphicsComboAccept);
+    posY += rowHeight;
 }
 
 void ConfigurationState::populateGraphicsOptions(void)
@@ -922,8 +939,9 @@ void ConfigurationState::populateGraphicsOptions(void)
     // Index 0 is the scene default (-1), index 1..4 map to 0..3
     this->shadowQualityCombo->setIndexSelected(static_cast<size_t>(this->initialShadowQuality + 1));
 
-    GameState::loadEffectSettings(this->initialHdr);
+    GameState::loadEffectSettings(this->initialHdr, this->initialDynamicCamera);
     this->hdrCheck->setStateCheck(this->initialHdr);
+    this->cameraModeCombo->setIndexSelected(true == this->initialDynamicCamera ? 0 : 1);
 
     this->restartRequiredLabel->setVisible(false);
 }
@@ -1031,7 +1049,12 @@ void ConfigurationState::applyGraphicsSettings(void)
     core->saveGraphicsConfig();
 
     // Own file, GameState reads it when the game goes on and in every level
-    GameState::saveEffectSettings(this->hdrCheck->getStateCheck());
+    bool dynamicCamera = this->initialDynamicCamera;
+    if (MyGUI::ITEM_NONE != this->cameraModeCombo->getIndexSelected())
+    {
+        dynamicCamera = (0 == this->cameraModeCombo->getIndexSelected());
+    }
+    GameState::saveEffectSettings(this->hdrCheck->getStateCheck(), dynamicCamera);
 
     Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ConfigurationState] Applied graphics settings.");
 }
@@ -1277,10 +1300,11 @@ void ConfigurationState::createHelpTab(void)
     const Ogre::Real buttonX = 0.65f;
     const Ogre::Real buttonWidth = 0.33f;
 
-    // 16 rows + header + hint fit into the panel without scrolling, so the labels are made lower than in createLabel (0.07f).
+    // 17 rows + header + hint fit into the panel without scrolling, so the labels are made lower than in createLabel (0.07f).
     // Attention: the WoodEditBox draws its text in a client area 10 pixels lower than the box. In such a low row the text was cut in half,
     // so fitHelpText gives the text the whole row and a font that fits its pixel height.
-    const Ogre::Real rowHeight = 0.053f;
+    // 0.050 (was 0.053 for 16 rows): with the row for the camera switch, the hint at the bottom still ends inside the panel.
+    const Ogre::Real rowHeight = 0.050f;
 
     // fontFactor: font height relative to the box height. 0.62 leaves air above and below the letters, the long hint gets less.
     auto fitHelpText = [](MyGUI::EditBox* box, float fontFactor)
@@ -1754,6 +1778,7 @@ void ConfigurationState::update(Ogre::Real dt)
         addTarget(this->fsaaCombo);
         addTarget(this->shadowQualityCombo);
         addTarget(this->hdrCheck);
+        addTarget(this->cameraModeCombo);
 
         addTarget(this->musicSlider);
         addTarget(this->soundSlider);
