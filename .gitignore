@@ -743,7 +743,7 @@ media/models/new/
 
 
 
-# Not for the public repo: bought or private files (kept locally only)
+# Not for the public repo:
 media/models/ToonCharacters/*.mesh
 media/models/ToonCharacters/*.skeleton
 media/Audio/PrehistoricLax/*.mp3
@@ -756,12 +756,11 @@ media/Audio/PrehistoricLax/Level 2_2 - Moonlit Castle Run.ogg
 media/Audio/PrehistoricLax/Menu - Mossgate Sanctuary.ogg
 media/Audio/PrehistoricLax/Menu - The Great Paper Airplane.ogg
 media/Audio/PrehistoricLax/license.txt
-media/Audio/PrehistoricLax/voice_manifest.json
-media/Audio/PrehistoricLax/voice_index.csv
-media/Audio/PrehistoricLax/Voice/
+media/models/ToonCharacters/*.png
 media/Backgrounds/Background_Yellow_Layer_*
 media/Backgrounds/T_ENV_SKYBOX_*
 media/fonts/impact.ttf
 media/materials/textures/nvidia/
 CollectedLicenses.txt
 PrehistoricLax/Steam_Steuern_Gewerbe_Name.md
+

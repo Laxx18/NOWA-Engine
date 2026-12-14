@@ -707,6 +707,9 @@
     <ClInclude Include="modules\TranslationModule.h">
       <Filter>modules</Filter>
     </ClInclude>
+    <ClInclude Include="ocean\OceanRenderable.h">
+      <Filter>ocean</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Image Include="res\NOWA.ico">

@@ -11,6 +11,8 @@ GPL v3
 #include "gameobject/GameObjectComponent.h"
 #include "planetocean/PlanetOcean.h"
 
+#include <functional>
+
 namespace NOWA
 {
     /**
@@ -168,13 +170,13 @@ namespace NOWA
         void setWaveAmplitudeScale(Ogre::Real scale);
         Ogre::Real getWaveAmplitudeScale(void) const;
 
-        /** @brief Wave crest height in metres on a 50m reference planet. Scales with radius. */
+        /** @brief Wave crest height in metres (absolute, near ocean). */
         void setWave0Amplitude(Ogre::Real v);
         Ogre::Real getWave0Amplitude(void) const;
-        /** @brief Cycles per hemisphere (radius-independent). 2 = two crests across equator. */
+        /** @brief Waves per 40 m (wave length = 40 m / frequency). */
         void setWave0Frequency(Ogre::Real v);
         Ogre::Real getWave0Frequency(void) const;
-        /** @brief Phase speed in radians per second. */
+        /** @brief Speed as multiplier of the natural deep water wave speed (1 = physical). */
         void setWave0Speed(Ogre::Real v);
         Ogre::Real getWave0Speed(void) const;
         /** @brief Propagation direction in radians (0 = +X axis). */
@@ -207,6 +209,113 @@ namespace NOWA
         Ogre::Real getWave3Speed(void) const;
         void setWave3Direction(Ogre::Real v);
         Ogre::Real getWave3Direction(void) const;
+
+        // ---- HlmsOcean look (same meaning as OceanComponent, driven by OceanEffectComponent) ----
+
+        /** @brief BRDF of the ocean datablock: Default, CookTorrance, BlinnPhong, DefaultUncorrelated, DefaultSeparateDiffuseFresnel, CookTorranceSeparateDiffuseFresnel, BlinnPhongSeparateDiffuseFresnel. */
+        void setBrdf(const Ogre::String& brdf);
+        Ogre::String getBrdf(void) const;
+
+        /** @brief Shader-side wave detail scale (HlmsOceanDatablock::setWavesScale). */
+        void setShaderWavesScale(Ogre::Real wavesScale);
+        Ogre::Real getShaderWavesScale(void) const;
+
+        /** @brief Wave strength of the normals and foam (like OceanComponent Waves Intensity). */
+        void setWavesIntensity(Ogre::Real intensity);
+        Ogre::Real getWavesIntensity(void) const;
+
+        /** @brief Size of the wave texture in metres (like OceanComponent Ocean Waves Scale, larger = bigger waves). */
+        void setOceanWavesScale(Ogre::Real wavesScale);
+        Ogre::Real getOceanWavesScale(void) const;
+
+        /** @brief Speed of the wave animation. */
+        void setWaveTimeScale(Ogre::Real timeScale);
+        Ogre::Real getWaveTimeScale(void) const;
+
+        /** @brief Frequency of the wave texture (multiplies the uv scale). */
+        void setWaveFrequencyScale(Ogre::Real frequencyScale);
+        Ogre::Real getWaveFrequencyScale(void) const;
+
+        void setReflectionStrength(Ogre::Real strength);
+        Ogre::Real getReflectionStrength(void) const;
+
+        void setFoamRoughness(Ogre::Real roughness);
+        Ogre::Real getFoamRoughness(void) const;
+
+        void setAmbientReduction(Ogre::Real reduction);
+        Ogre::Real getAmbientReduction(void) const;
+
+        /** @brief Multiplies deep/shallow colour. The planet colours are albedo values, so 1 is neutral (OceanComponent uses 0.01 with boosted colours). */
+        void setDiffuseScale(Ogre::Real scale);
+        Ogre::Real getDiffuseScale(void) const;
+
+        void setFoamIntensity(Ogre::Real intensity);
+        Ogre::Real getFoamIntensity(void) const;
+
+        /** @brief Distance in metres at which the small wave detail is completely faded out (rougher, calm look from far away / orbit). */
+        void setDetailFadeDistance(Ogre::Real distance);
+        Ogre::Real getDetailFadeDistance(void) const;
+
+        // ---- Near ocean (quadtree patches with Gerstner waves around the camera) ----
+
+        /** @brief Near ocean on/off: finer patches around the camera with real waves (Wave0..3). Off = static sea level shell only. */
+        void setNearWaves(bool nearWaves);
+        bool getNearWaves(void) const;
+
+        /** @brief Smallest quad size in metres near the camera. Smaller = rounder waves, more vertices. */
+        void setNearQuadSize(Ogre::Real quadSize);
+        Ogre::Real getNearQuadSize(void) const;
+
+        /** @brief Distance in metres at which the waves are faded out completely (short waves fade out earlier). */
+        void setWaveFadeDistance(Ogre::Real distance);
+        Ogre::Real getWaveFadeDistance(void) const;
+
+        // ---- Shore (surf, foam, shallow tint). The shore map is baked by the PlanetTerraComponent on the same game object ----
+
+        /** @brief Surf waves that run toward the coast (with overhanging lip) and foam at the beach. Needs a PlanetTerraComponent on the same game object (bakes the shore map). */
+        void setShoreWaves(bool value);
+        bool getShoreWaves(void) const;
+
+        /** @brief Texels per cube face edge of the shore map that the PlanetTerraComponent bakes (terrain height around the coast). 0 = no shore effects. Higher = sharper coast line, more memory (3N x 2N half floats: 2048 = 48 MB, 4096 = 192 MB).
+         * Max 4096. Freed when the camera is more than 8 km above the sea. */
+        void setShoreMapResolution(unsigned int value);
+        unsigned int getShoreMapResolution(void) const;
+
+        /** @brief Water depth in metres at which the shallow water effects (tint, surf, foam) end. */
+        void setShoreMaxDepth(Ogre::Real value);
+        Ogre::Real getShoreMaxDepth(void) const;
+
+        /** @brief Distance from the coast line in metres over which the surf builds up. */
+        void setShoreMaxDistance(Ogre::Real value);
+        Ogre::Real getShoreMaxDistance(void) const;
+
+        /** @brief Distance between two surf waves in metres. */
+        void setSurfWaveLength(Ogre::Real value);
+        Ogre::Real getSurfWaveLength(void) const;
+
+        /** @brief Speed of the surf waves toward the coast in metres per second. */
+        void setSurfSpeed(Ogre::Real value);
+        Ogre::Real getSurfSpeed(void) const;
+
+        /** @brief Height of the surf waves in metres. 0 = no surf geometry (foam and tint stay). */
+        void setSurfHeight(Ogre::Real value);
+        Ogre::Real getSurfHeight(void) const;
+
+        /** @brief How much the open sea waves calm down in the shallow water (0 = not at all, 1 = flat at the beach). */
+        void setShoreWaveDamping(Ogre::Real value);
+        Ogre::Real getShoreWaveDamping(void) const;
+
+        /** @brief Strength of the beach foam and the foam on the breaking surf. */
+        void setShoreFoamIntensity(Ogre::Real value);
+        Ogre::Real getShoreFoamIntensity(void) const;
+
+        /** @brief Width of the foam band at the coast line in metres. */
+        void setShoreFoamWidth(Ogre::Real value);
+        Ogre::Real getShoreFoamWidth(void) const;
+
+        /** @brief How strongly shallow water takes the Shallow Colour (0 = off). */
+        void setShallowTint(Ogre::Real value);
+        Ogre::Real getShallowTint(void) const;
 
         PlanetOcean* getOcean(void) const;
 
@@ -241,9 +350,11 @@ namespace NOWA
         {
             return "Usage: Creates a spherical ocean around the parent GameObject. "
                    "Radius is the sea level. The sea level never moves; the surface detail is animated in the material. "
-                   "The wave attributes are kept for the near ocean (shader waves in metres). "
+                   "Near the camera the ocean is refined (quadtree like the PlanetTerra LOD) and gets real waves (Wave0..3, in metres). "
                    "Shore Wall: together with a PlanetTerraComponent on the same GameObject, characters stop at the coast line. "
-                   "Transparency and reflection cubemap are also configurable.";
+                   "Transparency and reflection cubemap are also configurable. "
+                   "The water look (Waves Intensity, Reflection Strength, Foam ...) has the same meaning as with OceanComponent and can be driven "
+                   "by an OceanEffectComponent (presets) on the same game object.";
         }
 
         /**
@@ -372,6 +483,110 @@ namespace NOWA
         {
             return "Shore Wall Height";
         }
+        static const Ogre::String AttrBrdf(void)
+        {
+            return "BRDF";
+        }
+        static const Ogre::String AttrShaderWavesScale(void)
+        {
+            return "Shader Waves Scale";
+        }
+        static const Ogre::String AttrWavesIntensity(void)
+        {
+            return "Waves Intensity";
+        }
+        static const Ogre::String AttrOceanWavesScale(void)
+        {
+            return "Ocean Waves Scale";
+        }
+        static const Ogre::String AttrWaveTimeScale(void)
+        {
+            return "Wave Time Scale";
+        }
+        static const Ogre::String AttrWaveFrequencyScale(void)
+        {
+            return "Wave Frequency Scale";
+        }
+        static const Ogre::String AttrReflectionStrength(void)
+        {
+            return "Reflection Strength";
+        }
+        static const Ogre::String AttrFoamRoughness(void)
+        {
+            return "Foam Roughness";
+        }
+        static const Ogre::String AttrAmbientReduction(void)
+        {
+            return "Ambient Reduction";
+        }
+        static const Ogre::String AttrDiffuseScale(void)
+        {
+            return "Diffuse Scale";
+        }
+        static const Ogre::String AttrFoamIntensity(void)
+        {
+            return "Foam Intensity";
+        }
+        static const Ogre::String AttrDetailFadeDistance(void)
+        {
+            return "Detail Fade Distance";
+        }
+        static const Ogre::String AttrNearWaves(void)
+        {
+            return "Near Waves";
+        }
+        static const Ogre::String AttrNearQuadSize(void)
+        {
+            return "Near Quad Size";
+        }
+        static const Ogre::String AttrWaveFadeDistance(void)
+        {
+            return "Wave Fade Distance";
+        }
+        static const Ogre::String AttrShoreWaves(void)
+        {
+            return "Shore Waves";
+        }
+        static const Ogre::String AttrShoreMapResolution(void)
+        {
+            return "Shore Map Resolution";
+        }
+        static const Ogre::String AttrShoreMaxDepth(void)
+        {
+            return "Shore Max Depth";
+        }
+        static const Ogre::String AttrShoreMaxDistance(void)
+        {
+            return "Shore Max Distance";
+        }
+        static const Ogre::String AttrSurfWaveLength(void)
+        {
+            return "Surf Wave Length";
+        }
+        static const Ogre::String AttrSurfSpeed(void)
+        {
+            return "Surf Speed";
+        }
+        static const Ogre::String AttrSurfHeight(void)
+        {
+            return "Surf Height";
+        }
+        static const Ogre::String AttrShoreWaveDamping(void)
+        {
+            return "Shore Wave Damping";
+        }
+        static const Ogre::String AttrShoreFoamIntensity(void)
+        {
+            return "Shore Foam Intensity";
+        }
+        static const Ogre::String AttrShoreFoamWidth(void)
+        {
+            return "Shore Foam Width";
+        }
+        static const Ogre::String AttrShallowTint(void)
+        {
+            return "Shallow Tint";
+        }
         static Ogre::String DefaultMaterialName(void)
         {
             return "PlanetOceanDefaultMaterial";
@@ -381,6 +596,14 @@ namespace NOWA
         void createOcean(void);
         void destroyOcean(void);
         void applyWaveParam(int waveIndex);
+        /** Applies all HlmsOcean look attributes to the ocean and its datablock. Render thread only. */
+        void applyOceanLook(void);
+        /** Builds the PlanetOcean::ShoreSettings from the attributes. */
+        PlanetOcean::ShoreSettings buildShoreSettings(void) const;
+        /** Pushes the shore settings to the ocean (render thread, waits). */
+        void pushShoreSettings(void);
+        /** Runs the command on the render thread (waits), only if the ocean exists. */
+        void enqueueOceanCommand(std::function<void()>&& command, const char* commandName);
 
     private:
         Ogre::String name;
@@ -417,6 +640,32 @@ namespace NOWA
         Variant* shoreWall;
         Variant* shoreWallWadingDepth;
         Variant* shoreWallHeight;
+        Variant* brdf;
+        Variant* shaderWavesScale;
+        Variant* wavesIntensity;
+        Variant* oceanWavesScale;
+        Variant* waveTimeScale;
+        Variant* waveFrequencyScale;
+        Variant* reflectionStrength;
+        Variant* foamRoughness;
+        Variant* ambientReduction;
+        Variant* diffuseScale;
+        Variant* foamIntensity;
+        Variant* detailFadeDistance;
+        Variant* nearWaves;
+        Variant* nearQuadSize;
+        Variant* waveFadeDistance;
+        Variant* shoreWaves;
+        Variant* shoreMapResolution;
+        Variant* shoreMaxDepth;
+        Variant* shoreMaxDistance;
+        Variant* surfWaveLength;
+        Variant* surfSpeed;
+        Variant* surfHeight;
+        Variant* shoreWaveDamping;
+        Variant* shoreFoamIntensity;
+        Variant* shoreFoamWidth;
+        Variant* shallowTint;
 
         bool postInitDone;
         Ogre::String oceanUpdateClosureId;

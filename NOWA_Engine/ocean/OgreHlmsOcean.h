@@ -305,6 +305,8 @@ namespace Ogre
         static const IdString UseSkirts;
         /// "ocean_shore_map": the Ocean has a shore map (Ocean::setShoreMap), shore waves/foam are compiled in
         static const IdString ShoreMap;
+        /// "ocean_planet": the renderable is a patch of a spherical planet ocean (PlanetOcean), see OceanRenderable::isPlanetOcean
+        static const IdString PlanetOcean;
     };
 
     /** @} */

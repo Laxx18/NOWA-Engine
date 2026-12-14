@@ -39,6 +39,7 @@
 	
 	PixelData pixelData;
 
+@property( !ocean_planet )
     // Sample ocean texture data
     float4 textureValue  = OGRE_SampleF16( terrainData, terrainDataSampler, float3(inPs.uv1.xy, inPs.uv1.z) );
     float4 textureValue2 = OGRE_SampleF16( terrainData, terrainDataSampler, float3(inPs.uv2.xy, inPs.uv2.z) );
@@ -48,6 +49,31 @@
     textureValue = lerp(textureValue, textureValue2, inPs.blendWeight.x);
     textureValue = lerp(textureValue, textureValue3, inPs.blendWeight.y);
     textureValue = lerp(textureValue, textureValue4, inPs.blendWeight.z);
+@else
+    // ===== Planet ocean: triplanar in planet-local metres (no poles, no cube face seams), two layers like uv1/uv2 of the flat ocean =====
+    float3 planetN = normalize( inPs.planetNormal );
+    float3 planetW = planetN * planetN;
+    planetW = planetW * planetW;
+    planetW /= ( planetW.x + planetW.y + planetW.z );
+
+    float planetScale1 = 0.24f * inPs.planetData.x;
+    float planetScale2 = 0.08f * inPs.planetData.x;
+    float3 planetP = inPs.planetPos;
+
+    float4 planetX = lerp( float4( OGRE_SampleF16( terrainData, terrainDataSampler, float3( planetP.zy * planetScale1, inPs.planetData.y ) ) ),
+                           float4( OGRE_SampleF16( terrainData, terrainDataSampler, float3( planetP.zy * planetScale2, inPs.planetData.z ) ) ), 0.5f );
+    float4 planetY = lerp( float4( OGRE_SampleF16( terrainData, terrainDataSampler, float3( planetP.xz * planetScale1, inPs.planetData.y ) ) ),
+                           float4( OGRE_SampleF16( terrainData, terrainDataSampler, float3( planetP.xz * planetScale2, inPs.planetData.z ) ) ), 0.5f );
+    float4 planetZ = lerp( float4( OGRE_SampleF16( terrainData, terrainDataSampler, float3( planetP.xy * planetScale1, inPs.planetData.y ) ) ),
+                           float4( OGRE_SampleF16( terrainData, terrainDataSampler, float3( planetP.xy * planetScale2, inPs.planetData.z ) ) ), 0.5f );
+
+    float4 textureValue = planetX * planetW.x + planetY * planetW.y + planetZ * planetW.z;
+
+    // The wave texture has no mipmaps: far away it would only flicker. Fade the wave detail out with the distance and let a rougher
+    // surface take over (broad sun glint seen from orbit instead of sparkling noise).
+    float planetFadeDistance = max( inPs.planetData.w, 1.0f );
+    float planetDetail = 1.0f - smoothstep( planetFadeDistance * 0.25f, planetFadeDistance, length( inPs.pos ) );
+@end
     
 	// ===== CONFIGURABLE PARAMETERS FROM DATABLOCK =====
 	float baseRoughness    = oceanMaterial.roughness.x;
@@ -60,7 +86,14 @@
 
 	// ===== Wave calculations =====
     float waveIntensity = saturate( inPs.wavesIntensity );
+@property( !ocean_planet )
     float waveFactor    = saturate( inPs.waveHeight ) * waveIntensity;
+@else
+    // Same curve as the flat vertex shader (pow( height, 6 ) * 4), height from the triplanar texture
+    float waveFactor    = saturate( pow( saturate( textureValue.z ), 6.0f ) * 4.0f ) * waveIntensity * planetDetail;
+    // Crests of the Gerstner waves of the near ocean (vertex shader): lighter colour and some foam there
+    waveFactor = saturate( waveFactor + smoothstep( 0.25f, 0.9f, inPs.waveHeight ) * waveIntensity );
+@end
     
     // ===== Foam calculation (configurable intensity) =====
     float foam = pow( saturate( textureValue.w ), 2.0f ) * waveFactor * 0.5f * foamIntensity;
@@ -96,6 +129,10 @@
     
     // ===== Roughness (configurable base and foam) =====
 	float ROUGHNESS = lerp( baseRoughness, foamRoughness, foam );
+	@property( ocean_planet )
+		// Far water: the small waves are not visible anymore, they make the surface look rougher
+		ROUGHNESS = lerp( max( ROUGHNESS, 0.3f ), ROUGHNESS, planetDetail );
+	@end
     
     // ===== Base water color =====
 	float4 diffuseCol;
@@ -111,6 +148,9 @@
 	midf3 nNormal;
 	nNormal.xy = textureValue.xy * 2.0f - 1.0f;
 	nNormal.xy *= waveIntensity;
+	@property( ocean_planet )
+		nNormal.xy *= planetDetail;
+	@end
 	@property( ocean_shore_map )
 		// Calm, smoother surface in the shallows (Shore Wave Damping)
 		nNormal.xy *= inPs.shoreParams.w;

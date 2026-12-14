@@ -9,6 +9,114 @@
 	// END UNIFORM DECLARATION
 
 	@insertpiece( DeclAtmosphereNprSkyFuncs )
+
+	@property( ocean_planet )
+	// ===== Planet ocean helpers (PlanetOcean) =====
+
+	// Same face mapping as PlanetTerraComponent::lodFaceToDirection and PlanetOcean.cpp (faceToDirection). Equal-angle cube: s, t in [-1, 1] -> +-45 degrees.
+	float3 planetFaceDirection( int face, float s, float t )
+	{
+		float3 axis = float3( 1.0f, 0.0f, 0.0f );
+		float3 u = float3( 0.0f, 0.0f, -1.0f );
+		float3 v = float3( 0.0f, 1.0f, 0.0f );
+		if( face == 1 )
+		{
+			axis = float3( -1.0f, 0.0f, 0.0f );
+			u = float3( 0.0f, 0.0f, 1.0f );
+			v = float3( 0.0f, 1.0f, 0.0f );
+		}
+		else if( face == 2 )
+		{
+			axis = float3( 0.0f, 1.0f, 0.0f );
+			u = float3( 1.0f, 0.0f, 0.0f );
+			v = float3( 0.0f, 0.0f, -1.0f );
+		}
+		else if( face == 3 )
+		{
+			axis = float3( 0.0f, -1.0f, 0.0f );
+			u = float3( 1.0f, 0.0f, 0.0f );
+			v = float3( 0.0f, 0.0f, 1.0f );
+		}
+		else if( face == 4 )
+		{
+			axis = float3( 0.0f, 0.0f, 1.0f );
+			u = float3( 1.0f, 0.0f, 0.0f );
+			v = float3( 0.0f, 1.0f, 0.0f );
+		}
+		else if( face == 5 )
+		{
+			axis = float3( 0.0f, 0.0f, -1.0f );
+			u = float3( -1.0f, 0.0f, 0.0f );
+			v = float3( 0.0f, 1.0f, 0.0f );
+		}
+		return normalize( axis + u * tan( s * 0.785398163f ) + v * tan( t * 0.785398163f ) );
+	}
+
+	// Shore map (PlanetOcean::updateShoreMap): 3 x 2 atlas of the cube faces, texel centres at (x + 0.5) / texelsPerFace
+	float2 planetShoreUv( int face, float s, float t, float texelsPerFace )
+	{
+		float halfTexel = 0.5f / texelsPerFace;
+		float2 faceUv = clamp( float2( s, t ) * 0.5f + 0.5f, float2( halfTexel, halfTexel ), float2( 1.0f - halfTexel, 1.0f - halfTexel ) );
+		int row = face / 3;
+		int column = face - row * 3;
+		return float2( ( float( column ) + faceUv.x ) / 3.0f, ( float( row ) + faceUv.y ) / 2.0f );
+	}
+
+	// Fade of one wave: 0 near the poles of its direction (the fronts would meet in a point there) and with the distance
+	// (a wave needs about 4 quads per wave length, the patches get coarser with the distance).
+	float planetWaveFade( float tangentLength, float waveNumber, float dist, float fadeDistance )
+	{
+		float waveLength = 6.2831853f / max( waveNumber, 0.0001f );
+		float fadeEnd = min( fadeDistance, waveLength * 24.0f );
+		return smoothstep( 0.05f, 0.3f, tangentLength ) * ( 1.0f - smoothstep( fadeEnd * 0.5f, fadeEnd, dist ) );
+	}
+
+	// Gerstner offset of one wave on the sphere. xyz = offset (planet-local m), w = crest (horizontal compression, for the foam)
+	float4 planetGerstnerWave( float3 dir, float radius, float dist, float fadeDistance, float4 waveDir, float amp, float horiz, float phase )
+	{
+		float3 tangentRaw = waveDir.xyz - dir * dot( waveDir.xyz, dir );
+		float tangentLength = length( tangentRaw );
+		float3 tangent = tangentRaw / max( tangentLength, 0.0001f );
+		float fade = planetWaveFade( tangentLength, waveDir.w, dist, fadeDistance );
+		float theta = waveDir.w * dot( waveDir.xyz, dir ) * radius - phase;
+		float s = sin( theta );
+		float c = cos( theta );
+		return float4( tangent * ( horiz * fade * c ) + dir * ( amp * fade * s ), horiz * waveDir.w * tangentLength * fade * s );
+	}
+
+	// Sum of the 4 waves. dist = distance of the undisplaced point to the camera (same value in every patch that shares the point)
+	float4 planetGerstner( float3 dir, float radius, float dist, float fadeDistance, float4 waveDir0, float4 waveDir1, float4 waveDir2, float4 waveDir3,
+						   float4 waveAmp, float4 waveHoriz, float4 wavePhase )
+	{
+		return planetGerstnerWave( dir, radius, dist, fadeDistance, waveDir0, waveAmp.x, waveHoriz.x, wavePhase.x ) +
+			   planetGerstnerWave( dir, radius, dist, fadeDistance, waveDir1, waveAmp.y, waveHoriz.y, wavePhase.y ) +
+			   planetGerstnerWave( dir, radius, dist, fadeDistance, waveDir2, waveAmp.z, waveHoriz.z, wavePhase.z ) +
+			   planetGerstnerWave( dir, radius, dist, fadeDistance, waveDir3, waveAmp.w, waveHoriz.w, wavePhase.w );
+	}
+
+	// Slope of one wave: xyz = tangent * slope, w = horizontal compression (Gerstner normal term)
+	float4 planetGerstnerSlope( float3 dir, float radius, float dist, float fadeDistance, float4 waveDir, float amp, float horiz, float phase )
+	{
+		float3 tangentRaw = waveDir.xyz - dir * dot( waveDir.xyz, dir );
+		float tangentLength = length( tangentRaw );
+		float3 tangent = tangentRaw / max( tangentLength, 0.0001f );
+		float fade = planetWaveFade( tangentLength, waveDir.w, dist, fadeDistance );
+		float theta = waveDir.w * dot( waveDir.xyz, dir ) * radius - phase;
+		float waveFactor = waveDir.w * tangentLength * fade;
+		return float4( tangent * ( amp * waveFactor * cos( theta ) ), horiz * waveFactor * sin( theta ) );
+	}
+
+	// Normal of the displaced surface (planet-local)
+	float3 planetGerstnerNormal( float3 dir, float radius, float dist, float fadeDistance, float4 waveDir0, float4 waveDir1, float4 waveDir2, float4 waveDir3,
+								 float4 waveAmp, float4 waveHoriz, float4 wavePhase )
+	{
+		float4 slope = planetGerstnerSlope( dir, radius, dist, fadeDistance, waveDir0, waveAmp.x, waveHoriz.x, wavePhase.x ) +
+					   planetGerstnerSlope( dir, radius, dist, fadeDistance, waveDir1, waveAmp.y, waveHoriz.y, wavePhase.y ) +
+					   planetGerstnerSlope( dir, radius, dist, fadeDistance, waveDir2, waveAmp.z, waveHoriz.z, wavePhase.z ) +
+					   planetGerstnerSlope( dir, radius, dist, fadeDistance, waveDir3, waveAmp.w, waveHoriz.w, wavePhase.w );
+		return normalize( dir * ( 1.0f - slope.w ) - slope.xyz );
+	}
+	@end
 @end
 
 @piece( VertexOceanTransform )
@@ -59,6 +167,7 @@
 		uVertexPos.y = min( uVertexPos.y, cellData.numVertsPerLine.z );
 	@end
 
+@property( !ocean_planet )
 	uint lodLevel = cellData.numVertsPerLine.y;
 	uVertexPos = uVertexPos << lodLevel;
 
@@ -305,6 +414,205 @@
 
 	// Convert to view space
 	outVs.normal = normalize( mul( normalWS, toFloat3x3( passBuf.view ) ) );
+@else
+	// ===== Planet ocean (PlanetOcean): one quadtree patch of an equal-angle cube face, built from the vertex id like the flat cells =====
+	// Grid x runs along the face V axis and grid y along U, so the triangles have the same winding as the flat ocean
+	// (front face = outwards, datablock culls clockwise like OceanComponent).
+	// The grid has one extra ring of vertices around the patch: the skirt, pulled down below the water, it hides the small gaps
+	// between patches of different quadtree levels.
+	int planetQuads = cellData.patchInfo.y;
+	int planetGridX = int( uVertexPos.x ) - 1;
+	int planetGridY = int( uVertexPos.y ) - 1;
+	bool planetSkirt = planetGridX < 0 || planetGridY < 0 || planetGridX > planetQuads || planetGridY > planetQuads;
+	planetGridX = clamp( planetGridX, 0, planetQuads );
+	planetGridY = clamp( planetGridY, 0, planetQuads );
+
+	float timer = cellData.oceanTime.x;
+	int planetFace = cellData.patchInfo.x;
+	float planetRadius = cellData.patch.w;
+	float planetStep = cellData.patch.z;
+	float3 planetCamera = cellData.cameraLocal.xyz;
+	float planetWaveFadeDistance = cellData.planetParams.w;
+
+	float planetS = cellData.patch.x + float( planetGridY ) * planetStep;
+	float planetT = cellData.patch.y + float( planetGridX ) * planetStep;
+	float3 planetDir = planetFaceDirection( planetFace, planetS, planetT );
+	float3 planetBase = planetDir * planetRadius;
+	float planetDist = length( planetBase - planetCamera );
+
+	// Gerstner waves (sea level stays at the radius, the waves go up and down around it)
+	float4 planetWave = planetGerstner( planetDir, planetRadius, planetDist, planetWaveFadeDistance,
+										cellData.waveDir0, cellData.waveDir1, cellData.waveDir2, cellData.waveDir3,
+										cellData.waveAmp, cellData.waveHoriz, cellData.wavePhase );
+	float3 planetLocal = planetBase + planetWave.xyz;
+
+	// Morph (CDLOD): towards the border of the coarser patches every odd vertex moves onto the edge of the coarser grid
+	// (middle of its two even neighbours, displaced like in the coarser patch), so there is no gap and no popping.
+	float planetMorphEnd = cellData.cameraLocal.w;
+	if( planetMorphEnd > 0.0f )
+	{
+		float planetMorph = saturate( ( planetDist - planetMorphEnd * 0.7f ) / ( planetMorphEnd * 0.3f ) );
+		int planetOddX = planetGridX & 1;
+		int planetOddY = planetGridY & 1;
+		if( planetMorph > 0.0f && ( planetOddX != 0 || planetOddY != 0 ) )
+		{
+			float planetSA = cellData.patch.x + float( planetGridY - planetOddY ) * planetStep;
+			float planetTA = cellData.patch.y + float( planetGridX - planetOddX ) * planetStep;
+			float planetSB = cellData.patch.x + float( planetGridY + planetOddY ) * planetStep;
+			float planetTB = cellData.patch.y + float( planetGridX + planetOddX ) * planetStep;
+
+			float3 planetDirA = planetFaceDirection( planetFace, planetSA, planetTA );
+			float3 planetDirB = planetFaceDirection( planetFace, planetSB, planetTB );
+			float3 planetBaseA = planetDirA * planetRadius;
+			float3 planetBaseB = planetDirB * planetRadius;
+			float3 planetPosA = planetBaseA + planetGerstner( planetDirA, planetRadius, length( planetBaseA - planetCamera ), planetWaveFadeDistance,
+															  cellData.waveDir0, cellData.waveDir1, cellData.waveDir2, cellData.waveDir3,
+															  cellData.waveAmp, cellData.waveHoriz, cellData.wavePhase ).xyz;
+			float3 planetPosB = planetBaseB + planetGerstner( planetDirB, planetRadius, length( planetBaseB - planetCamera ), planetWaveFadeDistance,
+															  cellData.waveDir0, cellData.waveDir1, cellData.waveDir2, cellData.waveDir3,
+															  cellData.waveAmp, cellData.waveHoriz, cellData.wavePhase ).xyz;
+			planetLocal = lerp( planetLocal, ( planetPosA + planetPosB ) * 0.5f, planetMorph );
+		}
+	}
+
+	float3 planetNormalLocal = planetGerstnerNormal( planetDir, planetRadius, planetDist, planetWaveFadeDistance,
+													 cellData.waveDir0, cellData.waveDir1, cellData.waveDir2, cellData.waveDir3,
+													 cellData.waveAmp, cellData.waveHoriz, cellData.wavePhase );
+	float planetCrest = saturate( planetWave.w );
+
+	@property( ocean_shore_map )
+		// ===== Shore (PlanetOcean::updateShoreMap): terrain height above the sea level, baked by the PlanetTerraComponent =====
+		float shoreTexels = max( cellData.shoreInfo.x, 32.0f );
+		float shoreMaxDepth = max( cellData.shoreInfo.y, 0.1f );
+		float shoreMaxDistance = max( cellData.shoreParams1.z, 1.0f );
+
+		float shoreHeight = OGRE_SampleLevel( shoreMap, samplerState@value(shoreMap), planetShoreUv( planetFace, planetS, planetT, shoreTexels ), 0 ).x;
+
+		// Gradient of the terrain height (planet-local, metres per metre) from samples 1.5 texels to both sides. It points up the slope,
+		// towards the coast. The bilinear map is smooth enough over 3 texels (a gradient over one texel jitters from vertex to vertex).
+		float shoreStep = 3.0f / shoreTexels;
+		float shoreHeightS1 = OGRE_SampleLevel( shoreMap, samplerState@value(shoreMap), planetShoreUv( planetFace, planetS + shoreStep, planetT, shoreTexels ), 0 ).x;
+		float shoreHeightS0 = OGRE_SampleLevel( shoreMap, samplerState@value(shoreMap), planetShoreUv( planetFace, planetS - shoreStep, planetT, shoreTexels ), 0 ).x;
+		float shoreHeightT1 = OGRE_SampleLevel( shoreMap, samplerState@value(shoreMap), planetShoreUv( planetFace, planetS, planetT + shoreStep, shoreTexels ), 0 ).x;
+		float shoreHeightT0 = OGRE_SampleLevel( shoreMap, samplerState@value(shoreMap), planetShoreUv( planetFace, planetS, planetT - shoreStep, shoreTexels ), 0 ).x;
+		float3 shoreAxisS = ( planetFaceDirection( planetFace, planetS + shoreStep, planetT ) - planetFaceDirection( planetFace, planetS - shoreStep, planetT ) ) * planetRadius;
+		float3 shoreAxisT = ( planetFaceDirection( planetFace, planetS, planetT + shoreStep ) - planetFaceDirection( planetFace, planetS, planetT - shoreStep ) ) * planetRadius;
+		float3 shoreGradient = shoreAxisS * ( ( shoreHeightS1 - shoreHeightS0 ) / max( dot( shoreAxisS, shoreAxisS ), 0.0001f ) ) +
+							   shoreAxisT * ( ( shoreHeightT1 - shoreHeightT0 ) / max( dot( shoreAxisT, shoreAxisT ), 0.0001f ) );
+		shoreGradient -= planetDir * dot( shoreGradient, planetDir );
+		float shoreSlope = length( shoreGradient );
+		// Direction towards the open sea (down the slope)
+		float3 toSea = shoreSlope > 0.00001f ? -shoreGradient / shoreSlope : float3( 0.0f, 0.0f, 0.0f );
+		// On a flat sea floor the direction is noise
+		float toSeaReliable = smoothstep( 0.008f, 0.04f, shoreSlope );
+
+		// Same meaning as the flat ocean: depth 0..1 (of Shore Max Depth), distance to the coast line in metres.
+		// The distance is estimated from depth and slope; deeper than Shore Max Depth is open sea.
+		float shoreDepthM = max( -shoreHeight, 0.0f );
+		float shoreDepth = saturate( shoreDepthM / shoreMaxDepth );
+		float shoreDistEstimate = saturate( shoreDepthM / max( shoreSlope, 0.02f ) / shoreMaxDistance );
+		float shoreDist01 = lerp( shoreDistEstimate, 1.0f, smoothstep( 0.7f, 1.0f, shoreDepth ) );
+		float shoreDistM = shoreDist01 * shoreMaxDistance;
+
+		// Calmer water in the shallows. The Gerstner waves are centred around the sea level, so here the geometry may be calmed too.
+		float shoreCalm = lerp( 1.0f - saturate( cellData.shoreParams0.w ), 1.0f, smoothstep( 0.0f, 1.0f, shoreDepth ) );
+		planetLocal = planetBase + ( planetLocal - planetBase ) * shoreCalm;
+		planetNormalLocal = normalize( lerp( planetDir, planetNormalLocal, shoreCalm ) );
+		planetCrest *= shoreCalm;
+
+		// Surf: breakers running towards the coast (same profile as the flat ocean). The phase grows with the distance and the time
+		// moves it towards distance 0. v = frac(phase): 0..0.3 = front (shore side, flat bottom up to the crest), 0.3..1 = back (sea side).
+		float surfWaveLength = max( cellData.shoreParams0.x, 0.5f );
+		float surfPhase = shoreDistM / surfWaveLength + frac( timer * cellData.shoreParams0.y / surfWaveLength ) + 0.3f;
+		// Grows towards the coast (shoaling), nothing beyond max distance, smaller where it runs up the beach
+		float surfEnvelope = 1.0f - smoothstep( 0.0f, 1.0f, shoreDist01 );
+		surfEnvelope *= lerp( 0.35f, 1.0f, smoothstep( 0.0f, 0.1f, shoreDepth ) );
+		// Variation along the coast, so that the crests are not perfect rings around the island
+		float shoreVariation = 0.5f + 0.5f * sin( dot( planetBase, float3( 0.061f, 0.047f, 0.053f ) ) + 2.0f * sin( dot( planetBase, float3( -0.023f, 0.031f, 0.017f ) ) ) );
+		surfEnvelope *= saturate( 0.45f + ( shoreVariation - 0.5f ) * 1.8f );
+		// Not on land (the map says terrain above the sea level there, the water is hidden anyway)
+		surfEnvelope *= 1.0f - smoothstep( 0.0f, 0.5f, shoreHeight );
+		float surfAmp = cellData.shoreParams0.z * surfEnvelope;
+
+		// Breaking: the closer to the coast, the further the upper part of the wave is pushed forward (towards the coast). The shift grows
+		// with the cube of the height on the wave, so the bottom stays where it is and the crest leans forward and finally hangs over the
+		// front (plunging lip). Overhanging triangles face backwards, the datablock is double sided while there is surf (PlanetOcean).
+		float surfBreak = smoothstep( 0.0f, 1.0f, 1.0f - smoothstep( 0.03f, 0.55f, shoreDist01 ) );
+		// Capped by the wave length: a stronger lean folds the lip over several metres between two vertices.
+		// No lean right at the beach (shallow water), where the lip would be pushed into the terrain.
+		float surfLean = min( surfAmp * 1.2f, 0.15f * surfWaveLength ) * surfBreak * toSeaReliable * smoothstep( 0.04f, 0.2f, shoreDepth );
+
+		// Profile evaluated at the vertex (x) and a bit further out to sea (y), the difference gives the slope for the normal
+		float surfEps = 0.15f;
+		float2 surfV = frac( float2( surfPhase, surfPhase + surfEps / surfWaveLength ) );
+		// Front: wide and concave (flat at the bottom, steep at the top). Back: rounded crest, long flat tail. Normalized height 0..1.
+		float2 surfFrontT = saturate( surfV / 0.3f );
+		float2 surfBackT = saturate( ( surfV - 0.3f ) / 0.7f );
+		float2 surfIsBack = step( float2( 0.3f, 0.3f ), surfV );
+		float2 surfY = lerp( surfFrontT * surfFrontT, 1.0f - surfBackT * surfBackT * ( 3.0f - 2.0f * surfBackT ), surfIsBack );
+		// Forward shift: only the upper part of the wave, strongest at the crest
+		float2 surfShift = surfY * surfY * surfY * lerp( float2( 1.0f, 1.0f ), 1.0f - surfBackT, surfIsBack );
+		// The lip sinks a little while it hangs over (falls down in front of the wave)
+		float2 surfDrop = surfShift * surfShift * 0.25f;
+
+		planetLocal += planetDir * ( surfAmp * ( surfY.x - surfDrop.x * surfBreak ) );
+		planetLocal -= toSea * ( surfLean * surfShift.x );
+
+		// Slope along the direction to the sea: height change and forward-shift change per metre
+		float surfSlopeY = surfAmp * ( ( surfY.y - surfDrop.y * surfBreak ) - ( surfY.x - surfDrop.x * surfBreak ) ) / surfEps;
+		float surfSlopeShift = surfLean * ( surfShift.y - surfShift.x ) / surfEps;
+
+		// Surf geometry must be lit too. Below 0 along the up axis = overhang: the normal points down/forward (underside of the lip)
+		float3 surfNormal = planetNormalLocal - planetDir * surfSlopeShift - toSea * surfSlopeY;
+		planetNormalLocal = dot( surfNormal, surfNormal ) > 0.000001f ? normalize( surfNormal ) : planetDir;
+
+		outVs.shoreData = float4( shoreDepth, shoreDistM, surfPhase, surfEnvelope );
+		outVs.shoreParams = float4( cellData.shoreParams1.x, cellData.shoreParams1.y, cellData.shoreParams1.w, shoreCalm );
+	@end
+
+	if( planetSkirt )
+	{
+		planetLocal -= planetDir * cellData.planetParams.z;
+	}
+
+	float3 worldPos;
+	worldPos.x = dot( cellData.worldRow0.xyz, planetLocal ) + cellData.worldRow0.w;
+	worldPos.y = dot( cellData.worldRow1.xyz, planetLocal ) + cellData.worldRow1.w;
+	worldPos.z = dot( cellData.worldRow2.xyz, planetLocal ) + cellData.worldRow2.w;
+
+	float3 normalWS = normalize( float3( dot( cellData.worldRow0.xyz, planetNormalLocal ),
+										 dot( cellData.worldRow1.xyz, planetNormalLocal ),
+										 dot( cellData.worldRow2.xyz, planetNormalLocal ) ) );
+
+	// ===== Ocean wave parameters (same meaning as the flat ocean) =====
+	float freqScale = cellData.oceanTime.z;
+	float uvScale = asfloat( cellData.numVertsPerLine.w ) * freqScale;
+	const float TEXTURE_DEPTH = 128.0f;
+
+	outVs.wavesIntensity = cellData.planetParams.x;
+	// Crest of the Gerstner waves (horizontal compression), the pixel shader puts foam and lighter colour there
+	outVs.waveHeight = planetCrest;
+	outVs.uv0.xy = float2( planetS, planetT ) * 0.5f + 0.5f;
+	outVs.uv1 = float3( 0.0f, 0.0f, 0.0f );
+	outVs.uv2 = float3( 0.0f, 0.0f, 0.0f );
+	outVs.uv3 = float3( 0.0f, 0.0f, 0.0f );
+	outVs.uv4 = float3( 0.0f, 0.0f, 0.0f );
+	outVs.blendWeight = float3( 0.0f, 0.0f, 0.0f );
+
+	// The wave texture sticks to the undisplaced sea level (no swimming texture on the moving waves)
+	outVs.planetPos = planetBase;
+	outVs.planetNormal = planetDir;
+	outVs.planetData = float4( uvScale, fmod( timer * 0.08f, TEXTURE_DEPTH ), fmod( timer * 0.076f, TEXTURE_DEPTH ), cellData.planetParams.y );
+
+	// ===== World position output =====
+	outVs.wpos = worldPos.xyz;
+
+	// ===== Transform to view/clip space =====
+	@insertpiece( VertexOceanTransform )
+
+	// Convert to view space
+	outVs.normal = normalize( mul( normalWS, toFloat3x3( passBuf.view ) ) );
+@end
 
 	// ===== No shadow calculations =====
 	@insertpiece( DoShadowReceiveVS )

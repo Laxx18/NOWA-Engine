@@ -14,6 +14,7 @@
 #include "utilities/XMLConverter.h"
 
 #include "OgreAbiUtils.h"
+#include "OgreBitwise.h"
 #include "OgreImage2.h"
 #include "OgreLogManager.h"
 #include "OgreMesh2Serializer.h"
@@ -2379,6 +2380,9 @@ namespace NOWA
         this->lodRunning = false;
         this->lodTextureMode = false;
 
+        // Shore map of the planet ocean is only valid while the LOD runs
+        this->shoreReset(true);
+
         PlanetTerra* p = this->planet;
         const bool goVisible = this->gameObjectPtr->isVisible();
 
@@ -3141,6 +3145,9 @@ namespace NOWA
                 it = this->lodChunks.erase(it);
             }
         }
+
+        // Shore map for the planet ocean (own time budget)
+        this->shoreUpdate(cameraLocal, dt);
 
         // 6) Periodic property sync (datablock, shadows, render queue, flags) and re-hiding of the
         //    64x64 item (GameObject::setVisible shows every object attached to the node again)
@@ -4066,6 +4073,302 @@ namespace NOWA
         gameObjectControllerClass.def("castPlanetTerraComponent", &GameObjectController::cast<PlanetTerraComponent>);
 
         LuaScriptApi::getInstance()->addClassToCollection("GameObject", "PlanetTerraComponent getPlanetTerraComponent()", "Gets the PlanetTerraComponent from this GameObject.");
+    }
+
+    // =========================================================================
+    //  Shore map for the PlanetOceanComponent (surf, foam, shallow tint)
+    // =========================================================================
+
+    namespace
+    {
+        constexpr int SHORE_TILE_TEXELS = 32;            // texels per shore tile edge
+        constexpr int SHORE_CLASSIFY_SAMPLES = 5;        // coarse height samples per tile edge for the classification
+        constexpr double SHORE_FRAME_BUDGET_MS = 1.5;    // logic-thread time per planet and frame (classification + baking)
+        constexpr Ogre::Real SHORE_MAX_ALTITUDE = 4000.0f; // no baking while the camera is higher above the sea
+        constexpr Ogre::Real SHORE_LAND_LIMIT = 3.0f;    // terrain higher above the sea than this needs no shore data
+        constexpr Ogre::Real SHORE_HEIGHT_CLAMP = 1000.0f;
+
+        struct ShoreMapSettings
+        {
+            bool enabled = false;
+            int texelsPerFace = 0;
+            Ogre::Real seaRadius = 0.0f;
+            Ogre::Real maxDepth = 4.0f;
+        };
+
+        // Reads the PlanetOceanComponent on the same game object by its attributes (no plugin link)
+        ShoreMapSettings lodGetShoreMapSettings(GameObject* gameObject)
+        {
+            ShoreMapSettings settings;
+            if (nullptr == gameObject)
+            {
+                return settings;
+            }
+
+            for (auto& component : *gameObject->getComponents())
+            {
+                GameObjectCompPtr componentPtr = std::get<COMPONENT>(component);
+                if (nullptr == componentPtr || "PlanetOceanComponent" != componentPtr->getClassName())
+                {
+                    continue;
+                }
+
+                Variant* activatedAttribute = componentPtr->getAttribute("Activated");
+                Variant* radiusAttribute = componentPtr->getAttribute("Radius");
+                Variant* resolutionAttribute = componentPtr->getAttribute("Shore Map Resolution");
+                Variant* maxDepthAttribute = componentPtr->getAttribute("Shore Max Depth");
+                if (nullptr == radiusAttribute || nullptr == resolutionAttribute || nullptr == maxDepthAttribute)
+                {
+                    continue;
+                }
+                if (nullptr != activatedAttribute && false == activatedAttribute->getBool())
+                {
+                    continue;
+                }
+
+                const unsigned int resolution = resolutionAttribute->getUInt();
+                if (0u == resolution)
+                {
+                    continue;
+                }
+
+                // Multiple of the tile size, 64 .. 4096 texels per cube face edge (atlas 3N x 2N half floats)
+                int texels = static_cast<int>(std::min(resolution, 4096u));
+                texels = ((texels + SHORE_TILE_TEXELS - 1) / SHORE_TILE_TEXELS) * SHORE_TILE_TEXELS;
+                texels = std::max(64, texels);
+
+                settings.enabled = true;
+                settings.texelsPerFace = texels;
+                settings.seaRadius = radiusAttribute->getReal();
+                settings.maxDepth = std::max(0.1f, maxDepthAttribute->getReal());
+                return settings;
+            }
+            return settings;
+        }
+    }
+
+    void PlanetTerraComponent::shoreReset(bool clearOcean)
+    {
+        const bool wasActive = this->shoreActive;
+
+        this->shoreActive = false;
+        this->shoreRecreate = false;
+        this->shoreTexelsPerFace = 0;
+        this->shoreSeaRadius = 0.0f;
+        this->shoreMaxDepth = 0.0f;
+        this->shoreHeightVersion = 0u;
+        this->shoreClassifyNext = 0u;
+        this->shoreCandidates.clear();
+        this->shoreCandidatesDirty = false;
+        this->shoreSortCamera = Ogre::Vector3(std::numeric_limits<Ogre::Real>::max());
+        this->shoreTiles.clear();
+        this->shoreTilesSent = 0u;
+        this->shoreResyncTimer = 0.0f;
+
+        if (true == clearOcean && true == wasActive && nullptr != this->gameObjectPtr)
+        {
+            Ogre::SceneNode* node = this->gameObjectPtr->getSceneNode();
+            NOWA::GraphicsModule::RenderCommand renderCommand = [node]()
+            {
+                PlanetOcean* ocean = PlanetOcean::getForSceneNode(node);
+                if (nullptr != ocean)
+                {
+                    ocean->clearShoreMap();
+                }
+            };
+            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "PlanetTerraComponent::shoreReset");
+        }
+    }
+
+    void PlanetTerraComponent::shoreClassifyTiles(double budgetMs, const std::chrono::steady_clock::time_point& start)
+    {
+        // A tile needs shore data if its terrain can come near the sea level: between the end of the shallow water
+        // (Shore Max Depth) and a few metres above the sea. The coarse height (planet shape) is sampled 5 x 5 times per tile;
+        // the margin covers the fine detail noise and the coarse shape between the samples.
+        const int tilesPerEdge = this->shoreTexelsPerFace / SHORE_TILE_TEXELS;
+        const size_t tileCount = 6u * static_cast<size_t>(tilesPerEdge) * static_cast<size_t>(tilesPerEdge);
+        const Ogre::Real detailMargin = 2.0f * std::fabs(this->lodDetailAmplitude->getReal()) + 4.0f;
+        const Ogre::Real lowerLimit = -(this->shoreMaxDepth + 1.0f);
+        const Ogre::Real tileStep = 2.0f / static_cast<Ogre::Real>(tilesPerEdge);
+
+        size_t processed = 0u;
+        while (this->shoreClassifyNext < tileCount)
+        {
+            const size_t index = this->shoreClassifyNext++;
+            const int face = static_cast<int>(index / (static_cast<size_t>(tilesPerEdge) * static_cast<size_t>(tilesPerEdge)));
+            const int rest = static_cast<int>(index % (static_cast<size_t>(tilesPerEdge) * static_cast<size_t>(tilesPerEdge)));
+            const int tileY = rest / tilesPerEdge;
+            const int tileX = rest % tilesPerEdge;
+
+            const Ogre::Real s0 = -1.0f + static_cast<Ogre::Real>(tileX) * tileStep;
+            const Ogre::Real t0 = -1.0f + static_cast<Ogre::Real>(tileY) * tileStep;
+
+            Ogre::Real minHeight = std::numeric_limits<Ogre::Real>::max();
+            Ogre::Real maxHeight = -std::numeric_limits<Ogre::Real>::max();
+            for (int j = 0; j < SHORE_CLASSIFY_SAMPLES; ++j)
+            {
+                const Ogre::Real t = t0 + tileStep * static_cast<Ogre::Real>(j) / static_cast<Ogre::Real>(SHORE_CLASSIFY_SAMPLES - 1);
+                for (int i = 0; i < SHORE_CLASSIFY_SAMPLES; ++i)
+                {
+                    const Ogre::Real s = s0 + tileStep * static_cast<Ogre::Real>(i) / static_cast<Ogre::Real>(SHORE_CLASSIFY_SAMPLES - 1);
+                    const Ogre::Real height = this->lodRadius + this->lodCoarseHeight(lodFaceToDirection(face, s, t)) - this->shoreSeaRadius;
+                    minHeight = std::min(minHeight, height);
+                    maxHeight = std::max(maxHeight, height);
+                }
+            }
+
+            const Ogre::Real margin = detailMargin + 0.25f * (maxHeight - minHeight);
+            if (maxHeight + margin >= lowerLimit && minHeight - margin <= SHORE_LAND_LIMIT)
+            {
+                ShoreTileCandidate candidate;
+                candidate.face = face;
+                candidate.x = tileX;
+                candidate.y = tileY;
+                candidate.center = lodFaceToDirection(face, s0 + 0.5f * tileStep, t0 + 0.5f * tileStep);
+                this->shoreCandidates.push_back(candidate);
+                this->shoreCandidatesDirty = true;
+            }
+
+            if (0u == (++processed & 63u) && lodElapsedMs(start) >= budgetMs)
+            {
+                break;
+            }
+        }
+    }
+
+    PlanetOcean::ShoreTilePtr PlanetTerraComponent::shoreBakeTile(const ShoreTileCandidate& candidate) const
+    {
+        // Terrain height above the sea level per texel centre, the same surface as the LOD chunks (coarse shape + detail noise)
+        std::shared_ptr<PlanetOcean::ShoreTile> tile = std::make_shared<PlanetOcean::ShoreTile>();
+        tile->face = candidate.face;
+        tile->x0 = candidate.x * SHORE_TILE_TEXELS;
+        tile->y0 = candidate.y * SHORE_TILE_TEXELS;
+        tile->size = SHORE_TILE_TEXELS;
+        tile->heights.resize(static_cast<size_t>(SHORE_TILE_TEXELS) * static_cast<size_t>(SHORE_TILE_TEXELS));
+
+        const Ogre::Real texelStep = 2.0f / static_cast<Ogre::Real>(this->shoreTexelsPerFace);
+        for (int y = 0; y < SHORE_TILE_TEXELS; ++y)
+        {
+            const Ogre::Real t = -1.0f + (static_cast<Ogre::Real>(tile->y0 + y) + 0.5f) * texelStep;
+            for (int x = 0; x < SHORE_TILE_TEXELS; ++x)
+            {
+                const Ogre::Real s = -1.0f + (static_cast<Ogre::Real>(tile->x0 + x) + 0.5f) * texelStep;
+                Ogre::Real height = this->lodRadius + this->getLodSurfaceHeight(lodFaceToDirection(candidate.face, s, t)) - this->shoreSeaRadius;
+                height = std::max(-SHORE_HEIGHT_CLAMP, std::min(SHORE_HEIGHT_CLAMP, height));
+                tile->heights[static_cast<size_t>(y) * static_cast<size_t>(SHORE_TILE_TEXELS) + static_cast<size_t>(x)] = Ogre::Bitwise::floatToHalf(height);
+            }
+        }
+        return tile;
+    }
+
+    void PlanetTerraComponent::shoreUpdate(const Ogre::Vector3& cameraLocal, Ogre::Real dt)
+    {
+        const ShoreMapSettings settings = lodGetShoreMapSettings(this->gameObjectPtr.get());
+        if (false == settings.enabled)
+        {
+            if (true == this->shoreActive)
+            {
+                this->shoreReset(true);
+            }
+            return;
+        }
+
+        const Ogre::Real cameraAltitude = cameraLocal.length() - settings.seaRadius;
+
+        // Far away (other planet, orbit): free the shore map, it is baked again on the next approach
+        if (cameraAltitude > 2.0f * SHORE_MAX_ALTITUDE)
+        {
+            if (true == this->shoreActive)
+            {
+                this->shoreReset(true);
+            }
+            return;
+        }
+
+        // (Re)start on new settings or a changed planet surface
+        if (false == this->shoreActive || settings.texelsPerFace != this->shoreTexelsPerFace || settings.seaRadius != this->shoreSeaRadius ||
+            settings.maxDepth != this->shoreMaxDepth || this->lodHeightVersion != this->shoreHeightVersion)
+        {
+            this->shoreReset(false);
+            this->shoreActive = true;
+            this->shoreRecreate = true;
+            this->shoreTexelsPerFace = settings.texelsPerFace;
+            this->shoreSeaRadius = settings.seaRadius;
+            this->shoreMaxDepth = settings.maxDepth;
+            this->shoreHeightVersion = this->lodHeightVersion;
+        }
+
+        const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+
+        if (cameraAltitude <= SHORE_MAX_ALTITUDE)
+        {
+            // 1) Find the coastal tiles (whole planet, spread over a few frames)
+            this->shoreClassifyTiles(SHORE_FRAME_BUDGET_MS * 0.5, start);
+
+            // 2) Nearest tiles first (sorted again when the camera travelled a bit)
+            Ogre::Vector3 cameraDir = cameraLocal;
+            if (cameraDir.squaredLength() > 1e-6f)
+            {
+                cameraDir.normalise();
+            }
+            else
+            {
+                cameraDir = Ogre::Vector3::UNIT_Y;
+            }
+            if (true == this->shoreCandidatesDirty || cameraLocal.distance(this->shoreSortCamera) > 300.0f)
+            {
+                this->shoreCandidatesDirty = false;
+                this->shoreSortCamera = cameraLocal;
+                std::sort(this->shoreCandidates.begin(), this->shoreCandidates.end(),
+                    [&cameraDir](const ShoreTileCandidate& a, const ShoreTileCandidate& b)
+                    {
+                        return a.center.dotProduct(cameraDir) < b.center.dotProduct(cameraDir);
+                    });
+            }
+
+            // 3) Bake within the time budget (at least one tile per frame)
+            bool bakedOne = false;
+            while (false == this->shoreCandidates.empty() && (false == bakedOne || lodElapsedMs(start) < SHORE_FRAME_BUDGET_MS))
+            {
+                const ShoreTileCandidate candidate = this->shoreCandidates.back();
+                this->shoreCandidates.pop_back();
+                this->shoreTiles.push_back(this->shoreBakeTile(candidate));
+                bakedOne = true;
+            }
+        }
+
+        // 4) Hand new tiles to the ocean. Every 2 s also without new tiles: a recreated ocean (other radius, datablock, ...)
+        //    has no shore map yet and then builds it from all tiles.
+        this->shoreResyncTimer += dt;
+        const bool resync = this->shoreResyncTimer >= 2.0f;
+        if (false == this->shoreRecreate && false == resync && this->shoreTilesSent == this->shoreTiles.size())
+        {
+            return;
+        }
+        if (true == resync)
+        {
+            this->shoreResyncTimer = 0.0f;
+        }
+
+        Ogre::SceneNode* node = this->gameObjectPtr->getSceneNode();
+        std::vector<PlanetOcean::ShoreTilePtr> tiles = this->shoreTiles;
+        const size_t firstNewTile = this->shoreTilesSent;
+        const bool recreate = this->shoreRecreate;
+        const int texelsPerFace = this->shoreTexelsPerFace;
+        const float deepFill = -(this->shoreMaxDepth + 1.0f);
+
+        this->shoreTilesSent = this->shoreTiles.size();
+        this->shoreRecreate = false;
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [node, tiles = std::move(tiles), firstNewTile, recreate, texelsPerFace, deepFill]()
+        {
+            PlanetOcean* ocean = PlanetOcean::getForSceneNode(node);
+            if (nullptr != ocean)
+            {
+                ocean->updateShoreMap(texelsPerFace, deepFill, tiles, firstNewTile, recreate);
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "PlanetTerraComponent::shoreUpdate");
     }
 
 } // namespace NOWA

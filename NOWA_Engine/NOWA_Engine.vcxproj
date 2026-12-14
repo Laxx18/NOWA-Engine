@@ -352,6 +352,7 @@
     <ClInclude Include="NOWAPrecompiled.h" />
     <ClInclude Include="ocean\Ocean.h" />
     <ClInclude Include="ocean\OceanCell.h" />
+    <ClInclude Include="ocean\OceanRenderable.h" />
     <ClInclude Include="ocean\OgreHlmsJsonOcean.h" />
     <ClInclude Include="ocean\OgreHlmsOcean.h" />
     <ClInclude Include="ocean\OgreHlmsOceanDatablock.h" />

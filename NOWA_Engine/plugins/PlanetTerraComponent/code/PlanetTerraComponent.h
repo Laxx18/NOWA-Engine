@@ -12,6 +12,7 @@ GPL v3
 #include "gameobject/GameObjectComponent.h"
 #include "gameobject/PlanetTerraComponentBase.h"
 #include "main/Events.h"
+#include "planetocean/PlanetOcean.h"
 #include "planetterra/PlanetTerra.h"
 
 // OIS forward declarations (included via NOWAPrecompiled typically)
@@ -20,6 +21,7 @@ GPL v3
 
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <limits>
 #include <memory>
 #include <unordered_map>
@@ -606,6 +608,20 @@ namespace NOWA
         static uint64_t lodDirectionToKey(const Ogre::Vector3& dir, int level);
         bool lodRayIntersectLocal(const Ogre::Vector3& origin, const Ogre::Vector3& direction, Ogre::Real& outT) const;
 
+        // Shore map for a PlanetOceanComponent on the same game object (logic thread): terrain height above the sea level
+        // around the coast, baked tile by tile (nearest first) and handed to the PlanetOcean (render thread) for surf and foam.
+        struct ShoreTileCandidate
+        {
+            int face = 0;
+            int x = 0;
+            int y = 0;
+            Ogre::Vector3 center = Ogre::Vector3::UNIT_Y;
+        };
+        void shoreUpdate(const Ogre::Vector3& cameraLocal, Ogre::Real dt);
+        void shoreReset(bool clearOcean);
+        void shoreClassifyTiles(double budgetMs, const std::chrono::steady_clock::time_point& start);
+        PlanetOcean::ShoreTilePtr shoreBakeTile(const ShoreTileCandidate& candidate) const;
+
     private:
         Ogre::String name;
         PlanetTerra* planet = nullptr;
@@ -704,6 +720,21 @@ namespace NOWA
         int lodStationaryFrames = 0;
         Ogre::Vector3 lodCollisionPlanetPosition = Ogre::Vector3::ZERO;
         Ogre::Quaternion lodCollisionPlanetOrientation = Ogre::Quaternion::IDENTITY;
+
+        // Shore map (logic thread)
+        bool shoreActive = false;
+        bool shoreRecreate = false;
+        int shoreTexelsPerFace = 0;
+        Ogre::Real shoreSeaRadius = 0.0f;
+        Ogre::Real shoreMaxDepth = 0.0f;
+        unsigned int shoreHeightVersion = 0u;
+        size_t shoreClassifyNext = 0u;                   // next tile to classify: (face * tiles + y) * tiles + x
+        std::vector<ShoreTileCandidate> shoreCandidates; // coastal tiles not baked yet, nearest at the back
+        bool shoreCandidatesDirty = false;
+        Ogre::Vector3 shoreSortCamera = Ogre::Vector3(std::numeric_limits<Ogre::Real>::max());
+        std::vector<PlanetOcean::ShoreTilePtr> shoreTiles; // all baked tiles
+        size_t shoreTilesSent = 0u;
+        Ogre::Real shoreResyncTimer = 0.0f;
 
         // Render thread only
         std::vector<LodChunkGpuPtr> lodRenderChunks;

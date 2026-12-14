@@ -1,7 +1,7 @@
 #include "NOWAPrecompiled.h"
 
-#include "OceanCell.h"
 #include "Ocean.h"
+#include "OceanCell.h"
 
 #include "Vao/OgreVaoManager.h"
 #include "Vao/OgreVertexArrayObject.h"
@@ -9,19 +9,9 @@
 #include <cmath>
 #include <limits>
 
-
 namespace Ogre
 {
-    OceanCell::OceanCell(Ocean* parentOcean) :
-        m_gridX(0),
-        m_gridZ(0),
-        m_lodLevel(0),
-        m_verticesPerLine(1),
-        m_sizeX(0),
-        m_sizeZ(0),
-        m_vaoManager(0),
-        m_parentOcean(parentOcean),
-        m_useSkirts(false)
+    OceanCell::OceanCell(Ocean* parentOcean) : m_gridX(0), m_gridZ(0), m_lodLevel(0), m_verticesPerLine(1), m_sizeX(0), m_sizeZ(0), m_vaoManager(0), m_parentOcean(parentOcean), m_useSkirts(false)
     {
     }
     //-----------------------------------------------------------------------------------
@@ -31,7 +21,9 @@ namespace Ogre
         VertexArrayObjectArray::const_iterator end = mVaoPerLod[VpNormal].end();
 
         while (itor != end)
+        {
             m_vaoManager->destroyVertexArrayObject(*itor++);
+        }
 
         mVaoPerLod[VpNormal].clear();
         mVaoPerLod[VpShadow].clear();
@@ -42,16 +34,14 @@ namespace Ogre
         assert(mVaoPerLod[VpNormal].empty() && "Already initialized!");
         m_vaoManager = vaoManager;
         m_useSkirts = useSkirts;
-        //Setup bufferless vao
+        // Setup bufferless vao
         VertexBufferPackedVec vertexBuffers;
-        VertexArrayObject* vao = vaoManager->createVertexArrayObject(
-            vertexBuffers, 0, OT_TRIANGLE_STRIP);
+        VertexArrayObject* vao = vaoManager->createVertexArrayObject(vertexBuffers, 0, OT_TRIANGLE_STRIP);
         mVaoPerLod[VpNormal].push_back(vao);
         mVaoPerLod[VpShadow].push_back(vao);
     }
     //-----------------------------------------------------------------------------------
-    void OceanCell::setOrigin(const OceanGridPoint& gridPos, uint32 horizontalPixelDim,
-        uint32 verticalPixelDim, uint32 lodLevel)
+    void OceanCell::setOrigin(const OceanGridPoint& gridPos, uint32 horizontalPixelDim, uint32 verticalPixelDim, uint32 lodLevel)
     {
         m_gridX = gridPos.x;
         m_gridZ = gridPos.z;
@@ -63,18 +53,18 @@ namespace Ogre
         m_sizeX = horizontalPixelDim;
         m_sizeZ = verticalPixelDim;
 
-        //Divide by 2^lodLevel and round up
+        // Divide by 2^lodLevel and round up
         horizontalPixelDim = (horizontalPixelDim + (1u << lodLevel) - 1u) >> lodLevel;
         verticalPixelDim = (verticalPixelDim + (1u << lodLevel) - 1u) >> lodLevel;
 
-        //Add an extra vertex to fill the gaps to the next OceanCell.
+        // Add an extra vertex to fill the gaps to the next OceanCell.
         horizontalPixelDim += 1u;
         verticalPixelDim += 1u;
 
         horizontalPixelDim = std::max(horizontalPixelDim, 2u);
         verticalPixelDim = std::max(verticalPixelDim, 2u);
 
-        if( m_useSkirts )
+        if (m_useSkirts)
         {
             // Add two extra vertices & two extra rows for the skirts.
             horizontalPixelDim += 2u;
@@ -107,22 +97,18 @@ namespace Ogre
             const uint32 thisGridZ = static_cast<uint32>(this->m_gridZ);
             const uint32 nextGridZ = static_cast<uint32>(next->m_gridZ);
 
-            if ((thisGridX + this->m_sizeX == nextGridX ||
-                nextGridX + next->m_sizeX == thisGridX) &&
-                m_gridZ == next->m_gridZ && m_sizeZ == next->m_sizeZ)
+            if ((thisGridX + this->m_sizeX == nextGridX || nextGridX + next->m_sizeX == thisGridX) && m_gridZ == next->m_gridZ && m_sizeZ == next->m_sizeZ)
             {
-                //Merge horizontally
+                // Merge horizontally
                 pos.x = std::min(m_gridX, next->m_gridX);
                 horizontalPixelDim += next->m_sizeX;
 
                 this->setOrigin(pos, horizontalPixelDim, verticalPixelDim, m_lodLevel);
                 merged = true;
             }
-            else if ((thisGridZ + this->m_sizeZ == nextGridZ ||
-                nextGridZ + next->m_sizeZ == thisGridZ) &&
-                m_gridX == next->m_gridX && m_sizeX == next->m_sizeX)
+            else if ((thisGridZ + this->m_sizeZ == nextGridZ || nextGridZ + next->m_sizeZ == thisGridZ) && m_gridX == next->m_gridX && m_sizeX == next->m_sizeX)
             {
-                //Merge vertically
+                // Merge vertically
                 pos.z = std::min(m_gridZ, next->m_gridZ);
                 verticalPixelDim += next->m_sizeZ;
 
@@ -136,21 +122,21 @@ namespace Ogre
     //-----------------------------------------------------------------------
     void OceanCell::uploadToGpu(uint32* RESTRICT_ALIAS gpuPtr) const
     {
-        //uint32 rows = (m_sizeZ + (1u << m_lodLevel) - 1u) >> m_lodLevel;
+        // uint32 rows = (m_sizeZ + (1u << m_lodLevel) - 1u) >> m_lodLevel;
         VertexArrayObject* vao = mVaoPerLod[VpNormal][0];
 
-        //uvec4 numVertsPerLine
+        // uvec4 numVertsPerLine
         gpuPtr[0] = m_verticesPerLine;
         gpuPtr[1] = m_lodLevel;
         gpuPtr[2] = (vao->getPrimitiveCount() / m_verticesPerLine) - 2u;
         gpuPtr[3] = *reinterpret_cast<uint32*>(&m_parentOcean->m_uvScale);
         // 4 bytes
 
-        //ivec4 xzTexPosBounds
-        ((int32 * RESTRICT_ALIAS)gpuPtr)[4] = m_gridX;
-        ((int32 * RESTRICT_ALIAS)gpuPtr)[5] = m_gridZ;
-        ((int32 * RESTRICT_ALIAS)gpuPtr)[6] = m_parentOcean->m_width - 1u;
-        ((int32 * RESTRICT_ALIAS)gpuPtr)[7] = m_parentOcean->m_depth - 1u;
+        // ivec4 xzTexPosBounds
+        ((int32 * RESTRICT_ALIAS) gpuPtr)[4] = m_gridX;
+        ((int32 * RESTRICT_ALIAS) gpuPtr)[5] = m_gridZ;
+        ((int32 * RESTRICT_ALIAS) gpuPtr)[6] = m_parentOcean->m_width - 1u;
+        ((int32 * RESTRICT_ALIAS) gpuPtr)[7] = m_parentOcean->m_depth - 1u;
         // 8 bytes
 
         ((float* RESTRICT_ALIAS)gpuPtr)[8] = m_parentOcean->m_OceanOrigin.x;
@@ -170,12 +156,14 @@ namespace Ogre
         ((float* RESTRICT_ALIAS)gpuPtr)[18] = m_parentOcean->m_waveFrequencyScale;
         // Pack an "underwater" flag into the sign of oceanTime.w.
         // IMPORTANT: -0.0f compares as false in HLSL for (x < 0), so we enforce a tiny magnitude when underwater.
-        float chaosPacked = std::fabs( m_parentOcean->m_waveChaos );
-        if( m_parentOcean->m_isUnderwater )
+        float chaosPacked = std::fabs(m_parentOcean->m_waveChaos);
+        if (m_parentOcean->m_isUnderwater)
         {
             const float minMag = std::numeric_limits<float>::min();
-            if( chaosPacked < minMag )
+            if (chaosPacked < minMag)
+            {
                 chaosPacked = minMag;
+            }
             chaosPacked = -chaosPacked;
         }
         ((float* RESTRICT_ALIAS)gpuPtr)[19] = chaosPacked;
@@ -193,6 +181,11 @@ namespace Ogre
             ((float* RESTRICT_ALIAS)gpuPtr)[28u + i] = shoreParams1[i];
         }
         // 32 bytes
+    }
+    //-----------------------------------------------------------------------
+    TextureGpu* OceanCell::getShoreMapTexture(void) const
+    {
+        return nullptr != m_parentOcean ? m_parentOcean->getShoreMapTexture() : nullptr;
     }
     //-----------------------------------------------------------------------
     const LightList& OceanCell::getLights(void) const

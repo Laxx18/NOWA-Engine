@@ -57,6 +57,42 @@ struct Material
 @end
 
 @piece( OceanInstanceStructDecl )
+@property( ocean_planet )
+// Planet ocean patch (PlanetOceanCell::uploadToGpu): 80 u32 per cell (flat ocean: 32), see HlmsOcean::fillBuffersFor
+struct CellData
+{
+    //.x = numVertsPerLine, .y = unused, .z = rows - 2, .w = uvScale (float -> packed via asfloat)
+    uint4 numVertsPerLine;
+
+    int4   patchInfo;       // x = cube face 0..5, y = quads per patch edge (even), z = quadtree level, w = unused
+    float4 patch;           // x = s0, y = t0 (equal-angle face coordinates -1..1), z = step per quad, w = sea level radius (planet-local)
+    float4 worldRow0;       // planet node world matrix, row 0
+
+    // Same slot and meaning as the flat ocean: x = time, y = time scale, z = frequency scale, w = chaos (negative = underwater)
+    float4 oceanTime;
+
+    float4 worldRow1;       // planet node world matrix, row 1
+    float4 worldRow2;       // planet node world matrix, row 2
+    float4 planetParams;    // x = waves intensity (like flat cellData.scale.y), y = detail fade distance (m), z = skirt depth (m), w = wave fade distance (m)
+
+    float4 cameraLocal;     // xyz = camera position (planet-local), w = morph end distance (m), 0 = no morph (root patch)
+
+    // Gerstner waves (near ocean). Direction xyz = 3D unit vector (planet-local), w = wave number k = 2 pi / wave length
+    float4 waveDir0;
+    float4 waveDir1;
+    float4 waveDir2;
+    float4 waveDir3;
+    float4 waveAmp;         // vertical amplitude (m) of the waves 0..3, 0 = off
+    float4 waveHoriz;       // horizontal (Gerstner) amplitude (m) of the waves 0..3
+    float4 wavePhase;       // time phase (radians, 0..2 pi, computed on the CPU in double precision) of the waves 0..3
+
+    // Shore (PlanetOcean::updateShoreMap, same meaning as the flat ocean)
+    float4 shoreParams0;    // x = surf wave length (m), y = surf speed (m/s), z = surf height (m), w = wave damping in shallow water
+    float4 shoreParams1;    // x = shore foam intensity, y = shoreline foam width (m), z = max distance (m), w = shallow water tint
+    float4 shoreInfo;       // x = texels per cube face of the shore map (3 x 2 atlas, terrain height above the sea level in m), y = max depth (m)
+    float4 reserved0;
+};
+@else
 struct CellData
 {
     //.x = numVertsPerLine
@@ -77,11 +113,17 @@ struct CellData
     float4 shoreParams0; // x = surf wave length (m), y = surf speed (m/s), z = surf height (m), w = wave damping in shallow water
     float4 shoreParams1; // x = shore foam intensity, y = shoreline foam width (m), z = max distance (m), w = shallow water tint
 };
+@end
 
 @property( syntax != metal )
     CONST_BUFFER( InstanceBuffer, 2 )
     {
-        CellData cellDataArray[256];
+        @property( ocean_planet )
+            // 80 u32 per planet cell (8192 / 80 = 102 cells), about the same 32 KB as the flat cells
+            CellData cellDataArray[102];
+        @else
+            CellData cellDataArray[256];
+        @end
     };
 @end
 @end
@@ -111,6 +153,14 @@ struct CellData
     INTERPOLANT( float3 uv4,            @counter(texcoord) );
 
     INTERPOLANT( float3 blendWeight,    @counter(texcoord) );
+
+    @property( ocean_planet )
+        // Planet-local position (m) and direction from the planet centre: triplanar wave textures stick to the planet
+        INTERPOLANT( float3 planetPos,      @counter(texcoord) );
+        INTERPOLANT( float3 planetNormal,   @counter(texcoord) );
+        // x = uv scale, y = texture depth of layer 1, z = texture depth of layer 2, w = detail fade distance (m)
+        INTERPOLANT( float4 planetData,     @counter(texcoord) );
+    @end
 
     @property( ocean_shore_map )
         // x = depth 0..1, y = distance to the shore (m), z = surf phase (linear, PS takes frac), w = surf envelope 0..1

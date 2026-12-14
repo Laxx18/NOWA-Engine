@@ -57,6 +57,7 @@ THE SOFTWARE.
 #include "CommandBuffer/OgreCommandBuffer.h"
 
 #include "Ocean.h"
+#include "OceanRenderable.h"
 
 #include <algorithm>
 
@@ -64,6 +65,7 @@ namespace Ogre
 {
     const IdString OceanProperty::UseSkirts = IdString("use_skirts");
     const IdString OceanProperty::ShoreMap = IdString("ocean_shore_map");
+    const IdString OceanProperty::PlanetOcean = IdString("ocean_planet");
 
     HlmsOcean::HlmsOcean(Archive* dataFolder, ArchiveVec* libraryFolders) :
         HlmsPbs(dataFolder, libraryFolders),
@@ -339,8 +341,8 @@ namespace Ogre
         vsParams->setNamedConstant("blendMap", 1);
 
         // Shore map (GL needs the texture unit as sampler uniform). Bound in fillBuffersFor at mTexBufUnitSlotEnd + 2.
-        const OceanCell* shoreCell = static_cast<const OceanCell*>(queuedRenderable.renderable);
-        if (nullptr != shoreCell->getParentOcean() && nullptr != shoreCell->getParentOcean()->getShoreMapTexture())
+        const OceanRenderable* shoreRenderable = static_cast<const OceanRenderable*>(queuedRenderable.renderable);
+        if (nullptr != shoreRenderable->getShoreMapTexture())
         {
             vsParams->setNamedConstant("shoreMap", static_cast<int>(mTexBufUnitSlotEnd + 2u));
         }
@@ -361,19 +363,21 @@ namespace Ogre
     //-----------------------------------------------------------------------------------
     void HlmsOcean::calculateHashForPreCreate(Renderable* renderable, PiecesMap* inOutPieces)
     {
-        assert(dynamic_cast<OceanCell*>(renderable) && "This Hlms can only be used on an Ocean object!");
+        assert(dynamic_cast<OceanRenderable*>(renderable) && "This Hlms can only be used on an Ocean (OceanCell) or a PlanetOcean (PlanetOceanCell)!");
 
-        OceanCell* cell = static_cast<OceanCell*>(renderable);
+        OceanRenderable* oceanRenderable = static_cast<OceanRenderable*>(renderable);
         HlmsOceanDatablock* datablock = static_cast<HlmsOceanDatablock*>(renderable->getDatablock());
 
         setProperty(kNoTid, "skip_normal_offset_bias_vs", 1);
-        setProperty(kNoTid, OceanProperty::UseSkirts, cell->getUseSkirts());
+        setProperty(kNoTid, OceanProperty::UseSkirts, oceanRenderable->getUseSkirts());
+
+        // Planet mode: cube sphere patches in planet-local metres instead of the flat XZ grid (vertex shader), triplanar wave textures (pixel shader)
+        setProperty(kNoTid, OceanProperty::PlanetOcean, oceanRenderable->isPlanetOcean() ? 1 : 0);
 
         // Shore waves/foam: only if the ocean has a baked shore map (HLSL, GLSL/Vulkan, Metal). The texture register is set in
         // notifyPropertiesMergedPreGenerationStep (GL: sampler unit in createShaderCacheEntry). Ocean::setShoreMap/clearShoreMap flush
         // the renderables, so this is re-evaluated.
-        const Ocean* parentOcean = cell->getParentOcean();
-        const bool useShoreMap = nullptr != parentOcean && nullptr != parentOcean->getShoreMapTexture();
+        const bool useShoreMap = nullptr != oceanRenderable->getShoreMapTexture();
         setProperty(kNoTid, OceanProperty::ShoreMap, useShoreMap ? 1 : 0);
 
         float transparency = datablock->getTransparency();
@@ -707,10 +711,10 @@ namespace Ogre
             }
 
             // Shore map of THIS ocean (each ocean has its own), third reserved slot
-            const Ocean* ocean = static_cast<const OceanCell*>(queuedRenderable.renderable)->getParentOcean();
-            if (nullptr != ocean && nullptr != ocean->getShoreMapTexture())
+            TextureGpu* shoreMapTexture = static_cast<const OceanRenderable*>(queuedRenderable.renderable)->getShoreMapTexture();
+            if (nullptr != shoreMapTexture)
             {
-                *commandBuffer->addCommand<CbTexture>() = CbTexture(mTexBufUnitSlotEnd + 2u, ocean->getShoreMapTexture(), mShoreSamplerblock);
+                *commandBuffer->addCommand<CbTexture>() = CbTexture(mTexBufUnitSlotEnd + 2u, shoreMapTexture, mShoreSamplerblock);
             }
 
             mLastMovableObject = queuedRenderable.movableObject;
@@ -719,32 +723,37 @@ namespace Ogre
         // --------------------------------------------------------------------
         // 11. Upload per-cell instance data
         // --------------------------------------------------------------------
-        // 5 float4 (numVertsPerLine, xzTexPosBounds, pos, scale, oceanTime) + 3 float4 shore (shoreRect, shoreParams0, shoreParams1),
-        // must match CellData in 500.Structs_piece_vs_piece_ps.any and OceanCell::uploadToGpu
-        static constexpr uint32 kU32PerCell = 32u;
-        static constexpr uint32 kMaxCells = 256u;
+        // Flat ocean (OceanCell): 32 u32 per cell, cellDataArray[256]. Planet ocean (PlanetOceanCell): 64 u32 per cell, cellDataArray[128].
+        // Must match CellData in 500.Structs_piece_vs_piece_ps.any and OceanRenderable::uploadToGpu. Both arrays are 32 KB (8192 u32).
+        static constexpr uint32 kU32PerConstBufferArray = 8192u;
+
+        const OceanRenderable* oceanRenderable = static_cast<const OceanRenderable*>(queuedRenderable.renderable);
+        const uint32 u32PerCell = oceanRenderable->getNumU32PerCell();
+        const uint32 maxCells = kU32PerConstBufferArray / u32PerCell;
 
         uint32* RESTRICT_ALIAS currentMappedConstBuffer = mCurrentMappedConstBuffer;
 
-        const size_t usedU32 = (size_t)(currentMappedConstBuffer - mStartMappedConstBuffer);
-        const size_t usedCells = usedU32 / kU32PerCell;
+        // The shader indexes cellDataArray[drawId], so the offset must be a multiple of this cell size
+        // (flat and planet cells can share one const buffer).
+        size_t usedU32 = (size_t)(currentMappedConstBuffer - mStartMappedConstBuffer);
+        size_t alignedU32 = ((usedU32 + u32PerCell - 1u) / u32PerCell) * u32PerCell;
 
-        const bool mustFlush = (usedCells >= kMaxCells) || (usedU32 + kU32PerCell > mCurrentConstBufferSize);
+        const bool mustFlush = (alignedU32 / u32PerCell >= maxCells) || (alignedU32 + u32PerCell > mCurrentConstBufferSize);
 
         if (mustFlush)
         {
             currentMappedConstBuffer = mapNextConstBuffer(commandBuffer);
+            usedU32 = (size_t)(currentMappedConstBuffer - mStartMappedConstBuffer);
+            alignedU32 = ((usedU32 + u32PerCell - 1u) / u32PerCell) * u32PerCell;
         }
 
-        const size_t newUsedU32 = (size_t)(currentMappedConstBuffer - mStartMappedConstBuffer);
-        const size_t newUsedCells = newUsedU32 / kU32PerCell;
+        currentMappedConstBuffer = mStartMappedConstBuffer + alignedU32;
 
-        const uint32 drawId = static_cast<uint32>(newUsedCells);
-        OGRE_ASSERT_LOW(drawId < kMaxCells);
+        const uint32 drawId = static_cast<uint32>(alignedU32 / u32PerCell);
+        OGRE_ASSERT_LOW(drawId < maxCells);
 
-        const OceanCell* oceanCell = static_cast<const OceanCell*>(queuedRenderable.renderable);
-        oceanCell->uploadToGpu(currentMappedConstBuffer);
-        currentMappedConstBuffer += kU32PerCell;
+        oceanRenderable->uploadToGpu(currentMappedConstBuffer);
+        currentMappedConstBuffer += u32PerCell;
 
         mCurrentMappedConstBuffer = currentMappedConstBuffer;
 
