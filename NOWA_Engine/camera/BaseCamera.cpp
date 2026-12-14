@@ -186,8 +186,8 @@ namespace NOWA
         // lastMoveValue is the current velocity in camera space (units per second)
         const Ogre::Vector3 targetVelocity = moveDirection * (this->moveSpeed * this->moveCameraWeight);
 
-        // Time constants: ~0.12 s to reach the speed, ~0.06 s to stop. Frame rate independent.
-        const Ogre::Real timeConstant = (true == isMoving) ? 0.12f : 0.06f;
+        // Time constants: soft acceleration (~0.35 s) and soft braking (~0.25 s), frame rate independent.
+        const Ogre::Real timeConstant = (true == isMoving) ? 0.35f : 0.25f;
         const Ogre::Real blend = 1.0f - std::exp(-clampedDt / timeConstant);
 
         Ogre::Vector3 velocity = this->lastMoveValue + (targetVelocity - this->lastMoveValue) * blend;
@@ -240,7 +240,17 @@ namespace NOWA
             // "Lagging position + step" lost most of each step: the camera hardly moved and stuttered, even at 10000 %.
             Ogre::Vector3 newPosition = NOWA::GraphicsModule::getInstance()->getCameraTargetPosition(this->camera) + worldMove;
 
-            NOWA::GraphicsModule::getInstance()->updateCameraPosition(this->camera, newPosition);
+            if (true == NOWA::GraphicsModule::getInstance()->isRenderThread())
+            {
+                // Editor (not simulating): moveCamera runs every rendered frame. Each frame is already a smooth step, so it must not be
+                // interpolated between the logic frames (that made the speed pulse: fast, slow, fast within every logic frame).
+                NOWA::GraphicsModule::getInstance()->teleportCameraPosition(this->camera, newPosition);
+            }
+            else
+            {
+                // Logic thread (simulation): one step per logic frame, the render thread interpolates in between
+                NOWA::GraphicsModule::getInstance()->updateCameraPosition(this->camera, newPosition);
+            }
         }
     }
 

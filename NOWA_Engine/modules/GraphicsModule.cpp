@@ -3717,6 +3717,23 @@ namespace NOWA
         return cameraTransforms->transforms[this->currentTransformCameraIdx].position;
     }
 
+    void GraphicsModule::teleportCameraPosition(Ogre::Camera* camera, const Ogre::Vector3& position)
+    {
+        GraphicsModule::CameraTransforms* cameraTransforms = this->acquireCameraSlot(camera);
+
+        // Writes the position to all buffers, so that the interpolation between the logic frames does not warp it
+        for (size_t b = 0; b < NUM_TRANSFORM_BUFFERS; ++b)
+        {
+            cameraTransforms->transforms[b].position = position;
+        }
+        cameraTransforms->active.store(true, std::memory_order_relaxed);
+
+        if (true == this->isRenderThread())
+        {
+            camera->setPosition(position);
+        }
+    }
+
     // Instant warp - see the contract comment on setNodePosition() in the header.
     void GraphicsModule::setCameraPosition(Ogre::Camera* camera, const Ogre::Vector3& position)
     {

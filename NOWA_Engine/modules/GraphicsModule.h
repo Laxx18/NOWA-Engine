@@ -745,6 +745,17 @@ namespace NOWA
          */
         Ogre::Vector3 getCameraTargetPosition(Ogre::Camera* camera);
 
+        /**
+         * @brief   Sets the camera position in ALL transform buffers (a real teleport, no interpolation between the logic frames).
+         * @note    Use this for camera movement that runs on the render thread every rendered frame (editor camera, not simulating).
+         *          updateCameraPosition() only writes the current buffer, the render thread then lerps between the previous and the current
+         *          logic frame: a movement that is written at the render frame rate is warped by that lerp (fast, slow, fast within every
+         *          logic frame). Called on the render thread, the camera is set at once as well.
+         * @param   camera      The camera to set the position for. It is registered for tracking, if it is not yet.
+         * @param   position    The new position.
+         */
+        void teleportCameraPosition(Ogre::Camera* camera, const Ogre::Vector3& position);
+
         // Instant warp - see setNodePosition() for the full contract.
         void setCameraPosition(Ogre::Camera* camera, const Ogre::Vector3& position);
 
