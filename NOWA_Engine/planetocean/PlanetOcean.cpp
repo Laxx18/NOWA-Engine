@@ -25,6 +25,7 @@
 #include "Vao/OgreVertexArrayObject.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <limits>
 
@@ -587,6 +588,8 @@ namespace NOWA
         float waveFadeDistance = 400.0f;
         // Own clock for the wave phases: double, never wraps (the texture time oceanTime wraps at 100000)
         double waveClock = 0.0;
+        // Copy of waveClock for the logic thread (getWaveHeightLocal), written once per frame by update (render thread)
+        std::atomic<double> publishedWaveClock{0.0};
 
         // Shore map (baked by the PlanetTerraComponent, see updateShoreMap)
         PlanetOcean::ShoreSettings shoreSettings;
@@ -765,6 +768,7 @@ namespace NOWA
         // Near ocean waves: phases on the CPU in double precision (no float precision loss, no jump when oceanTime wraps).
         // Wave Time Scale 2 (default) = real time.
         this->impl->waveClock += static_cast<double>(deltaTime) * static_cast<double>(this->impl->waveTimeScale) * 0.5;
+        this->impl->publishedWaveClock.store(this->impl->waveClock, std::memory_order_relaxed);
         this->updateWaveParams();
 
         // Quadtree around the camera, patches behind the planet horizon are not drawn
@@ -784,6 +788,123 @@ namespace NOWA
         this->impl->surface->updateCells(cameraLocal);
     }
 
+    void PlanetOcean::computeWave(int index, double waveClock, Ogre::Vector4& outDirection, float& outAmplitude, float& outHorizontal, float& outPhase) const
+    {
+        const WaveParams& wave = this->waves[static_cast<size_t>(index)];
+
+        const float waveLength = kWaveLengthBase / std::max(wave.frequency, 0.01f);
+        const float waveNumber = Ogre::Math::TWO_PI / waveLength;
+        const float amplitude = true == this->impl->nearWaves ? std::max(0.0f, wave.amplitude * this->waveAmplitudeScale) : 0.0f;
+        // Gerstner: horizontal amplitude = steepness * amplitude, limited so the sum of k * horizontal stays <= 1 (no loops)
+        const float horizontal = amplitude > 0.0f ? std::min(Ogre::Math::Clamp(wave.steepness, 0.0f, 1.0f) * amplitude, 0.25f / waveNumber) : 0.0f;
+        // Speed = multiplier of the natural deep water wave speed (omega = sqrt(g * k))
+        const double omega = static_cast<double>(wave.speed) * std::sqrt(9.81 * static_cast<double>(waveNumber));
+        const float phase = static_cast<float>(std::fmod(omega * waveClock, 2.0 * 3.14159265358979323846));
+
+        // Direction angle -> 3D direction (planet-local). The waves travel towards this direction and fade out near its poles.
+        const float angle = wave.directionAngle;
+        Ogre::Vector3 direction(std::cos(angle), 0.3f * std::sin(angle * 2.3f + 1.0f), std::sin(angle));
+        direction.normalise();
+
+        outDirection = Ogre::Vector4(direction.x, direction.y, direction.z, waveNumber);
+        outAmplitude = amplitude;
+        outHorizontal = horizontal;
+        outPhase = phase;
+    }
+
+    float PlanetOcean::getWaveHeightLocal(const Ogre::Vector3& directionLocal, Ogre::Vector3* outNormalLocal) const
+    {
+        Ogre::Vector3 target = directionLocal;
+        if (target.squaredLength() < 1e-12f)
+        {
+            if (nullptr != outNormalLocal)
+            {
+                *outNormalLocal = Ogre::Vector3::UNIT_Y;
+            }
+            return 0.0f;
+        }
+        target.normalise();
+
+        if (nullptr != outNormalLocal)
+        {
+            *outNormalLocal = target;
+        }
+        if (false == this->impl->nearWaves || this->waves.size() < 4u)
+        {
+            return 0.0f;
+        }
+
+        // Same wave data as the shader at the current wave clock
+        const double waveClock = this->impl->publishedWaveClock.load(std::memory_order_relaxed);
+        Ogre::Vector4 waveDirection[4];
+        float waveAmplitude[4];
+        float waveHorizontal[4];
+        float wavePhase[4];
+        for (int i = 0; i < 4; ++i)
+        {
+            this->computeWave(i, waveClock, waveDirection[i], waveAmplitude[i], waveHorizontal[i], wavePhase[i]);
+        }
+
+        const float radius = this->radius;
+
+        // planetGerstnerWave without the distance fade (that one only depends on the camera): offset of the undisplaced point 'dir'
+        auto waveOffset = [&](const Ogre::Vector3& dir, Ogre::Vector3* outNormal) -> Ogre::Vector3
+        {
+            Ogre::Vector3 offset = Ogre::Vector3::ZERO;
+            Ogre::Vector3 slope = Ogre::Vector3::ZERO;
+            float compression = 0.0f;
+            for (int i = 0; i < 4; ++i)
+            {
+                if (waveAmplitude[i] <= 0.0f)
+                {
+                    continue;
+                }
+                const Ogre::Vector3 waveDir(waveDirection[i].x, waveDirection[i].y, waveDirection[i].z);
+                const float waveNumber = waveDirection[i].w;
+                const Ogre::Vector3 tangentRaw = waveDir - dir * waveDir.dotProduct(dir);
+                const float tangentLength = tangentRaw.length();
+                const Ogre::Vector3 tangent = tangentRaw / std::max(tangentLength, 0.0001f);
+                // Pole fade like planetWaveFade (smoothstep 0.05 .. 0.3)
+                const float poleT = Ogre::Math::Clamp((tangentLength - 0.05f) / 0.25f, 0.0f, 1.0f);
+                const float fade = poleT * poleT * (3.0f - 2.0f * poleT);
+                const float theta = waveNumber * waveDir.dotProduct(dir) * radius - wavePhase[i];
+                const float s = std::sin(theta);
+                const float c = std::cos(theta);
+                offset += tangent * (waveHorizontal[i] * fade * c) + dir * (waveAmplitude[i] * fade * s);
+                if (nullptr != outNormal)
+                {
+                    const float waveFactor = waveNumber * tangentLength * fade;
+                    slope += tangent * (waveAmplitude[i] * waveFactor * c);
+                    compression += waveHorizontal[i] * waveFactor * s;
+                }
+            }
+            if (nullptr != outNormal)
+            {
+                Ogre::Vector3 normal = dir * (1.0f - compression) - slope;
+                *outNormal = normal.squaredLength() > 1e-12f ? normal.normalisedCopy() : dir;
+            }
+            return offset;
+        };
+
+        // The waves also move the water sideways: find the undisplaced point whose displaced position lies in the target direction
+        Ogre::Vector3 source = target;
+        for (int iteration = 0; iteration < 4; ++iteration)
+        {
+            Ogre::Vector3 displaced = source * radius + waveOffset(source, nullptr);
+            displaced.normalise();
+            source += target - displaced;
+            source.normalise();
+        }
+
+        Ogre::Vector3 normal = target;
+        const Ogre::Vector3 surfacePoint = source * radius + waveOffset(source, &normal);
+        if (nullptr != outNormalLocal)
+        {
+            *outNormalLocal = normal;
+        }
+        return surfacePoint.length() - radius;
+    }
+
     void PlanetOcean::updateWaveParams()
     {
         PlanetOceanSurface* surface = this->impl->surface;
@@ -795,23 +916,13 @@ namespace NOWA
         float maxOffset = 0.0f;
         for (int i = 0; i < 4; ++i)
         {
-            const WaveParams& wave = this->waves[static_cast<size_t>(i)];
+            Ogre::Vector4 direction;
+            float amplitude = 0.0f;
+            float horizontal = 0.0f;
+            float phase = 0.0f;
+            this->computeWave(i, this->impl->waveClock, direction, amplitude, horizontal, phase);
 
-            const float waveLength = kWaveLengthBase / std::max(wave.frequency, 0.01f);
-            const float waveNumber = Ogre::Math::TWO_PI / waveLength;
-            const float amplitude = true == this->impl->nearWaves ? std::max(0.0f, wave.amplitude * this->waveAmplitudeScale) : 0.0f;
-            // Gerstner: horizontal amplitude = steepness * amplitude, limited so the sum of k * horizontal stays <= 1 (no loops)
-            const float horizontal = amplitude > 0.0f ? std::min(Ogre::Math::Clamp(wave.steepness, 0.0f, 1.0f) * amplitude, 0.25f / waveNumber) : 0.0f;
-            // Speed = multiplier of the natural deep water wave speed (omega = sqrt(g * k))
-            const double omega = static_cast<double>(wave.speed) * std::sqrt(9.81 * static_cast<double>(waveNumber));
-            const float phase = static_cast<float>(std::fmod(omega * this->impl->waveClock, 2.0 * 3.14159265358979323846));
-
-            // Direction angle -> 3D direction (planet-local). The waves travel towards this direction and fade out near its poles.
-            const float angle = wave.directionAngle;
-            Ogre::Vector3 direction(std::cos(angle), 0.3f * std::sin(angle * 2.3f + 1.0f), std::sin(angle));
-            direction.normalise();
-
-            surface->waveDir[i] = Ogre::Vector4(direction.x, direction.y, direction.z, waveNumber);
+            surface->waveDir[i] = direction;
             surface->waveAmp[i] = amplitude;
             surface->waveHoriz[i] = horizontal;
             surface->wavePhase[i] = phase;
@@ -933,6 +1044,62 @@ namespace NOWA
     Ogre::HlmsOceanDatablock* PlanetOcean::getOceanDatablock() const
     {
         return this->impl->datablock;
+    }
+
+    void PlanetOcean::setOceanBrdf(Ogre::uint32 brdf)
+    {
+        if (nullptr != this->impl->datablock)
+        {
+            this->impl->datablock->setBrdf(static_cast<Ogre::OceanBrdf::OceanBrdf>(brdf));
+        }
+    }
+
+    void PlanetOcean::setOceanWavesScale(float scale)
+    {
+        if (nullptr != this->impl->datablock)
+        {
+            this->impl->datablock->setWavesScale(scale);
+        }
+    }
+
+    void PlanetOcean::setOceanReflectionStrength(float strength)
+    {
+        if (nullptr != this->impl->datablock)
+        {
+            this->impl->datablock->setReflectionStrength(strength);
+        }
+    }
+
+    void PlanetOcean::setOceanFoamRoughness(float roughness)
+    {
+        if (nullptr != this->impl->datablock)
+        {
+            this->impl->datablock->setFoamRoughness(roughness);
+        }
+    }
+
+    void PlanetOcean::setOceanAmbientReduction(float reduction)
+    {
+        if (nullptr != this->impl->datablock)
+        {
+            this->impl->datablock->setAmbientReduction(reduction);
+        }
+    }
+
+    void PlanetOcean::setOceanDiffuseScale(float scale)
+    {
+        if (nullptr != this->impl->datablock)
+        {
+            this->impl->datablock->setDiffuseScale(scale);
+        }
+    }
+
+    void PlanetOcean::setOceanFoamIntensity(float intensity)
+    {
+        if (nullptr != this->impl->datablock)
+        {
+            this->impl->datablock->setFoamIntensity(intensity);
+        }
     }
 
     void PlanetOcean::setDeepColour(const Ogre::Vector3& colour)

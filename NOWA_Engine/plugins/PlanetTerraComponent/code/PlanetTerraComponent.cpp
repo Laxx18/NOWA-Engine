@@ -3591,7 +3591,7 @@ namespace NOWA
 
         // Marching squares over the tile grid: every quad edge whose ends lie on different sides of the fence line
         // gives a crossing point; 2 crossings = one fence segment, 4 (saddle) = two. Shared tile borders use the same
-        // vertices, so the fence is continuous over tiles. Each segment becomes a vertical double-sided quad from
+        // vertices, so the fence is continuous over tiles. Each segment becomes two vertical one-way quads (facing the land) from
         // 1 m below the ground up to the fence height.
         void lodAppendShoreWall(std::vector<float>& vertices, std::vector<int>& indices, int vertsPerEdge, const ShoreWallSettings& settings)
         {
@@ -3608,7 +3608,14 @@ namespace NOWA
                 return Ogre::Vector3(vertices[index], vertices[index + 1u], vertices[index + 2u]);
             };
 
-            std::vector<std::pair<Ogre::Vector3, Ogre::Vector3>> segments;
+            // One fence segment per crossing of the fence line; landSide = horizontal direction from the water towards the land
+            struct WallSegment
+            {
+                Ogre::Vector3 first;
+                Ogre::Vector3 second;
+                Ogre::Vector3 landSide;
+            };
+            std::vector<WallSegment> segments;
 
             for (int j = 0; j < quadsPerEdge; ++j)
             {
@@ -3618,12 +3625,19 @@ namespace NOWA
                     const Ogre::Vector3 corners[4] = {positionAt(i, j), positionAt(i + 1, j), positionAt(i + 1, j + 1), positionAt(i, j + 1)};
                     Ogre::Real radii[4];
                     int wetCount = 0;
+                    Ogre::Vector3 wetSum = Ogre::Vector3::ZERO;
+                    Ogre::Vector3 drySum = Ogre::Vector3::ZERO;
                     for (int c = 0; c < 4; ++c)
                     {
                         radii[c] = corners[c].length();
                         if (radii[c] < settings.level)
                         {
                             ++wetCount;
+                            wetSum += corners[c];
+                        }
+                        else
+                        {
+                            drySum += corners[c];
                         }
                     }
                     if (0 == wetCount || 4 == wetCount)
@@ -3648,51 +3662,88 @@ namespace NOWA
                         crossings[crossingCount++] = corners[a] + (corners[b] - corners[a]) * t;
                     }
 
+                    // From the wet corners towards the dry corners, in the ground plane
+                    const Ogre::Vector3 up = (corners[0] + corners[2]).normalisedCopy();
+                    Ogre::Vector3 landSide = drySum / static_cast<Ogre::Real>(4 - wetCount) - wetSum / static_cast<Ogre::Real>(wetCount);
+                    landSide -= up * landSide.dotProduct(up);
+
+                    auto addSegment = [&segments, &landSide, &up](const Ogre::Vector3& p0, const Ogre::Vector3& p1)
+                    {
+                        Ogre::Vector3 along = p1 - p0;
+                        if (along.squaredLength() < 1e-6f)
+                        {
+                            return;
+                        }
+                        along.normalise();
+                        // Perpendicular to the segment, on the land side
+                        Ogre::Vector3 side = up.crossProduct(along);
+                        side.normalise();
+                        if (side.dotProduct(landSide) < 0.0f)
+                        {
+                            side = -side;
+                        }
+                        segments.push_back({p0, p1, side});
+                    };
+
                     if (2 == crossingCount)
                     {
-                        segments.emplace_back(crossings[0], crossings[1]);
+                        addSegment(crossings[0], crossings[1]);
                     }
                     else if (4 == crossingCount)
                     {
-                        segments.emplace_back(crossings[0], crossings[1]);
-                        segments.emplace_back(crossings[2], crossings[3]);
+                        addSegment(crossings[0], crossings[1]);
+                        addSegment(crossings[2], crossings[3]);
                     }
                 }
             }
 
-            for (const auto& segment : segments)
+            // One-way fence: the faces only point to the land side. Newton ignores contacts from behind a mesh face, so a character
+            // coming from the land is stopped, but one that got into the water anyway (jumped, pushed) can walk back out.
+            // (The old fence had both windings on the same plane: the two opposite contact normals cancelled each other, so a jump
+            // against it went through, and then the fence held the character in the water.)
+            // Two layers, the second 0.5 m further out: a fast character that pushes through the first layer is stopped by the second.
+            const Ogre::Real layerOffsets[2] = {0.0f, 0.5f};
+            for (const WallSegment& segment : segments)
             {
-                if (segment.first.squaredDistance(segment.second) < 1e-6f)
-                {
-                    continue;
-                }
-
                 const Ogre::Vector3 up0 = segment.first.normalisedCopy();
                 const Ogre::Vector3 up1 = segment.second.normalisedCopy();
-                const Ogre::Vector3 wall[4] = {segment.first - up0, segment.second - up1, segment.second + up1 * settings.height, segment.first + up0 * settings.height};
 
-                const int base = static_cast<int>(vertices.size() / 3u);
-                for (int c = 0; c < 4; ++c)
+                for (const Ogre::Real layerOffset : layerOffsets)
                 {
-                    vertices.push_back(wall[c].x);
-                    vertices.push_back(wall[c].y);
-                    vertices.push_back(wall[c].z);
+                    const Ogre::Vector3 shift = -segment.landSide * layerOffset;
+                    const Ogre::Vector3 p0 = segment.first + shift;
+                    const Ogre::Vector3 p1 = segment.second + shift;
+                    const Ogre::Vector3 wall[4] = {p0 - up0, p1 - up1, p1 + up1 * settings.height, p0 + up0 * settings.height};
+
+                    const int base = static_cast<int>(vertices.size() / 3u);
+                    for (int c = 0; c < 4; ++c)
+                    {
+                        vertices.push_back(wall[c].x);
+                        vertices.push_back(wall[c].y);
+                        vertices.push_back(wall[c].z);
+                    }
+
+                    // Winding so that the face normal points to the land
+                    const Ogre::Vector3 faceNormal = (wall[1] - wall[0]).crossProduct(wall[2] - wall[0]);
+                    if (faceNormal.dotProduct(segment.landSide) >= 0.0f)
+                    {
+                        indices.push_back(base + 0);
+                        indices.push_back(base + 1);
+                        indices.push_back(base + 2);
+                        indices.push_back(base + 0);
+                        indices.push_back(base + 2);
+                        indices.push_back(base + 3);
+                    }
+                    else
+                    {
+                        indices.push_back(base + 0);
+                        indices.push_back(base + 2);
+                        indices.push_back(base + 1);
+                        indices.push_back(base + 0);
+                        indices.push_back(base + 3);
+                        indices.push_back(base + 2);
+                    }
                 }
-
-                // Both windings: the fence must block from the land side and from the water side
-                indices.push_back(base + 0);
-                indices.push_back(base + 1);
-                indices.push_back(base + 2);
-                indices.push_back(base + 0);
-                indices.push_back(base + 2);
-                indices.push_back(base + 3);
-
-                indices.push_back(base + 0);
-                indices.push_back(base + 2);
-                indices.push_back(base + 1);
-                indices.push_back(base + 0);
-                indices.push_back(base + 3);
-                indices.push_back(base + 2);
             }
         }
     }
@@ -4081,11 +4132,11 @@ namespace NOWA
 
     namespace
     {
-        constexpr int SHORE_TILE_TEXELS = 32;            // texels per shore tile edge
-        constexpr int SHORE_CLASSIFY_SAMPLES = 5;        // coarse height samples per tile edge for the classification
-        constexpr double SHORE_FRAME_BUDGET_MS = 1.5;    // logic-thread time per planet and frame (classification + baking)
+        constexpr int SHORE_TILE_TEXELS = 32;              // texels per shore tile edge
+        constexpr int SHORE_CLASSIFY_SAMPLES = 5;          // coarse height samples per tile edge for the classification
+        constexpr double SHORE_FRAME_BUDGET_MS = 1.5;      // logic-thread time per planet and frame (classification + baking)
         constexpr Ogre::Real SHORE_MAX_ALTITUDE = 4000.0f; // no baking while the camera is higher above the sea
-        constexpr Ogre::Real SHORE_LAND_LIMIT = 3.0f;    // terrain higher above the sea than this needs no shore data
+        constexpr Ogre::Real SHORE_LAND_LIMIT = 3.0f;      // terrain higher above the sea than this needs no shore data
         constexpr Ogre::Real SHORE_HEIGHT_CLAMP = 1000.0f;
 
         struct ShoreMapSettings
@@ -4286,8 +4337,7 @@ namespace NOWA
         }
 
         // (Re)start on new settings or a changed planet surface
-        if (false == this->shoreActive || settings.texelsPerFace != this->shoreTexelsPerFace || settings.seaRadius != this->shoreSeaRadius ||
-            settings.maxDepth != this->shoreMaxDepth || this->lodHeightVersion != this->shoreHeightVersion)
+        if (false == this->shoreActive || settings.texelsPerFace != this->shoreTexelsPerFace || settings.seaRadius != this->shoreSeaRadius || settings.maxDepth != this->shoreMaxDepth || this->lodHeightVersion != this->shoreHeightVersion)
         {
             this->shoreReset(false);
             this->shoreActive = true;

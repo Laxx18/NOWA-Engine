@@ -27996,7 +27996,7 @@ return {
 	OceanEffectComponent =
 	{
 		type = "class",
-		description = "Usage: Controls the OceanComponent with presets and manual tuning of waves/colors/roughness/foam etc. Requirements: This component can only be set on a GameObject with OceanComponent.",
+		description = "Usage: Controls the OceanComponent or PlanetOceanComponent with presets and manual tuning of waves/colors/roughness/foam etc. On a planet ocean, Use Skirts and Wave Chaos have no effect. Requirements: This component can only be set on a GameObject with OceanComponent or PlanetOceanComponent.",
 		inherits = "GameObjectComponent",
 		childs = 
 		{
@@ -28051,7 +28051,7 @@ return {
 			setBrdf =
 			{
 				type = "method",
-				description = "Sets BRDF string forwarded to OceanComponent::setBrdf().",
+				description = "Sets BRDF string forwarded to OceanComponent::setBrdf() or the PlanetOceanComponent.",
 				args = "(string brdf)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -32272,7 +32272,7 @@ return {
 	PlanetOceanComponent =
 	{
 		type = "class",
-		description = "Usage: Creates an animated spherical ocean around the parent GameObject. Set Radius slightly larger than any terrain sphere beneath it. Four independent Gerstner waves are configurable with direction, amplitude, frequency and speed. Transparency and reflection cubemap are also configurable.",
+		description = "Usage: Creates a spherical ocean around the parent GameObject. Radius is the sea level. The sea level never moves; the surface detail is animated in the material. Near the camera the ocean is refined (quadtree like the PlanetTerra LOD) and gets real waves (Wave0..3, in metres). Shore Wall: together with a PlanetTerraComponent on the same GameObject, characters stop at the coast line. Transparency and reflection cubemap are also configurable. The water look (Waves Intensity, Reflection Strength, Foam ...) has the same meaning as with OceanComponent and can be driven by an OceanEffectComponent (presets) on the same game object.",
 		inherits = "GameObjectComponent",
 		childs = 
 		{
@@ -32423,7 +32423,7 @@ return {
 			setWave0Frequency =
 			{
 				type = "method",
-				description = "Wave 0 cycles per hemisphere (radius-independent). 2 = two crests across equator.",
+				description = "Wave 0: waves per 40 m (wave length = 40 m / frequency).",
 				args = "(number v)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -32439,7 +32439,7 @@ return {
 			setWave0Speed =
 			{
 				type = "method",
-				description = "Wave 0 phase speed in radians per second.",
+				description = "Wave 0: speed as multiplier of the natural deep water wave speed (1 = physical).",
 				args = "(number v)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -32487,7 +32487,7 @@ return {
 			setWave1Frequency =
 			{
 				type = "method",
-				description = "Wave 1 cycles per hemisphere.",
+				description = "Wave 1: waves per 40 m (wave length = 40 m / frequency).",
 				args = "(number v)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -32503,7 +32503,7 @@ return {
 			setWave1Speed =
 			{
 				type = "method",
-				description = "Wave 1 phase speed.",
+				description = "Wave 1: speed as multiplier of the natural deep water wave speed.",
 				args = "(number v)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -32551,7 +32551,7 @@ return {
 			setWave2Frequency =
 			{
 				type = "method",
-				description = "Wave 2 cycles per hemisphere.",
+				description = "Wave 2: waves per 40 m (wave length = 40 m / frequency).",
 				args = "(number v)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -32567,7 +32567,7 @@ return {
 			setWave2Speed =
 			{
 				type = "method",
-				description = "Wave 2 phase speed.",
+				description = "Wave 2: speed as multiplier of the natural deep water wave speed.",
 				args = "(number v)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -32615,7 +32615,7 @@ return {
 			setWave3Frequency =
 			{
 				type = "method",
-				description = "Wave 3 cycles per hemisphere.",
+				description = "Wave 3: waves per 40 m (wave length = 40 m / frequency).",
 				args = "(number v)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -32631,7 +32631,7 @@ return {
 			setWave3Speed =
 			{
 				type = "method",
-				description = "Wave 3 phase speed.",
+				description = "Wave 3: speed as multiplier of the natural deep water wave speed.",
 				args = "(number v)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -32659,6 +32659,454 @@ return {
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
+			},
+			setBrdf =
+			{
+				type = "method",
+				description = "BRDF of the ocean datablock (Default, CookTorrance, BlinnPhong, DefaultUncorrelated, DefaultSeparateDiffuseFresnel, CookTorranceSeparateDiffuseFresnel, BlinnPhongSeparateDiffuseFresnel).",
+				args = "(string brdf)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getBrdf =
+			{
+				type = "function",
+				description = "Gets the value of setBrdf.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			setShaderWavesScale =
+			{
+				type = "method",
+				description = "Shader-side wave detail scale (datablock waves scale).",
+				args = "(number wavesScale)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getShaderWavesScale =
+			{
+				type = "function",
+				description = "Gets the value of setShaderWavesScale.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setWavesIntensity =
+			{
+				type = "method",
+				description = "Wave strength of the normals and foam. The sea level never moves.",
+				args = "(number intensity)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getWavesIntensity =
+			{
+				type = "function",
+				description = "Gets the value of setWavesIntensity.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setOceanWavesScale =
+			{
+				type = "method",
+				description = "Size of the wave texture in metres. Larger = bigger waves.",
+				args = "(number wavesScale)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getOceanWavesScale =
+			{
+				type = "function",
+				description = "Gets the value of setOceanWavesScale.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setWaveTimeScale =
+			{
+				type = "method",
+				description = "Speed of the wave animation.",
+				args = "(number timeScale)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getWaveTimeScale =
+			{
+				type = "function",
+				description = "Gets the value of setWaveTimeScale.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setWaveFrequencyScale =
+			{
+				type = "method",
+				description = "Frequency of the wave texture.",
+				args = "(number frequencyScale)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getWaveFrequencyScale =
+			{
+				type = "function",
+				description = "Gets the value of setWaveFrequencyScale.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setReflectionStrength =
+			{
+				type = "method",
+				description = "Strength of the reflection.",
+				args = "(number strength)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getReflectionStrength =
+			{
+				type = "function",
+				description = "Gets the value of setReflectionStrength.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setFoamRoughness =
+			{
+				type = "method",
+				description = "Roughness of the foam.",
+				args = "(number roughness)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getFoamRoughness =
+			{
+				type = "function",
+				description = "Gets the value of setFoamRoughness.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setAmbientReduction =
+			{
+				type = "method",
+				description = "Reduces the ambient light on the water.",
+				args = "(number reduction)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getAmbientReduction =
+			{
+				type = "function",
+				description = "Gets the value of setAmbientReduction.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setDiffuseScale =
+			{
+				type = "method",
+				description = "Multiplies deep and shallow colour (1 = neutral for planet colours).",
+				args = "(number scale)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getDiffuseScale =
+			{
+				type = "function",
+				description = "Gets the value of setDiffuseScale.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setFoamIntensity =
+			{
+				type = "method",
+				description = "Strength of the foam on the wave crests.",
+				args = "(number intensity)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getFoamIntensity =
+			{
+				type = "function",
+				description = "Gets the value of setFoamIntensity.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setDetailFadeDistance =
+			{
+				type = "method",
+				description = "Distance in metres at which the small wave detail is faded out.",
+				args = "(number distance)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getDetailFadeDistance =
+			{
+				type = "function",
+				description = "Gets the value of setDetailFadeDistance.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setNearWaves =
+			{
+				type = "method",
+				description = "Near ocean on/off: finer patches around the camera with real waves (Wave0..3).",
+				args = "(boolean nearWaves)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getNearWaves =
+			{
+				type = "function",
+				description = "Gets whether the near ocean is on.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setNearQuadSize =
+			{
+				type = "method",
+				description = "Smallest quad size in metres near the camera.",
+				args = "(number quadSize)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getNearQuadSize =
+			{
+				type = "function",
+				description = "Gets the smallest quad size in metres.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setWaveFadeDistance =
+			{
+				type = "method",
+				description = "Distance in metres at which the waves are faded out completely.",
+				args = "(number distance)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getWaveFadeDistance =
+			{
+				type = "function",
+				description = "Gets the wave fade distance.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setShoreWaves =
+			{
+				type = "method",
+				description = "Surf waves that run toward the coast (with overhanging lip) and foam at the beach. Needs a PlanetTerraComponent on the same game object (bakes the shore map).",
+				args = "(boolean value)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getShoreWaves =
+			{
+				type = "function",
+				description = "Gets the value of setShoreWaves.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setShoreMapResolution =
+			{
+				type = "method",
+				description = "Texels per cube face edge of the shore map that the PlanetTerraComponent bakes (terrain height around the coast). 0 = no shore effects. Higher = sharper coast line, more memory (3N x 2N half floats: 2048 = 48 MB, 4096 = 192 MB). Max 4096. Freed when the camera is more than 8 km above the sea.",
+				args = "(number value)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getShoreMapResolution =
+			{
+				type = "function",
+				description = "Gets the value of setShoreMapResolution.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setShoreMaxDepth =
+			{
+				type = "method",
+				description = "Water depth in metres at which the shallow water effects (tint, surf, foam) end.",
+				args = "(number value)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getShoreMaxDepth =
+			{
+				type = "function",
+				description = "Gets the value of setShoreMaxDepth.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setShoreMaxDistance =
+			{
+				type = "method",
+				description = "Distance from the coast line in metres over which the surf builds up.",
+				args = "(number value)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getShoreMaxDistance =
+			{
+				type = "function",
+				description = "Gets the value of setShoreMaxDistance.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setSurfWaveLength =
+			{
+				type = "method",
+				description = "Distance between two surf waves in metres.",
+				args = "(number value)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSurfWaveLength =
+			{
+				type = "function",
+				description = "Gets the value of setSurfWaveLength.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setSurfSpeed =
+			{
+				type = "method",
+				description = "Speed of the surf waves toward the coast in metres per second.",
+				args = "(number value)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSurfSpeed =
+			{
+				type = "function",
+				description = "Gets the value of setSurfSpeed.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setSurfHeight =
+			{
+				type = "method",
+				description = "Height of the surf waves in metres. 0 = no surf geometry (foam and tint stay).",
+				args = "(number value)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSurfHeight =
+			{
+				type = "function",
+				description = "Gets the value of setSurfHeight.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setShoreWaveDamping =
+			{
+				type = "method",
+				description = "How much the open sea waves calm down in the shallow water (0 = not at all, 1 = flat at the beach).",
+				args = "(number value)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getShoreWaveDamping =
+			{
+				type = "function",
+				description = "Gets the value of setShoreWaveDamping.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setShoreFoamIntensity =
+			{
+				type = "method",
+				description = "Strength of the beach foam and the foam on the breaking surf.",
+				args = "(number value)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getShoreFoamIntensity =
+			{
+				type = "function",
+				description = "Gets the value of setShoreFoamIntensity.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setShoreFoamWidth =
+			{
+				type = "method",
+				description = "Width of the foam band at the coast line in metres.",
+				args = "(number value)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getShoreFoamWidth =
+			{
+				type = "function",
+				description = "Gets the value of setShoreFoamWidth.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setShallowTint =
+			{
+				type = "method",
+				description = "How strongly shallow water takes the Shallow Colour (0 = off).",
+				args = "(number value)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getShallowTint =
+			{
+				type = "function",
+				description = "Gets the value of setShallowTint.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			getWaterSurfacePoint =
+			{
+				type = "function",
+				description = "World position of the water surface straight above/below the given world position, with the near waves (not the surf at the coast).",
+				args = "(Vector3 worldPosition)",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			getWaterDepthAt =
+			{
+				type = "function",
+				description = "Metres the position lies below the water surface (negative = above the water).",
+				args = "(Vector3 worldPosition)",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			isUnderWater =
+			{
+				type = "function",
+				description = "Whether the position lies below the water surface.",
+				args = "(Vector3 worldPosition)",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			getWaterNormalAt =
+			{
+				type = "function",
+				description = "World normal of the water surface above/below the given position.",
+				args = "(Vector3 worldPosition)",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
 			}
 		}
 	},

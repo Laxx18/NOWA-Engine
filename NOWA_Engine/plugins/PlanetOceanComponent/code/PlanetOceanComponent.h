@@ -317,6 +317,21 @@ namespace NOWA
         void setShallowTint(Ogre::Real value);
         Ogre::Real getShallowTint(void) const;
 
+        // ---- Gameplay: water surface (logic thread). Water = scenery, no swimming: e.g. for landing checks, effects, AI ----
+
+        /** @brief World position of the water surface straight above/below the given world position (towards the planet centre),
+                   with the near ocean waves (not the surf at the coast). Returns the position itself if there is no ocean. */
+        Ogre::Vector3 getWaterSurfacePoint(const Ogre::Vector3& worldPosition) const;
+
+        /** @brief Metres the given world position lies below the water surface (negative = above the water). Very negative without ocean. */
+        Ogre::Real getWaterDepthAt(const Ogre::Vector3& worldPosition) const;
+
+        /** @brief Whether the given world position lies below the water surface. */
+        bool isUnderWater(const Ogre::Vector3& worldPosition) const;
+
+        /** @brief World normal of the water surface above/below the given world position (planet up without ocean). */
+        Ogre::Vector3 getWaterNormalAt(const Ogre::Vector3& worldPosition) const;
+
         PlanetOcean* getOcean(void) const;
 
         void setDynamic(bool dynamic);
@@ -598,6 +613,8 @@ namespace NOWA
         void applyWaveParam(int waveIndex);
         /** Applies all HlmsOcean look attributes to the ocean and its datablock. Render thread only. */
         void applyOceanLook(void);
+        /** Water surface sample for a world position (logic thread). False if there is no ocean. */
+        bool sampleWater(const Ogre::Vector3& worldPosition, Ogre::Vector3& outSurfaceWorld, Ogre::Vector3& outNormalWorld, Ogre::Real& outDepth) const;
         /** Builds the PlanetOcean::ShoreSettings from the attributes. */
         PlanetOcean::ShoreSettings buildShoreSettings(void) const;
         /** Pushes the shore settings to the ocean (render thread, waits). */

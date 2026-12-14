@@ -92,6 +92,17 @@ namespace NOWA
         /** The datablock of this ocean (for OceanEffectComponent like settings: reflection strength, foam, diffuse scale ...). */
         Ogre::HlmsOceanDatablock* getOceanDatablock() const;
 
+        // Datablock look settings. Attention: HlmsOceanDatablock is not exported from NOWA_Engine, so plugins must set it via these
+        // methods (calling the datablock directly gives unresolved externals in the plugin).
+        /** Ogre::OceanBrdf::OceanBrdf flags (HlmsOceanDatablock::setBrdf). */
+        void setOceanBrdf(Ogre::uint32 brdf);
+        void setOceanWavesScale(float scale);
+        void setOceanReflectionStrength(float strength);
+        void setOceanFoamRoughness(float roughness);
+        void setOceanAmbientReduction(float reduction);
+        void setOceanDiffuseScale(float scale);
+        void setOceanFoamIntensity(float intensity);
+
         // ---- HlmsOcean wave look (same meaning as Ogre::Ocean / OceanComponent) ----
 
         /** Wave strength of the normals and foam (Ocean::setWavesIntensity). */
@@ -158,6 +169,15 @@ namespace NOWA
             float shallowTint = 0.6f;
         };
 
+        // ---- Gameplay: water surface (logic thread) ----
+
+        /** Height of the water surface above the sea level (Radius) in metres, straight above/below the given planet-local direction,
+            with the same near ocean Gerstner waves as the vertex shader (the horizontal Gerstner motion is inverted). The calmer water
+            and the surf at the coast (shore map) are not included: there it differs by up to Surf Height.
+            Safe on the logic thread: the wave settings only change in render commands the logic thread waits for, the wave clock is atomic.
+            @param outNormalLocal Optional planet-local normal of the water surface there. */
+        float getWaveHeightLocal(const Ogre::Vector3& directionLocal, Ogre::Vector3* outNormalLocal = nullptr) const;
+
         /** The planet ocean attached to the given scene node, or nullptr. Render thread. */
         static PlanetOcean* getForSceneNode(const Ogre::SceneNode* sceneNode);
 
@@ -216,6 +236,8 @@ namespace NOWA
 
         /** Gerstner wave data of the near ocean (directions, amplitudes, phases) for the patches. Render thread. */
         void updateWaveParams();
+        /** Wave i at the given clock: direction (xyz, planet-local) + wave number (w), amplitude, horizontal amplitude, phase. Same as the shader data. */
+        void computeWave(int index, double waveClock, Ogre::Vector4& outDirection, float& outAmplitude, float& outHorizontal, float& outPhase) const;
 
         /** Shore settings and shore map into the patch data, culling of the datablock (double sided with surf). Render thread. */
         void pushShoreParams();

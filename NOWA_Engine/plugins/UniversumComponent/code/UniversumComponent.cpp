@@ -1845,6 +1845,8 @@ namespace NOWA
 
         float radialHeights[5];
         int validCount = 0;
+        bool groundBelowShipValid = false;
+        Ogre::Vector3 groundBelowShip = Ogre::Vector3::ZERO;
 
         for (int i = 0; i < 5; ++i)
         {
@@ -1852,6 +1854,11 @@ namespace NOWA
             if (terraComp->sampleHeightAndNormalAtDirection(sampleDirs[i], outWorldPos, outWorldNormal))
             {
                 radialHeights[validCount++] = (outWorldPos - bodyCentre).length();
+                if (0 == i)
+                {
+                    groundBelowShip = outWorldPos;
+                    groundBelowShipValid = true;
+                }
             }
         }
 
@@ -1883,6 +1890,21 @@ namespace NOWA
             Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[findFlatLandingSpot] Too steep: " + Ogre::StringConverter::toString(slopeAngleDeg) + " deg");
             outCanLand = false;
             return;
+        }
+
+        // No landing in the sea: the ground below the ship lies under (or just above) the water surface of the planet ocean.
+        // The water is scenery only (no swimming), the ship would sink to the sea floor.
+        auto oceanComp = NOWA::makeStrongPtr(bodyGo->getComponent<PlanetOceanComponent>());
+        if (nullptr != oceanComp && nullptr != oceanComp->getOcean() && true == groundBelowShipValid)
+        {
+            const Ogre::Real minHeightAboveWater = 0.5f;
+            const Ogre::Real groundDepth = oceanComp->getWaterDepthAt(groundBelowShip);
+            if (groundDepth > -minHeightAboveWater)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[findFlatLandingSpot] Water below the ship (ground " + Ogre::StringConverter::toString(groundDepth) + " m under the water surface), denying land");
+                outCanLand = false;
+                return;
+            }
         }
 
         // ---------------------------------------------------------------

@@ -9,6 +9,8 @@
 
 #include "OgreAbiUtils.h"
 
+#include <limits>
+
 namespace NOWA
 {
     using namespace rapidxml;
@@ -1377,11 +1379,7 @@ namespace NOWA
         this->enqueueOceanCommand(
             [this, brdfFlags]()
             {
-                Ogre::HlmsOceanDatablock* oceanDatablock = this->ocean->getOceanDatablock();
-                if (nullptr != oceanDatablock)
-                {
-                    oceanDatablock->setBrdf(brdfFlags);
-                }
+                this->ocean->setOceanBrdf(static_cast<Ogre::uint32>(brdfFlags));
             },
             "PlanetOceanComponent::setBrdf");
     }
@@ -1397,11 +1395,7 @@ namespace NOWA
         this->enqueueOceanCommand(
             [this, wavesScale]()
             {
-                Ogre::HlmsOceanDatablock* oceanDatablock = this->ocean->getOceanDatablock();
-                if (nullptr != oceanDatablock)
-                {
-                    oceanDatablock->setWavesScale(wavesScale);
-                }
+                this->ocean->setOceanWavesScale(wavesScale);
             },
             "PlanetOceanComponent::setShaderWavesScale");
     }
@@ -1481,11 +1475,7 @@ namespace NOWA
         this->enqueueOceanCommand(
             [this, strength]()
             {
-                Ogre::HlmsOceanDatablock* oceanDatablock = this->ocean->getOceanDatablock();
-                if (nullptr != oceanDatablock)
-                {
-                    oceanDatablock->setReflectionStrength(strength);
-                }
+                this->ocean->setOceanReflectionStrength(strength);
             },
             "PlanetOceanComponent::setReflectionStrength");
     }
@@ -1501,11 +1491,7 @@ namespace NOWA
         this->enqueueOceanCommand(
             [this, roughness]()
             {
-                Ogre::HlmsOceanDatablock* oceanDatablock = this->ocean->getOceanDatablock();
-                if (nullptr != oceanDatablock)
-                {
-                    oceanDatablock->setFoamRoughness(roughness);
-                }
+                this->ocean->setOceanFoamRoughness(roughness);
             },
             "PlanetOceanComponent::setFoamRoughness");
     }
@@ -1521,11 +1507,7 @@ namespace NOWA
         this->enqueueOceanCommand(
             [this, reduction]()
             {
-                Ogre::HlmsOceanDatablock* oceanDatablock = this->ocean->getOceanDatablock();
-                if (nullptr != oceanDatablock)
-                {
-                    oceanDatablock->setAmbientReduction(reduction);
-                }
+                this->ocean->setOceanAmbientReduction(reduction);
             },
             "PlanetOceanComponent::setAmbientReduction");
     }
@@ -1541,11 +1523,7 @@ namespace NOWA
         this->enqueueOceanCommand(
             [this, scale]()
             {
-                Ogre::HlmsOceanDatablock* oceanDatablock = this->ocean->getOceanDatablock();
-                if (nullptr != oceanDatablock)
-                {
-                    oceanDatablock->setDiffuseScale(scale);
-                }
+                this->ocean->setOceanDiffuseScale(scale);
             },
             "PlanetOceanComponent::setDiffuseScale");
     }
@@ -1561,11 +1539,7 @@ namespace NOWA
         this->enqueueOceanCommand(
             [this, intensity]()
             {
-                Ogre::HlmsOceanDatablock* oceanDatablock = this->ocean->getOceanDatablock();
-                if (nullptr != oceanDatablock)
-                {
-                    oceanDatablock->setFoamIntensity(intensity);
-                }
+                this->ocean->setOceanFoamIntensity(intensity);
             },
             "PlanetOceanComponent::setFoamIntensity");
     }
@@ -1760,6 +1734,80 @@ namespace NOWA
         return this->shallowTint->getReal();
     }
 
+    bool PlanetOceanComponent::sampleWater(const Ogre::Vector3& worldPosition, Ogre::Vector3& outSurfaceWorld, Ogre::Vector3& outNormalWorld, Ogre::Real& outDepth) const
+    {
+        outSurfaceWorld = worldPosition;
+        outNormalWorld = Ogre::Vector3::UNIT_Y;
+        outDepth = -std::numeric_limits<Ogre::Real>::max();
+
+        if (nullptr == this->ocean || nullptr == this->gameObjectPtr)
+        {
+            return false;
+        }
+
+        // Planet-local (the ocean hangs at the planet node)
+        const Ogre::Vector3 planetPosition = this->gameObjectPtr->getPosition();
+        const Ogre::Quaternion planetOrientation = this->gameObjectPtr->getOrientation();
+        const Ogre::Vector3 planetScale = this->gameObjectPtr->getScale();
+
+        const Ogre::Vector3 local = (planetOrientation.Inverse() * (worldPosition - planetPosition)) / planetScale;
+        const Ogre::Real localLength = local.length();
+        if (localLength < 1e-6f)
+        {
+            return false;
+        }
+        const Ogre::Vector3 direction = local / localLength;
+        outNormalWorld = (planetOrientation * direction).normalisedCopy();
+
+        Ogre::Vector3 normalLocal = direction;
+        const Ogre::Real waveHeight = this->ocean->getWaveHeightLocal(direction, &normalLocal);
+        const Ogre::Vector3 surfaceLocal = direction * (this->ocean->getRadius() + waveHeight);
+
+        outSurfaceWorld = planetPosition + planetOrientation * (surfaceLocal * planetScale);
+        // Normals transform with the inverse scale
+        Ogre::Vector3 normalWorld = planetOrientation * (normalLocal / planetScale);
+        if (normalWorld.squaredLength() > 1e-12f)
+        {
+            outNormalWorld = normalWorld.normalisedCopy();
+        }
+
+        // Depth along the planet up direction (positive = below the surface)
+        const Ogre::Vector3 upWorld = (planetOrientation * (direction / planetScale)).normalisedCopy();
+        outDepth = (outSurfaceWorld - worldPosition).dotProduct(upWorld);
+        return true;
+    }
+
+    Ogre::Vector3 PlanetOceanComponent::getWaterSurfacePoint(const Ogre::Vector3& worldPosition) const
+    {
+        Ogre::Vector3 surface, normal;
+        Ogre::Real depth = 0.0f;
+        this->sampleWater(worldPosition, surface, normal, depth);
+        return surface;
+    }
+
+    Ogre::Real PlanetOceanComponent::getWaterDepthAt(const Ogre::Vector3& worldPosition) const
+    {
+        Ogre::Vector3 surface, normal;
+        Ogre::Real depth = 0.0f;
+        this->sampleWater(worldPosition, surface, normal, depth);
+        return depth;
+    }
+
+    bool PlanetOceanComponent::isUnderWater(const Ogre::Vector3& worldPosition) const
+    {
+        Ogre::Vector3 surface, normal;
+        Ogre::Real depth = 0.0f;
+        return true == this->sampleWater(worldPosition, surface, normal, depth) && depth > 0.0f;
+    }
+
+    Ogre::Vector3 PlanetOceanComponent::getWaterNormalAt(const Ogre::Vector3& worldPosition) const
+    {
+        Ogre::Vector3 surface, normal;
+        Ogre::Real depth = 0.0f;
+        this->sampleWater(worldPosition, surface, normal, depth);
+        return normal;
+    }
+
     PlanetOcean::ShoreSettings PlanetOceanComponent::buildShoreSettings(void) const
     {
         PlanetOcean::ShoreSettings settings;
@@ -1806,17 +1854,13 @@ namespace NOWA
         this->ocean->setWaveFadeDistance(this->waveFadeDistance->getReal());
         this->ocean->setShoreSettings(this->buildShoreSettings());
 
-        Ogre::HlmsOceanDatablock* oceanDatablock = this->ocean->getOceanDatablock();
-        if (nullptr != oceanDatablock)
-        {
-            oceanDatablock->setBrdf(mapStringToPlanetOceanBrdf(this->brdf->getListSelectedValue()));
-            oceanDatablock->setWavesScale(this->shaderWavesScale->getReal());
-            oceanDatablock->setReflectionStrength(this->reflectionStrength->getReal());
-            oceanDatablock->setFoamRoughness(this->foamRoughness->getReal());
-            oceanDatablock->setAmbientReduction(this->ambientReduction->getReal());
-            oceanDatablock->setDiffuseScale(this->diffuseScale->getReal());
-            oceanDatablock->setFoamIntensity(this->foamIntensity->getReal());
-        }
+        this->ocean->setOceanBrdf(static_cast<Ogre::uint32>(mapStringToPlanetOceanBrdf(this->brdf->getListSelectedValue())));
+        this->ocean->setOceanWavesScale(this->shaderWavesScale->getReal());
+        this->ocean->setOceanReflectionStrength(this->reflectionStrength->getReal());
+        this->ocean->setOceanFoamRoughness(this->foamRoughness->getReal());
+        this->ocean->setOceanAmbientReduction(this->ambientReduction->getReal());
+        this->ocean->setOceanDiffuseScale(this->diffuseScale->getReal());
+        this->ocean->setOceanFoamIntensity(this->foamIntensity->getReal());
     }
 
     PlanetOcean* PlanetOceanComponent::getOcean(void) const
@@ -2088,7 +2132,11 @@ namespace NOWA
                 .def("setShoreFoamWidth", &PlanetOceanComponent::setShoreFoamWidth)
                 .def("getShoreFoamWidth", &PlanetOceanComponent::getShoreFoamWidth)
                 .def("setShallowTint", &PlanetOceanComponent::setShallowTint)
-                .def("getShallowTint", &PlanetOceanComponent::getShallowTint)];
+                .def("getShallowTint", &PlanetOceanComponent::getShallowTint)
+                .def("getWaterSurfacePoint", &PlanetOceanComponent::getWaterSurfacePoint)
+                .def("getWaterDepthAt", &PlanetOceanComponent::getWaterDepthAt)
+                .def("isUnderWater", &PlanetOceanComponent::isUnderWater)
+                .def("getWaterNormalAt", &PlanetOceanComponent::getWaterNormalAt)];
 
         LuaScriptApi::getInstance()->addClassToCollection("PlanetOceanComponent", "class inherits GameObjectComponent", PlanetOceanComponent::getStaticInfoText());
         LuaScriptApi::getInstance()->addClassToCollection("PlanetOceanComponent", "void setActivated(bool activated)", "Enables or disables the ocean animation.");
@@ -2195,6 +2243,11 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("PlanetOceanComponent", "float getShoreFoamWidth()", "Gets the value of setShoreFoamWidth.");
         LuaScriptApi::getInstance()->addClassToCollection("PlanetOceanComponent", "void setShallowTint(float value)", "How strongly shallow water takes the Shallow Colour (0 = off).");
         LuaScriptApi::getInstance()->addClassToCollection("PlanetOceanComponent", "float getShallowTint()", "Gets the value of setShallowTint.");
+        LuaScriptApi::getInstance()->addClassToCollection("PlanetOceanComponent", "Vector3 getWaterSurfacePoint(Vector3 worldPosition)",
+            "World position of the water surface straight above/below the given world position, with the near waves (not the surf at the coast).");
+        LuaScriptApi::getInstance()->addClassToCollection("PlanetOceanComponent", "float getWaterDepthAt(Vector3 worldPosition)", "Metres the position lies below the water surface (negative = above the water).");
+        LuaScriptApi::getInstance()->addClassToCollection("PlanetOceanComponent", "bool isUnderWater(Vector3 worldPosition)", "Whether the position lies below the water surface.");
+        LuaScriptApi::getInstance()->addClassToCollection("PlanetOceanComponent", "Vector3 getWaterNormalAt(Vector3 worldPosition)", "World normal of the water surface above/below the given position.");
 
         gameObjectClass.def("getPlanetOceanComponentFromName", &getPlanetOceanComponentFromName);
         gameObjectClass.def("getPlanetOceanComponent", (PlanetOceanComponent * (*)(GameObject*)) & getPlanetOceanComponent);
