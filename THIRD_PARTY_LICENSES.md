@@ -11,7 +11,7 @@ This part lists what every game made with the NOWA-Engine contains: the software
 
 | Library | Author | License | Source |
 |---|---|---|---|
-| NOWA-Engine | Lukas Kalinowski | LGPL-3.0 + NOWA addendum | http://www.lukas-kalinowski.com/Homepage/?page_id=23 |
+| NOWA-Engine | Lukas Kalinowski | MIT | https://github.com/Laxx18/NOWA-Engine |
 | Ogre-Next | Torus Knot Software Ltd / OGRE Team | MIT | https://www.ogre3d.org |
 | MyGUI | MyGUI Team | MIT | http://mygui.info |
 | Newton Dynamics | Julio Jerez, Alain Suero | zlib | https://github.com/MADEAPPS/newton-dynamics |
@@ -39,7 +39,7 @@ This part lists what every game made with the NOWA-Engine contains: the software
 | D3DCompiler (d3dcompiler_47.dll) | Microsoft Corporation | Windows SDK redistributable | https://learn.microsoft.com/windows/win32/directx-sdk--august-2009- |
 
 
-**LGPL notice:** NOWA-Engine, OgreAL, OpenAL Soft, freealut and fparser are used as separate dynamic libraries (DLLs)
+**LGPL notice:** OgreAL, OpenAL Soft, freealut and fparser are used as separate dynamic libraries (DLLs)
 and can be replaced by the user. The source code of the versions used, including the modifications to OgreAL,
 is included in this game folder: licenses/source/OgreAL.
 The unmodified OpenAL Soft, freealut and fparser sources are available at the links above.

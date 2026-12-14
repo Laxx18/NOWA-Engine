@@ -108,4 +108,4 @@ styles.indicator.fncall.st = wxstc.wxSTC_INDIC_HIDDEN
 - Alternatively you can just put a hash (#) for each to be deactivated plugin line.
 
 # License
-GPL v3
+MIT, see [LICENSE](LICENSE). Third-party libraries and media keep their own licenses, see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). The game Prehistoric Lax is licensed separately, see [PrehistoricLax/LICENSE.md](PrehistoricLax/LICENSE.md).
