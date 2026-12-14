@@ -33,7 +33,7 @@ namespace NOWA
 	PlaneComponent::~PlaneComponent()
 	{
 		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[PlaneComponent] Destructor plane component for game object: " + this->gameObjectPtr->getName());
-		ENQUEUE_RENDER_COMMAND_WAIT("PlaneComponent::destructor",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			if (false == this->dataBlockName.empty())
 			{
@@ -45,7 +45,8 @@ namespace NOWA
 			{
 				this->clonedDatablock->getCreator()->destroyDatablock(this->clonedDatablock->getName());
 			}
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PlaneComponent::destructor");
 	}
 
 	bool PlaneComponent::init(rapidxml::xml_node<>*& propertyElement)
@@ -143,7 +144,7 @@ namespace NOWA
 	{
 		// Plane cannot be moved if static, so let it be dynamic and user will set it static afterwards when it is no more moved
 		// this->gameObjectPtr->getSceneNode()->setStatic(true);
-		ENQUEUE_RENDER_COMMAND_WAIT("PlaneComponent::createPlane",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			Ogre::String meshName = this->gameObjectPtr->getName();
 			Ogre::Plane plane(this->normal->getVector3(), this->distance->getReal());
@@ -279,7 +280,8 @@ namespace NOWA
 
 			item->setVisible(visible);
 			this->gameObjectPtr->getSceneNode()->setVisible(visible);
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PlaneComponent::createPlane");
 
 		// Check if a physics artifact component does exist for this game object and recreate the collision shape when the plane has changed
 		auto physicsArtifactComponent = NOWA::makeStrongPtr(this->gameObjectPtr->getComponent<PhysicsArtifactComponent>());

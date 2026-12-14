@@ -1,402 +1,408 @@
 #ifndef EDITOR_MANAGER_H
 #define EDITOR_MANAGER_H
 
-#include "defines.h"
 #include "Gizmo.h"
-#include "SelectionManager.h"
 #include "Picker.h"
+#include "SelectionManager.h"
 #include "ViewportGrid.h"
+#include "defines.h"
 #include "modules/CommandModule.h"
 #include "utilities/Variant.h"
 #include <unordered_map>
 
 namespace NOWA
 {
-	class Ogre::SceneManager;
-	class Ogre::Camera;
-	class Ogre::Viewport;
-	class Ogre::SceneNode;
-	class GameObject;
-	class GameObjectComponent;
-	class PhysicsActiveComponent;
-	class TerraComponent;
-	class RoadComponentBase;
-	class WallComponentBase;
+    class Ogre::SceneManager;
+    class Ogre::Camera;
+    class Ogre::Viewport;
+    class Ogre::SceneNode;
+    class GameObject;
+    class GameObjectComponent;
+    class PhysicsActiveComponent;
+    class TerraComponent;
+    class RoadComponentBase;
+    class WallComponentBase;
 
-	/**
-	* @class EditorManager
-	* @brief		The editor manager is a complex class, which uses a gizmo for object manipulation like translation, rotation, scale. It posses a grid mode, a object stack mode for placement.
-	*				It also uses internally the selection manager in order to select game objects
-	*/
+    /**
+     * @class EditorManager
+     * @brief		The editor manager is a complex class, which uses a gizmo for object manipulation like translation, rotation, scale. It posses a grid mode, a object stack mode for placement.
+     *				It also uses internally the selection manager in order to select game objects
+     */
 
-	class EXPORTED EditorManager
-	{
-	public:
-		friend class AddGameObjectUndoCommand;
-	public:
-		enum eManipulationMode
-		{
-			EDITOR_PLACE_MODE,
-			EDITOR_SELECT_MODE,
-			EDITOR_TRANSLATE_MODE,
-			EDITOR_PICKER_MODE,
-			EDITOR_SCALE_MODE,
-			EDITOR_ROTATE_MODE1,
-			EDITOR_ROTATE_MODE2,
-			EDITOR_TERRAIN_MODIFY_MODE,
-			EDITOR_TERRAIN_SMOOTH_MODE,
-			EDITOR_TERRAIN_PAINT_MODE,
-			EDITOR_MESH_MODIFY_MODE,
-			EDITOR_NO_MODE
-		};
+    class EXPORTED EditorManager
+    {
+    public:
+        friend class AddGameObjectUndoCommand;
 
-		enum ePlaceMode
-		{
-			EDITOR_PLACE_MODE_NORMAL,
-			EDITOR_PLACE_MODE_STACK,
-			EDITOR_PLACE_MODE_STACK_ORIENTATED
-		};
+    public:
+        enum eManipulationMode
+        {
+            EDITOR_PLACE_MODE,
+            EDITOR_SELECT_MODE,
+            EDITOR_TRANSLATE_MODE,
+            EDITOR_PICKER_MODE,
+            EDITOR_SCALE_MODE,
+            EDITOR_ROTATE_MODE1,
+            EDITOR_ROTATE_MODE2,
+            EDITOR_TERRAIN_MODIFY_MODE,
+            EDITOR_TERRAIN_SMOOTH_MODE,
+            EDITOR_TERRAIN_PAINT_MODE,
+            EDITOR_MESH_MODIFY_MODE,
+            EDITOR_NO_MODE
+        };
 
-		enum eTranslateMode
-		{
-			EDITOR_TRANSLATE_MODE_NORMAL,
-			EDITOR_TRANSLATE_MODE_STACK,
-			EDITOR_TRANSLATE_MODE_STACK_ORIENTATED
-		};
+        enum ePlaceMode
+        {
+            EDITOR_PLACE_MODE_NORMAL,
+            EDITOR_PLACE_MODE_STACK,
+            EDITOR_PLACE_MODE_STACK_ORIENTATED
+        };
 
+        enum eTranslateMode
+        {
+            EDITOR_TRANSLATE_MODE_NORMAL,
+            EDITOR_TRANSLATE_MODE_STACK,
+            EDITOR_TRANSLATE_MODE_STACK_ORIENTATED
+        };
 
-		enum eCameraView
-		{
-			EDITOR_CAMERA_VIEW_FRONT,
-			EDITOR_CAMERA_VIEW_TOP,
-			EDITOR_CAMERA_VIEW_BACK,
-			EDITOR_CAMERA_VIEW_BOTTOM,
-			EDITOR_CAMERA_VIEW_LEFT,
-			EDITOR_CAMERA_VIEW_RIGHT
-		};
+        enum eCameraView
+        {
+            EDITOR_CAMERA_VIEW_FRONT,
+            EDITOR_CAMERA_VIEW_TOP,
+            EDITOR_CAMERA_VIEW_BACK,
+            EDITOR_CAMERA_VIEW_BOTTOM,
+            EDITOR_CAMERA_VIEW_LEFT,
+            EDITOR_CAMERA_VIEW_RIGHT
+        };
 
-		struct GameObjectData
-		{
-			GameObjectData()
-				: gameObjectId(0),
-				oldPosition(Ogre::Vector3::ZERO),
-				newPosition(Ogre::Vector3::ZERO),
-				oldScale(Ogre::Vector3::UNIT_SCALE),
-				newScale(Ogre::Vector3::UNIT_SCALE),
-				oldOrientation(Ogre::Quaternion::IDENTITY),
-				newOrientation(Ogre::Quaternion::IDENTITY),
-				oldAttribute(nullptr),
-				newAttribute(nullptr),
-				componentIndex(0)
-			{
+        struct GameObjectData
+        {
+            GameObjectData() :
+                gameObjectId(0),
+                oldPosition(Ogre::Vector3::ZERO),
+                newPosition(Ogre::Vector3::ZERO),
+                oldScale(Ogre::Vector3::UNIT_SCALE),
+                newScale(Ogre::Vector3::UNIT_SCALE),
+                oldOrientation(Ogre::Quaternion::IDENTITY),
+                newOrientation(Ogre::Quaternion::IDENTITY),
+                oldAttribute(nullptr),
+                newAttribute(nullptr),
+                componentIndex(0)
+            {
+            }
 
-			}
+            ~GameObjectData()
+            {
+            }
 
-			~GameObjectData()
-			{
-				
-			}
+            // Never work with pointer directly, since game object may be deleted and recreated and the pointer will change!
+            unsigned long gameObjectId;
+            Ogre::Vector3 oldPosition;
+            Ogre::Vector3 newPosition;
+            Ogre::Vector3 oldScale;
+            Ogre::Vector3 newScale;
+            Ogre::Quaternion oldOrientation;
+            Ogre::Quaternion newOrientation;
+            Variant* oldAttribute;
+            Variant* newAttribute;
+            unsigned int componentIndex;
+        };
 
-			// Never work with pointer directly, since game object may be deleted and recreated and the pointer will change!
-			unsigned long gameObjectId;
-			Ogre::Vector3 oldPosition;
-			Ogre::Vector3 newPosition;
-			Ogre::Vector3 oldScale;
-			Ogre::Vector3 newScale;
-			Ogre::Quaternion oldOrientation;
-			Ogre::Quaternion newOrientation;
-			Variant* oldAttribute;
-			Variant* newAttribute;
-			unsigned int componentIndex;
-		};
-		
-		EditorManager();
-		~EditorManager();
+        EditorManager();
+        ~EditorManager();
 
-		/**
-		* @brief		Initializes the gizmo manager
-		* @param[in]	sceneManager			The ogre scene manager to use
-		* @param[in]	camera					The camera to render
-		* @param[in]	mouseButtonId			Which mouse button should handle the selection
-		* @param[in]	categories				The categories of game objects that are selectable
-		* @param[in]	selectionObserver		Sets the selection observer to react at the moment when a game object has been selected.
-		*										A newly created selection observer heap pointer must be passed for the ISpawnObserver. It will be deleted internally,
-		*										if the object is not required anymore.
-		* @param[in]	thickness				The thickness of the arrows
-		* @param[in]	materialNameX			The material name for x arrow
-		* @param[in]	materialNameY			The material name for y arrow
-		* @param[in]	materialNameZ			The material name for z arrow
-		* @param[in]	materialNameHighlight	The material name for highlight
-		* @param[in]	materialName			The material name to use for the rectangle selection. Default is "Select" which comes from the NOWA folder.
-		* @Note			When the gizmo manager is used, 4 categories (GizmoX, GizmoY, GizmoZ, GizmoSphere), will be occupied in the GameObjectController. So overall, there are 4 categories less available.
-		*/
-		void init(Ogre::SceneManager* sceneManager, Ogre::Camera* camera, const Ogre::String& categories, OIS::MouseButtonID mouseButtonId,
-			SelectionManager::ISelectionObserver* selectionObserver, Ogre::Real thickness = 0.6f,
-			const Ogre::String& materialNameX = "BaseRedLine", const Ogre::String& materialNameY = "BaseGreenLine", const Ogre::String& materialNameZ = "BaseBlueLine",
-			const Ogre::String& materialNameHighlight = "BaseYellowLine", const Ogre::String& materialNameSelection = "Select");
-		
-		bool handleKeyPress(const OIS::KeyEvent& keyEventRef);
+        /**
+         * @brief		Initializes the gizmo manager
+         * @param[in]	sceneManager			The ogre scene manager to use
+         * @param[in]	camera					The camera to render
+         * @param[in]	mouseButtonId			Which mouse button should handle the selection
+         * @param[in]	categories				The categories of game objects that are selectable
+         * @param[in]	selectionObserver		Sets the selection observer to react at the moment when a game object has been selected.
+         *										A newly created selection observer heap pointer must be passed for the ISpawnObserver. It will be deleted internally,
+         *										if the object is not required anymore.
+         * @param[in]	thickness				The thickness of the arrows
+         * @param[in]	materialNameX			The material name for x arrow
+         * @param[in]	materialNameY			The material name for y arrow
+         * @param[in]	materialNameZ			The material name for z arrow
+         * @param[in]	materialNameHighlight	The material name for highlight
+         * @param[in]	materialName			The material name to use for the rectangle selection. Default is "Select" which comes from the NOWA folder.
+         * @Note			When the gizmo manager is used, 4 categories (GizmoX, GizmoY, GizmoZ, GizmoSphere), will be occupied in the GameObjectController. So overall, there are 4 categories less available.
+         */
+        void init(Ogre::SceneManager* sceneManager, Ogre::Camera* camera, const Ogre::String& categories, OIS::MouseButtonID mouseButtonId, SelectionManager::ISelectionObserver* selectionObserver, Ogre::Real thickness = 0.6f,
+            const Ogre::String& materialNameX = "BaseRedLine", const Ogre::String& materialNameY = "BaseGreenLine", const Ogre::String& materialNameZ = "BaseBlueLine", const Ogre::String& materialNameHighlight = "BaseYellowLine",
+            const Ogre::String& materialNameSelection = "Select");
 
-		void handleKeyRelease(const OIS::KeyEvent& keyEventRef);
+        bool handleKeyPress(const OIS::KeyEvent& keyEventRef);
 
-		void handleMouseMove(const OIS::MouseEvent& evt);
-		
-		void handleMousePress(const OIS::MouseEvent& evt, OIS::MouseButtonID id);
+        void handleKeyRelease(const OIS::KeyEvent& keyEventRef);
 
-		void handleMouseRelease(const OIS::MouseEvent& evt, OIS::MouseButtonID id);
+        void handleMouseMove(const OIS::MouseEvent& evt);
 
-		void selectGizmo(const OIS::MouseEvent& evt, const Ogre::Ray& hitRay);
+        void handleMousePress(const OIS::MouseEvent& evt, OIS::MouseButtonID id);
 
-		void manipulateObjects(const Ogre::Ray& hitRay);
+        void handleMouseRelease(const OIS::MouseEvent& evt, OIS::MouseButtonID id);
 
-		void movePlaceNode(const Ogre::Ray& hitRay);
+        void selectGizmo(const OIS::MouseEvent& evt, const Ogre::Ray& hitRay);
 
-		void rotatePlaceNode(void);
+        void manipulateObjects(const Ogre::Ray& hitRay);
 
-		void moveObjects(Ogre::Vector3& offset);
+        void movePlaceNode(const Ogre::Ray& hitRay);
 
-		void scaleObjects(Ogre::Vector3& offset);
+        void rotatePlaceNode(void);
 
-		void setConstraintAxis(const Ogre::Vector3& constraintAxis);
+        void moveObjects(Ogre::Vector3& offset);
 
-		void attachMeshToPlaceNode(const Ogre::String& meshName, NOWA::eType type, unsigned int descriptorId, Ogre::v1::Mesh* mesh = nullptr);
+        void scaleObjects(Ogre::Vector3& offset);
 
-		void attachOtherResourceToPlaceNode(NOWA::eType type, unsigned int descriptorId);
+        void setConstraintAxis(const Ogre::Vector3& constraintAxis);
 
-		void attachGroupToPlaceNode(const std::vector<unsigned long>& gameObjectIds);
+        void attachMeshToPlaceNode(const Ogre::String& meshName, NOWA::eType type, unsigned int descriptorId, Ogre::v1::Mesh* mesh = nullptr);
 
-		Ogre::Vector3 calculateUnitScaleFactor(const Ogre::Vector3& translateVector);
+        void attachOtherResourceToPlaceNode(NOWA::eType type, unsigned int descriptorId);
 
-		void rotateObjects(void);
+        void attachGroupToPlaceNode(const std::vector<unsigned long>& gameObjectIds);
 
-		void update(Ogre::Real dt);
+        Ogre::Vector3 calculateUnitScaleFactor(const Ogre::Vector3& translateVector);
 
-		Ogre::Vector3 calculateCenter(void);
+        void rotateObjects(void);
 
-		void setGizmoToGameObjectsCenter(void);
+        void update(Ogre::Real dt);
 
-		Ogre::SceneManager* getSceneManager(void) const;
-		
-		Gizmo* getGizmo(void);
+        Ogre::Vector3 calculateCenter(void);
 
-		SelectionManager* getSelectionManager(void) const;
+        void setGizmoToGameObjectsCenter(void);
 
-		void setManipulationMode(eManipulationMode manipulationMode);
+        Ogre::SceneManager* getSceneManager(void) const;
 
-		eManipulationMode getManipulationMode(void) const;
+        Gizmo* getGizmo(void);
 
-		void setPlaceMode(ePlaceMode placeMode);
+        SelectionManager* getSelectionManager(void) const;
 
-		ePlaceMode getPlaceMode(void) const;
+        void setManipulationMode(eManipulationMode manipulationMode);
 
-		void setTranslateMode(eTranslateMode translateMode);
+        eManipulationMode getManipulationMode(void) const;
 
-		eTranslateMode getTranslateMode(void) const;
+        void setPlaceMode(ePlaceMode placeMode);
 
-		void setCameraView(eCameraView cameraView);
+        ePlaceMode getPlaceMode(void) const;
 
-		eCameraView getCameraView(void) const;
+        void setTranslateMode(eTranslateMode translateMode);
 
-		void setGridStep(Ogre::Real gridStep);
+        eTranslateMode getTranslateMode(void) const;
 
-		Ogre::Real getGridStep(void) const;
+        void setCameraView(eCameraView cameraView);
 
-		void setViewportGridEnabled(bool enable);
+        eCameraView getCameraView(void) const;
 
-		bool getViewportGridEnabled(void) const;
+        void setGridStep(Ogre::Real gridStep);
 
-		/*
-		 * @brief Starts the simulation and creates a snapshot of all game objects for undo and redo
-		 */
-		void startSimulation(void);
+        Ogre::Real getGridStep(void) const;
 
-		void stopSimulation(bool withUndo = true);
+        void setViewportGridEnabled(bool enable);
 
-		void snapshotSelectedGameObjects(void);
+        bool getViewportGridEnabled(void) const;
 
-		/**
+        /*
+         * @brief Starts the simulation and creates a snapshot of all game objects for undo and redo
+         */
+        void startSimulation(void);
+
+        void stopSimulation(bool withUndo = true);
+
+        void snapshotSelectedGameObjects(void);
+
+        /**
          * @brief Pushes the undo command for the selected game objects, whose old transforms have been stored via snapshotSelectedGameObjects (same command as the gizmo uses).
          */
         void snapshotNewSelectedGameObjects(void);
 
-		void snapshotOldGameObjectAttribute(std::vector<GameObject*> gameObjects, const Ogre::String& attributeName);
+        void snapshotOldGameObjectAttribute(std::vector<GameObject*> gameObjects, const Ogre::String& attributeName);
 
-		void snapshotOldGameObjectComponentAttribute(std::vector<GameObject*> gameObjects, std::vector<GameObjectComponent*> gameObjectComponts, const Ogre::String& attributeName);
+        void snapshotOldGameObjectComponentAttribute(std::vector<GameObject*> gameObjects, std::vector<GameObjectComponent*> gameObjectComponts, const Ogre::String& attributeName);
 
-		void snapshotNewGameObjectAttribute(Variant* newAttribute);
+        void snapshotNewGameObjectAttribute(Variant* newAttribute);
 
-		void snapshotNewGameObjectComponentAttribute(Variant* newAttribute);
+        void snapshotNewGameObjectComponentAttribute(Variant* newAttribute);
 
-		void snapshotCameraTransform(void);
+        void snapshotCameraTransform(void);
 
-		void snapshotCameraPosition(void);
+        void snapshotCameraPosition(void);
 
-		void snapshotCameraOrientation(void);
+        void snapshotCameraOrientation(void);
 
-		void snapshotTerraHeightMap(const std::vector<Ogre::uint16>& oldHeightData, const std::vector<Ogre::uint16>& newHeightData, unsigned long gameObjectId, bool isAdditionalUndo = false);
+        void snapshotTerraHeightMap(const std::vector<Ogre::uint16>& oldHeightData, const std::vector<Ogre::uint16>& newHeightData, unsigned long gameObjectId, bool isAdditionalUndo = false);
 
-		void snapshotTerraBlendMap(const std::vector<Ogre::uint8>& oldBlendWeightData, const std::vector<Ogre::uint8>& newBlendWeightData, unsigned long gameObjectId, bool isAdditionalUndo = false);
+        void snapshotTerraBlendMap(const std::vector<Ogre::uint8>& oldBlendWeightData, const std::vector<Ogre::uint8>& newBlendWeightData, unsigned long gameObjectId, bool isAdditionalUndo = false);
 
-		void snapshotRoadData(const std::vector<unsigned char>& oldRoadData, const std::vector<unsigned char>& newRoadData, unsigned long gameObjectId, bool isAdditionalUndo = false);
+        void snapshotRoadData(const std::vector<unsigned char>& oldRoadData, const std::vector<unsigned char>& newRoadData, unsigned long gameObjectId, bool isAdditionalUndo = false);
 
-		void snapshotPlatformData(const std::vector<unsigned char>& oldPlatformData, const std::vector<unsigned char>& newPlatformData, unsigned long gameObjectId, bool isAdditionalUndo = false);
+        void snapshotPlatformData(const std::vector<unsigned char>& oldPlatformData, const std::vector<unsigned char>& newPlatformData, unsigned long gameObjectId, bool isAdditionalUndo = false);
 
-		void snapshotBoundaryData(const std::vector<unsigned char>& oldBoundaryData, const std::vector<unsigned char>& newBoundaryData, unsigned long gameObjectId, bool isAdditionalUndo = false);
+        void snapshotBoundaryData(const std::vector<unsigned char>& oldBoundaryData, const std::vector<unsigned char>& newBoundaryData, unsigned long gameObjectId, bool isAdditionalUndo = false);
 
-		void snapshotWallData(const std::vector<unsigned char>& oldWallData, const std::vector<unsigned char>& newWallData, unsigned long gameObjectId, bool isAdditionalUndo = false);
+        void snapshotWallData(const std::vector<unsigned char>& oldWallData, const std::vector<unsigned char>& newWallData, unsigned long gameObjectId, bool isAdditionalUndo = false);
 
-		void deleteGameObjects(const std::vector<unsigned long> gameObjectIds);
+        void deleteGameObjects(const std::vector<unsigned long> gameObjectIds);
 
-		void addComponent(const std::vector<unsigned long> gameObjectIds, const Ogre::String& componentClassName, bool newComponent = false);
+        void addComponent(const std::vector<unsigned long> gameObjectIds, const Ogre::String& componentClassName, bool newComponent = false);
 
-		void deleteComponent(const std::vector<unsigned long> gameObjectIds, unsigned int index);
+        void deleteComponent(const std::vector<unsigned long> gameObjectIds, unsigned int index);
 
-		void cloneGameObjects(const std::vector<unsigned long> gameObjectIds);
+        void cloneGameObjects(const std::vector<unsigned long> gameObjectIds);
 
-		void clearUndoRedoStack(void);
+        void clearUndoRedoStack(void);
 
-		void undo(void);
+        void undo(void);
 
-		void undoAll(void);
+        void undoAll(void);
 
-		void redo(void);
+        void redo(void);
 
-		bool canUndo(void);
+        bool canUndo(void);
 
-		bool canRedo(void);
+        bool canRedo(void);
 
-		void cameraUndo(void);
+        void cameraUndo(void);
 
-		void cameraRedo(void);
+        void cameraRedo(void);
 
-		bool canCameraUndo(void);
+        bool canCameraUndo(void);
 
-		bool canCameraRedo(void);
+        bool canCameraRedo(void);
 
-		void setUseUndoRedoForPicker(bool useUndoRedoForPicker);
+        void setUseUndoRedoForPicker(bool useUndoRedoForPicker);
 
-		bool getUseUndoRedoForPicker(void) const;
+        bool getUseUndoRedoForPicker(void) const;
 
-		/**
-		* @brief		Adapts the category (query mask) at runtime, to change which game object types can be selected.
-		* @param[in]	categories	The categories to use
-		*/
-		void filterCategories(Ogre::String& categories);
+        /**
+         * @brief		Adapts the category (query mask) at runtime, to change which game object types can be selected.
+         * @param[in]	categories	The categories to use
+         */
+        void filterCategories(Ogre::String& categories);
 
-		void focusCameraGameObject(GameObject* gameObject);
+        void focusCameraGameObject(GameObject* gameObject);
 
-		/**
-		 * @brief		Gets the current pick force
-		 * @return		pickForce The pick force to get
-		 */
-		Ogre::Real getPickForce(void) const;
+        /**
+         * @brief		Gets the current pick force
+         * @return		pickForce The pick force to get
+         */
+        Ogre::Real getPickForce(void) const;
 
-		/**
-		* @brief		Optimizes the scene, for better performance.
-		* @note			It will go through all game objects that are having a component, that indicates, that this game object will not be moved.
-		*				It then sets the the behavior to "static" for graphics optimization.
-		*				Attention: After that, if this game object is static and the designer decides to move it, weird behavior will occur!
-		*/
-		void optimizeScene(void);
+        /**
+         * @brief		Gets the current mouse wheel yaw in degree of the object to be placed (place mode). Reset to 0 for each newly chosen mesh or group.
+         * @return		angle The yaw angle in degree [0, 360)
+         */
+        Ogre::Real getPlaceRotateAngle(void) const;
 
-		void activateTestSelectedGameObjects(bool bActivate);
-	private:
-		bool getRayHitPoint(const Ogre::Ray& hitRay);
-		bool getRayStartPoint(const Ogre::Ray& hitRay);
-		Ogre::Vector3 getHitPointOnFloor(const Ogre::Ray& hitRay);
-		std::vector<unsigned long> getSelectedGameObjectIds(void);
-		std::vector<unsigned long> getAllGameObjectIds(void);
-		void deactivatePlaceMode(void);
-		void applyPlaceMovableTransform(void);
-		void applyGroupTransform(void);
-		void destroyTempPlaceMovableObjectNode(void);
-		std::tuple<bool, Ogre::Real, Ogre::Vector3> getTranslateYData(GameObject* gameObject);
-		Ogre::Vector3 calculateGizmoGridTranslation(const Ogre::Vector3& gridFactor, const Ogre::Vector3& internalHitPoint, Ogre::MovableObject* movableObject);
-		Ogre::Vector3 rotateAroundPoint(const Ogre::Vector3& point, const Ogre::Vector3& center, const Ogre::Quaternion& rotation);
+        /**
+         * @brief		Optimizes the scene, for better performance.
+         * @note			It will go through all game objects that are having a component, that indicates, that this game object will not be moved.
+         *				It then sets the the behavior to "static" for graphics optimization.
+         *				Attention: After that, if this game object is static and the designer decides to move it, weird behavior will occur!
+         */
+        void optimizeScene(void);
 
-		void createMeshPlaceNode(NOWA::eType type, unsigned int descriptorId);
-	private:
-		void handleTerraModifyEnd(EventDataPtr eventData);
+        void activateTestSelectedGameObjects(bool bActivate);
 
-		void handleTerraPaintEnd(EventDataPtr eventData);
+    private:
+        bool getRayHitPoint(const Ogre::Ray& hitRay);
+        bool getRayStartPoint(const Ogre::Ray& hitRay);
+        Ogre::Vector3 getHitPointOnFloor(const Ogre::Ray& hitRay);
+        std::vector<unsigned long> getSelectedGameObjectIds(void);
+        std::vector<unsigned long> getAllGameObjectIds(void);
+        void deactivatePlaceMode(void);
+        void applyPlaceMovableTransform(void);
+        void applyGroupTransform(void);
+        void destroyTempPlaceMovableObjectNode(void);
+        std::tuple<bool, Ogre::Real, Ogre::Vector3> getTranslateYData(GameObject* gameObject);
+        Ogre::Vector3 calculateGizmoGridTranslation(const Ogre::Vector3& gridFactor, const Ogre::Vector3& internalHitPoint, Ogre::MovableObject* movableObject);
+        Ogre::Vector3 rotateAroundPoint(const Ogre::Vector3& point, const Ogre::Vector3& center, const Ogre::Quaternion& rotation);
 
-		void handleRoadModifyEnd(EventDataPtr eventData);
+        void createMeshPlaceNode(NOWA::eType type, unsigned int descriptorId);
 
-		void handlePlatformModifyEnd(EventDataPtr eventData);
+    private:
+        void handleTerraModifyEnd(EventDataPtr eventData);
 
-		void handleBoundaryModifyEnd(EventDataPtr eventData);
+        void handleTerraPaintEnd(EventDataPtr eventData);
 
-		void handleWallModifyEnd(EventDataPtr eventData);
+        void handleRoadModifyEnd(EventDataPtr eventData);
 
-		void handleMeshEditModifyEnd(EventDataPtr eventData);
+        void handlePlatformModifyEnd(EventDataPtr eventData);
 
-		void handlePlanetTerraModifyEnd(EventDataPtr eventData);
+        void handleBoundaryModifyEnd(EventDataPtr eventData);
 
-		void handleUndoTransactionBegin(EventDataPtr eventData);
-		
-		void handleUndoTransactionEnd(EventDataPtr eventData);
-	private:
-		Ogre::SceneManager* sceneManager;
-		Ogre::Camera* camera;
-		Gizmo* gizmo;
-		ViewportGrid* viewportGrid;
-		SelectionManager* selectionManager;
-		Ogre::SceneNode* placeNode;
-		Ogre::SceneNode* tempPlaceMovableNode;
-		Ogre::MovableObject* tempPlaceMovableObject;
+        void handleWallModifyEnd(EventDataPtr eventData);
 
-		Ogre::RaySceneQuery* gizmoQuery;
-		Ogre::RaySceneQuery* placeObjectQuery;
-		Ogre::RaySceneQuery* toBePlacedObjectQuery;
+        void handleMeshEditModifyEnd(EventDataPtr eventData);
 
-		Ogre::Ray mouseHitRay;
-		
-		CommandModule sceneManipulationCommandModule;
-		CommandModule cameraCommandModule;
+        void handlePlanetTerraModifyEnd(EventDataPtr eventData);
 
-		std::vector<GameObjectData> oldGameObjectDataList;
-		GameObjectData oldGameObjectDataAttribute;
+        void handleUndoTransactionBegin(EventDataPtr eventData);
 
-		bool isGizmoMoving;
-		bool mouseIdPressed;
-		eManipulationMode manipulationMode;
-		ePlaceMode placeMode;
-		eTranslateMode translateMode;
-		eCameraView cameraView;
-		OIS::MouseButtonID mouseButtonId;
-		Ogre::Vector3 oldHitPoint;
-		Ogre::Vector3 hitPoint;
-		Ogre::Real gridStep;
-		Ogre::Real cumulatedPlaceNodeTranslationDistance;
-		Ogre::Plane resultPlane;
-		Ogre::Vector3 translateStartPoint;
-		Ogre::Quaternion rotateStartOrientation;
-		Ogre::Quaternion rotateStartOrientationGizmoX;
-		Ogre::Quaternion rotateStartOrientationGizmoY;
-		Ogre::Quaternion rotateStartOrientationGizmoZ;
-		Ogre::Quaternion oldGizmoOrientation;
-		Ogre::Vector3 startHitPoint;
-		Ogre::Real absoluteAngle;
-		Ogre::Real stepAngleDelta;
-		bool useUndoRedoForPicker;
-		KinematicPicker* movePicker;
-		Picker* movePicker2;
-		Ogre::Real timeSinceLastUpdate;
-		NOWA::eType currentPlaceType;
+        void handleUndoTransactionEnd(EventDataPtr eventData);
+
+    private:
+        Ogre::SceneManager* sceneManager;
+        Ogre::Camera* camera;
+        Gizmo* gizmo;
+        ViewportGrid* viewportGrid;
+        SelectionManager* selectionManager;
+        Ogre::SceneNode* placeNode;
+        Ogre::SceneNode* tempPlaceMovableNode;
+        Ogre::MovableObject* tempPlaceMovableObject;
+
+        Ogre::RaySceneQuery* gizmoQuery;
+        Ogre::RaySceneQuery* placeObjectQuery;
+        Ogre::RaySceneQuery* toBePlacedObjectQuery;
+
+        Ogre::Ray mouseHitRay;
+
+        CommandModule sceneManipulationCommandModule;
+        CommandModule cameraCommandModule;
+
+        std::vector<GameObjectData> oldGameObjectDataList;
+        GameObjectData oldGameObjectDataAttribute;
+
+        bool isGizmoMoving;
+        bool mouseIdPressed;
+        eManipulationMode manipulationMode;
+        ePlaceMode placeMode;
+        eTranslateMode translateMode;
+        eCameraView cameraView;
+        OIS::MouseButtonID mouseButtonId;
+        Ogre::Vector3 oldHitPoint;
+        Ogre::Vector3 hitPoint;
+        Ogre::Real gridStep;
+        Ogre::Real cumulatedPlaceNodeTranslationDistance;
+        Ogre::Plane resultPlane;
+        Ogre::Vector3 translateStartPoint;
+        Ogre::Quaternion rotateStartOrientation;
+        Ogre::Quaternion rotateStartOrientationGizmoX;
+        Ogre::Quaternion rotateStartOrientationGizmoY;
+        Ogre::Quaternion rotateStartOrientationGizmoZ;
+        Ogre::Quaternion oldGizmoOrientation;
+        Ogre::Vector3 startHitPoint;
+        Ogre::Real absoluteAngle;
+        Ogre::Real stepAngleDelta;
+        bool useUndoRedoForPicker;
+        KinematicPicker* movePicker;
+        Picker* movePicker2;
+        Ogre::Real timeSinceLastUpdate;
+        NOWA::eType currentPlaceType;
         unsigned int currentDescriptorId;
-		std::vector<std::tuple<unsigned long, Ogre::Vector3, Ogre::Quaternion>> groupGameObjectIds;
-		std::vector<Ogre::Vector3> selectedObjectsStartOffsets;
-		Ogre::Real pickForce;
-		Ogre::Vector3 constraintAxis;
-		bool isInSimulation;
-		Ogre::Real rotateFactor;
+        std::vector<std::tuple<unsigned long, Ogre::Vector3, Ogre::Quaternion>> groupGameObjectIds;
+        std::vector<Ogre::Vector3> selectedObjectsStartOffsets;
+        Ogre::Real pickForce;
+        Ogre::Vector3 constraintAxis;
+        bool isInSimulation;
+        Ogre::Real rotateFactor;
 
-		Ogre::Vector3 boundingBoxSize;
+        Ogre::Vector3 boundingBoxSize;
 
-		TerraComponent* terraComponent;
+        TerraComponent* terraComponent;
 
-		std::unordered_map<unsigned long, std::vector<bool>> oldActivatedMap;
-	};
+        std::unordered_map<unsigned long, std::vector<bool>> oldActivatedMap;
+    };
 
 }; // namespace end
 

@@ -859,6 +859,27 @@ namespace NOWA
         return Ogre::Radian(angle);
     }
 
+    Ogre::Radian MathHelper::getSignedAngleAroundAxis(const Ogre::Vector3& dir1, const Ogre::Vector3& dir2, const Ogre::Vector3& axis)
+    {
+        Ogre::Vector3 normalisedAxis = axis;
+        if (normalisedAxis.normalise() < 1e-6f)
+        {
+            return Ogre::Radian(0.0f);
+        }
+
+        // Project both directions onto the rotation plane
+        const Ogre::Vector3 a = dir1 - normalisedAxis * normalisedAxis.dotProduct(dir1);
+        const Ogre::Vector3 b = dir2 - normalisedAxis * normalisedAxis.dotProduct(dir2);
+        if (a.squaredLength() < 1e-12f || b.squaredLength() < 1e-12f)
+        {
+            return Ogre::Radian(0.0f);
+        }
+
+        const Ogre::Real sinValue = normalisedAxis.dotProduct(a.crossProduct(b));
+        const Ogre::Real cosValue = a.dotProduct(b);
+        return Ogre::Radian(std::atan2(sinValue, cosValue));
+    }
+
     Ogre::Real MathHelper::normalizeDegreeAngle(Ogre::Real degree)
     {
         if ((degree < 0.0) || (degree > 360.0f))

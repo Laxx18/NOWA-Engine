@@ -1,6 +1,6 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <MyGUI type="Layout" version="3.2.0">
-    <Widget type="Window" skin="WindowC" position="500 260 400 70" align="Left Top" layer="Overlapped" name="simulationWindow">
+    <Widget type="Window" skin="WindowC" position="500 260 440 70" align="Left Top" layer="Overlapped" name="simulationWindow">
         <Property key="Movable" value="false"/>
         <Property key="Caption" value="Simulation"/>
         <Property key="Visible" value="true"/>
@@ -59,6 +59,15 @@
             <Property key="ImageResource" value="CameraSpeedDownImage"/>
 			<Property key="ModeImage" value="true"/>
             <Property key="ImageGroup" value="States"/>
+        </Widget>
+        <Widget type="EditBox" skin="EditBox" position="287 5 52 26" name="cameraSpeedEdit">
+            <Property key="Caption" value="100 %"/>
+            <Property key="TextAlign" value="Center"/>
+            <Property key="NeedToolTip" value="true"/>
+        </Widget>
+        <Widget type="Button" skin="Button" position="343 5 60 26" name="planetCameraButton">
+            <Property key="Caption" value="Planet"/>
+            <Property key="NeedToolTip" value="true"/>
         </Widget>
 		
     </Widget>

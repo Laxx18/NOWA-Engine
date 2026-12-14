@@ -345,7 +345,8 @@ namespace NOWA
 
     void DotSceneExportModule::copyScene(const Ogre::String& oldSeneName, const Ogre::String& newSceneFilePathName, const Ogre::String& sceneResourceGroupName)
     {
-        ENQUEUE_RENDER_COMMAND_MULTI("DotSceneExportModule::copyScene", _3(oldSeneName, newSceneFilePathName, sceneResourceGroupName), {
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, oldSeneName, newSceneFilePathName, sceneResourceGroupName]()
+        {
             Ogre::String projectPath = Core::getSingletonPtr()->getSectionPath(sceneResourceGroupName)[0];
 
             // Project is always: "projects/projectName/sceneName/sceneName.scene"
@@ -527,7 +528,8 @@ namespace NOWA
             file.open(filePathName);
             file << doc;
             file.close();
-        });
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "DotSceneExportModule::copyScene");
     }
 
     void DotSceneExportModule::exportGlobalScene(const Ogre::String& sceneResourceGroupName, const Ogre::String& projectName, bool crypted)

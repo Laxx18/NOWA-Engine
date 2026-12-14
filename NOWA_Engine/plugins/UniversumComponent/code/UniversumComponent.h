@@ -176,6 +176,10 @@ namespace NOWA
         {
             return "Landing Categories";
         }
+        static const Ogre::String AttrInverseFreeFlight(void)
+        {
+            return "Inverse Free Flight";
+        }
         static Ogre::String ActionGenerate()
         {
             return "UniversumComponent.Generate";
@@ -375,7 +379,7 @@ namespace NOWA
             PlanetOrbitObserver(UniversumComponent* owner, unsigned long planetId);
 
             virtual void onEnter(GameObject* gameObject) override;
-            
+
             virtual void onLeave(GameObject* gameObject) override;
 
         private:
@@ -394,6 +398,49 @@ namespace NOWA
         void setAutoPauseOrbit(bool autoPause);
 
         bool getAutoPauseOrbit(void) const;
+
+        // ---- Universe frame ----------------------------------------------------
+        // Every position in space is world = frameOrientation * universe + framePosition. Today the frame is the identity.
+        // Later (free flight) the ship stays at the origin and the frame moves instead, so the player can walk inside the flying ship.
+
+        /** @brief Position of the universe origin in the world (double precision internally). */
+        Ogre::Vector3 getUniverseFramePosition(void) const;
+
+        /** @brief Orientation of the universe in the world. */
+        Ogre::Quaternion getUniverseFrameOrientation(void) const;
+
+        /** @brief Converts a universe position (orbit formulas, solar system positions) to a world position. */
+        Ogre::Vector3 universeToWorldPosition(const Ogre::Vector3& universePosition) const;
+
+        /** @brief Converts a world position to a universe position. */
+        Ogre::Vector3 worldToUniversePosition(const Ogre::Vector3& worldPosition) const;
+
+        /** @brief Converts a universe orientation to a world orientation. */
+        Ogre::Quaternion universeToWorldOrientation(const Ogre::Quaternion& universeOrientation) const;
+
+        /** @brief Converts a world orientation to a universe orientation. */
+        Ogre::Quaternion worldToUniverseOrientation(const Ogre::Quaternion& worldOrientation) const;
+
+        // ---- Inverse free flight ----------------------------------------------
+        // While the ship flies freely in space (no landing state, no planet/moon orbit paused), the ship body stays where it is
+        // and the universe frame is moved and rotated around it instead. Planets, moons, suns and the sky cubemap follow the frame.
+
+        /** @brief Enables or disables the inverse free flight. */
+        void setInverseFreeFlight(bool inverseFreeFlight);
+
+        /** @brief Gets whether the inverse free flight is enabled. */
+        bool getInverseFreeFlight(void) const;
+
+        /** @brief True while the universe is currently moved around the ship. The ship script must then not move its body itself but call setShipMotion. */
+        bool isFreeFlightActive(void) const;
+
+        /**
+         * @brief Sets the motion the ship wants to make this frame, in world space. Used only while isFreeFlightActive() is true:
+         *        the universe is moved by -velocity and rotated by -omega around the ship. Consumed by the next update.
+         * @param[in] velocity Linear velocity of the ship in m/s (world space).
+         * @param[in] omega    Angular velocity of the ship in rad/s (world space, axis * rate).
+         */
+        void setShipMotion(const Ogre::Vector3& velocity, const Ogre::Vector3& omega);
 
         // Setter/Getter (bei den anderen public Set/Get-Methoden)
         /**
@@ -500,8 +547,12 @@ namespace NOWA
             std::vector<OrbitalBody> planets;
             // pair: <parentPlanetIndex, moonData>
             std::vector<std::pair<size_t, OrbitalBody>> moons;
-            Ogre::Vector3 sunLightColor = Ogre::Vector3::UNIT_SCALE; // Randomised star color at generation time
-            float sunLightPower = 1.0f;                              // Randomised star intensity
+            Ogre::Vector3 sunLightColor = Ogre::Vector3::UNIT_SCALE;              // Randomised star color at generation time
+            float sunLightPower = 1.0f;                                           // Randomised star intensity
+            Ogre::Vector3 sunUniversePosition = Ogre::Vector3::ZERO;              // Sun position in universe space, taken at connect
+            Ogre::Quaternion sunUniverseOrientation = Ogre::Quaternion::IDENTITY; // Sun orientation in universe space, taken at connect
+            bool hasSunUniversePosition = false;
+            bool sunMadeDynamic = false; // Sun GO (static PhysicsArtifactComponent body) switched to dynamic for the inverse free flight
         };
 
         enum class LandingState : unsigned int
@@ -636,8 +687,22 @@ namespace NOWA
         void setLandingState(LandingState newState, const Ogre::String& reason);
 
         void reset(void);
+
+        // Moves and rotates the universe frame around the ship while the inverse free flight is active
+        void updateFreeFlight(Ogre::Real dt);
+
+        // Sends the inverse frame orientation to the sky postprocess material (sky cubemap is fixed in the universe)
+        void applySkyRotation(void);
+
+        // Current world position of the sun of the given system (from the universe frame if known, else from the scene node)
+        Ogre::Vector3 getSunWorldPosition(const SolarSystem& system, const GameObjectPtr& sunGo) const;
+
+        // Places the sun GOs through the universe frame (kinematic, like the planets)
+        void placeSunsThroughFrame(void);
+
     private:
         void handleSceneParsed(EventDataPtr eventData);
+
     private:
         Ogre::String name;
 
@@ -676,25 +741,35 @@ namespace NOWA
         Variant* scale;
         Variant* autoPauseOrbit;
         Variant* landingCategories;
+        Variant* inverseFreeFlight;
 
         // ---- Runtime state ---------------------------------------------------
         std::vector<SolarSystem> solarSystems;
         std::vector<unsigned long> ownedGameObjectIds;
         float elapsedTime;
         float currentFarClip;
+        // Universe frame (see getUniverseFramePosition). Position in double: the universe is large, a float frame would jitter.
+        double universeFramePositionX = 0.0;
+        double universeFramePositionY = 0.0;
+        double universeFramePositionZ = 0.0;
+        Ogre::Quaternion universeFrameOrientation = Ogre::Quaternion::IDENTITY;
+        // Inverse free flight state (see setShipMotion)
+        bool freeFlightActive = false;
+        Ogre::Vector3 shipMotionVelocity = Ogre::Vector3::ZERO;
+        Ogre::Vector3 shipMotionOmega = Ogre::Vector3::ZERO;
         bool postInitDone;
         bool loadedFromFile;             // True when solarSystems were restored from scene XML -- skip generateUniverse.
         Ogre::Light* cachedSunLight;     // Raw ptr to the hijacked scene directional light
         Ogre::Vector3 currentLightColor; // Lerp target for smooth system transitions
         float currentLightPower;
-        bool playerOnSurface;      // True when any planet has orbitalPaused==true
+        bool playerOnSurface; // True when any planet has orbitalPaused==true
         bool firstLightFrame;
 
         // ---- Lua delegation closures -----------------------------------------
         luabind::object planetEnteredClosureFunction;
         luabind::object planetLeftClosureFunction;
         luabind::object universeGeneratedClosureFunction;
-        luabind::object cannotLandFunction; 
+        luabind::object cannotLandFunction;
         luabind::object landingClosureFunction;
         luabind::object landedClosureFunction;
         // Attached to each planet/moon's AreaOfInterestComponent at generateUniverse time.
@@ -742,7 +817,7 @@ namespace NOWA
         Ogre::Real currentLandingPlanetGradient;
         unsigned int landingCategoriesId;
 
-                 // Tuning
+        // Tuning
         static constexpr float LANDING_MAX_GRADIENT_DEG = 15.0f; // max acceptable slope
         static constexpr float LANDING_SEARCH_RADIUS = 30.0f;    // search radius on surface
         static constexpr int LANDING_SEARCH_RINGS = 4;           // concentric rings

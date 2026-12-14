@@ -2037,7 +2037,15 @@ namespace NOWA
 
         if (EDITOR_PLACE_MODE == this->manipulationMode)
         {
-            // Handle here, how to place objects
+            // Mouse wheel rotates the object to be placed. Handled here per mouse event, not polled in update(): update runs on the logic thread
+            // and read Z.rel of a mouse state, that the render thread captures several times per logic step, so wheel ticks got lost or counted twice.
+            // With Ctrl or Shift the wheel is the camera speed (DesignState), so do not rotate then.
+            if (0 != evt.state.Z.rel && 0 == GetAsyncKeyState(VK_LCONTROL) && 0 == GetAsyncKeyState(VK_LSHIFT))
+            {
+                this->rotatePlaceNode();
+            }
+
+            // Handle here, how to place objects. Also called for a wheel only event, so the rotation is visible at once, without moving the mouse
             this->movePlaceNode(this->mouseHitRay);
         }
         else
@@ -2716,6 +2724,9 @@ namespace NOWA
             case EDITOR_PLACE_MODE_NORMAL:
             {
                 internalHitPoint = this->getHitPointOnFloor(hitRay);
+
+                // Deterministic orientation: only the yaw of the mouse wheel (also 0 degree resets it)
+                this->placeNode->setOrientation(Ogre::Quaternion(Ogre::Degree(this->rotateFactor), Ogre::Vector3::UNIT_Y));
                 break;
             }
             case EDITOR_PLACE_MODE_STACK:
@@ -2762,6 +2773,8 @@ namespace NOWA
                     internalHitPoint = this->getHitPointOnFloor(hitRay);
                 }
 
+                // Deterministic orientation: only the yaw of the mouse wheel (also 0 degree resets it)
+                this->placeNode->setOrientation(Ogre::Quaternion(Ogre::Degree(this->rotateFactor), Ogre::Vector3::UNIT_Y));
                 break;
             }
             case EDITOR_PLACE_MODE_STACK_ORIENTATED:
@@ -2908,11 +2921,13 @@ namespace NOWA
 
     void EditorManager::rotatePlaceNode(void)
     {
-        if (NOWA::InputDeviceCore::getSingletonPtr()->getMouse()->getMouseState().Z.rel > 0.0f)
+        // Called per mouse event from handleMouseMove (render thread, inside the capture), so Z.rel is exactly the wheel movement of this event.
+        const int wheel = NOWA::InputDeviceCore::getSingletonPtr()->getMouse()->getMouseState().Z.rel;
+        if (wheel > 0)
         {
             this->rotateFactor += 10.0f;
         }
-        else if (NOWA::InputDeviceCore::getSingletonPtr()->getMouse()->getMouseState().Z.rel < 0.0f)
+        else if (wheel < 0)
         {
             this->rotateFactor -= 10.0f;
         }
@@ -2924,23 +2939,9 @@ namespace NOWA
             this->rotateFactor += 360.0f;
         }
 
-        // In this mode movePlaceNode is the single
-        // owner of the placeNode orientation (surface alignment via
-        // setDirection + local yaw).  Setting an absolute WORLD yaw here every
-        // frame destroyed that alignment as soon as rotateFactor became
-        // non-zero — the preview stayed correct (temp node untouched), but the
-        // click committed the yaw-only placeNode: the placed object flipped
-        // back.  Here we only accumulate the wheel input; movePlaceNode
-        // applies it around the surface normal.
-        if (EDITOR_PLACE_MODE_STACK_ORIENTATED == this->placeMode)
-        {
-            return;
-        }
-
-        if (nullptr != this->placeNode && this->rotateFactor != 0.0f)
-        {
-            NOWA::GraphicsModule::getInstance()->setNodeOrientation(this->placeNode, Ogre::Quaternion(Ogre::Degree(this->rotateFactor), Ogre::Vector3::UNIT_Y), false);
-        }
+        // Only the wheel input is accumulated here. movePlaceNode is the single owner of the placeNode orientation in all place modes
+        // (yaw for normal/stack, surface alignment + yaw for stack orientated). Before, normal/stack mode set the orientation here only while
+        // rotateFactor != 0: going back to exactly 0 degree kept the last angle, and the preview mesh was only updated on a mouse move.
     }
 
     void EditorManager::applyPlaceMovableTransform(void)
@@ -3200,6 +3201,8 @@ namespace NOWA
         this->placeNode->setVisible(true);
         this->placeNode->setPosition(Ogre::Vector3(0.0f, 20.0f, 0.0f));
         this->placeNode->setOrientation(Ogre::Quaternion::IDENTITY);
+        // A newly chosen mesh always starts unrotated. Before, the wheel angle of the previous mesh was taken over unnoticed.
+        this->rotateFactor = 0.0f;
         this->selectionManager->clearSelection();
         this->applyPlaceMovableTransform();
 
@@ -3281,6 +3284,8 @@ namespace NOWA
             this->manipulationMode = EDITOR_PLACE_MODE;
             this->placeNode->setVisible(true);
             this->selectionManager->clearSelection();
+            // A newly chosen group always starts unrotated
+            this->rotateFactor = 0.0f;
 
             // Center calculation for applyGroupTransform etc. must only be calculated once! When attached!
 
@@ -3653,8 +3658,15 @@ namespace NOWA
         Ogre::Vector3 gizmoDirectionZ = this->gizmo->getSelectedNode()->_getDerivedOrientationUpdated().zAxis();
 
         Ogre::Vector3 destDir = this->hitPoint - this->gizmo->getPosition();
-        destDir.normalise();
         Ogre::Vector3 srcDir = this->oldHitPoint - this->gizmo->getPosition();
+
+        // Mouse right on the pivot: the direction is undefined and jumps around, so do not rotate for this step
+        if (destDir.squaredLength() < 1e-8f || srcDir.squaredLength() < 1e-8f)
+        {
+            return;
+        }
+
+        destDir.normalise();
         srcDir.normalise();
 
         Ogre::Vector3 firstHitDirection = this->startHitPoint - this->gizmo->getPosition();
@@ -3683,11 +3695,11 @@ namespace NOWA
                 yRotation = true;
             }
             // Get the correct angle with direction sign from src hit direction to dest hit direction, which is just a relative delta, calculated between this function calls
-            Ogre::Radian angleDelta = MathHelper::getInstance()->getAngle(srcDir, destDir, gizmoDirectionY, true);
+            Ogre::Radian angleDelta = MathHelper::getInstance()->getSignedAngleAroundAxis(srcDir, destDir, gizmoDirectionY);
             // Calculate the absolute angle
             this->absoluteAngle -= angleDelta.valueRadians();
 
-            Ogre::Real fromAngle = MathHelper::getInstance()->getAngle(firstHitDirection, this->rotateStartOrientationGizmoX.xAxis(), gizmoDirectionY, true).valueRadians();
+            Ogre::Real fromAngle = MathHelper::getInstance()->getSignedAngleAroundAxis(firstHitDirection, this->rotateStartOrientationGizmoX.xAxis(), gizmoDirectionY).valueRadians();
             // Get the end angle, which is from + absolute angle. Note that absolute angle is necessary to avoid skweing when going over 180 degree,
             // so its possible to rotate e.g. 1243 degree
             Ogre::Real toAngle = fromAngle + this->absoluteAngle;
@@ -3734,10 +3746,10 @@ namespace NOWA
         }
         case Gizmo::GIZMO_ARROW_Y:
         {
-            Ogre::Radian angleDelta = MathHelper::getInstance()->getAngle(srcDir, destDir, gizmoDirectionZ, true);
+            Ogre::Radian angleDelta = MathHelper::getInstance()->getSignedAngleAroundAxis(srcDir, destDir, gizmoDirectionZ);
             this->absoluteAngle -= angleDelta.valueRadians();
 
-            Ogre::Real fromAngle = MathHelper::getInstance()->getAngle(firstHitDirection, this->rotateStartOrientationGizmoY.xAxis(), gizmoDirectionZ, true).valueRadians();
+            Ogre::Real fromAngle = MathHelper::getInstance()->getSignedAngleAroundAxis(firstHitDirection, this->rotateStartOrientationGizmoY.xAxis(), gizmoDirectionZ).valueRadians();
             Ogre::Real toAngle = fromAngle + this->absoluteAngle;
 
             this->gizmo->drawCircle(this->rotateStartOrientationGizmoY, fromAngle, toAngle, counterClockWise, 1.0f, "TransparentGreenNoLighting");
@@ -3772,10 +3784,10 @@ namespace NOWA
         case Gizmo::GIZMO_ARROW_Z:
         {
             // Z was really hard to get right, because it must be orientated 270 degree about z instead of 90, see gizmo.cpp!
-            Ogre::Radian angleDelta = MathHelper::getInstance()->getAngle(srcDir, destDir, gizmoDirectionX, true);
+            Ogre::Radian angleDelta = MathHelper::getInstance()->getSignedAngleAroundAxis(srcDir, destDir, gizmoDirectionX);
             this->absoluteAngle -= angleDelta.valueRadians();
 
-            Ogre::Real fromAngle = MathHelper::getInstance()->getAngle(firstHitDirection, this->rotateStartOrientationGizmoZ.xAxis(), gizmoDirectionX, true).valueRadians();
+            Ogre::Real fromAngle = MathHelper::getInstance()->getSignedAngleAroundAxis(firstHitDirection, this->rotateStartOrientationGizmoZ.xAxis(), gizmoDirectionX).valueRadians();
             Ogre::Real toAngle = fromAngle + this->absoluteAngle;
 
             this->gizmo->drawCircle(this->rotateStartOrientationGizmoZ, fromAngle, toAngle, counterClockWise, 1.0f, "TransparentBlueNoLighting");
@@ -4029,7 +4041,7 @@ namespace NOWA
     {
         if (EDITOR_PLACE_MODE == this->manipulationMode)
         {
-            this->rotatePlaceNode();
+            // Rotation of the place node is done per mouse wheel event in handleMouseMove
         }
         else if (EDITOR_PICKER_MODE == this->manipulationMode && false == this->selectionManager->getIsSelectingRectangle())
         {
@@ -4347,6 +4359,7 @@ namespace NOWA
     void EditorManager::deactivatePlaceMode(void)
     {
         this->destroyTempPlaceMovableObjectNode();
+        this->rotateFactor = 0.0f;
 
         NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
         {
@@ -4361,6 +4374,11 @@ namespace NOWA
             AppStateManager::getSingletonPtr()->getGameObjectController()->deleteGameObject(thisGameObjectPtr);
         }
         this->groupGameObjectIds.clear();
+    }
+
+    Ogre::Real EditorManager::getPlaceRotateAngle(void) const
+    {
+        return this->rotateFactor;
     }
 
     void EditorManager::setGridStep(Ogre::Real gridStep)

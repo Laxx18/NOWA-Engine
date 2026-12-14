@@ -757,15 +757,16 @@ namespace NOWA
 
 	void CPlusPlusComponentGenerator::onOkButtonClick(MyGUI::Widget* _sender)
 	{
-		ENQUEUE_RENDER_COMMAND("CPlusPlusComponentGenerator::onOkButtonClick",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			this->mMainWidget->setVisible(false);
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "CPlusPlusComponentGenerator::onOkButtonClick");
 	}
 
 	void CPlusPlusComponentGenerator::onAddVariableButtonClick(MyGUI::Widget* _sender)
 	{
-		ENQUEUE_RENDER_COMMAND_MULTI("CPlusPlusComponentGenerator::onAddVariableButtonClick", _1(_sender),
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this, _sender]()
 		{
 			// Create a new variable input field
 			MyGUI::ComboBox * typeCombo = this->variantContainer->createWidget<MyGUI::ComboBox>("ComboBox", MyGUI::IntCoord(0, this->currentVariableIndex * 40, 180, 30), MyGUI::Align::Default, "TypeCombo" + std::to_string(this->currentVariableIndex));
@@ -801,7 +802,8 @@ namespace NOWA
 
 			// Checks if we can enable the generate button
 			this->validateInputs();
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "CPlusPlusComponentGenerator::onAddVariableButtonClick");
 	}
 
 	void CPlusPlusComponentGenerator::generateCode(void)

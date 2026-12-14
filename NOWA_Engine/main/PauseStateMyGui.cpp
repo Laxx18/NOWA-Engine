@@ -21,7 +21,7 @@ namespace NOWA
 		ProcessManager::getInstance()->attachProcess(ProcessPtr(new FaderProcess(FaderProcess::FadeOperation::FADE_IN, 1.0f)));
 		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[PauseStateMyGui] Entering...");
 
-		ENQUEUE_RENDER_COMMAND_WAIT("PauseStateMyGui::enter",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			// Create scene manager
 			this->sceneManager = Core::getSingletonPtr()->getOgreRoot()->createSceneManager(Ogre::ST_GENERIC, 1, "PauseStateMyGui");
@@ -56,7 +56,8 @@ namespace NOWA
 			this->bQuit = false;
 
 			this->createScene();
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PauseStateMyGui::enter");
 	}
 
 	void PauseStateMyGui::createScene(void)
@@ -71,11 +72,12 @@ namespace NOWA
 		ProcessManager::getInstance()->attachProcess(ProcessPtr(new FaderProcess(FaderProcess::FadeOperation::FADE_OUT, 1.0f)));
 		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[PauseStateMyGui] Leaving...");
 
-		ENQUEUE_RENDER_COMMAND_WAIT("PauseStateMyGui::exit",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			MyGUI::Gui::getInstancePtr()->destroyWidget(MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::ImageBox>("Background"));
 			MyGUI::LayoutManager::getInstancePtr()->unloadLayout(this->widgets);
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PauseStateMyGui::exit");
 		
 		this->destroyModules();
 	}
@@ -151,13 +153,14 @@ namespace NOWA
 		}
 		else if ("QuitButton" == _sender->getName())
 		{
-			ENQUEUE_RENDER_COMMAND_WAIT("PauseStateMyGui::buttonHit QuitButton",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				MyGUI::Message * messageBox = MyGUI::Message::createMessageBox(Ogre::String("Pause"), MyGUI::LanguageManager::getInstancePtr()->replaceTags("#{Quit_Application}"),
 					MyGUI::MessageBoxStyle::IconWarning | MyGUI::MessageBoxStyle::Yes | MyGUI::MessageBoxStyle::No, "Popup", true);
 
 				messageBox->eventMessageBoxResult += MyGUI::newDelegate(this, &PauseStateMyGui::notifyMessageBoxEnd);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PauseStateMyGui::buttonHit QuitButton");
 		}
 	}
 

@@ -27,6 +27,9 @@
 
 #include "OgreAbiUtils.h"
 #include "OgreCamera.h"
+#include "OgreMaterialManager.h"
+#include "OgrePass.h"
+#include "OgreTechnique.h"
 
 #include <algorithm>
 #include <cmath>
@@ -154,6 +157,7 @@ namespace NOWA
         scale(new Variant(UniversumComponent::AttrScale(), 2.0f, this->attributes)),
         autoPauseOrbit(new Variant(UniversumComponent::AttrAutoPauseOrbit(), true, this->attributes)),
         landingCategories(new Variant(UniversumComponent::AttrLandingCategories(), Ogre::String("ALL"), this->attributes)),
+        inverseFreeFlight(new Variant(UniversumComponent::AttrInverseFreeFlight(), false, this->attributes)),
         generate(new Variant(UniversumComponent::AttrGenerate(), Ogre::String("Generate"), this->attributes)),
         elapsedTime(0.0f),
         currentFarClip(1000000.0f),
@@ -239,6 +243,10 @@ namespace NOWA
                                                 "landing anywhere the terrain gradient permits. Combine categories with '+', e.g. "
                                                 "\"Platform+Terrain\", to restrict landing to specific surfaces such as landing pads. "
                                                 "If no object of an allowed category is found directly below the ship, landing is denied.");
+        this->inverseFreeFlight->setDescription("When enabled, the ship body stays where it is during free flight in space and the whole universe "
+                                                "(planets, moons, suns, sky) is moved and rotated around it instead. Needed to walk inside the flying ship. "
+                                                "Switches off automatically while approaching, landing, on the surface and while any planet or moon orbit is paused. "
+                                                "The ship script must check isFreeFlightActive() and then call setShipMotion() instead of moving its body.");
     }
 
     UniversumComponent::~UniversumComponent()
@@ -451,6 +459,11 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrLandingCategories())
         {
             this->landingCategories->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrInverseFreeFlight())
+        {
+            this->inverseFreeFlight->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
 
@@ -701,6 +714,17 @@ namespace NOWA
         {
             this->setBodyCastShadows(system.sunId, false, "UniversumComponent::connect::sunNoCastShadows");
 
+            // Remember the suns in universe space, so the inverse free flight can place them through the frame.
+            // Suns are static GOs with a static PhysicsArtifactComponent body: they are switched to dynamic once the free flight starts.
+            GameObjectPtr frameSunGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(system.sunId);
+            system.hasSunUniversePosition = (nullptr != frameSunGo);
+            system.sunMadeDynamic = false;
+            if (nullptr != frameSunGo)
+            {
+                system.sunUniversePosition = this->worldToUniversePosition(frameSunGo->getPosition());
+                system.sunUniverseOrientation = this->worldToUniverseOrientation(frameSunGo->getOrientation());
+            }
+
             for (OrbitalBody& planet : system.planets)
             {
                 GameObjectPtr planetGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(planet.gameObjectId);
@@ -945,6 +969,24 @@ namespace NOWA
             {
                 actComp->setActivated(true);
             }
+        }
+
+        // The undo system puts every node back to its saved (identity frame) position, so the universe frame starts over too
+        this->universeFramePositionX = 0.0;
+        this->universeFramePositionY = 0.0;
+        this->universeFramePositionZ = 0.0;
+        this->universeFrameOrientation = Ogre::Quaternion::IDENTITY;
+        this->freeFlightActive = false;
+        this->shipMotionVelocity = Ogre::Vector3::ZERO;
+        this->shipMotionOmega = Ogre::Vector3::ZERO;
+        for (SolarSystem& system : this->solarSystems)
+        {
+            system.hasSunUniversePosition = false;
+            system.sunMadeDynamic = false;
+        }
+        if (false == AppStateManager::getSingletonPtr()->getGameObjectController()->getIsDestroying())
+        {
+            this->applySkyRotation();
         }
 
         // When simulation stops, the undo system resets all planet/moon SceneNodes back
@@ -1578,7 +1620,10 @@ namespace NOWA
 
     void UniversumComponent::snapMoonToOrbit(OrbitalBody& moon, const OrbitalBody& parentPlanet)
     {
-        Ogre::Vector3 offset = moon.currentPosition - parentPlanet.currentPosition;
+        // Orbits live in universe space (XZ plane of the universe), currentPosition is the world position
+        const Ogre::Vector3 moonUniverse = this->worldToUniversePosition(moon.currentPosition);
+        const Ogre::Vector3 parentUniverse = this->worldToUniversePosition(parentPlanet.currentPosition);
+        Ogre::Vector3 offset = moonUniverse - parentUniverse;
 
         if (std::abs(moon.orbitalSpeed) > 1e-6f)
         {
@@ -1587,7 +1632,8 @@ namespace NOWA
         }
 
         float angle = moon.orbitalElapsed * moon.orbitalSpeed + moon.phaseOffset;
-        moon.currentPosition = Ogre::Vector3(parentPlanet.currentPosition.x + std::cos(angle) * moon.orbitalRadius, parentPlanet.currentPosition.y, parentPlanet.currentPosition.z + std::sin(angle) * moon.orbitalRadius);
+        const Ogre::Vector3 newUniverse(parentUniverse.x + std::cos(angle) * moon.orbitalRadius, parentUniverse.y, parentUniverse.z + std::sin(angle) * moon.orbitalRadius);
+        moon.currentPosition = this->universeToWorldPosition(newUniverse);
     }
 
     void UniversumComponent::snapPlanetToOrbit(OrbitalBody& planet, const Ogre::Vector3& sunPos)
@@ -1595,7 +1641,9 @@ namespace NOWA
         // Re-derive orbitalElapsed from the planet's current world position so
         // the orbit resumes from exactly where the planet was frozen, with no jump.
         // Mirrors snapMoonToOrbit but the reference point is the sun, not a parent.
-        Ogre::Vector3 offset = planet.currentPosition - sunPos;
+        // sunPos and currentPosition are world positions, the orbit lives in universe space.
+        const Ogre::Vector3 sunUniverse = this->worldToUniversePosition(sunPos);
+        Ogre::Vector3 offset = this->worldToUniversePosition(planet.currentPosition) - sunUniverse;
         if (std::abs(planet.orbitalSpeed) > 1e-6f)
         {
             float newAngle = std::atan2(offset.z, offset.x);
@@ -1603,7 +1651,8 @@ namespace NOWA
         }
         // Recompute currentPosition from the formula for floating-point consistency.
         float angle = planet.orbitalElapsed * planet.orbitalSpeed + planet.phaseOffset;
-        planet.currentPosition = Ogre::Vector3(sunPos.x + std::cos(angle) * planet.orbitalRadius, sunPos.y, sunPos.z + std::sin(angle) * planet.orbitalRadius);
+        const Ogre::Vector3 newUniverse(sunUniverse.x + std::cos(angle) * planet.orbitalRadius, sunUniverse.y, sunUniverse.z + std::sin(angle) * planet.orbitalRadius);
+        planet.currentPosition = this->universeToWorldPosition(newUniverse);
     }
 
     // ============================================================
@@ -2388,7 +2437,7 @@ namespace NOWA
                 GameObjectPtr sunGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(system.sunId);
                 if (nullptr != sunGo)
                 {
-                    this->snapPlanetToOrbit(planet, sunGo->getPosition());
+                    this->snapPlanetToOrbit(planet, this->getSunWorldPosition(system, sunGo));
                 }
 
                 // Resume all moons of this planet that were force-paused during landing.
@@ -2464,7 +2513,7 @@ namespace NOWA
                         GameObjectPtr sunGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(system.sunId);
                         if (nullptr != sunGo)
                         {
-                            this->snapPlanetToOrbit(parentPlanet, sunGo->getPosition());
+                            this->snapPlanetToOrbit(parentPlanet, this->getSunWorldPosition(system, sunGo));
                         }
                         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[UniversumComponent] Parent planet id=" + Ogre::StringConverter::toString(parentPlanet.gameObjectId) + " resumed after player left moon.");
                     }
@@ -2507,6 +2556,9 @@ namespace NOWA
 
         this->elapsedTime += dt;
 
+        // ---- Inverse free flight: move the universe frame around the ship before the orbits are placed with it ----
+        this->updateFreeFlight(dt);
+
         // ---- Orbital motion ----
         if (true == this->useMotion->getBool())
         {
@@ -2517,7 +2569,8 @@ namespace NOWA
                 {
                     continue;
                 }
-                Ogre::Vector3 sunPos = sunGo->getPosition();
+                // Orbits are computed in universe space and then placed into the world through the universe frame
+                const Ogre::Vector3 sunPos = true == system.hasSunUniversePosition ? system.sunUniversePosition : this->worldToUniversePosition(sunGo->getPosition());
 
                 for (OrbitalBody& planet : system.planets)
                 {
@@ -2543,10 +2596,11 @@ namespace NOWA
                     // The tilt term (sin * 0.1) was wrong: it caused a Y jump on the first
                     // update frame because the saved scene node Y=0 differed from the
                     // formula Y. Solar system ecliptic is XZ; inclination is not modelled.
-                    Ogre::Vector3 newPos(sunPos.x + std::cos(angle) * planet.orbitalRadius, sunPos.y, sunPos.z + std::sin(angle) * planet.orbitalRadius);
+                    const Ogre::Vector3 newUniversePos(sunPos.x + std::cos(angle) * planet.orbitalRadius, sunPos.y, sunPos.z + std::sin(angle) * planet.orbitalRadius);
+                    const Ogre::Vector3 newPos = this->universeToWorldPosition(newUniversePos);
                     planet.currentPosition = newPos;
                     Ogre::Radian axialAngle(planet.axialElapsed * planet.axialSpeed);
-                    Ogre::Quaternion axialRot(axialAngle, Ogre::Vector3::UNIT_Y);
+                    const Ogre::Quaternion axialRot = this->universeToWorldOrientation(Ogre::Quaternion(axialAngle, Ogre::Vector3::UNIT_Y));
                     planet.currentOrientation = axialRot;
                     // Do set lots of positions without enqueue and wait, but use lock free queue without interpolation
                     physComp->setKinematicPositionOrientation(newPos, axialRot);
@@ -2579,10 +2633,11 @@ namespace NOWA
                     }
                     moon.orbitalElapsed += dt;
                     moon.axialElapsed += dt;
-                    Ogre::Vector3 parentPos = system.planets[parentIdx].currentPosition;
+                    const Ogre::Vector3 parentPos = this->worldToUniversePosition(system.planets[parentIdx].currentPosition);
                     float angle = moon.orbitalElapsed * moon.orbitalSpeed + moon.phaseOffset;
-                    // Orbits are in the XZ plane only -- Y stays at parent planet level.
-                    Ogre::Vector3 newPos(parentPos.x + std::cos(angle) * moon.orbitalRadius, parentPos.y, parentPos.z + std::sin(angle) * moon.orbitalRadius);
+                    // Orbits are in the XZ plane of the universe only -- Y stays at parent planet level.
+                    const Ogre::Vector3 newUniversePos(parentPos.x + std::cos(angle) * moon.orbitalRadius, parentPos.y, parentPos.z + std::sin(angle) * moon.orbitalRadius);
+                    const Ogre::Vector3 newPos = this->universeToWorldPosition(newUniversePos);
                     moon.currentPosition = newPos;
 
                     GameObjectPtr moonGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(moon.gameObjectId);
@@ -2596,7 +2651,7 @@ namespace NOWA
                         continue;
                     }
                     Ogre::Radian axialAngle(moon.axialElapsed * moon.axialSpeed);
-                    Ogre::Quaternion axialRot(axialAngle, Ogre::Vector3::UNIT_Y);
+                    const Ogre::Quaternion axialRot = this->universeToWorldOrientation(Ogre::Quaternion(axialAngle, Ogre::Vector3::UNIT_Y));
                     moon.currentOrientation = axialRot;
                     // Do set lots of positions without enqueue and wait, but use lock free queue without interpolation
                     physComp->setKinematicPositionOrientation(newPos, axialRot);
@@ -2669,7 +2724,7 @@ namespace NOWA
             {
                 continue;
             }
-            float dist = (testSun->getPosition() - camPos).length();
+            float dist = (this->getSunWorldPosition(system, testSun) - camPos).length();
             if (dist < nearestDist)
             {
                 nearestDist = dist;
@@ -2687,7 +2742,7 @@ namespace NOWA
             return;
         }
 
-        const Ogre::Vector3 sunPos = sunGo->getPosition();
+        const Ogre::Vector3 sunPos = this->getSunWorldPosition(*nearestSystem, sunGo);
 
         // Resolve ship GO once -- used for both playerActuallyOnSurface and shipPos.
         GameObjectPtr shipGo;
@@ -2997,6 +3052,10 @@ namespace NOWA
         {
             this->setLandingCategories(attribute->getString());
         }
+        else if (UniversumComponent::AttrInverseFreeFlight() == attribute->getName())
+        {
+            this->setInverseFreeFlight(attribute->getBool());
+        }
     }
 
     // =========================================================================
@@ -3219,6 +3278,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "Landing Categories"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->landingCategories->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Inverse Free Flight"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->inverseFreeFlight->getBool())));
         propertiesXML->append_node(propertyXML);
 
         // ---- Save solar systems so scene reload restores orbital motion --------
@@ -5055,6 +5120,299 @@ namespace NOWA
     }
 
     // =========================================================================
+    //  Universe frame: world = frameOrientation * universe + framePosition
+    // =========================================================================
+
+    Ogre::Vector3 UniversumComponent::getUniverseFramePosition(void) const
+    {
+        return Ogre::Vector3(static_cast<Ogre::Real>(this->universeFramePositionX), static_cast<Ogre::Real>(this->universeFramePositionY), static_cast<Ogre::Real>(this->universeFramePositionZ));
+    }
+
+    Ogre::Quaternion UniversumComponent::getUniverseFrameOrientation(void) const
+    {
+        return this->universeFrameOrientation;
+    }
+
+    Ogre::Vector3 UniversumComponent::universeToWorldPosition(const Ogre::Vector3& universePosition) const
+    {
+        const Ogre::Vector3 rotated = this->universeFrameOrientation * universePosition;
+        return Ogre::Vector3(static_cast<Ogre::Real>(static_cast<double>(rotated.x) + this->universeFramePositionX), static_cast<Ogre::Real>(static_cast<double>(rotated.y) + this->universeFramePositionY),
+            static_cast<Ogre::Real>(static_cast<double>(rotated.z) + this->universeFramePositionZ));
+    }
+
+    Ogre::Vector3 UniversumComponent::worldToUniversePosition(const Ogre::Vector3& worldPosition) const
+    {
+        // Subtraction in double: world positions near the ship are small, the frame position can be large
+        const Ogre::Vector3 relative(static_cast<Ogre::Real>(static_cast<double>(worldPosition.x) - this->universeFramePositionX), static_cast<Ogre::Real>(static_cast<double>(worldPosition.y) - this->universeFramePositionY),
+            static_cast<Ogre::Real>(static_cast<double>(worldPosition.z) - this->universeFramePositionZ));
+        return this->universeFrameOrientation.Inverse() * relative;
+    }
+
+    Ogre::Quaternion UniversumComponent::universeToWorldOrientation(const Ogre::Quaternion& universeOrientation) const
+    {
+        return this->universeFrameOrientation * universeOrientation;
+    }
+
+    Ogre::Quaternion UniversumComponent::worldToUniverseOrientation(const Ogre::Quaternion& worldOrientation) const
+    {
+        return this->universeFrameOrientation.Inverse() * worldOrientation;
+    }
+
+    // =========================================================================
+    //  Inverse free flight
+    // =========================================================================
+
+    namespace
+    {
+        // Rotates a double precision vector by a quaternion: v' = v + w * t + cross(q.xyz, t), t = 2 * cross(q.xyz, v)
+        void rotateVectorDouble(const Ogre::Quaternion& q, double& x, double& y, double& z)
+        {
+            const double qx = static_cast<double>(q.x);
+            const double qy = static_cast<double>(q.y);
+            const double qz = static_cast<double>(q.z);
+            const double qw = static_cast<double>(q.w);
+
+            const double tx = 2.0 * (qy * z - qz * y);
+            const double ty = 2.0 * (qz * x - qx * z);
+            const double tz = 2.0 * (qx * y - qy * x);
+
+            const double nx = x + qw * tx + (qy * tz - qz * ty);
+            const double ny = y + qw * ty + (qz * tx - qx * tz);
+            const double nz = z + qw * tz + (qx * ty - qy * tx);
+
+            x = nx;
+            y = ny;
+            z = nz;
+        }
+    }
+
+    void UniversumComponent::setInverseFreeFlight(bool inverseFreeFlight)
+    {
+        this->inverseFreeFlight->setValue(inverseFreeFlight);
+    }
+
+    bool UniversumComponent::getInverseFreeFlight(void) const
+    {
+        return this->inverseFreeFlight->getBool();
+    }
+
+    bool UniversumComponent::isFreeFlightActive(void) const
+    {
+        return this->freeFlightActive;
+    }
+
+    void UniversumComponent::setShipMotion(const Ogre::Vector3& velocity, const Ogre::Vector3& omega)
+    {
+        this->shipMotionVelocity = velocity;
+        this->shipMotionOmega = omega;
+    }
+
+    Ogre::Vector3 UniversumComponent::getSunWorldPosition(const SolarSystem& system, const GameObjectPtr& sunGo) const
+    {
+        if (true == system.hasSunUniversePosition)
+        {
+            return this->universeToWorldPosition(system.sunUniversePosition);
+        }
+        if (nullptr != sunGo)
+        {
+            return sunGo->getPosition();
+        }
+        return Ogre::Vector3::ZERO;
+    }
+
+    void UniversumComponent::updateFreeFlight(Ogre::Real dt)
+    {
+        // Free flight only in open space: never while approaching/landing/landed/taking off and never while any orbit is paused
+        // (a paused planet is not placed through the frame anymore, so the frame must stay frozen as long as one is paused).
+        bool wantFreeFlight = true == this->inverseFreeFlight->getBool() && true == this->useMotion->getBool() && LandingState::NONE == this->landingState && false == this->playerOnSurface;
+
+        GameObjectPtr shipGo = nullptr;
+        if (true == wantFreeFlight)
+        {
+            const unsigned long shipGoId = this->playerGameObjectId->getULong();
+            if (0ul != shipGoId)
+            {
+                shipGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(shipGoId);
+            }
+            wantFreeFlight = (nullptr != shipGo);
+        }
+
+        if (true == wantFreeFlight)
+        {
+            for (const SolarSystem& system : this->solarSystems)
+            {
+                if (false == system.hasSunUniversePosition)
+                {
+                    wantFreeFlight = false;
+                    break;
+                }
+                for (const OrbitalBody& planet : system.planets)
+                {
+                    if (true == planet.orbitalPaused)
+                    {
+                        wantFreeFlight = false;
+                        break;
+                    }
+                }
+                for (const auto& moonPair : system.moons)
+                {
+                    if (true == moonPair.second.orbitalPaused)
+                    {
+                        wantFreeFlight = false;
+                        break;
+                    }
+                }
+                if (false == wantFreeFlight)
+                {
+                    break;
+                }
+            }
+        }
+
+        if (wantFreeFlight != this->freeFlightActive)
+        {
+            this->freeFlightActive = wantFreeFlight;
+            this->shipMotionVelocity = Ogre::Vector3::ZERO;
+            this->shipMotionOmega = Ogre::Vector3::ZERO;
+
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[UniversumComponent] Inverse free flight " + Ogre::String(true == wantFreeFlight ? "started" : "stopped") + ", frame position: " +
+                                                                                   Ogre::StringConverter::toString(this->getUniverseFramePosition()) + " frame orientation: " + Ogre::StringConverter::toString(this->universeFrameOrientation));
+        }
+
+        if (false == this->freeFlightActive || dt <= 0.0f)
+        {
+            return;
+        }
+
+        // Consume the motion the ship script set for this frame
+        const Ogre::Vector3 velocity = this->shipMotionVelocity;
+        const Ogre::Vector3 omega = this->shipMotionOmega;
+        this->shipMotionVelocity = Ogre::Vector3::ZERO;
+        this->shipMotionOmega = Ogre::Vector3::ZERO;
+
+        // Pivot = ship body position (physics position, the scene node may lag one render frame)
+        Ogre::Vector3 pivot = shipGo->getPosition();
+        auto shipPhysicsComp = NOWA::makeStrongPtr(shipGo->getComponent<PhysicsComponent>());
+        if (nullptr != shipPhysicsComp && nullptr != shipPhysicsComp->getBody())
+        {
+            pivot = shipPhysicsComp->getPosition();
+        }
+
+        // Rotation: the ship turns by omega * dt, so the universe turns by the opposite around the ship
+        const Ogre::Real omegaLength = omega.length();
+        if (omegaLength > 0.000001f)
+        {
+            const Ogre::Quaternion step(Ogre::Radian(-omegaLength * dt), omega / omegaLength);
+
+            this->universeFrameOrientation = step * this->universeFrameOrientation;
+            this->universeFrameOrientation.normalise();
+
+            double relativeX = this->universeFramePositionX - static_cast<double>(pivot.x);
+            double relativeY = this->universeFramePositionY - static_cast<double>(pivot.y);
+            double relativeZ = this->universeFramePositionZ - static_cast<double>(pivot.z);
+            rotateVectorDouble(step, relativeX, relativeY, relativeZ);
+            this->universeFramePositionX = static_cast<double>(pivot.x) + relativeX;
+            this->universeFramePositionY = static_cast<double>(pivot.y) + relativeY;
+            this->universeFramePositionZ = static_cast<double>(pivot.z) + relativeZ;
+
+            this->applySkyRotation();
+        }
+
+        // Translation: the ship moves by velocity * dt, so the universe moves by the opposite
+        this->universeFramePositionX -= static_cast<double>(velocity.x) * static_cast<double>(dt);
+        this->universeFramePositionY -= static_cast<double>(velocity.y) * static_cast<double>(dt);
+        this->universeFramePositionZ -= static_cast<double>(velocity.z) * static_cast<double>(dt);
+
+        // Suns are placed through the frame here, planets and moons follow in the orbit update
+        this->placeSunsThroughFrame();
+    }
+
+    void UniversumComponent::placeSunsThroughFrame(void)
+    {
+        for (SolarSystem& system : this->solarSystems)
+        {
+            if (false == system.hasSunUniversePosition)
+            {
+                continue;
+            }
+            GameObjectPtr sunGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(system.sunId);
+            if (nullptr == sunGo)
+            {
+                continue;
+            }
+
+            // The sun GO is static and carries a static PhysicsArtifactComponent body. A static node does not follow and
+            // GameObject::setAttributePosition does not move the node of a GO with a physics body, so the sun stood still
+            // in the world while the planets were rotated around the ship. Switch it to dynamic once (same as the planets).
+            if (false == system.sunMadeDynamic)
+            {
+                this->setPlanetDynamic(sunGo, true);
+                system.sunMadeDynamic = true;
+            }
+
+            const Ogre::Vector3 sunWorldPosition = this->universeToWorldPosition(system.sunUniversePosition);
+            const Ogre::Quaternion sunWorldOrientation = this->universeToWorldOrientation(system.sunUniverseOrientation);
+
+            auto sunPhysComp = NOWA::makeStrongPtr(sunGo->getComponent<PhysicsArtifactComponent>());
+            if (nullptr != sunPhysComp && nullptr != sunPhysComp->getBody())
+            {
+                // Same path as the planets: lock free, no interpolation
+                sunPhysComp->setKinematicPositionOrientation(sunWorldPosition, sunWorldOrientation);
+            }
+            else
+            {
+                sunGo->setAttributePosition(sunWorldPosition);
+                sunGo->setAttributeOrientation(sunWorldOrientation);
+            }
+        }
+    }
+
+    void UniversumComponent::applySkyRotation(void)
+    {
+        // The sky cubemap is fixed in the universe, so it is sampled with the inverse frame orientation.
+        // Identity frame -> zero vector, which the shader treats as "no rotation" (same as a material that never got the constant).
+        Ogre::Vector4 skyRotation(0.0f, 0.0f, 0.0f, 0.0f);
+        if (false == (Ogre::Quaternion::IDENTITY == this->universeFrameOrientation))
+        {
+            const Ogre::Quaternion inverseOrientation = this->universeFrameOrientation.Inverse();
+            skyRotation = Ogre::Vector4(inverseOrientation.x, inverseOrientation.y, inverseOrientation.z, inverseOrientation.w);
+        }
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [skyRotation]()
+        {
+            Ogre::MaterialPtr skyMaterial = Ogre::MaterialManager::getSingleton().getByName("NOWASkyPostprocess", Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME);
+            if (true == skyMaterial.isNull())
+            {
+                return;
+            }
+            if (false == skyMaterial->isLoaded())
+            {
+                skyMaterial->load();
+            }
+            if (0 == skyMaterial->getNumTechniques())
+            {
+                return;
+            }
+            Ogre::Technique* technique = skyMaterial->getTechnique(0);
+            if (0 == technique->getNumPasses())
+            {
+                return;
+            }
+            Ogre::Pass* pass = technique->getPass(0);
+            if (false == pass->hasFragmentProgram())
+            {
+                return;
+            }
+            Ogre::GpuProgramParametersSharedPtr psParams = pass->getFragmentProgramParameters();
+            if (nullptr != psParams->_findNamedConstantDefinition("skyRotation"))
+            {
+                psParams->setNamedConstant("skyRotation", skyRotation);
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "UniversumComponent::applySkyRotation");
+    }
+
+    // =========================================================================
     //  Lua delegation -- react callbacks + call dispatchers
     // =========================================================================
 
@@ -5395,6 +5753,16 @@ namespace NOWA
                 .def("computeGravity", &UniversumComponent::computeGravity)
                 .def("setAutoPauseOrbit", &UniversumComponent::setAutoPauseOrbit)
                 .def("getAutoPauseOrbit", &UniversumComponent::getAutoPauseOrbit)
+                .def("getUniverseFramePosition", &UniversumComponent::getUniverseFramePosition)
+                .def("getUniverseFrameOrientation", &UniversumComponent::getUniverseFrameOrientation)
+                .def("universeToWorldPosition", &UniversumComponent::universeToWorldPosition)
+                .def("worldToUniversePosition", &UniversumComponent::worldToUniversePosition)
+                .def("universeToWorldOrientation", &UniversumComponent::universeToWorldOrientation)
+                .def("worldToUniverseOrientation", &UniversumComponent::worldToUniverseOrientation)
+                .def("setInverseFreeFlight", &UniversumComponent::setInverseFreeFlight)
+                .def("getInverseFreeFlight", &UniversumComponent::getInverseFreeFlight)
+                .def("isFreeFlightActive", &UniversumComponent::isFreeFlightActive)
+                .def("setShipMotion", &UniversumComponent::setShipMotion)
                 .def("setLandingCategories", &UniversumComponent::setLandingCategories)
                 .def("getLandingCategories", &UniversumComponent::getLandingCategories)
                 .def("getCurrentLandingPlanetGradient", &UniversumComponent::getCurrentLandingPlanetGradient)
@@ -5426,6 +5794,17 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "void setAutoPauseOrbit(bool enable)",
             "When enabled, orbital motion pauses automatically when any object enters a planet AreaOfInterest zone, and resumes when it leaves. Day/night is faked via directional light rotation during the pause.");
         LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "bool getAutoPauseOrbit()", "Gets whether automatic orbital pause on surface is enabled.");
+        LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "Vector3 getUniverseFramePosition()", "Position of the universe origin in the world (world = frame orientation * universe + frame position).");
+        LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "Quaternion getUniverseFrameOrientation()", "Orientation of the universe in the world.");
+        LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "Vector3 universeToWorldPosition(Vector3 universePosition)", "Converts a universe position to a world position. Store positions in space as universe positions.");
+        LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "Vector3 worldToUniversePosition(Vector3 worldPosition)", "Converts a world position to a universe position.");
+        LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "Quaternion universeToWorldOrientation(Quaternion universeOrientation)", "Converts a universe orientation to a world orientation.");
+        LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "Quaternion worldToUniverseOrientation(Quaternion worldOrientation)", "Converts a world orientation to a universe orientation.");
+        LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "void setInverseFreeFlight(bool inverseFreeFlight)", "Enables or disables the inverse free flight (universe moves around the ship in open space).");
+        LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "bool getInverseFreeFlight()", "Gets whether the inverse free flight is enabled.");
+        LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "bool isFreeFlightActive()", "True while the universe is moved around the ship. The ship script must then not move its body but call setShipMotion.");
+        LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "void setShipMotion(Vector3 velocity, Vector3 omega)",
+            "Sets the ship motion for this frame in world space (velocity in m/s, omega = axis * rad/s). Used while isFreeFlightActive() is true.");
 
         LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "void setLandingCategories(String categories)",
             "Sets which GameObject categories count as a valid landing surface. Default \"ALL\" allows landing anywhere "

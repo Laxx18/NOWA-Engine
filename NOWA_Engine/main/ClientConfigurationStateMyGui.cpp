@@ -29,7 +29,7 @@ namespace NOWA
 
 		ProcessManager::getInstance()->attachProcess(ProcessPtr(new FaderProcess(FaderProcess::FadeOperation::FADE_IN, 2.5f)));
 		
-		ENQUEUE_RENDER_COMMAND_WAIT("ClientConfigurationStateMyGui::enter",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			this->sceneManager = Core::getSingletonPtr()->getOgreRoot()->createSceneManager(Ogre::ST_GENERIC, 1, "ClientConfigurationStateMyGui");
 			// this->sceneManager->setAmbientLight(Ogre::ColourValue(0.7f, 0.7f, 0.7f));
@@ -53,7 +53,8 @@ namespace NOWA
 			{
 				this->createBackgroundMusic();
 			}
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ClientConfigurationStateMyGui::enter");
 		
 
 		AppStateManager::getSingletonPtr()->getRakNetModule()->createRakNetForClient();
@@ -69,7 +70,7 @@ namespace NOWA
 
 		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ClientConfigurationStateMyGui] Leaving...");
 		
-		ENQUEUE_RENDER_COMMAND_WAIT("ClientConfigurationStateMyGui::exit",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			MyGUI::Gui::getInstancePtr()->destroyWidget(MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::ImageBox>("Background"));
 			MyGUI::LayoutManager::getInstancePtr()->unloadLayout(this->widgets);
@@ -83,7 +84,8 @@ namespace NOWA
 			}
 
 			this->destroyModules();
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ClientConfigurationStateMyGui::exit");
 	}
 
 	void ClientConfigurationStateMyGui::setupWidgets(void)
@@ -126,7 +128,7 @@ namespace NOWA
 
 	void ClientConfigurationStateMyGui::searchServer(void)
 	{
-		ENQUEUE_RENDER_COMMAND_WAIT("ClientConfigurationStateMyGui::searchServer",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			bool serverFound = AppStateManager::getSingletonPtr()->getRakNetModule()->findServerAndCreateClient();
 			if (serverFound)
@@ -142,7 +144,8 @@ namespace NOWA
 			{
 				MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::EditBox>("searchServerLabel")->setCaptionWithReplacing("#{ServerNotFound}");
 			}
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ClientConfigurationStateMyGui::searchServer");
 	}
 
 	void ClientConfigurationStateMyGui::createBackgroundMusic(void)
@@ -161,7 +164,7 @@ namespace NOWA
 
 	void ClientConfigurationStateMyGui::populateOptions(void)
 	{
-		ENQUEUE_RENDER_COMMAND_WAIT("ClientConfigurationStateMyGui::populateOptions",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			size_t index = 0;
 
@@ -195,14 +198,15 @@ namespace NOWA
 
 			this->playerColorCombo->setIndexSelected(Core::getSingletonPtr()->getOptionPlayerColor());
 			this->playerColorCombo->setCaption(Ogre::String(this->playerColorCombo->getItemNameAt(this->playerColorCombo->getIndexSelected())));
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ClientConfigurationStateMyGui::populateOptions");
 	}
 
 	void ClientConfigurationStateMyGui::buttonHit(MyGUI::Widget* _sender)
 	{
 		if ("connectToServerButton" == _sender->getName())
 		{
-			ENQUEUE_RENDER_COMMAND_WAIT("ClientConfigurationStateMyGui::buttonHit connectToServerButton",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				Ogre::String interpolationRateSelected = Ogre::String(this->interpolationRateCombo->getItemNameAt(this->interpolationRateCombo->getIndexSelected()));
 				AppStateManager::getSingletonPtr()->getRakNetModule()->setInterpolationTimeMS(Ogre::StringConverter::parseInt(interpolationRateSelected, 33));
@@ -213,11 +217,12 @@ namespace NOWA
 
 							AppStateManager::getSingletonPtr()->getRakNetModule()->startNetworking("Client");
 							MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::Button>("startGameButton")->setEnabled(true);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ClientConfigurationStateMyGui::buttonHit connectToServerButton");
 		}
 		else if ("startGameButton" == _sender->getName())
 		{
-			ENQUEUE_RENDER_COMMAND_WAIT("ClientConfigurationStateMyGui::buttonHit startGameButton",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				this->applyOptions();
 				if (!AppStateManager::getSingletonPtr()->getRakNetModule()->isConnectionFailed())
@@ -229,7 +234,8 @@ namespace NOWA
 					MyGUI::Message* messageBox = MyGUI::Message::createMessageBox("Client", MyGUI::LanguageManager::getInstancePtr()->replaceTags("#{ConnectionFailed}"),
 						MyGUI::MessageBoxStyle::IconWarning | MyGUI::MessageBoxStyle::Ok, "Popup", true);
 				}
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ClientConfigurationStateMyGui::buttonHit startGameButton");
 		}
 		else if ("backButton" == _sender->getName())
 		{
@@ -240,7 +246,7 @@ namespace NOWA
 		}
 		else if ("playerNameButton" == _sender->getName())
 		{
-			ENQUEUE_RENDER_COMMAND_WAIT("ClientConfigurationStateMyGui::buttonHit playerNameButton",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				MyGUI::EditBox * playerNameEdit = MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::EditBox>("playerNameEdit");
 				if (playerNameEdit->getCaption().size() > 0)
@@ -253,7 +259,8 @@ namespace NOWA
 					MyGUI::Message* messageBox = MyGUI::Message::createMessageBox("Client", MyGUI::LanguageManager::getInstancePtr()->replaceTags("#{NoName}"),
 						MyGUI::MessageBoxStyle::IconWarning | MyGUI::MessageBoxStyle::Ok, "Popup", true);
 				}
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ClientConfigurationStateMyGui::buttonHit playerNameButton");
 		}
 		else if ("searchServerButton" == _sender->getName())
 		{
@@ -261,7 +268,7 @@ namespace NOWA
 		}
 		else if ("enterIPButton" == _sender->getName())
 		{
-			ENQUEUE_RENDER_COMMAND_WAIT("ClientConfigurationStateMyGui::buttonHit enterIPButton",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				MyGUI::EditBox * enterIPEdit = MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::EditBox>("enterIPEdit");
 				MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::EditBox>("enterIPEdit")->setTextShadow(true);
@@ -274,7 +281,8 @@ namespace NOWA
 					MyGUI::Message* messageBox = MyGUI::Message::createMessageBox("Client", MyGUI::LanguageManager::getInstancePtr()->replaceTags("#{EnterIP}"),
 						MyGUI::MessageBoxStyle::IconWarning | MyGUI::MessageBoxStyle::Ok, "Popup", true);
 				}
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ClientConfigurationStateMyGui::buttonHit enterIPButton");
 		}
 	}
 
@@ -292,17 +300,19 @@ namespace NOWA
 	{
 		if ("playerNameEdit" == _sender->getName())
 		{
-			ENQUEUE_RENDER_COMMAND("ClientConfigurationStateMyGui::editChange playerNameEdit",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::EditBox>("playerNameEdit")->setTextShadow(false);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ClientConfigurationStateMyGui::editChange playerNameEdit");
 		}
 		else if ("enterIPEdit" == _sender->getName())
 		{
-			ENQUEUE_RENDER_COMMAND("ClientConfigurationStateMyGui::editChange enterIPEdit",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::EditBox>("enterIPEdit")->setTextShadow(false);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ClientConfigurationStateMyGui::editChange enterIPEdit");
 		}
 	}
 

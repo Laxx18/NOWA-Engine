@@ -515,7 +515,7 @@ namespace NOWA
 
 	void PccPerPixelGridPlacementComponent::forceUpdateAllProbes(void)
 	{
-		ENQUEUE_RENDER_COMMAND("PccPerPixelGridPlacementComponent::forceUpdateAllProbes",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			if (nullptr != this->workspaceBaseComponent && nullptr != this->workspaceBaseComponent->getParallaxCorrectedCubemap())
 			{
@@ -535,7 +535,8 @@ namespace NOWA
 
 				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[PccPerPixelGridPlacementComponent] Forced update of " + Ogre::StringConverter::toString(probes.size()) + " probes");
 			}
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "PccPerPixelGridPlacementComponent::forceUpdateAllProbes");
 	}
 
 	void PccPerPixelGridPlacementComponent::rebuildProbeGrid(void)
@@ -545,7 +546,7 @@ namespace NOWA
 			return;
 		}
 
-		ENQUEUE_RENDER_COMMAND("PccPerPixelGridPlacementComponent::rebuildProbeGrid",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,"[PccPerPixelGridPlacementComponent] Rebuilding probe grid for game object: " + this->gameObjectPtr->getName());
 
@@ -568,7 +569,8 @@ namespace NOWA
 				// Force update all probes
 				this->forceUpdateAllProbes();
 			}
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "PccPerPixelGridPlacementComponent::rebuildProbeGrid");
 	}
 
 	void PccPerPixelGridPlacementComponent::createPccSystem(void)

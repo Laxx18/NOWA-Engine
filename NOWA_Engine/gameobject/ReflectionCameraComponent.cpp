@@ -103,11 +103,12 @@ namespace NOWA
 		if (nullptr != this->dummyItem)
 		{
 			bool visible = this->showDummyEntity->getBool();
-			ENQUEUE_RENDER_COMMAND_MULTI("ReflectionCameraComponent::connect", _1(visible),
-				{
-					if (this->dummyItem)
-						this->dummyItem->setVisible(visible);
-				});
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, visible]()
+			{
+				if (this->dummyItem)
+					this->dummyItem->setVisible(visible);
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ReflectionCameraComponent::connect");
 		}
 
 		return GameObjectComponent::connect();
@@ -138,13 +139,14 @@ namespace NOWA
 	
 		if (nullptr != this->camera)
 		{
-			ENQUEUE_RENDER_COMMAND_WAIT("ReflectionCameraComponent::onRemoveComponent",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				this->gameObjectPtr->getSceneNode()->detachObject(this->camera);
 				this->gameObjectPtr->getSceneManager()->destroyMovableObject(this->camera);
 				this->camera = nullptr;
 				this->dummyItem = nullptr;
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ReflectionCameraComponent::onRemoveComponent");
 		}
 
 		if (nullptr != this->workspaceBaseComponent && false == AppStateManager::getSingletonPtr()->bShutdown)
@@ -178,7 +180,7 @@ namespace NOWA
 	{
 		if (nullptr == this->camera)
 		{
-			ENQUEUE_RENDER_COMMAND_WAIT("ReflectionCameraComponent::createCamera",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				this->camera = this->gameObjectPtr->getSceneManager()->createCamera(this->gameObjectPtr->getName(), true, true);
 
@@ -202,7 +204,8 @@ namespace NOWA
                     this->dummyItem->setName("DummyItem");
 					this->dummyItem->setCastShadows(false);
 				}
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ReflectionCameraComponent::createCamera");
 		}
 	}
 
@@ -309,10 +312,11 @@ namespace NOWA
 		this->nearClipDistance->setValue(nearClipDistance);
 		if (nullptr != this->camera)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("ReflectionCameraComponent::setNearClipDistance", _1(nearClipDistance),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, nearClipDistance]()
 			{
 				this->camera->setNearClipDistance(nearClipDistance);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ReflectionCameraComponent::setNearClipDistance");
 		}
 	}
 
@@ -326,10 +330,11 @@ namespace NOWA
 		this->farClipDistance->setValue(farClipDistance);
 		if (nullptr != this->camera)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("ReflectionCameraComponent::setFarClipDistance", _1(farClipDistance),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, farClipDistance]()
 			{
 				this->camera->setFarClipDistance(farClipDistance);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ReflectionCameraComponent::setFarClipDistance");
 		}
 	}
 
@@ -343,10 +348,11 @@ namespace NOWA
 		this->fovy->setValue(fovy.valueDegrees());
 		if (nullptr != this->camera)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("ReflectionCameraComponent::setFovy", _1(fovy),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, fovy]()
 			{
 				this->camera->setFOVy(fovy);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ReflectionCameraComponent::setFovy");
 		}
 	}
 
@@ -360,14 +366,15 @@ namespace NOWA
 		this->orthographic->setValue(orthographic);
 		if (nullptr != this->camera)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI_WAIT("ReflectionCameraComponent::setOrthographic", _1(orthographic),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, orthographic]()
 			{
 				this->camera->setProjectionType(static_cast<Ogre::ProjectionType>(this->orthographic->getBool() == true ? 0 : 1));
 				if (true == orthographic)
 				{
 					this->camera->setOrthoWindowHeight(1.0f);
 				}
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ReflectionCameraComponent::setOrthographic");
 		}
 	}
 
@@ -386,10 +393,11 @@ namespace NOWA
 		this->fixedYawAxis->setValue(fixedYawAxis);
 		if (nullptr != this->camera)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("ReflectionCameraComponent::setFixedYawAxis", _1(fixedYawAxis),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, fixedYawAxis]()
 			{
 				this->camera->setFixedYawAxis(fixedYawAxis);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ReflectionCameraComponent::setFixedYawAxis");
 		}
 	}
 
@@ -418,10 +426,11 @@ namespace NOWA
 		this->showDummyEntity->setValue(showDummyEntity);
 		if (nullptr != this->dummyItem)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("ReflectionCameraComponent::setShowDummyEntity", _1(showDummyEntity),
-				{
-					this->dummyItem->setVisible(showDummyEntity);
-				});
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, showDummyEntity]()
+			{
+				this->dummyItem->setVisible(showDummyEntity);
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ReflectionCameraComponent::setShowDummyEntity");
 		}
 	}
 

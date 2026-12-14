@@ -3710,6 +3710,13 @@ namespace NOWA
         cameraTransforms->active.store(true, std::memory_order_relaxed);
     }
 
+    Ogre::Vector3 GraphicsModule::getCameraTargetPosition(Ogre::Camera* camera)
+    {
+        GraphicsModule::CameraTransforms* cameraTransforms = this->acquireCameraSlot(camera);
+
+        return cameraTransforms->transforms[this->currentTransformCameraIdx].position;
+    }
+
     // Instant warp - see the contract comment on setNodePosition() in the header.
     void GraphicsModule::setCameraPosition(Ogre::Camera* camera, const Ogre::Vector3& position)
     {

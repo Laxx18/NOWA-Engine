@@ -203,7 +203,8 @@ namespace NOWA
 
         if (true == this->activated->getBool())
         {
-            ENQUEUE_RENDER_COMMAND("RandomImageShuffler::connect", {
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+            {
                 this->imageWidget = MyGUI::Gui::getInstancePtr()->createWidgetReal<MyGUI::ImageBox>("ImageBox",
                     MyGUI::FloatCoord(this->geometry->getVector4().x, this->geometry->getVector4().y, this->geometry->getVector4().z, this->geometry->getVector4().w), MyGUI::Align::HCenter, "Overlapped");
 
@@ -221,7 +222,8 @@ namespace NOWA
                     // Start off-screen
                     // this->imageWidget->setRealPosition(MyGUI::FloatPoint(this->geometry->getVector4().x - this->geometry->getVector4().z, this->geometry->getVector4().y));
                 }
-            });
+            };
+            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "RandomImageShuffler::connect");
         }
 
         return true;

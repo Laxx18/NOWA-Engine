@@ -30,7 +30,7 @@ namespace NOWA
 
 		ProcessManager::getInstance()->attachProcess(ProcessPtr(new FaderProcess(FaderProcess::FadeOperation::FADE_IN, 2.5f)));
 
-		ENQUEUE_RENDER_COMMAND_WAIT("ServerConfigurationStateMyGui::enter",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			this->sceneManager = Core::getSingletonPtr()->getOgreRoot()->createSceneManager(Ogre::ST_GENERIC, 1, "ServerConfigurationStateMyGui");
 			// this->sceneManager->setAmbientLight(Ogre::ColourValue(0.7f, 0.7f, 0.7f));
@@ -47,7 +47,8 @@ namespace NOWA
 
 			this->setupWidgets();
 			this->createScene();
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ServerConfigurationStateMyGui::enter");
 	}
 
 	//Kamera, GUI und den SceneManager zerstoeren
@@ -58,11 +59,12 @@ namespace NOWA
 		ProcessManager::getInstance()->attachProcess(ProcessPtr(new FaderProcess(FaderProcess::FadeOperation::FADE_OUT, 2.5f)));
 		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ServerConfigurationStateMyGui] Leaving...");
 		
-		ENQUEUE_RENDER_COMMAND_WAIT("ServerConfigurationStateMyGui::exit",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			MyGUI::Gui::getInstancePtr()->destroyWidget(MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::ImageBox>("Background"));
 			MyGUI::LayoutManager::getInstancePtr()->unloadLayout(this->widgets);
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ServerConfigurationStateMyGui::exit");
 		this->mapsCombo = nullptr;
 		this->packetSendRateCombo = nullptr;
 		this->areaOfInterestSlider = nullptr;
@@ -162,11 +164,12 @@ namespace NOWA
 		MyGUI::EditBox* serverNameEdit = MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::EditBox>("serverNameEdit");
 		if (0 == serverNameEdit->getCaption().size())
 		{
-			ENQUEUE_RENDER_COMMAND_WAIT("ServerConfigurationStateMyGui::buttonHit noServerName",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				MyGUI::Message * messageBox = MyGUI::Message::createMessageBox("Server", MyGUI::LanguageManager::getInstancePtr()->replaceTags("#{NoServerName}"),
 					MyGUI::MessageBoxStyle::IconWarning | MyGUI::MessageBoxStyle::Ok, "Popup", true);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ServerConfigurationStateMyGui::buttonHit noServerName");
 			return;
 		}
 		if ("startServerSimulationButton" == _sender->getName())
@@ -187,11 +190,12 @@ namespace NOWA
 			}
 			else
 			{
-				ENQUEUE_RENDER_COMMAND_WAIT("ServerConfigurationStateMyGui::buttonHit noStartPosition",
+				NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 				{
 					MyGUI::Message * messageBox = MyGUI::Message::createMessageBox("Server", MyGUI::LanguageManager::getInstancePtr()->replaceTags("#{NoStartPosition}"),
 						MyGUI::MessageBoxStyle::IconWarning | MyGUI::MessageBoxStyle::Ok, "Popup", true);
-				});
+				};
+				NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ServerConfigurationStateMyGui::buttonHit noStartPosition");
 			}
 
 		}
@@ -207,19 +211,21 @@ namespace NOWA
 			}
 			else
 			{
-				ENQUEUE_RENDER_COMMAND_WAIT("ServerConfigurationStateMyGui::buttonHit noStartPosition2",
+				NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 				{
 					MyGUI::Message * messageBox = MyGUI::Message::createMessageBox("Server", MyGUI::LanguageManager::getInstancePtr()->replaceTags("#{NoStartPosition}"),
 						MyGUI::MessageBoxStyle::IconWarning | MyGUI::MessageBoxStyle::Ok, "Popup", true);
-				});
+				};
+				NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ServerConfigurationStateMyGui::buttonHit noStartPosition2");
 			}
 		}
 		else if ("serverNameButton" == _sender->getName())
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("ServerConfigurationStateMyGui::buttonHit serverNameButton", _1(serverNameEdit),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, serverNameEdit]()
 			{
 				serverNameEdit->setTextShadow(true);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ServerConfigurationStateMyGui::buttonHit serverNameButton");
 			AppStateManager::getSingletonPtr()->getRakNetModule()->setServerName(serverNameEdit->getCaption());
 		}
 		else if ("backButton" == _sender->getName())
@@ -243,11 +249,12 @@ namespace NOWA
 			AppStateManager::getSingletonPtr()->getRakNetModule()->preParseScene("Projects", AppStateManager::getSingletonPtr()->getRakNetModule()->getProjectName() 
 				+ "/" + AppStateManager::getSingletonPtr()->getRakNetModule()->getSceneName(), AppStateManager::getSingletonPtr()->getRakNetModule()->getSceneName() + ".scene");
 
-			ENQUEUE_RENDER_COMMAND("ServerConfigurationStateMyGui::itemSelected",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::EditBox>("maxPlayerInfoLabel")->setCaptionWithReplacing("#{MaxPlayer}: "
 					+ Ogre::StringConverter::toString(AppStateManager::getSingletonPtr()->getRakNetModule()->getAllowedPlayerCount()));
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ServerConfigurationStateMyGui::itemSelected");
 		}
 	}
 
@@ -255,7 +262,7 @@ namespace NOWA
 	{
 		if (_sender == this->areaOfInterestSlider)
 		{
-			ENQUEUE_RENDER_COMMAND("ServerConfigurationStateMyGui::sliderMoved",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				if (areaOfInterestSlider->getScrollPosition() > 0)
 				{
@@ -266,7 +273,8 @@ namespace NOWA
 				{
 					MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::EditBox>("areaOfInterestLabel")->setCaptionWithReplacing("#{AreaOfInterest}: (#{Off})");
 				}
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ServerConfigurationStateMyGui::sliderMoved");
 		}
 	}
 
@@ -274,10 +282,11 @@ namespace NOWA
 	{
 		if ("serverNameEdit" == _sender->getName())
 		{
-			ENQUEUE_RENDER_COMMAND("ServerConfigurationStateMyGui::editChange",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::EditBox>("serverNameEdit")->setTextShadow(false);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ServerConfigurationStateMyGui::editChange");
 		}
 	}
 

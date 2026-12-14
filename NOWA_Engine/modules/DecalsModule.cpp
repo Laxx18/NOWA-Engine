@@ -114,7 +114,7 @@ namespace NOWA
 		const Ogre::uint8 numMipmaps = this->poolSettings.numMipmaps;
 		const Ogre::uint16 maxTexturesInArray = this->poolSettings.maxTexturesInArray;
 
-		ENQUEUE_RENDER_COMMAND_MULTI_WAIT("DecalsModule::ensureDecalPools", _6(sceneManager, textureManager, poolId, res, numMipmaps, maxTexturesInArray),
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this, sceneManager, textureManager, poolId, res, numMipmaps, maxTexturesInArray]()
 		{
 			/*
 			Decals support up to 3 texture arrays (diffuse, normals, emissive).
@@ -199,7 +199,8 @@ namespace NOWA
 
 			this->decalPoolsReady = true;
 			Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[DecalsModule] Decal pools reserved and disabled textures created.");
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "DecalsModule::ensureDecalPools");
 	}
 
 	Ogre::TextureGpu* DecalsModule::getOrCreateTexture(Ogre::SceneManager* sceneManager, const Ogre::String& textureName, Ogre::uint32 poolId, bool isNormalMap, bool isEmissive)
@@ -291,7 +292,7 @@ namespace NOWA
 
 		Ogre::Decal* createdDecal = nullptr;
 
-		ENQUEUE_RENDER_COMMAND_MULTI_WAIT("DecalsModule::createDecal", _3(sceneManager, parentNode, outDecal = &createdDecal),
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this, sceneManager, parentNode, outDecal = &createdDecal]()
 		{
 			Ogre::Decal* decal = sceneManager->createDecal();
 			decal->setQueryFlags(0);
@@ -311,7 +312,8 @@ namespace NOWA
 			}
 
 			*outDecal = decal;
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "DecalsModule::createDecal");
 
 		if (nullptr != createdDecal)
 		{
@@ -366,10 +368,11 @@ namespace NOWA
 		this->decals.erase(decalToDestroy);
 		this->decalEntries.erase(decalToDestroy);
 
-		ENQUEUE_RENDER_COMMAND_MULTI_WAIT("DecalsModule::destroyDecal", _2(sceneManager, decalToDestroy),
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this, sceneManager, decalToDestroy]()
 		{
 			sceneManager->destroyDecal(decalToDestroy);
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "DecalsModule::destroyDecal");
 	}
 
 	void DecalsModule::setDecalTextures(Ogre::SceneManager* sceneManager, Ogre::Decal* decal, const Ogre::String& diffuseTextureName, const Ogre::String& normalTextureName, const Ogre::String& emissiveTextureName)
@@ -416,7 +419,7 @@ namespace NOWA
 
 		const Ogre::uint32 poolId = this->poolSettings.poolId;
 
-		ENQUEUE_RENDER_COMMAND_MULTI_WAIT("DecalsModule::setDecalTextures", _6(sceneManager, decal, diffuseTextureName, normalTextureName, emissiveTextureName, poolId),
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this, sceneManager, decal, diffuseTextureName, normalTextureName, emissiveTextureName, poolId]()
 		{
 			Ogre::TextureGpu* diffuseTex = this->disabledDiffuse;
 			Ogre::TextureGpu* normalTex = this->disabledNormal;
@@ -462,7 +465,8 @@ namespace NOWA
 			sceneManager->setDecalsDiffuse(diffuseTex ? diffuseTex : this->disabledDiffuse);
 			sceneManager->setDecalsNormals(normalTex ? normalTex : this->disabledNormal);
 			sceneManager->setDecalsEmissive(emissiveTex ? emissiveTex : this->disabledEmissive);
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "DecalsModule::setDecalTextures");
 
 		// Update bookkeeping on main thread.
 		this->decalEntries[decal].diffuseTextureName = diffuseTextureName;
@@ -477,10 +481,11 @@ namespace NOWA
 			return;
 		}
 
-		ENQUEUE_RENDER_COMMAND_MULTI_WAIT("DecalsModule::setIgnoreAlpha", _2(decal, ignoreAlpha),
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this, decal, ignoreAlpha]()
 		{
 			decal->setIgnoreAlphaDiffuse(ignoreAlpha);
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "DecalsModule::setIgnoreAlpha");
 	}
 
 	void DecalsModule::setMetalness(Ogre::Decal* decal, Ogre::Real metalness)
@@ -490,10 +495,11 @@ namespace NOWA
 			return;
 		}
 
-		ENQUEUE_RENDER_COMMAND_MULTI_WAIT("DecalsModule::setMetalness", _2(decal, metalness),
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this, decal, metalness]()
 		{
 			decal->setMetalness(metalness);
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "DecalsModule::setMetalness");
 	}
 
 	void DecalsModule::setRoughness(Ogre::Decal* decal, Ogre::Real roughness)
@@ -503,10 +509,11 @@ namespace NOWA
 			return;
 		}
 
-		ENQUEUE_RENDER_COMMAND_MULTI_WAIT("DecalsModule::setRoughness", _2(decal, roughness),
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this, decal, roughness]()
 		{
 			decal->setRoughness(roughness);
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "DecalsModule::setRoughness");
 	}
 
 	void DecalsModule::setRectSize(Ogre::Decal* decal, const Ogre::Vector3& rectSizeAndDepth)
@@ -516,10 +523,11 @@ namespace NOWA
 			return;
 		}
 
-		ENQUEUE_RENDER_COMMAND_MULTI_WAIT("DecalsModule::setRectSize", _2(decal, rectSizeAndDepth),
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this, decal, rectSizeAndDepth]()
 		{
 			decal->setRectSize(Ogre::Vector2(rectSizeAndDepth.x, rectSizeAndDepth.y), rectSizeAndDepth.z);
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "DecalsModule::setRectSize");
 	}
 
 	void DecalsModule::destroyContent(void)
@@ -537,13 +545,14 @@ namespace NOWA
 			this->decals.clear();
 			this->decalEntries.clear();
 
-			ENQUEUE_RENDER_COMMAND_MULTI_WAIT("DecalsModule::destroyContent", _2(sm, decalsToDestroy),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, sm, decalsToDestroy]()
 			{
 				for (auto* d : decalsToDestroy)
 				{
 					sm->destroyDecal(d);
 				}
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "DecalsModule::destroyContent");
 		}
 
 		this->diffuseTextures.clear();

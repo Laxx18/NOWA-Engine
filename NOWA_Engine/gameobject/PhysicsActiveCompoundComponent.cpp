@@ -577,7 +577,8 @@ namespace NOWA
         }
         else
         {
-            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("PhysicsComponent::createCollisionPrimitive", _3(&inertia, &partVolume, &collisionList), {
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, &inertia, &partVolume, &collisionList]()
+            {
                 for (auto& collisionData : this->collisionDataList)
                 {
                     // create the collision primitive and push it to the collision list
@@ -590,7 +591,8 @@ namespace NOWA
                         collisionList.emplace_back(collisionPtr);
                     }
                 }
-            });
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PhysicsComponent::createCollisionPrimitive");
         }
         // get the whole volume
         this->volume = partVolume;

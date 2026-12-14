@@ -117,6 +117,24 @@ namespace
         return text;
     }
 
+    // Game object of a body that was hit by a ray, for bodies WITHOUT a scene node. The PlanetTerraComponent LOD collision tiles are such
+    // bodies: they only carry the PhysicsArtifactComponent of the planet in their user data. The ray functions below returned no game object
+    // for them, so the player controller took the planet surface for "nothing below": he kept the old height, counted as standing all the
+    // time, could jump again in the air, hung in the air and played the step sound up there.
+    NOWA::GameObject* getGameObjectFromBodyUserData(OgreNewt::Body* body)
+    {
+        if (nullptr == body)
+        {
+            return nullptr;
+        }
+        NOWA::PhysicsComponent* const* physicsComponent = OgreNewt::any_cast<NOWA::PhysicsComponent*>(&body->getUserData());
+        if (nullptr == physicsComponent || nullptr == *physicsComponent || nullptr == (*physicsComponent)->getOwner())
+        {
+            return nullptr;
+        }
+        return (*physicsComponent)->getOwner().get();
+    }
+
     // Logic thread only (PhysicsActiveComponent::update). Limits the early warning to one line per body and second.
     std::unordered_map<const NOWA::PhysicsActiveComponent*, std::chrono::steady_clock::time_point> guardWarningTimes;
 
@@ -2480,7 +2498,8 @@ namespace NOWA
                 Ogre::SceneNode* tempNode = static_cast<Ogre::SceneNode*>(info.mBody->getOgreNode());
                 if (nullptr == tempNode)
                 {
-                    return PhysicsActiveComponent::ContactData(nullptr, height, normal, slope);
+                    // No scene node (e.g. a PlanetTerraComponent LOD collision tile): the game object comes from the body user data
+                    return PhysicsActiveComponent::ContactData(getGameObjectFromBodyUserData(info.mBody), height, normal, slope);
                 }
 
                 const Ogre::Any& userAny = tempNode->getUserObjectBindings().getUserAny();
@@ -2647,7 +2666,8 @@ namespace NOWA
                 Ogre::SceneNode* tempNode = static_cast<Ogre::SceneNode*>(info.mBody->getOgreNode());
                 if (nullptr == tempNode)
                 {
-                    return PhysicsActiveComponent::ContactData(nullptr, height, normal, slope);
+                    // No scene node (e.g. a PlanetTerraComponent LOD collision tile): the game object comes from the body user data
+                    return PhysicsActiveComponent::ContactData(getGameObjectFromBodyUserData(info.mBody), height, normal, slope);
                 }
 
                 const Ogre::Any& userAny = tempNode->getUserObjectBindings().getUserAny();
@@ -2786,7 +2806,8 @@ namespace NOWA
                 Ogre::SceneNode* tempNode = static_cast<Ogre::SceneNode*>(info.mBody->getOgreNode());
                 if (nullptr == tempNode)
                 {
-                    return PhysicsActiveComponent::ContactData(nullptr, height, normal, slope);
+                    // No scene node (e.g. a PlanetTerraComponent LOD collision tile): the game object comes from the body user data
+                    return PhysicsActiveComponent::ContactData(getGameObjectFromBodyUserData(info.mBody), height, normal, slope);
                 }
 
                 const Ogre::Any& userAny = tempNode->getUserObjectBindings().getUserAny();
@@ -2943,7 +2964,8 @@ namespace NOWA
                 Ogre::SceneNode* tempNode = static_cast<Ogre::SceneNode*>(info.mBody->getOgreNode());
                 if (nullptr == tempNode)
                 {
-                    return PhysicsActiveComponent::ContactData(nullptr, height, normal, slope);
+                    // No scene node (e.g. a PlanetTerraComponent LOD collision tile): the game object comes from the body user data
+                    return PhysicsActiveComponent::ContactData(getGameObjectFromBodyUserData(info.mBody), height, normal, slope);
                 }
 
                 const Ogre::Any& userAny = tempNode->getUserObjectBindings().getUserAny();
@@ -3087,7 +3109,8 @@ namespace NOWA
                 Ogre::SceneNode* tempNode = static_cast<Ogre::SceneNode*>(info.mBody->getOgreNode());
                 if (nullptr == tempNode)
                 {
-                    return gameObject;
+                    // No scene node (e.g. a PlanetTerraComponent LOD collision tile): the game object comes from the body user data
+                    return getGameObjectFromBodyUserData(info.mBody);
                 }
 
                 const Ogre::Any& userAny = tempNode->getUserObjectBindings().getUserAny();

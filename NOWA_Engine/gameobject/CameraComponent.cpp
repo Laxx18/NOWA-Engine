@@ -71,6 +71,8 @@ namespace NOWA
     {
         this->orthographic->addUserData(GameObject::AttrActionNeedRefresh());
         this->orthoWindowSize->setVisible(false);
+        this->orthoWindowSize->setDescription("Visible world height (y) of the orthographic view. The width (x) is ignored and follows the screen aspect ratio, "
+                                              "so that the scene is not stretched.");
 
         this->active->setDescription("In order to change the workspace or sky box or color, first deactivate and then activate the camera again.");
         this->fovy->setDescription("Field Of View (FOV) is the angle made between the frustum's position, and the edges "
@@ -1286,7 +1288,9 @@ namespace NOWA
             {
                 GraphicsModule::RenderCommand renderCommand = [this, orthoWindowSize]()
                 {
-                    this->camera->setOrthoWindow(orthoWindowSize.x, orthoWindowSize.y);
+                    // Only the height counts: setOrthoWindow(x, y) would force the aspect ratio x / y (e.g. 10 x 10 = 1),
+                    // which stretches and zooms the scene compared to the perspective view. The width follows the screen aspect ratio.
+                    this->camera->setOrthoWindowHeight(std::max(0.1f, orthoWindowSize.y));
                 };
                 NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CameraComponent::setOrthoWindowSize");
             }

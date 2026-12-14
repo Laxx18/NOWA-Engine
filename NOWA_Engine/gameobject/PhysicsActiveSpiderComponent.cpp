@@ -328,7 +328,11 @@ namespace NOWA
 
         if (this->physicsBody && this->bShowDebugData)
         {
-            ENQUEUE_RENDER_COMMAND_WAIT("PhysicsActiveSpiderComponent::showDebug", { this->physicsBody->showDebugCollision(false, this->bShowDebugData); });
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+            {
+                this->physicsBody->showDebugCollision(false, this->bShowDebugData);
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PhysicsActiveSpiderComponent::showDebug");
         }
 
         return success;
@@ -383,8 +387,11 @@ namespace NOWA
 
         Ogre::Vector3 calculatedMassOrigin = Ogre::Vector3::ZERO;
         OgreNewt::CollisionPtr collisionPtr;
-        ENQUEUE_RENDER_COMMAND_MULTI_WAIT("PhysicsActiveSpiderComponent::createCollision", _4(&inertia, &collisionPtr, collisionOrientation, &calculatedMassOrigin),
-            { collisionPtr = this->createDynamicCollision(inertia, this->collisionSize->getVector3(), this->collisionPosition->getVector3(), collisionOrientation, calculatedMassOrigin, this->gameObjectPtr->getCategoryId()); });
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, &inertia, &collisionPtr, collisionOrientation, &calculatedMassOrigin]()
+        {
+            collisionPtr = this->createDynamicCollision(inertia, this->collisionSize->getVector3(), this->collisionPosition->getVector3(), collisionOrientation, calculatedMassOrigin, this->gameObjectPtr->getCategoryId());
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PhysicsActiveSpiderComponent::createCollision");
 
         if (!collisionPtr)
         {

@@ -2,6 +2,7 @@
 #include "DesignState.h"
 #include "GuiEvents.h"
 #include "MyGUIHelper.h"
+#include "MyGUI_InputManager.h"
 #include "OgreFrameStats.h"
 
 #include <algorithm>
@@ -123,6 +124,7 @@ void DesignState::enter(void)
     this->selectedGameObject = nullptr;
     this->selectedGameObjectId = 0;
     this->targetCoordinateSystemModeActive = false;
+    this->planetLastUpValid = false;
 
     NOWA::GraphicsModule::RenderCommand renderCommand = []()
     {
@@ -567,6 +569,30 @@ void DesignState::setupMyGUIWidgets(void)
         this->cameraSpeedDownButton->setEnabled(false);
         this->cameraSpeedDownButton->setNeedToolTip(true);
         this->cameraSpeedDownButton->eventToolTip += MyGUI::newDelegate(MyGUIHelper::getInstance(), &MyGUIHelper::notifyToolTip);
+        this->cameraSpeedUpButton->setUserString("tooltip", "Camera faster (also Ctrl/Shift + mouse wheel, numpad +)");
+        this->cameraSpeedDownButton->setUserString("tooltip", "Camera slower (also Ctrl/Shift + mouse wheel, numpad -)");
+
+        this->cameraSpeedEdit = MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::EditBox>("cameraSpeedEdit", false);
+        if (nullptr != this->cameraSpeedEdit)
+        {
+            this->cameraSpeedEdit->setOnlyText("100 %");
+            this->cameraSpeedEdit->setEnabled(false);
+            this->cameraSpeedEdit->setNeedToolTip(true);
+            this->cameraSpeedEdit->setUserString("tooltip", "Camera speed in percent, type a value and press Enter (100 % = 10 units per second, in a universe scene its suggested speed)");
+            this->cameraSpeedEdit->eventToolTip += MyGUI::newDelegate(MyGUIHelper::getInstance(), &MyGUIHelper::notifyToolTip);
+            this->cameraSpeedEdit->eventEditSelectAccept += MyGUI::newDelegate(this, &DesignState::notifyEditSelectAccept);
+        }
+
+        this->planetCameraButton = MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::Button>("planetCameraButton", false);
+        if (nullptr != this->planetCameraButton)
+        {
+            this->planetCameraButton->setStateSelected(false);
+            this->planetCameraButton->setNeedToolTip(true);
+            this->planetCameraButton->setUserString("tooltip", "Planet camera (Ctrl + Shift + G): select the planet (or look at it) and switch on. Up is then always away from the planet center, "
+                                                               "so the camera stays level on every side of the planet. Use place mode 'Stack orientated' to align objects to the surface.");
+            this->planetCameraButton->eventToolTip += MyGUI::newDelegate(MyGUIHelper::getInstance(), &MyGUIHelper::notifyToolTip);
+            this->planetCameraButton->eventMouseButtonClick += MyGUI::newDelegate(this, &DesignState::buttonHit);
+        }
 
         this->playButton->eventMouseButtonClick += MyGUI::newDelegate(this, &DesignState::buttonHit);
         this->undoButton->eventMouseButtonClick += MyGUI::newDelegate(this, &DesignState::buttonHit);
@@ -926,6 +952,10 @@ void DesignState::handleProjectManipulation(NOWA::EventDataPtr eventData)
 
             this->cameraSpeedUpButton->setEnabled(true);
             this->cameraSpeedDownButton->setEnabled(true);
+            if (nullptr != this->cameraSpeedEdit)
+            {
+                this->cameraSpeedEdit->setEnabled(true);
+            }
 
             auto sceneBoundsLeftNear = NOWA::Core::getSingletonPtr()->getCurrentSceneBoundLeftNear();
             auto sceneBoundsRightFar = NOWA::Core::getSingletonPtr()->getCurrentSceneBoundRightFar();
@@ -1029,21 +1059,12 @@ void DesignState::handleFeedback(NOWA::EventDataPtr eventData)
             Ogre::String speedStr = feedbackMessage.substr(colonPos + 1, bracketPos - colonPos - 1);
             float suggestedSpeed = Ogre::StringConverter::parseReal(speedStr);
 
-            // Remove the hardcoded 52 cap -- apply suggested speed directly.
-            this->cameraMoveSpeed = suggestedSpeed;
-
-            NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+            // The suggested speed of the universe is the new 100 %, the percent buttons scale from there
+            if (suggestedSpeed > 0.0f)
             {
-                auto cameraBehavior = NOWA::AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCameraBehavior(this->camera);
-                if (nullptr != cameraBehavior)
-                {
-                    cameraBehavior->setMoveSpeed(this->cameraMoveSpeed);
+                this->cameraBaseSpeed = suggestedSpeed;
                 }
-                // Re-enable both speed buttons since we've reset to a new baseline.
-                this->cameraSpeedUpButton->setEnabled(true);
-                this->cameraSpeedDownButton->setEnabled(true);
-            };
-            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "DesignState::handleFeedback");
+            this->setCameraSpeedPercent(100.0f);
         }
         return; // Don't display this in the status bar
     }
@@ -1069,6 +1090,21 @@ void DesignState::handleSceneLoaded(NOWA::EventDataPtr eventData)
     {
         return;
     }
+
+    // The planet center of the old scene means nothing in the new one
+    this->targetCoordinateSystemModeActive = false;
+    this->planetLastUpValid = false;
+    if (nullptr != this->planetCameraButton)
+    {
+        MyGUI::Button* planetCameraButton = this->planetCameraButton;
+        NOWA::GraphicsModule::RenderCommand renderCommand = [planetCameraButton]()
+        {
+            planetCameraButton->setStateSelected(false);
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "DesignState::handleSceneLoaded planet camera");
+    }
+    // A new scene creates a new camera behavior, which still has its default speed
+    this->setCameraSpeedPercent(this->cameraSpeedPercent);
 
     boost::shared_ptr<EventDataProjectManipulation> eventDataProjectManipulation(new EventDataProjectManipulation(ProjectManager::eProjectMode::NEW));
     this->handleProjectManipulation(eventDataProjectManipulation);
@@ -1242,6 +1278,32 @@ void DesignState::itemSelected(MyGUI::ComboBox* sender, size_t index)
 }
 void DesignState::notifyEditSelectAccept(MyGUI::EditBox* sender)
 {
+    if (nullptr != this->cameraSpeedEdit && sender == this->cameraSpeedEdit)
+    {
+        // Accepts "250", "250 %" or "250%"
+        Ogre::String text = sender->getOnlyText();
+        Ogre::StringUtil::trim(text);
+        const size_t percentPos = text.find('%');
+        if (Ogre::String::npos != percentPos)
+        {
+            text = text.substr(0, percentPos);
+            Ogre::StringUtil::trim(text);
+        }
+        const Ogre::Real percent = Ogre::StringConverter::parseReal(text, -1.0f);
+        if (percent > 0.0f)
+        {
+            this->setCameraSpeedPercent(percent);
+        }
+        else
+        {
+            // Invalid input: show the current value again
+            this->setCameraSpeedPercent(this->cameraSpeedPercent);
+        }
+        // Give the key focus back to the scene, else the camera does not move (moveCamera is blocked while a widget has the focus)
+        MyGUI::InputManager::getInstancePtr()->resetKeyFocusWidget();
+        return;
+    }
+
     // Its possible to create a custom complex combination of categories, so set the text for selections
     if (sender == this->categoriesComboBox)
     {
@@ -1596,50 +1658,15 @@ void DesignState::buttonHit(MyGUI::Widget* sender)
     }
     else if (this->cameraSpeedUpButton == sender)
     {
-        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
-        {
-            this->cameraSpeedDownButton->setEnabled(true);
-        };
-        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "DesignState::buttonHit16");
-
-        this->cameraMoveSpeed += 5.0f;
-        if (this->cameraMoveSpeed > 52.0f)
-        {
-            this->cameraMoveSpeed = 52.0f;
-            this->cameraSpeedUpButton->setEnabled(false);
-        }
-
-        auto cameraBehavior = NOWA::AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCameraBehavior(this->camera);
-        if (nullptr != cameraBehavior)
-        {
-            cameraBehavior->setMoveSpeed(this->cameraMoveSpeed);
-
-            this->cameraSpeedUpButton->setUserString("tooltip", "Speed: " + Ogre::StringConverter::toString(this->cameraMoveSpeed));
-        }
+        this->stepCameraSpeed(1);
     }
     else if (this->cameraSpeedDownButton == sender)
     {
-        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
-        {
-            this->cameraSpeedDownButton->setEnabled(true);
-        };
-        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "DesignState::buttonHit17");
-
-        this->cameraMoveSpeed -= 5.0f;
-        if (this->cameraMoveSpeed < 2.0f)
-        {
-            this->cameraMoveSpeed = 2.0f;
-            this->cameraSpeedUpButton->setEnabled(true);
-            this->cameraSpeedDownButton->setEnabled(false);
+        this->stepCameraSpeed(-1);
         }
-
-        auto cameraBehavior = NOWA::AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCameraBehavior(this->camera);
-        if (nullptr != cameraBehavior)
+    else if (nullptr != this->planetCameraButton && this->planetCameraButton == sender)
         {
-            cameraBehavior->setMoveSpeed(this->cameraMoveSpeed);
-
-            this->cameraSpeedDownButton->setUserString("tooltip", "Speed: " + Ogre::StringConverter::toString(this->cameraMoveSpeed));
-        }
+        this->togglePlanetCamera();
     }
     else if (this->removeButton == sender)
     {
@@ -1660,13 +1687,13 @@ void DesignState::buttonHit(MyGUI::Widget* sender)
             NOWA::GraphicsModule::getInstance()->updateCameraOrientation(this->camera, Ogre::Quaternion::IDENTITY);
         }
 
-        this->cameraMoveSpeed = 10.0f;
         auto cameraBehavior = NOWA::AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCameraBehavior(this->camera);
         if (nullptr != cameraBehavior)
         {
             cameraBehavior->reset();
-            cameraBehavior->setMoveSpeed(this->cameraMoveSpeed);
         }
+        // Back to 100 % (of the base speed, which a universe scene may have set)
+        this->setCameraSpeedPercent(100.0f);
     }
 
     NOWA::GraphicsModule::RenderCommand renderCommand2 = [this, sender]()
@@ -1834,7 +1861,16 @@ void DesignState::updateInfo(Ogre::Real dt)
 
             info += " Camera pos: " + Ogre::StringConverter::toString(NOWA::MathHelper::getInstance()->round(NOWA::AppStateManager::getSingletonPtr()->getCameraManager()->getPosition(), 2));
             info += " orient: " + Ogre::StringConverter::toString(NOWA::MathHelper::getInstance()->round(NOWA::MathHelper::getInstance()->quatToDegrees(NOWA::AppStateManager::getSingletonPtr()->getCameraManager()->getOrientation()), 2));
-            info += " speed: " + Ogre::StringConverter::toString(this->cameraMoveSpeed);
+            info += " speed: " + Ogre::StringConverter::toString(static_cast<int>(this->cameraSpeedPercent + 0.5f)) + "% (" + Ogre::StringConverter::toString(this->cameraMoveSpeed) + "/s)";
+            if (true == this->targetCoordinateSystemModeActive)
+            {
+                info += " Planet cam";
+            }
+
+            if (NOWA::EditorManager::EDITOR_PLACE_MODE == this->editorManager->getManipulationMode())
+            {
+                info += " Place rotation: " + Ogre::StringConverter::toString(static_cast<int>(this->editorManager->getPlaceRotateAngle() + 0.5f)) + " deg";
+            }
 
             if (NOWA::EditorManager::EDITOR_PICKER_MODE == this->editorManager->getManipulationMode())
             {
@@ -2131,6 +2167,12 @@ void DesignState::renderUpdate(Ogre::Real dt)
     {
         // So if not simulating (no physics object is involved for tracking, so it can stay in max fps render update function).
         cameraManager->moveCamera(dt);
+
+        // Planet camera: keep the camera level to the local up while flying around the planet (not while rotating, rotateCamera owns the orientation then)
+        if (true == this->targetCoordinateSystemModeActive && false == ms.buttonDown(OIS::MB_Right))
+        {
+            this->updatePlanetCamera();
+        }
     }
 
     // Prevent rotation, when user does something in GUI, or control is pressed
@@ -2147,15 +2189,21 @@ void DesignState::renderUpdate(Ogre::Real dt)
             auto* cameraManager = NOWA::AppStateManager::getSingletonPtr()->getCameraManager();
             auto* behavior = cameraManager->getActiveCameraBehavior(cameraManager->getActiveCamera());
 
-            if (true == this->targetCoordinateSystemModeActive && nullptr != this->selectedGameObject)
+            if (true == this->targetCoordinateSystemModeActive)
             {
-                Ogre::Vector3 gravityDir = -(this->selectedGameObject->getOrientation() * Ogre::Vector3::UNIT_Y);
-                gravityDir.normalise();
-                behavior->setGravityDirection(gravityDir);
+                // Planet camera: up is the direction from the baked planet center to the camera. Before, the up axis of the SELECTED game object was used:
+                // wrong on the side of a sphere, and it changed with every newly placed (selected) object.
+                Ogre::Vector3 localUp = this->camera->getPositionForViewUpdate() - this->planetCenter;
+                if (localUp.squaredLength() > 1e-8f)
+                {
+                    localUp.normalise();
+                    this->planetLastUp = localUp;
+                    this->planetLastUpValid = true;
+                }
+                behavior->setGravityDirection(-this->planetLastUp);
             }
             else
             {
-                // Nothing selected at all: fall back to world down.
                 behavior->setGravityDirection(Ogre::Vector3::NEGATIVE_UNIT_Y);
             }
 
@@ -2167,24 +2215,252 @@ void DesignState::renderUpdate(Ogre::Real dt)
             NOWA::AppStateManager::getSingletonPtr()->getCameraManager()->rotateCamera(dt, true);
         }
 
-        if (GetAsyncKeyState(VK_LSHIFT))
-        {
-            this->cameraMoveSpeed += static_cast<Ogre::Real>(ms.Z.rel) / 200.0f;
-            if (this->cameraMoveSpeed < 2.0f)
-            {
-                this->cameraMoveSpeed = 2.0f;
-            }
-            if (this->cameraMoveSpeed > 5000.0f)
-            {
-                this->cameraMoveSpeed = 5000.0f;
-            }
+        // Attention: Shift + mouse wheel camera speed was polled here (Z.rel / 200 added to the speed per render frame). It is handled per mouse event
+        // in mouseMoved now and steps along a percent ladder, see stepCameraSpeed.
+    }
+}
 
-            auto cameraBehavior = NOWA::AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCameraBehavior(this->camera);
-            if (nullptr != cameraBehavior)
+void DesignState::setCameraSpeedPercent(Ogre::Real percent)
+{
+    percent = Ogre::Math::Clamp(percent, 1.0f, 100000.0f);
+    this->cameraSpeedPercent = percent;
+    this->cameraMoveSpeed = this->cameraBaseSpeed * percent / 100.0f;
+
+    auto cameraBehavior = NOWA::AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCameraBehavior(this->camera);
+    if (nullptr != cameraBehavior)
+    {
+        cameraBehavior->setMoveSpeed(this->cameraMoveSpeed);
+    }
+
+    Ogre::String caption;
+    if (percent < 10.0f)
+    {
+        caption = Ogre::StringConverter::toString(percent, 2) + " %";
+    }
+    else
+    {
+        caption = Ogre::StringConverter::toString(static_cast<int>(percent + 0.5f)) + " %";
+    }
+    const Ogre::String speedText = "Camera speed: " + caption + " (" + Ogre::StringConverter::toString(this->cameraMoveSpeed) + " units per second)";
+
+    MyGUI::EditBox* cameraSpeedEdit = this->cameraSpeedEdit;
+    MyGUI::Button* cameraSpeedUpButton = this->cameraSpeedUpButton;
+    MyGUI::Button* cameraSpeedDownButton = this->cameraSpeedDownButton;
+    NOWA::GraphicsModule::RenderCommand renderCommand = [cameraSpeedEdit, cameraSpeedUpButton, cameraSpeedDownButton, caption, speedText, percent]()
+    {
+        if (nullptr != cameraSpeedEdit)
+        {
+            cameraSpeedEdit->setOnlyText(caption);
+        }
+        if (nullptr != cameraSpeedUpButton)
+        {
+            cameraSpeedUpButton->setEnabled(percent < 100000.0f);
+            cameraSpeedUpButton->setUserString("tooltip", "Faster. " + speedText);
+        }
+        if (nullptr != cameraSpeedDownButton)
+        {
+            cameraSpeedDownButton->setEnabled(percent > 1.0f);
+            cameraSpeedDownButton->setUserString("tooltip", "Slower. " + speedText);
+        }
+    };
+    NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "DesignState::setCameraSpeedPercent");
+}
+
+void DesignState::stepCameraSpeed(int steps)
+{
+    // Fixed ladder instead of adding a value: every step feels the same, from crawling close to an object up to crossing a planet
+    static const Ogre::Real ladder[] = {1.0f, 2.0f, 5.0f, 10.0f, 25.0f, 50.0f, 75.0f, 100.0f, 125.0f, 150.0f, 200.0f, 300.0f, 500.0f, 750.0f, 1000.0f, 2000.0f, 5000.0f, 10000.0f};
+    const size_t ladderSize = sizeof(ladder) / sizeof(ladder[0]);
+
+    Ogre::Real percent = this->cameraSpeedPercent;
+
+    while (steps > 0)
+    {
+        Ogre::Real next = percent * 2.0f;
+        for (size_t i = 0; i < ladderSize; i++)
+        {
+            if (ladder[i] > percent * 1.001f)
             {
-                cameraBehavior->setMoveSpeed(this->cameraMoveSpeed);
+                next = ladder[i];
+                break;
             }
         }
+        percent = next;
+        steps--;
+    }
+
+    while (steps < 0)
+    {
+        Ogre::Real next = percent * 0.5f;
+        for (size_t i = ladderSize; i > 0; i--)
+        {
+            if (ladder[i - 1] < percent * 0.999f)
+            {
+                next = ladder[i - 1];
+                break;
+            }
+        }
+        percent = next;
+        steps++;
+    }
+
+    this->setCameraSpeedPercent(percent);
+}
+
+void DesignState::togglePlanetCamera(void)
+{
+    auto* cameraManager = NOWA::AppStateManager::getSingletonPtr()->getCameraManager();
+    auto* behavior = cameraManager->getActiveCameraBehavior(this->camera);
+
+    MyGUI::Button* planetCameraButton = this->planetCameraButton;
+
+    if (true == this->targetCoordinateSystemModeActive)
+    {
+        this->targetCoordinateSystemModeActive = false;
+        this->planetLastUpValid = false;
+        if (nullptr != behavior)
+        {
+            behavior->setGravityDirection(Ogre::Vector3::NEGATIVE_UNIT_Y);
+        }
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [planetCameraButton]()
+        {
+            if (nullptr != planetCameraButton)
+            {
+                planetCameraButton->setStateSelected(false);
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "DesignState::togglePlanetCamera off");
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[DesignState] Planet camera: off");
+        return;
+    }
+
+    // Bake the planet center: the selected game object, else the game object in the middle of the screen
+    bool centerFound = false;
+    Ogre::Vector3 center = Ogre::Vector3::ZERO;
+    Ogre::String centerName;
+
+    if (nullptr != this->editorManager)
+    {
+        const auto& selectedGameObjects = this->editorManager->getSelectionManager()->getSelectedGameObjects();
+        if (false == selectedGameObjects.empty() && nullptr != selectedGameObjects.cbegin()->second.gameObject)
+        {
+            center = selectedGameObjects.cbegin()->second.gameObject->getPosition();
+            centerName = selectedGameObjects.cbegin()->second.gameObject->getName();
+            centerFound = true;
+        }
+    }
+
+    if (false == centerFound && nullptr != this->selectQuery)
+    {
+        Ogre::Window* renderWindow = NOWA::Core::getSingletonPtr()->getOgreRenderWindow();
+        const int mX = static_cast<int>(renderWindow->getWidth() / 2);
+        const int mY = static_cast<int>(renderWindow->getHeight() / 2);
+
+        Ogre::MovableObject* movableObject = nullptr;
+        Ogre::Vector3 result = Ogre::Vector3::ZERO;
+        Ogre::Real closestDistance = 0.0f;
+        Ogre::Vector3 normal = Ogre::Vector3::ZERO;
+
+        if (true == NOWA::MathHelper::getInstance()->getRaycastFromPoint(mX, mY, this->camera, renderWindow, this->selectQuery, result, (size_t&)movableObject, closestDistance, normal, nullptr, false))
+        {
+            if (nullptr != movableObject && nullptr != movableObject->getParentNode())
+            {
+                center = movableObject->getParentNode()->_getDerivedPositionUpdated();
+                centerName = movableObject->getName();
+                centerFound = true;
+            }
+        }
+    }
+
+    if (false == centerFound)
+    {
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DesignState] Planet camera: no planet found. Select the planet or look at it, then switch the planet camera on.");
+        return;
+    }
+
+    Ogre::Vector3 up = this->camera->getPositionForViewUpdate() - center;
+    if (up.squaredLength() < 1e-8f)
+    {
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DesignState] Planet camera: the camera is in the planet center, move it out first.");
+        return;
+    }
+    up.normalise();
+
+    this->planetCenter = center;
+    this->planetLastUp = up;
+    this->planetLastUpValid = true;
+    this->targetCoordinateSystemModeActive = true;
+
+    // Level the camera to the local up once (remove the roll), keeping the view direction.
+    const Ogre::Quaternion orientation = this->camera->getOrientationForViewUpdate();
+    const Ogre::Vector3 forward = (orientation * Ogre::Vector3::NEGATIVE_UNIT_Z).normalisedCopy();
+    Ogre::Vector3 right = forward.crossProduct(up);
+    if (right.squaredLength() < 1e-4f)
+        {
+        // Looking straight down (top down) or up: keep the current right vector, only flattened onto the local horizon
+        right = orientation * Ogre::Vector3::UNIT_X;
+        right = right - up * up.dotProduct(right);
+    }
+    if (right.squaredLength() > 1e-8f)
+            {
+        right.normalise();
+        Ogre::Vector3 cameraUp = right.crossProduct(forward);
+        cameraUp.normalise();
+        Ogre::Quaternion levelled;
+        levelled.FromAxes(right, cameraUp, -forward);
+        levelled.normalise();
+        NOWA::GraphicsModule::getInstance()->updateCameraOrientation(this->camera, levelled);
+            }
+
+    if (nullptr != behavior)
+            {
+        behavior->setGravityDirection(-up);
+            }
+
+    NOWA::GraphicsModule::RenderCommand renderCommand = [planetCameraButton]()
+    {
+        if (nullptr != planetCameraButton)
+            {
+            planetCameraButton->setStateSelected(true);
+        }
+    };
+    NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "DesignState::togglePlanetCamera on");
+
+    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[DesignState] Planet camera: on, center: " + Ogre::StringConverter::toString(center) + " (" + centerName + ")");
+            }
+
+void DesignState::updatePlanetCamera(void)
+{
+    if (false == this->targetCoordinateSystemModeActive || false == this->planetLastUpValid)
+    {
+        return;
+        }
+
+    Ogre::Vector3 up = this->camera->getPositionForViewUpdate() - this->planetCenter;
+    if (up.squaredLength() < 1e-8f)
+    {
+        return;
+    }
+    up.normalise();
+
+    // Parallel transport: rotate the camera by the same rotation, that turned the local up since the last frame. So looking down stays looking down,
+    // looking at the horizon stays at the horizon, wherever the camera flies around the planet - like navigating over a flat level.
+    const Ogre::Quaternion delta = this->planetLastUp.getRotationTo(up);
+    if (Ogre::Math::Abs(delta.w) < 0.9999999f)
+    {
+        Ogre::Quaternion newOrientation = delta * this->camera->getOrientationForViewUpdate();
+        newOrientation.normalise();
+        NOWA::GraphicsModule::getInstance()->updateCameraOrientation(this->camera, newOrientation);
+    }
+
+    this->planetLastUp = up;
+
+    auto* behavior = NOWA::AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCameraBehavior(this->camera);
+    if (nullptr != behavior)
+    {
+        behavior->setGravityDirection(-up);
     }
 }
 
@@ -2437,31 +2713,11 @@ bool DesignState::keyPressed(const OIS::KeyEvent& keyEventRef)
 
         if (keyEventRef.key == MyGUI::KeyCode::Add)
         {
-            this->cameraMoveSpeed += 2.0f;
-            if (this->cameraMoveSpeed > 50.0f)
-            {
-                this->cameraMoveSpeed = 50.0f;
-            }
-
-            auto cameraBehavior = NOWA::AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCameraBehavior(this->camera);
-            if (nullptr != cameraBehavior)
-            {
-                cameraBehavior->setMoveSpeed(this->cameraMoveSpeed);
-            }
+            this->stepCameraSpeed(1);
         }
         else if (keyEventRef.key == MyGUI::KeyCode::Subtract)
         {
-            this->cameraMoveSpeed -= 2.0f;
-            if (this->cameraMoveSpeed < 2.0f)
-            {
-                this->cameraMoveSpeed = 2.0f;
-            }
-
-            auto cameraBehavior = NOWA::AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCameraBehavior(this->camera);
-            if (nullptr != cameraBehavior)
-            {
-                cameraBehavior->setMoveSpeed(this->cameraMoveSpeed);
-            }
+            this->stepCameraSpeed(-1);
         }
     }
 
@@ -2705,8 +2961,7 @@ bool DesignState::keyPressed(const OIS::KeyEvent& keyEventRef)
             // suddenly rolled (e.g. 90 degrees around z for a game object rotated that way).
             if (GetAsyncKeyState(VK_LCONTROL) && GetAsyncKeyState(VK_LSHIFT))
             {
-                this->targetCoordinateSystemModeActive = !this->targetCoordinateSystemModeActive;
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[DesignState] Camera rotation around the selected game object's up axis: " + Ogre::String(true == this->targetCoordinateSystemModeActive ? "on" : "off"));
+                this->togglePlanetCamera();
                 return true;
             }
             break;
@@ -2921,6 +3176,18 @@ bool DesignState::mouseMoved(const OIS::MouseEvent& evt)
 
     if (true == validScene)
     {
+        // Ctrl or Shift + mouse wheel: camera speed one step on the percent ladder per wheel event (counted per event, not polled per frame).
+        // Not Ctrl in picker mode, there the wheel is the pick force of the Ctrl spring picker.
+        if (0 != evt.state.Z.rel && nullptr != this->editorManager)
+        {
+            const bool shiftDown = 0 != GetAsyncKeyState(VK_LSHIFT);
+            const bool ctrlDown = 0 != GetAsyncKeyState(VK_LCONTROL);
+            if (true == shiftDown || (true == ctrlDown && NOWA::EditorManager::EDITOR_PICKER_MODE != this->editorManager->getManipulationMode()))
+            {
+                this->stepCameraSpeed(evt.state.Z.rel > 0 ? 1 : -1);
+            }
+        }
+
         if (nullptr != this->editorManager)
         {
             this->editorManager->handleMouseMove(evt);

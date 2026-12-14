@@ -416,7 +416,11 @@ namespace NOWA
         GameObjectComponent::showDebugData();
         if (nullptr != this->physicsBody)
         {
-            ENQUEUE_RENDER_COMMAND_WAIT("PhysicsRagDollComponent::internalShowDebugData", { this->physicsBody->showDebugCollision(!this->gameObjectPtr->isDynamic(), this->bShowDebugData); });
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+            {
+                this->physicsBody->showDebugCollision(!this->gameObjectPtr->isDynamic(), this->bShowDebugData);
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PhysicsRagDollComponent::internalShowDebugData");
             auto triggerCallback = static_cast<OgreNewt::TriggerBody*>(this->physicsBody)->getTriggerCallback();
             if (nullptr != triggerCallback)
             {

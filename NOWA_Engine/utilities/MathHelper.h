@@ -326,6 +326,19 @@ namespace NOWA
         Ogre::Radian getAngle(const Ogre::Vector3& dir1, const Ogre::Vector3& dir2, const Ogre::Vector3& norm, bool signedAngle);
 
         /**
+         * @brief		Gets the exact signed angle from dir1 to dir2 around the given axis (right hand rule: positive = counter clockwise, looking against the axis).
+         *				Both directions are projected onto the plane perpendicular to the axis first, so a direction tilted out of that plane does not change the angle.
+         * @info		Use this instead of getAngle for interactive rotation via mouse (rotate gizmo, grabbers): getAngle clamps the dot product to +-0.9999 before acos,
+         *				so every small step becomes at least 0.81 degree and with a nearly zero cross product the sign flips randomly (the gizmo shakes back and forth).
+         *				This function uses atan2(axis . (a x b), a . b), which has no such floor and is exact for small angles and near 180 degree.
+         * @param[in]	dir1			The first direction vector (need not be normalised)
+         * @param[in]	dir2			The second direction vector (need not be normalised)
+         * @param[in]	axis			The rotation axis (need not be normalised)
+         * @return		radian			The signed angle in [-PI, PI]. 0, if the axis is zero length or a direction lies on the axis.
+         */
+        Ogre::Radian getSignedAngleAroundAxis(const Ogre::Vector3& dir1, const Ogre::Vector3& dir2, const Ogre::Vector3& axis);
+
+        /**
          * @brief		Normalizes the degree angle, e.g. a value bigger 180 would normally be set to -180, so after normalization even 181 degree are possible
          * @param[in]	degree				The degree to normalize
          * @return		normalizedDegree	The normalized degree angle

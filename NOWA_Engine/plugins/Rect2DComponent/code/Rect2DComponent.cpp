@@ -90,7 +90,7 @@ namespace NOWA
 
 	bool Rect2DComponent::connect(void)
 	{
-		ENQUEUE_RENDER_COMMAND("Rect2DComponent::connect",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			if (nullptr != this->rectangle2D)
 			{
@@ -164,7 +164,8 @@ namespace NOWA
 				this->gameObjectPtr->getSceneNode()->attachObject(this->rectangle2D);
                 this->rectangle2D->setCastShadows(this->gameObjectPtr->getCastShadows());
 			}
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "Rect2DComponent::connect");
 		
 		return true;
 	}
@@ -173,12 +174,13 @@ namespace NOWA
 	{
 		if (nullptr != this->rectangle2D)
 		{
-			ENQUEUE_RENDER_COMMAND("Rect2DComponent::disconnect",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				this->gameObjectPtr->getSceneNode()->detachObject(this->rectangle2D);
 				this->gameObjectPtr->getSceneManager()->destroyRectangle2D(this->rectangle2D);
 				this->rectangle2D = nullptr;
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "Rect2DComponent::disconnect");
 		}
 
 		return true;
@@ -196,12 +198,13 @@ namespace NOWA
 
 		if (nullptr != this->rectangle2D)
 		{
-			ENQUEUE_RENDER_COMMAND("Rect2DComponent::onRemoveComponent",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				this->gameObjectPtr->getSceneNode()->detachObject(this->rectangle2D);
 				this->gameObjectPtr->getSceneManager()->destroyRectangle2D(this->rectangle2D);
 				this->rectangle2D = nullptr;
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "Rect2DComponent::onRemoveComponent");
 		}
 	}
 	

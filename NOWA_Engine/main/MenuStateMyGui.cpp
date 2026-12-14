@@ -37,7 +37,7 @@ namespace NOWA
 		faderProcess->attachChild(ProcessPtr(new FaderProcess(FaderProcess::FadeOperation::FADE_OUT, 2.5f)));
 		ProcessManager::getInstance()->attachProcess(faderProcess);
 
-		ENQUEUE_RENDER_COMMAND_WAIT("MenuStateMyGui::enter",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			Ogre::LogManager::getSingletonPtr()->logMessage("Entering MenuStateMyGui...");
 
@@ -58,7 +58,8 @@ namespace NOWA
 
 			this->createScene();
 			this->createBackgroundMusic();
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MenuStateMyGui::enter");
 	}
 
 	void MenuStateMyGui::exit()
@@ -67,11 +68,12 @@ namespace NOWA
 
 		ProcessManager::getInstance()->attachProcess(ProcessPtr(new FaderProcess(FaderProcess::FadeOperation::FADE_OUT, 2.5f)));
 		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[MenuStateMyGui] Leaving...");
-		ENQUEUE_RENDER_COMMAND_WAIT("MenuStateMyGui::exit",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			MyGUI::Gui::getInstancePtr()->destroyWidget(MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::ImageBox>("Background"));
 			MyGUI::LayoutManager::getInstancePtr()->unloadLayout(this->widgets);
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MenuStateMyGui::exit");
 		this->menuMusic = nullptr;
 		this->renderSystemCombo = nullptr;
 		this->antiAliasingCombo = nullptr;
@@ -97,10 +99,11 @@ namespace NOWA
 	{
 		OgreALModule::getInstance()->init(this->sceneManager);
 		this->menuMusic = OgreALModule::getInstance()->createSound(this->sceneManager, "MenuMusic1", "Lines Of Code.ogg", true, true);
-		ENQUEUE_RENDER_COMMAND_WAIT("MenuStateMyGui::createBackgroundMusic menuMusic play",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			this->menuMusic->play();
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MenuStateMyGui::createBackgroundMusic menuMusic play");
 	}
 
 	void MenuStateMyGui::setupWidgets(void)
@@ -178,7 +181,7 @@ namespace NOWA
 
 	void MenuStateMyGui::populateOptions(void)
 	{
-		ENQUEUE_RENDER_COMMAND_WAIT("MenuStateMyGui::populateOptions",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			// load some options and set the GUI states
 			// Ogre::TextureManager::getSingletonPtr()->setDefaultNumMipmaps(5);
@@ -280,17 +283,19 @@ namespace NOWA
 			index = Core::getSingletonPtr()->getOptionLanguage();
 			this->languageCombo->setIndexSelected(index);
 			this->strOldLanguage = this->languageCombo->getItemNameAt(index);
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MenuStateMyGui::populateOptions");
 	}
 
 	void MenuStateMyGui::itemSelected(MyGUI::ComboBox* _sender, size_t _index)
 	{
 		// Check if an item selection has been changed, that required a new start of the application
 		bool restart = false;
-		ENQUEUE_RENDER_COMMAND("MainConfigurationStateMyGui::itemSelected messageLabel caption",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::EditBox>("messageLabel")->setCaption("");
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MainConfigurationStateMyGui::itemSelected messageLabel caption");
 
 		if (_sender == this->renderSystemCombo)
 		{
@@ -342,34 +347,37 @@ namespace NOWA
 		}
 		else if ("optionsButton" == _sender->getName())
 		{
-			ENQUEUE_RENDER_COMMAND("MenuStateMyGui::buttonHit optionsButton",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				MyGUI::Gui::getInstance().findWidget<MyGUI::Window>("menueStatePanel")->setVisible(false);
 				MyGUI::Gui::getInstance().findWidget<MyGUI::Window>("configurationPanel")->setVisible(true);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MenuStateMyGui::buttonHit optionsButton");
 		}
 		else if ("quitButton" == _sender->getName())
 		{
-			ENQUEUE_RENDER_COMMAND_WAIT("MenuStateMyGui::buttonHit quitButton",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				MyGUI::Message* messageBox = MyGUI::Message::createMessageBox("Menue", MyGUI::LanguageManager::getInstancePtr()->replaceTags("#{Quit_Application}"),
 					MyGUI::MessageBoxStyle::IconWarning | MyGUI::MessageBoxStyle::Yes | MyGUI::MessageBoxStyle::No, "Popup", true);
 
 				messageBox->eventMessageBoxResult += MyGUI::newDelegate(this, &MenuStateMyGui::notifyMessageBoxEnd);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MenuStateMyGui::buttonHit quitButton");
 		}
 		else if ("applyButton" == _sender->getName())
 		{
 			this->applyOptions();
-			ENQUEUE_RENDER_COMMAND("MenuStateMyGui::buttonHit applyButton",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				MyGUI::Gui::getInstance().findWidget<MyGUI::Window>("menueStatePanel")->setVisible(true);
 				MyGUI::Gui::getInstance().findWidget<MyGUI::Window>("configurationPanel")->setVisible(false);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MenuStateMyGui::buttonHit applyButton");
 		}
 		else if ("abordButton" == _sender->getName())
 		{
-			ENQUEUE_RENDER_COMMAND("MenuStateMyGui::buttonHit abordButton",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				MyGUI::Gui::getInstance().findWidget<MyGUI::Window>("menueStatePanel")->setVisible(true);
 				MyGUI::Gui::getInstance().findWidget<MyGUI::Window>("configurationPanel")->setVisible(false);
@@ -387,13 +395,14 @@ namespace NOWA
 					this->keyConfigTextboxes[i]->setCaptionWithReplacing(this->oldKeyValue[i]);
 					this->textboxActive[i] = false;
 				}
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MenuStateMyGui::buttonHit abordButton");
 		}
 	}
 
 	void MenuStateMyGui::notifyMouseSetFocus(MyGUI::Widget* _sender, MyGUI::Widget* _old)
 	{
-		ENQUEUE_RENDER_COMMAND_MULTI("MenuStateMyGui::notifyMouseSetFocus", _1(_sender),
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this, _sender]()
 		{
 				// Does not work with this combination
 				// if (NOWA::Core::getSingletonPtr()->getMouse()->getMouseState().buttonDown(OIS::MB_Left))
@@ -415,12 +424,13 @@ namespace NOWA
 				MyGUI::Widget* focus = MyGUI::InputManager::getInstance().getMouseFocusWidget();
 				MyGUI::Widget* widget = MyGUI::LayerManager::getInstance().getWidgetFromPoint(positionX, positionY);
 			*/
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MenuStateMyGui::notifyMouseSetFocus");
 	}
 
 	void MenuStateMyGui::sliderMoved(MyGUI::ScrollBar* _sender, size_t _position)
 	{
-		ENQUEUE_RENDER_COMMAND_MULTI("MenuStateMyGui::sliderMoved", _1(_sender),
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this, _sender]()
 		{
 			if (this->menuMusic && _sender == this->musicSlider)
 			{
@@ -433,7 +443,8 @@ namespace NOWA
 				MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::EditBox>("soundLabel")->setCaptionWithReplacing("#{Sound_Volume}: ("
 					+ Ogre::StringConverter::toString(soundSlider->getScrollPosition()) + " %)");
 			}
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MenuStateMyGui::sliderMoved");
 	}
 
 	void MenuStateMyGui::createScene()
@@ -452,7 +463,7 @@ namespace NOWA
 
 		bool keepMappingActive = false;
 
-		ENQUEUE_RENDER_COMMAND_MULTI_WAIT("MenuStateMyGui::sliderMoved", _2(keyEventRef, &keepMappingActive),
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this, keyEventRef, &keepMappingActive]()
 		{
 			// Check if an editbox is active and set the pressed key to the edit box for key-mapping
 			
@@ -489,7 +500,8 @@ namespace NOWA
 				this->keyConfigTextboxes[index]->setCaptionWithReplacing(strKeyCode);
 				NOWA::InputDeviceCore::getSingletonPtr()->getMainKeyboardInputDeviceModule()->remapKey(static_cast<InputDeviceModule::Action>(index), keyEventRef.key);
 			}
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MenuStateMyGui::sliderMoved");
 
 		if (InputDeviceCore::getSingletonPtr()->getKeyboard()->isKeyDown(OIS::KC_RETURN) && false == keepMappingActive)
 		{
@@ -557,7 +569,7 @@ namespace NOWA
 
 	void MenuStateMyGui::applyOptions(void)
 	{
-		ENQUEUE_RENDER_COMMAND_WAIT("MainConfigurationStateMyGui::applyOptions",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			Ogre::String renderSystemSelected = Ogre::String(this->renderSystemCombo->getItemNameAt(this->renderSystemCombo->getIndexSelected()));
 			Ogre::String antiAliasingSelected = Ogre::String(this->antiAliasingCombo->getItemNameAt(this->antiAliasingCombo->getIndexSelected()));
@@ -660,7 +672,8 @@ namespace NOWA
 			{
 			Core::getSingletonPtr()->setOptionViewRange(this->viewRangeSlider->getValue());
 			}*/
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MainConfigurationStateMyGui::applyOptions");
 
 		// save options in XML
 		Core::getSingletonPtr()->saveCustomConfiguration();

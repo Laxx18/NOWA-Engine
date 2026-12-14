@@ -340,7 +340,11 @@ namespace NOWA
 
         if (nullptr != this->physicsBody && true == this->bShowDebugData)
         {
-            ENQUEUE_RENDER_COMMAND_WAIT("PhysicsActiveVehicleComponent::showDebugData", { this->physicsBody->showDebugCollision(false, this->bShowDebugData); });
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+            {
+                this->physicsBody->showDebugCollision(false, this->bShowDebugData);
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PhysicsActiveVehicleComponent::showDebugData");
         }
 
         return success;
@@ -613,8 +617,11 @@ namespace NOWA
 
         OgreNewt::CollisionPtr collisionPtr;
 
-        ENQUEUE_RENDER_COMMAND_MULTI_WAIT("PhysicsComponent::createDynamicCollision", _4(&inertia, &collisionPtr, collisionOrientation, &calculatedMassOrigin),
-            { collisionPtr = this->createDynamicCollision(inertia, this->collisionSize->getVector3(), this->collisionPosition->getVector3(), collisionOrientation, calculatedMassOrigin, this->gameObjectPtr->getCategoryId()); });
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, &inertia, &collisionPtr, collisionOrientation, &calculatedMassOrigin]()
+        {
+            collisionPtr = this->createDynamicCollision(inertia, this->collisionSize->getVector3(), this->collisionPosition->getVector3(), collisionOrientation, calculatedMassOrigin, this->gameObjectPtr->getCategoryId());
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PhysicsComponent::createDynamicCollision");
 
         this->physicsBody = new OgreNewt::Vehicle(this->ogreNewt, this->gameObjectPtr->getSceneManager(), this->gameObjectPtr->getDefaultDirection(), collisionPtr, weightedMass, this->collisionPosition->getVector3(), this->massOrigin->getVector3(),
             this->gravity->getVector3(),

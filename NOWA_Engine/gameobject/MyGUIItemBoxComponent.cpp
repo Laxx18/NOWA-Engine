@@ -2519,7 +2519,11 @@ namespace NOWA
         if (nullptr != this->widget && true == this->activated->getBool())
         {
             this->lastBuiltSkin = skin;
-            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("MyGUIItemBoxComponent::setSkin", _1(skin), { this->onChangeSkin(); });
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, skin]()
+            {
+                this->onChangeSkin();
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MyGUIItemBoxComponent::setSkin");
         }
     }
 

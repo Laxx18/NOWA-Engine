@@ -1,4 +1,4 @@
-﻿#include "NOWAPrecompiled.h"
+#include "NOWAPrecompiled.h"
 #include "PhysicsBuoyancyComponent.h"
 #include "Math/Simple/OgreAabb.h"
 #include "PhysicsActiveComponent.h"
@@ -517,7 +517,11 @@ namespace NOWA
         GameObjectComponent::showDebugData();
         if (nullptr != this->physicsBody)
         {
-            ENQUEUE_RENDER_COMMAND_WAIT("PhysicsBuoyancyComponent::showDebugData", { this->physicsBody->showDebugCollision(false, this->bShowDebugData); });
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+            {
+                this->physicsBody->showDebugCollision(false, this->bShowDebugData);
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PhysicsBuoyancyComponent::showDebugData");
         }
 
         if (true == this->bShowDebugData)

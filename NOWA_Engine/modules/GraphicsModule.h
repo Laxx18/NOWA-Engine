@@ -734,6 +734,17 @@ namespace NOWA
         // use setCameraTransform() instead if you need an instant warp.
         void updateCameraTransform(Ogre::Camera* camera, const Ogre::Vector3& position, const Ogre::Quaternion& orientation);
 
+        /**
+         * @brief   Gets the target position of the camera, which is the position last written via updateCameraPosition() / updateCameraTransform()
+         *          into the current transform buffer, not the interpolated position the camera shows at the moment.
+         * @note    Use this as base for incremental camera movement (new position = target position + step). If the interpolated position
+         *          (camera->getPosition()) is used instead, each call writes "lagging position + step" into the buffer: most of the step
+         *          is lost, the camera crawls and stutters, worst when called from the render thread at a high frame rate.
+         * @param   camera  The camera to get the target position for. It is registered for tracking, if it is not yet.
+         * @return  The target position.
+         */
+        Ogre::Vector3 getCameraTargetPosition(Ogre::Camera* camera);
+
         // Instant warp - see setNodePosition() for the full contract.
         void setCameraPosition(Ogre::Camera* camera, const Ogre::Vector3& position);
 
@@ -1153,252 +1164,15 @@ namespace NOWA
 
 }; // namespace end
 
-// Defines macros for the capture list
-#define _1(var1) var1
-#define _2(var1, var2) var1, var2
-#define _3(var1, var2, var3) var1, var2, var3
-#define _4(var1, var2, var3, var4) var1, var2, var3, var4
-#define _5(var1, var2, var3, var4, var5) var1, var2, var3, var4, var5
-#define _6(var1, var2, var3, var4, var5, var6) var1, var2, var3, var4, var5, var6
-#define _7(var1, var2, var3, var4, var5, var6, var7) var1, var2, var3, var4, var5, var6, var7
-#define _8(var1, var2, var3, var4, var5, var6, var7, var8) var1, var2, var3, var4, var5, var6, var7, var8
-#define _9(var1, var2, var3, var4, var5, var6, var7, var8, var9) var1, var2, var3, var4, var5, var6, var7, var8, var9
-#define _10(var1, var2, var3, var4, var5, var6, var7, var8, var9, var10) var1, var2, var3, var4, var5, var6, var7, var8, var9, var10
-#define _11(var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11) var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11
-#define _12(var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12) var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12
-#define _13(var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12, var13) var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12, var13
-#define _14(var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12, var13, var14) var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12, var13, var14
-#define _15(var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12, var13, var14, var15) var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12, var13, var14, var15
-#define _16(var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12, var13, var14, var15, var16) var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12, var13, var14, var15, var16
-#define _17(var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12, var13, var14, var15, var16, var17) var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12, var13, var14, var15, var16, var17
-#define _18(var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12, var13, var14, var15, var16, var17, var18) var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12, var13, var14, var15, var16, var17, var18
-#define _19(var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12, var13, var14, var15, var16, var17, var18, var19)                                                                                                                  \
-    var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12, var13, var14, var15, var16, var17, var18, var19
-
-/*
- * Info:
- * For non-blocking commands, the logic is a bit different since these macros are not waiting for a promise to resolve.
- * However, to ensure safety and correctness, it's still beneficial to check if we're already on the render thread and execute the command immediately,
- * as in the previous case. This would avoid unnecessary queuing and improve performance if the logic is already running on the render thread.
- */
+// Render commands are written plainly (the former ENQUEUE_RENDER_COMMAND_* macros are gone):
 //
-///* Example usage:
-//* 		ENQUEUE_RENDER_COMMAND_MULTI_WAIT("Class::yourFunctionForDebugLogging", _2(position, rotation), {
-//*			this->sceneNode->_setDerivedPosition(position);
-//*			this->sceneNode->_setDerivedOrientation(rotation);
-//*		});
-//*
-//* Its not blocking the logic thread
-//*/
+//     NOWA::GraphicsModule::RenderCommand renderCommand = [this, value]()
+//     {
+//         this->sceneNode->setPosition(value);
+//     };
+//     NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "Class::function");
 //
-//
-//
-///**
-// *
-// * Usage examples:
-// *   ENQUEUE_RENDER_COMMAND("Class::yourFunctionForDebugLogging",
-// *       this->sceneNode->updateSomething();
-// *       this->performRenderOperation();
-// *   });
-// *
-// *   ENQUEUE_RENDER_COMMAND_NO_CAPTURE({
-// *      // Static functions or operations that don't require object state
-// *      SomeClass::staticMethod();
-// *      performGlobalOperation();
-// *   });
-// */
-//
-///*
-//*  Note about blocking, wait (promise):
-//*
-//* - Immediate execution when already on the render thread.
-//* - Queued + waited execution when on any other thread.
-//* - Nested safety by design (no deadlock).
-//* - Exception propagation works as before.
-//*/
-//
-
-/**
- * Example Usage:
- * ENQUEUE_RENDER_COMMAND_MULTI_WAIT("", _6(name, templateName, playTimeMS, orientation, position, scale),
- *  {
- *    ...
- *  });
- *
- * It will block this code til finished on render thread and then the logic thread goes on
- */
-
-#define ENQUEUE_RENDER_COMMAND_WAIT(command_name, lambda_body)                                                                                                                                                                                           \
-    {                                                                                                                                                                                                                                                    \
-        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()                                                                                                                                                                                     \
-        {                                                                                                                                                                                                                                                \
-            try                                                                                                                                                                                                                                          \
-            {                                                                                                                                                                                                                                            \
-                lambda_body                                                                                                                                                                                                                              \
-            }                                                                                                                                                                                                                                            \
-            catch (const std::exception& e)                                                                                                                                                                                                              \
-            {                                                                                                                                                                                                                                            \
-                NOWA::GraphicsModule::getInstance()->logCommandEvent(Ogre::String("Exception in command '") + command_name + "': " + e.what(), Ogre::LML_CRITICAL);                                                                                      \
-                throw; /* Re-throw to propagate to the promise */                                                                                                                                                                                        \
-            }                                                                                                                                                                                                                                            \
-            catch (...)                                                                                                                                                                                                                                  \
-            {                                                                                                                                                                                                                                            \
-                NOWA::GraphicsModule::getInstance()->logCommandEvent(Ogre::String("Unknown exception in command '") + command_name + "'", Ogre::LML_CRITICAL);                                                                                           \
-                throw; /* Re-throw to propagate to the promise */                                                                                                                                                                                        \
-            }                                                                                                                                                                                                                                            \
-        };                                                                                                                                                                                                                                               \
-                                                                                                                                                                                                                                                         \
-        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), command_name);                                                                                                                                                     \
-    }
-
-// Multi-capture wait macro with timeout, logging, and depth tracking
-#define ENQUEUE_RENDER_COMMAND_MULTI_WAIT(command_name, capture_macro, lambda_body)                                                                                                                                                                      \
-    {                                                                                                                                                                                                                                                    \
-        NOWA::GraphicsModule::RenderCommand renderCommand = [this, capture_macro]()                                                                                                                                                                      \
-        {                                                                                                                                                                                                                                                \
-            try                                                                                                                                                                                                                                          \
-            {                                                                                                                                                                                                                                            \
-                lambda_body                                                                                                                                                                                                                              \
-            }                                                                                                                                                                                                                                            \
-            catch (const std::exception& e)                                                                                                                                                                                                              \
-            {                                                                                                                                                                                                                                            \
-                NOWA::GraphicsModule::getInstance()->logCommandEvent(Ogre::String("Exception in command '") + command_name + "': " + e.what(), Ogre::LML_CRITICAL);                                                                                      \
-                throw; /* Re-throw to propagate to the promise */                                                                                                                                                                                        \
-            }                                                                                                                                                                                                                                            \
-            catch (...)                                                                                                                                                                                                                                  \
-            {                                                                                                                                                                                                                                            \
-                NOWA::GraphicsModule::getInstance()->logCommandEvent(Ogre::String("Unknown exception in command '") + command_name + "'", Ogre::LML_CRITICAL);                                                                                           \
-                throw; /* Re-throw to propagate to the promise */                                                                                                                                                                                        \
-            }                                                                                                                                                                                                                                            \
-        };                                                                                                                                                                                                                                               \
-                                                                                                                                                                                                                                                         \
-        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), command_name);                                                                                                                                                     \
-    }
-
-// Non-waiting command macros (for completeness)
-#define ENQUEUE_RENDER_COMMAND(command_name, lambda_body)                                                                                                                                                                                                \
-    {                                                                                                                                                                                                                                                    \
-        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()                                                                                                                                                                                     \
-        {                                                                                                                                                                                                                                                \
-            try                                                                                                                                                                                                                                          \
-            {                                                                                                                                                                                                                                            \
-                lambda_body                                                                                                                                                                                                                              \
-            }                                                                                                                                                                                                                                            \
-            catch (const std::exception& e)                                                                                                                                                                                                              \
-            {                                                                                                                                                                                                                                            \
-                NOWA::GraphicsModule::getInstance()->logCommandEvent(Ogre::String("Exception in command '") + command_name + "': " + e.what(), Ogre::LML_CRITICAL);                                                                                      \
-                throw; /* Re-throw to propagate to the promise */                                                                                                                                                                                        \
-            }                                                                                                                                                                                                                                            \
-            catch (...)                                                                                                                                                                                                                                  \
-            {                                                                                                                                                                                                                                            \
-                NOWA::GraphicsModule::getInstance()->logCommandEvent(Ogre::String("Unknown exception in command '") + command_name + "'", Ogre::LML_CRITICAL);                                                                                           \
-                throw; /* Re-throw to propagate to the promise */                                                                                                                                                                                        \
-            }                                                                                                                                                                                                                                            \
-        };                                                                                                                                                                                                                                               \
-                                                                                                                                                                                                                                                         \
-        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), command_name);                                                                                                                                                            \
-    }
-
-#define ENQUEUE_RENDER_COMMAND_MULTI(command_name, capture_macro, lambda_body)                                                                                                                                                                           \
-    {                                                                                                                                                                                                                                                    \
-        NOWA::GraphicsModule::RenderCommand renderCommand = [this, capture_macro]()                                                                                                                                                                      \
-        {                                                                                                                                                                                                                                                \
-            try                                                                                                                                                                                                                                          \
-            {                                                                                                                                                                                                                                            \
-                lambda_body                                                                                                                                                                                                                              \
-            }                                                                                                                                                                                                                                            \
-            catch (const std::exception& e)                                                                                                                                                                                                              \
-            {                                                                                                                                                                                                                                            \
-                NOWA::GraphicsModule::getInstance()->logCommandEvent(Ogre::String("Exception in command '") + command_name + "': " + e.what(), Ogre::LML_CRITICAL);                                                                                      \
-                throw; /* Re-throw to propagate to the promise */                                                                                                                                                                                        \
-            }                                                                                                                                                                                                                                            \
-            catch (...)                                                                                                                                                                                                                                  \
-            {                                                                                                                                                                                                                                            \
-                NOWA::GraphicsModule::getInstance()->logCommandEvent(Ogre::String("Unknown exception in command '") + command_name + "'", Ogre::LML_CRITICAL);                                                                                           \
-                throw; /* Re-throw to propagate to the promise */                                                                                                                                                                                        \
-            }                                                                                                                                                                                                                                            \
-        };                                                                                                                                                                                                                                               \
-                                                                                                                                                                                                                                                         \
-        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), command_name);                                                                                                                                                            \
-    }
-
-/////////////////No This//////////////////////////////////////////////////////
-
-// Multi-capture wait macro with timeout, logging, and depth tracking
-#define ENQUEUE_RENDER_COMMAND_MULTI_WAIT_NO_THIS(command_name, capture_macro, lambda_body)                                                                                                                                                              \
-    {                                                                                                                                                                                                                                                    \
-        NOWA::GraphicsModule::RenderCommand renderCommand = [capture_macro]()                                                                                                                                                                            \
-        {                                                                                                                                                                                                                                                \
-            try                                                                                                                                                                                                                                          \
-            {                                                                                                                                                                                                                                            \
-                lambda_body                                                                                                                                                                                                                              \
-            }                                                                                                                                                                                                                                            \
-            catch (const std::exception& e)                                                                                                                                                                                                              \
-            {                                                                                                                                                                                                                                            \
-                NOWA::GraphicsModule::getInstance()->logCommandEvent(Ogre::String("Exception in command '") + command_name + "': " + e.what(), Ogre::LML_CRITICAL);                                                                                      \
-                throw; /* Re-throw to propagate to the promise */                                                                                                                                                                                        \
-            }                                                                                                                                                                                                                                            \
-            catch (...)                                                                                                                                                                                                                                  \
-            {                                                                                                                                                                                                                                            \
-                NOWA::GraphicsModule::getInstance()->logCommandEvent(Ogre::String("Unknown exception in command '") + command_name + "'", Ogre::LML_CRITICAL);                                                                                           \
-                throw; /* Re-throw to propagate to the promise */                                                                                                                                                                                        \
-            }                                                                                                                                                                                                                                            \
-        };                                                                                                                                                                                                                                               \
-                                                                                                                                                                                                                                                         \
-        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), command_name);                                                                                                                                                     \
-    }
-
-#define ENQUEUE_RENDER_COMMAND_MULTI_NO_THIS(command_name, capture_macro, lambda_body)                                                                                                                                                                   \
-    {                                                                                                                                                                                                                                                    \
-        NOWA::GraphicsModule::RenderCommand renderCommand = [capture_macro]()                                                                                                                                                                            \
-        {                                                                                                                                                                                                                                                \
-            try                                                                                                                                                                                                                                          \
-            {                                                                                                                                                                                                                                            \
-                lambda_body                                                                                                                                                                                                                              \
-            }                                                                                                                                                                                                                                            \
-            catch (const std::exception& e)                                                                                                                                                                                                              \
-            {                                                                                                                                                                                                                                            \
-                NOWA::GraphicsModule::getInstance()->logCommandEvent(Ogre::String("Exception in command '") + command_name + "': " + e.what(), Ogre::LML_CRITICAL);                                                                                      \
-                throw; /* Re-throw to propagate to the promise */                                                                                                                                                                                        \
-            }                                                                                                                                                                                                                                            \
-            catch (...)                                                                                                                                                                                                                                  \
-            {                                                                                                                                                                                                                                            \
-                NOWA::GraphicsModule::getInstance()->logCommandEvent(Ogre::String("Unknown exception in command '") + command_name + "'", Ogre::LML_CRITICAL);                                                                                           \
-                throw; /* Re-throw to propagate to the promise */                                                                                                                                                                                        \
-            }                                                                                                                                                                                                                                            \
-        };                                                                                                                                                                                                                                               \
-                                                                                                                                                                                                                                                         \
-        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), command_name);                                                                                                                                                            \
-    }
-
-#define ENQUEUE_DESTROY_COMMAND(command_name, capture_macro, lambda_body)                                                                                                                                                                                \
-    {                                                                                                                                                                                                                                                    \
-        NOWA::GraphicsModule::DestroyCommand destroyCommand = [capture_macro]() mutable                                                                                                                                                                  \
-        {                                                                                                                                                                                                                                                \
-            try                                                                                                                                                                                                                                          \
-            {                                                                                                                                                                                                                                            \
-                lambda_body                                                                                                                                                                                                                              \
-            }                                                                                                                                                                                                                                            \
-            catch (const std::exception& e)                                                                                                                                                                                                              \
-            {                                                                                                                                                                                                                                            \
-                NOWA::GraphicsModule::getInstance()->logCommandEvent(Ogre::String("Exception in destroy command '") + command_name + "': " + e.what(), Ogre::LML_CRITICAL);                                                                              \
-                throw; /* Re-throw to propagate to the promise */                                                                                                                                                                                        \
-            }                                                                                                                                                                                                                                            \
-            catch (...)                                                                                                                                                                                                                                  \
-            {                                                                                                                                                                                                                                            \
-                NOWA::GraphicsModule::getInstance()->logCommandEvent(Ogre::String("Unknown exception in destroy command '") + command_name + "'", Ogre::LML_CRITICAL);                                                                                   \
-            }                                                                                                                                                                                                                                            \
-        };                                                                                                                                                                                                                                               \
-                                                                                                                                                                                                                                                         \
-        auto* graphicsModule = NOWA::GraphicsModule::getInstance();                                                                                                                                                                                      \
-        if (graphicsModule->isRenderThread())                                                                                                                                                                                                            \
-        {                                                                                                                                                                                                                                                \
-            destroyCommand();                                                                                                                                                                                                                            \
-        }                                                                                                                                                                                                                                                \
-        else                                                                                                                                                                                                                                             \
-        {                                                                                                                                                                                                                                                \
-            graphicsModule->enqueueDestroy(destroyCommand, command_name);                                                                                                                                                                                \
-        }                                                                                                                                                                                                                                                \
-    }
+// enqueueAndWait blocks the calling thread until the command ran on the render thread, enqueue does not wait.
+// Both execute the command immediately, if they are called on the render thread.
 
 #endif

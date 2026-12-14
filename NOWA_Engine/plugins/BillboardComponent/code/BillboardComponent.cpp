@@ -238,13 +238,14 @@ namespace NOWA
 			this->billboardSet = nullptr;
 			this->billboard = nullptr;
 
-			ENQUEUE_RENDER_COMMAND_MULTI_NO_THIS("BillboardComponent::onRemoveComponent", _3(billboardSet, billboard, gameObjectPtr),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [billboardSet, billboard, gameObjectPtr]()
 			{
 				billboardSet->removeBillboard(billboard);
 				gameObjectPtr->getSceneNode()->detachObject(billboardSet);
 				// In debug mode ogre is ill: there is an assert which wants to access a nullptr datablock just to check alpha :( and because of that, the application does crash
 				gameObjectPtr->getSceneManager()->destroyBillboardSet(billboardSet);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "BillboardComponent::onRemoveComponent");
 		}
 	}
 
@@ -275,7 +276,7 @@ namespace NOWA
 	{
 		if (nullptr == this->billboard)
 		{
-			ENQUEUE_RENDER_COMMAND("BillboardComponent::createBillboard",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				// https://forums.ogre3d.org/viewtopic.php?t=83421
 				this->billboardSet = this->gameObjectPtr->getSceneManager()->createBillboardSet();
@@ -316,7 +317,8 @@ namespace NOWA
 				this->gameObjectPtr->getSceneNode()->attachObject(this->billboardSet);
 				this->billboardSet->setVisible(this->activated->getBool());
 
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "BillboardComponent::createBillboard");
 		}
 	}
 
@@ -443,10 +445,11 @@ namespace NOWA
 		this->activated->setValue(activated);
 		if (nullptr != this->billboardSet)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("BillboardComponent::setActivated", _1(activated),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, activated]()
 			{
 				this->billboardSet->setVisible(activated);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "BillboardComponent::setActivated");
 		}
 	}
 
@@ -595,10 +598,11 @@ namespace NOWA
 		this->datablockName->setListSelectedValue(datablockName);
 		if (nullptr != this->billboardSet)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("BillboardComponent::setDatablockName", _1(datablockName),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, datablockName]()
 			{
 				this->billboardSet->setDatablock(Ogre::Root::getSingleton().getHlmsManager()->getDatablock(datablockName));
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "BillboardComponent::setDatablockName");
 		}
 	}
 
@@ -612,10 +616,11 @@ namespace NOWA
 		this->position->setValue(position);
 		if (nullptr != this->billboard)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("BillboardComponent::setPosition", _1(position),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, position]()
 			{
 				this->billboard->setPosition(this->position->getVector3());
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "BillboardComponent::setPosition");
 		}
 	}
 
@@ -629,10 +634,11 @@ namespace NOWA
 		this->origin->setListSelectedValue(this->mapOriginToString(origin));
 		if (nullptr != this->billboardSet)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("BillboardComponent::setOrigin", _1(origin),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, origin]()
 			{
 				this->billboardSet->setBillboardOrigin(origin);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "BillboardComponent::setOrigin");
 		}
 	}
 
@@ -646,10 +652,11 @@ namespace NOWA
 		this->dimensions->setValue(dimensions);
 		if (nullptr != this->billboard)
 		{
-			ENQUEUE_RENDER_COMMAND("BillboardComponent::setDimensions",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				this->billboard->setDimensions(this->dimensions->getVector2().x, this->dimensions->getVector2().y);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "BillboardComponent::setDimensions");
 		}
 	}
 
@@ -663,10 +670,11 @@ namespace NOWA
 		this->color->setValue(color);
 		if (nullptr != this->billboard)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("BillboardComponent::setDimensions", _1(color),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, color]()
 			{
 				this->billboard->setColour(Ogre::ColourValue(color.x, color.y, color.z, 1.0f));
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "BillboardComponent::setDimensions");
 		}
 	}
 
@@ -680,10 +688,11 @@ namespace NOWA
 		this->rotationType->setListSelectedValue(this->mapRotationTypeToString(rotationType));
 		if (nullptr != this->billboardSet)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("BillboardComponent::setRotationType", _1(rotationType),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, rotationType]()
 			{
 				this->billboardSet->setBillboardRotationType(rotationType);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "BillboardComponent::setRotationType");
 		}
 	}
 
@@ -697,10 +706,11 @@ namespace NOWA
 		this->type->setListSelectedValue(this->mapTypeToString(type));
 		if (nullptr != this->billboardSet)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("BillboardComponent::setType", _1(type),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, type]()
 			{
 				this->billboardSet->setBillboardType(type);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "BillboardComponent::setType");
 		}
 	}
 
@@ -714,10 +724,11 @@ namespace NOWA
 		this->renderDistance->setValue(renderDistance);
 		if (nullptr != this->billboardSet)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("BillboardComponent::setRenderDistance", _1(renderDistance),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, renderDistance]()
 			{
 				this->billboardSet->setRenderingDistance(renderDistance);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "BillboardComponent::setRenderDistance");
 		}
 	}
 

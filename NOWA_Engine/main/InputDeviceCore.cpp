@@ -35,6 +35,12 @@ namespace
     {
         for (MyGUI::Widget* item = widget; nullptr != item; item = item->getParent())
         {
+            // A widget that uses the left mouse drag itself (e.g. the mesh preview, which rotates the mesh) opts out via the user string
+            // NoTouchScroll = true, else dragging in it scrolls the surrounding scroll view at the same time.
+            if ("true" == item->getUserString("NoTouchScroll"))
+            {
+                return nullptr;
+            }
             if (nullptr != item->castType<MyGUI::ListBox>(false))
             {
                 isListBox = true;

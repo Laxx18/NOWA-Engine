@@ -620,10 +620,11 @@ namespace NOWA
 				return;
 			}
 
-			ENQUEUE_RENDER_COMMAND_MULTI_WAIT("TerraComponent::modifyTerrainStart", _2(position, strength),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, position, strength]()
 			{
 				this->terra->modifyTerrainStart(position, strength);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "TerraComponent::modifyTerrainStart");
 		}
 	}
 
@@ -638,10 +639,11 @@ namespace NOWA
 			}
 
 			// TODO: Wait
-			ENQUEUE_RENDER_COMMAND_MULTI_WAIT("TerraComponent::smoothTerrainStart", _2(position, strength),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, position, strength]()
 			{
 				this->terra->smoothTerrainStart(position, strength);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "TerraComponent::smoothTerrainStart");
 		}
 	}
 
@@ -655,10 +657,11 @@ namespace NOWA
 				return;
 			}
 			// TODO: Wait?
-			ENQUEUE_RENDER_COMMAND_MULTI_WAIT("TerraComponent::paintTerrainStart", _3(position, intensity, imageLayer),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, position, intensity, imageLayer]()
 			{
 				this->terra->paintTerrainStart(position, intensity, imageLayer);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "TerraComponent::paintTerrainStart");
 		}
 	}
 
@@ -671,10 +674,11 @@ namespace NOWA
 				return;
 			}
 			// TODO: Wait?
-			ENQUEUE_RENDER_COMMAND_MULTI_WAIT("TerraComponent::modifyTerrain", _2(position, strength),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, position, strength]()
 			{
 				this->terra->modifyTerrain(position, strength);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "TerraComponent::modifyTerrain");
 		}
 	}
 
@@ -687,10 +691,11 @@ namespace NOWA
 				return;
 			}
 			// TODO: Wait?
-			ENQUEUE_RENDER_COMMAND_MULTI_WAIT("TerraComponent::smoothTerrain", _2(position, strength),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, position, strength]()
 			{
 				this->terra->smoothTerrain(position, strength);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "TerraComponent::smoothTerrain");
 		}
 	}
 
@@ -702,10 +707,11 @@ namespace NOWA
 			{
 				return;
 			}
-			ENQUEUE_RENDER_COMMAND_MULTI_WAIT("TerraComponent::paintTerrain", _3(position, intensity, imageLayer),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, position, intensity, imageLayer]()
 			{
 				this->terra->paintTerrain(position, intensity, imageLayer);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "TerraComponent::paintTerrain");
 		}
 	}
 
@@ -843,10 +849,11 @@ namespace NOWA
 
 		if (nullptr != this->terra)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("TerraComponent::modifyTerrainFinished", _1(&heightData),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, &heightData]()
 			{
 				heightData = this->terra->modifyTerrainFinished();
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "TerraComponent::modifyTerrainFinished");
 
 			// Sends event, that terra has been modified
 			boost::shared_ptr<EventDataGeometryChanged> eventDataGeometryChanged(new EventDataGeometryChanged(this->gameObjectPtr->getId(), true, false));
@@ -867,10 +874,11 @@ namespace NOWA
 
 		if (nullptr != this->terra)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("TerraComponent::smoothTerrainFinished", _1(&heightData),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, &heightData]()
 			{
 				heightData = this->terra->smoothTerrainFinished();
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "TerraComponent::smoothTerrainFinished");
 
 			// Sends event, that terra has been modified
 			boost::shared_ptr<EventDataGeometryChanged> eventDataGeometryChanged(new EventDataGeometryChanged(this->gameObjectPtr->getId(), true, false));
@@ -895,10 +903,11 @@ namespace NOWA
 			boost::shared_ptr<EventDataGeometryChanged> eventDataGeometryChanged(new EventDataGeometryChanged(this->gameObjectPtr->getId(), false, true));
 			NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataGeometryChanged);
 
-			ENQUEUE_RENDER_COMMAND_MULTI("TerraComponent::paintTerrainFinished", _1(&detailBlendData),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, &detailBlendData]()
 			{
 				detailBlendData = this->terra->paintTerrainFinished();
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "TerraComponent::paintTerrainFinished");
 			return std::move(detailBlendData);
 		}
 		return std::move(detailBlendData);
@@ -908,10 +917,11 @@ namespace NOWA
 	{
 		if (nullptr != this->terra)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("TerraComponent::setHeightData", _1(heightData),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, heightData]()
 			{
 				this->terra->setHeightData(heightData);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "TerraComponent::setHeightData");
 
 			// Sends event, that terra has been modified
 			boost::shared_ptr<EventDataGeometryChanged> eventDataGeometryChanged(new EventDataGeometryChanged(this->gameObjectPtr->getId(), true, false));
@@ -923,10 +933,11 @@ namespace NOWA
 	{
 		if (nullptr != this->terra)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("TerraComponent::setBlendWeightData", _1(blendWeightData),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, blendWeightData]()
 			{
 				this->terra->setBlendWeightData(blendWeightData);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "TerraComponent::setBlendWeightData");
 
 			// Sends event, that terra has been modified
 			boost::shared_ptr<EventDataGeometryChanged> eventDataGeometryChanged(new EventDataGeometryChanged(this->gameObjectPtr->getId(), false, true));
@@ -1280,10 +1291,11 @@ namespace NOWA
 
 		if (nullptr != this->terra)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI_WAIT("TerraComponent::setBasePixelDimension", _1(basePixelDimension),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, basePixelDimension]()
 			{
 				this->terra->setBasePixelDimension(basePixelDimension);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "TerraComponent::setBasePixelDimension");
 		}
 	}
 
@@ -1308,10 +1320,11 @@ namespace NOWA
 
 		if (nullptr != this->terra)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("TerraComponent::setBrushName", _1(brushName),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, brushName]()
 			{
 				this->terra->setBrushName(brushName);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "TerraComponent::setBrushName");
 		}
 	}
 
@@ -1330,11 +1343,12 @@ namespace NOWA
 		this->brushSize->setValue(brushSize);
 		if (nullptr != this->terra)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("TerraComponent::setBrushSize", _1(brushSize),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, brushSize]()
 			{
 				this->terra->setBrushSize(brushSize);
 				this->terra->setBrushName(this->brush->getListSelectedValue());
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "TerraComponent::setBrushSize");
 		}
 	}
 

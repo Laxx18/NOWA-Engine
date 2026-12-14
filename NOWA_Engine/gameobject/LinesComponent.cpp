@@ -151,24 +151,26 @@ namespace NOWA
 
 		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[LinesComponent] Destructor lines component for game object: " + this->gameObjectPtr->getName());
 
-		ENQUEUE_RENDER_COMMAND_WAIT("LinesComponent::~LinesComponent",
-			{
-				this->destroyLines();
-				this->dummyItem = nullptr;
-			});
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+		{
+			this->destroyLines();
+			this->dummyItem = nullptr;
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "LinesComponent::~LinesComponent");
 	}
 
 	bool LinesComponent::connect(void)
 	{
 		// TODO: Wait?
-		ENQUEUE_RENDER_COMMAND_WAIT("LinesComponent::connect",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			this->dummyItem->setVisible(false);
 			for (unsigned int i = 0; i < this->linesCount->getUInt(); i++)
 			{
 				this->createLine(i);
 			}
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "LinesComponent::connect");
 		
 		return true;
 	}

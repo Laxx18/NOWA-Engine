@@ -831,13 +831,15 @@ namespace NOWA
         this->positionSnapshot = this->gameObjectPtr->getSceneNode()->getPosition();
         this->orientationSnapshot = this->gameObjectPtr->getSceneNode()->getOrientation();
 
-        ENQUEUE_RENDER_COMMAND("LineMeshComponent::connect", {
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+        {
             Ogre::Vector3 resultDirection = (this->endPositionGameObject->getPosition() - this->startPositionGameObject->getPosition()).normalisedCopy();
             Ogre::Quaternion orientation =
                 MathHelper::getInstance()->faceDirection(this->gameObjectPtr->getSceneNode(), resultDirection, this->expandAxis->getVector3()) * MathHelper::getInstance()->degreesToQuat(this->offsetOrientation->getVector3());
             this->gameObjectPtr->getSceneNode()->setPosition(this->startPositionGameObject->getPosition());
             this->gameObjectPtr->getSceneNode()->setOrientation(orientation);
-        });
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "LineMeshComponent::connect");
 
         return true;
     }
@@ -850,10 +852,12 @@ namespace NOWA
         this->orientationOffsetSnapshot = Ogre::Quaternion::IDENTITY;
         this->sizeSnapshot = Ogre::Vector3::ZERO;
 
-        ENQUEUE_RENDER_COMMAND("LineMeshComponent::connect", {
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+        {
             this->gameObjectPtr->getSceneNode()->setPosition(this->positionSnapshot);
             this->gameObjectPtr->getSceneNode()->setOrientation(this->orientationSnapshot);
-        });
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "LineMeshComponent::connect");
 
         this->clearMeshes();
 
@@ -1028,7 +1032,8 @@ namespace NOWA
     {
         Ogre::SceneNode* sceneNode = nullptr;
 
-        ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LineMeshComponent::addSceneNode", _1(&sceneNode), {
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, &sceneNode]()
+        {
             // Creating out from root, else transform is relative, which is ugly
             sceneNode = this->gameObjectPtr->getSceneManager()->getRootSceneNode()->createChildSceneNode(Ogre::SCENE_DYNAMIC);
             // sceneNode->setOrientation(this->tagPointNode->getOrientation() * this->gameObjectPtr->getSceneNode()->getOrientation());
@@ -1037,7 +1042,8 @@ namespace NOWA
             item->setCastShadows(this->gameObjectPtr->getMovableObject()->getCastShadows());
             sceneNode->attachObject(item);
             sceneNode->setScale(this->gameObjectPtr->getScale());
-        });
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "LineMeshComponent::addSceneNode");
 
         return sceneNode;
     }
@@ -1048,7 +1054,8 @@ namespace NOWA
         {
             GraphicsModule::getInstance()->removeTrackedNode(sceneNode);
 
-            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LineMeshComponent::deleteSceneNode", _1(&sceneNode), {
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, &sceneNode]()
+            {
                 Ogre::MovableObject* movableObject = sceneNode->getAttachedObject(0);
 
                 auto nodeIt = sceneNode->getChildIterator();
@@ -1067,7 +1074,8 @@ namespace NOWA
                     this->gameObjectPtr->getSceneManager()->destroyMovableObject(movableObject);
                     movableObject = nullptr;
                 }
-            });
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "LineMeshComponent::deleteSceneNode");
         }
     }
 

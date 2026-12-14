@@ -25,9 +25,7 @@ ResourcesPanel::ResourcesPanel(const MyGUI::FloatCoord& coords) :
     resourcesPanelView3(nullptr),
     resourcesPanelView4(nullptr),
     resourcesPanelMeshes(nullptr),
-#if 0
 	resourcesPanelMeshPreview(nullptr),
-#endif
     resourcesPanelGameObjects(nullptr),
     resourcesPanelDataBlocks(nullptr),
     resourcesPanelTextures(nullptr),
@@ -48,12 +46,15 @@ ResourcesPanel::ResourcesPanel(const MyGUI::FloatCoord& coords) :
 
     this->resourcesPanelMeshes = new ResourcesPanelMeshes();
     this->resourcesPanelView1->addItem(this->resourcesPanelMeshes);
-#if 0
+    // Preview of the mesh selected in the meshes tree or of the game object selected in the game objects tree
 	this->resourcesPanelMeshPreview = new ResourcesPanelMeshPreview();
-	this->resourcesPanelView->addItem(this->resourcesPanelMeshPreview);
-#endif
+	this->resourcesPanelView1->addItem(this->resourcesPanelMeshPreview);
+
     this->resourcesPanelGameObjects = new ResourcesPanelGameObjects();
     this->resourcesPanelView1->addItem(this->resourcesPanelGameObjects);
+
+    this->resourcesPanelMeshes->setMeshPreview(this->resourcesPanelMeshPreview);
+    this->resourcesPanelGameObjects->setMeshPreview(this->resourcesPanelMeshPreview);
 
     assignBase(this->resourcesPanelView2, "resources2ScrollView");
     this->resourcesPanelDataBlocks = new ResourcesPanelDataBlocks();
@@ -78,9 +79,7 @@ void ResourcesPanel::setEditorManager(NOWA::EditorManager* editorManager)
 {
     this->editorManager = editorManager;
     this->resourcesPanelMeshes->setEditorManager(this->editorManager);
-#if 0
 	this->resourcesPanelMeshPreview->setEditorManager(this->editorManager);
-#endif
     this->resourcesPanelGameObjects->setEditorManager(this->editorManager);
     this->resourcesPanelDataBlocks->setEditorManager(this->editorManager);
     this->resourcesPanelTextures->setEditorManager(this->editorManager);
@@ -106,13 +105,11 @@ void ResourcesPanel::destroyContent(void)
         delete this->resourcesPanelMeshes;
         this->resourcesPanelMeshes = nullptr;
     }
-#if 0
 	if (this->resourcesPanelMeshPreview)
 	{
 		delete this->resourcesPanelMeshPreview;
 		this->resourcesPanelMeshPreview = nullptr;
 	}
-#endif
     if (this->resourcesPanelGameObjects)
     {
         delete this->resourcesPanelGameObjects;
@@ -183,6 +180,11 @@ ResourcesPanelMeshes::ResourcesPanelMeshes() : BasePanelViewItem("ResourcesPanel
 void ResourcesPanelMeshes::setEditorManager(NOWA::EditorManager* editorManager)
 {
     this->editorManager = editorManager;
+}
+
+void ResourcesPanelMeshes::setMeshPreview(ResourcesPanelMeshPreview* meshPreview)
+{
+    this->meshPreview = meshPreview;
 }
 
 void ResourcesPanelMeshes::initialise()
@@ -594,6 +596,10 @@ void ResourcesPanelMeshes::notifyTreeNodeSelected(MyGUI::TreeControl* treeContro
             if (nodeText == pair.second.displayName)
             {
                 this->editorManager->attachOtherResourceToPlaceNode(pair.second.type, pair.first);
+                if (nullptr != this->meshPreview)
+                {
+                    this->meshPreview->clear();
+                }
                 return;
             }
         }
@@ -601,6 +607,10 @@ void ResourcesPanelMeshes::notifyTreeNodeSelected(MyGUI::TreeControl* treeContro
         if (nodeText.rfind(".mesh") != Ogre::String::npos)
         {
             this->editorManager->attachMeshToPlaceNode(nodeText, NOWA::ITEM, 0);
+            if (nullptr != this->meshPreview)
+            {
+                this->meshPreview->showMesh(nodeText);
+            }
         }
     };
     NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ResourcesPanelMeshes::notifyTreeNodeSelected");
@@ -612,11 +622,35 @@ void ResourcesPanelMeshes::notifyTreeNodePrepare(MyGUI::TreeControl* treeControl
 
 /////////////////////////////////////////////////////////////////////////////
 
-#if 0
-ResourcesPanelMeshPreview::ResourcesPanelMeshPreview()
-	: BasePanelViewItem("ResourcesPanel.layout"),
+namespace
+{
+    // Names of the preview resources. There is only one preview panel.
+    const Ogre::String MESH_PREVIEW_TEXTURE_NAME = "NOWAMeshPreviewTexture";
+    const Ogre::String MESH_PREVIEW_NODE_DEF_NAME = "NOWAMeshPreviewNode";
+    const Ogre::String MESH_PREVIEW_WORKSPACE_DEF_NAME = "NOWAMeshPreviewWorkspace";
+    const unsigned int MESH_PREVIEW_TEXTURE_SIZE = 512;
+    // Start view: a bit from the side and from above, like the usual asset browser thumbnails
+    const Ogre::Real MESH_PREVIEW_DEFAULT_YAW = 30.0f;
+    const Ogre::Real MESH_PREVIEW_DEFAULT_PITCH = 20.0f;
+}
+
+ResourcesPanelMeshPreview::ResourcesPanelMeshPreview() :
+    BasePanelViewItem("ResourcesPanelMeshPreview.layout"),
 	editorManager(nullptr),
-	previewWindow(nullptr)
+    previewImage(nullptr),
+    previewSceneManager(nullptr),
+    previewCamera(nullptr),
+    previewLight(nullptr),
+    lightNode(nullptr),
+    rotateNode(nullptr),
+    modelNode(nullptr),
+    previewItem(nullptr),
+    previewTexture(nullptr),
+    previewWorkspace(nullptr),
+    yawDegree(MESH_PREVIEW_DEFAULT_YAW),
+    pitchDegree(MESH_PREVIEW_DEFAULT_PITCH),
+    lastMouseX(0),
+    lastMouseY(0)
 {
 
 }
@@ -628,46 +662,402 @@ void ResourcesPanelMeshPreview::setEditorManager(NOWA::EditorManager* editorMana
 
 void ResourcesPanelMeshPreview::initialise()
 {
-	mPanelCell->setCaption("Preview");
+    mPanelCell->setCaption("Mesh Preview");
 	mPanelCell->setTextColour(MyGUIHelper::getInstance()->getDefaultTextColour());
 
-	assignWidget(this->previewWindow, "previewWindow");
-
-	this->actualizeMesh();
+    assignWidget(this->previewImage, "meshPreviewImage");
 	
+    this->previewImage->setNeedToolTip(true);
+    this->previewImage->setUserString("tooltip", "Mesh preview: drag with the left mouse button to rotate, double click to reset the view");
+    this->previewImage->eventToolTip += MyGUI::newDelegate(MyGUIHelper::getInstance(), &MyGUIHelper::notifyToolTip);
+    this->previewImage->setPointer("hand");
+    this->previewImage->eventMouseButtonPressed += MyGUI::newDelegate(this, &ResourcesPanelMeshPreview::notifyMouseButtonPressed);
+    this->previewImage->eventMouseDrag += MyGUI::newDelegate(this, &ResourcesPanelMeshPreview::notifyMouseDrag);
+    this->previewImage->eventMouseButtonDoubleClick += MyGUI::newDelegate(this, &ResourcesPanelMeshPreview::notifyMouseButtonDoubleClick);
 }
 
 void ResourcesPanelMeshPreview::shutdown()
 {
 	NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
     {
+        if (nullptr != this->previewImage)
+        {
+            this->previewImage->eventMouseButtonPressed -= MyGUI::newDelegate(this, &ResourcesPanelMeshPreview::notifyMouseButtonPressed);
+            this->previewImage->eventMouseDrag -= MyGUI::newDelegate(this, &ResourcesPanelMeshPreview::notifyMouseDrag);
+            this->previewImage->eventMouseButtonDoubleClick -= MyGUI::newDelegate(this, &ResourcesPanelMeshPreview::notifyMouseButtonDoubleClick);
+        }
+
+        this->destroyPreviewScene();
+        this->previewImage = nullptr;
+
         BaseLayout::shutdown();
     };
     NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ResourcesPanelMeshPreview::shutdown");
 }
 
-void ResourcesPanelMeshPreview::actualizeMesh(void)
+void ResourcesPanelMeshPreview::showMesh(const Ogre::String& meshName)
 {
-	const MyGUI::IntSize& size = MyGUI::RenderManager::getInstance().getViewSize();
-
-	MyGUI::Canvas* canvas = this->previewWindow->createWidget<MyGUI::Canvas>("Canvas", MyGUI::IntCoord(0, 0, previewWindow->getClientCoord().width, previewWindow->getClientCoord().height), MyGUI::Align::Stretch);
-	canvas->setPointer("hand");
-
-	/*this->renderBox.setCanvas(canvas);
-	this->renderBox.setViewport(getCamera());
-	this->renderBox.setBackgroundColour(MyGUI::Colour::Black);*/
-
-	this->renderBoxScene.setCanvas(canvas);
-	this->renderBoxScene.injectObject("Case1.mesh");
-	this->renderBoxScene.setAutoRotation(true);
-	this->renderBoxScene.setMouseRotation(true);
+    if (true == NOWA::GraphicsModule::getInstance()->isRenderThread())
+    {
+        this->showMeshOnRenderThread(meshName);
+    }
+    else
+    {
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, meshName]()
+        {
+            this->showMeshOnRenderThread(meshName);
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ResourcesPanelMeshPreview::showMesh");
+    }
 }
 
 void ResourcesPanelMeshPreview::clear(void)
 {
-	// this->actualizeMesh();
+    this->showMesh("");
 }
-#endif
+
+void ResourcesPanelMeshPreview::showMeshOnRenderThread(const Ogre::String& meshName)
+{
+    if (nullptr == this->previewImage)
+    {
+        return;
+    }
+
+    if (true == meshName.empty())
+    {
+        this->destroyPreviewItem();
+        this->currentMeshName.clear();
+        // Nothing to show: stop rendering the preview, the panel keeps the last cleared image
+        if (nullptr != this->previewWorkspace)
+        {
+            this->previewWorkspace->setEnabled(false);
+        }
+        this->previewImage->setVisible(false);
+        return;
+    }
+
+    if (meshName == this->currentMeshName && nullptr != this->previewItem)
+    {
+        return;
+}
+
+    this->createPreviewScene();
+    this->destroyPreviewItem();
+
+    // Same loading strategy as EditorManager::attachMeshToPlaceNode: v2 mesh first, else import the v1 mesh into a v2 mesh of the same name.
+    Ogre::MeshPtr v2Mesh;
+    try
+    {
+        v2Mesh = Ogre::MeshManager::getSingletonPtr()->getByName(meshName, Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME);
+        if (nullptr == v2Mesh)
+        {
+            v2Mesh = Ogre::MeshManager::getSingletonPtr()->load(meshName, Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME);
+        }
+        if (nullptr != v2Mesh)
+        {
+            this->previewItem = this->previewSceneManager->createItem(v2Mesh);
+        }
+    }
+    catch (Ogre::Exception&)
+    {
+        this->previewItem = nullptr;
+    }
+
+    if (nullptr == this->previewItem)
+    {
+        try
+        {
+            Ogre::v1::MeshPtr v1Mesh = Ogre::v1::MeshManager::getSingletonPtr()->getByName(meshName, Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME);
+            if (nullptr == v1Mesh)
+            {
+                v1Mesh = Ogre::v1::MeshManager::getSingletonPtr()->load(meshName, Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME, Ogre::v1::HardwareBuffer::HBU_STATIC_WRITE_ONLY,
+                                                                         Ogre::v1::HardwareBuffer::HBU_STATIC_WRITE_ONLY, true, true);
+            }
+
+            if (nullptr != v1Mesh)
+            {
+                Ogre::MeshPtr importedV2Mesh = Ogre::MeshManager::getSingletonPtr()->getByName(meshName, Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME);
+                if (nullptr == importedV2Mesh)
+                {
+                    importedV2Mesh = Ogre::MeshManager::getSingletonPtr()->createByImportingV1(meshName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME, v1Mesh.get(), true, true, true);
+                }
+                if (nullptr != importedV2Mesh)
+                {
+                    this->previewItem = this->previewSceneManager->createItem(importedV2Mesh);
+                }
+            }
+        }
+        catch (Ogre::Exception& exception)
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ResourcesPanelMeshPreview] Could not create a preview for mesh: '" + meshName + "': " + exception.getDescription());
+            this->previewItem = nullptr;
+        }
+    }
+
+    if (nullptr == this->previewItem)
+    {
+        this->currentMeshName.clear();
+        this->previewWorkspace->setEnabled(false);
+        this->previewImage->setVisible(false);
+        return;
+    }
+
+    this->previewItem->setName("MeshPreviewItem");
+    this->previewItem->setCastShadows(false);
+
+    // Center the mesh in the rotate node, so it turns around its own middle and not around its pivot
+    const Ogre::Aabb localAabb = this->previewItem->getLocalAabb();
+    this->modelNode->setPosition(-localAabb.mCenter);
+    this->modelNode->attachObject(this->previewItem);
+
+    this->currentMeshName = meshName;
+    this->yawDegree = MESH_PREVIEW_DEFAULT_YAW;
+    this->pitchDegree = MESH_PREVIEW_DEFAULT_PITCH;
+
+    this->fitCamera();
+    this->applyRotation();
+
+    this->previewWorkspace->setEnabled(true);
+    this->previewImage->setImageTexture(MESH_PREVIEW_TEXTURE_NAME);
+    this->previewImage->setVisible(true);
+}
+
+void ResourcesPanelMeshPreview::createPreviewScene(void)
+{
+    if (nullptr != this->previewSceneManager)
+    {
+        return;
+    }
+
+    // Own small scene manager: the preview neither shows up in the level nor gets the level's lights, sky or fog
+    this->previewSceneManager = Ogre::Root::getSingletonPtr()->createSceneManager(Ogre::ST_GENERIC, 1, "NOWAMeshPreviewSceneManager");
+    this->previewSceneManager->setAmbientLight(Ogre::ColourValue(0.55f, 0.55f, 0.6f), Ogre::ColourValue(0.25f, 0.22f, 0.2f), Ogre::Vector3::UNIT_Y);
+
+    Ogre::SceneNode* rootNode = this->previewSceneManager->getRootSceneNode();
+
+    this->previewLight = this->previewSceneManager->createLight();
+    this->lightNode = rootNode->createChildSceneNode(Ogre::SCENE_DYNAMIC);
+    this->lightNode->attachObject(this->previewLight);
+    this->previewLight->setType(Ogre::Light::LT_DIRECTIONAL);
+    this->previewLight->setDiffuseColour(Ogre::ColourValue::White);
+    this->previewLight->setSpecularColour(Ogre::ColourValue::White);
+    this->previewLight->setPowerScale(Ogre::Math::PI);
+    this->previewLight->setDirection(Ogre::Vector3(-0.5f, -1.0f, -0.7f).normalisedCopy());
+    this->previewLight->setCastShadows(false);
+
+    this->rotateNode = rootNode->createChildSceneNode(Ogre::SCENE_DYNAMIC);
+    this->modelNode = this->rotateNode->createChildSceneNode(Ogre::SCENE_DYNAMIC);
+
+    this->previewCamera = this->previewSceneManager->createCamera("NOWAMeshPreviewCamera");
+    this->previewCamera->setAutoAspectRatio(false);
+    this->previewCamera->setAspectRatio(1.0f);
+    this->previewCamera->setFOVy(Ogre::Degree(40.0f));
+    this->previewCamera->setPosition(Ogre::Vector3(0.0f, 0.0f, 10.0f));
+    this->previewCamera->lookAt(Ogre::Vector3::ZERO);
+
+    // Render target, square like the image box
+    Ogre::TextureGpuManager* textureManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager();
+    this->previewTexture = textureManager->findTextureNoThrow(MESH_PREVIEW_TEXTURE_NAME);
+    if (nullptr == this->previewTexture)
+    {
+        this->previewTexture = textureManager->createTexture(MESH_PREVIEW_TEXTURE_NAME, Ogre::GpuPageOutStrategy::Discard, Ogre::TextureFlags::RenderToTexture, Ogre::TextureTypes::Type2D);
+        this->previewTexture->setResolution(MESH_PREVIEW_TEXTURE_SIZE, MESH_PREVIEW_TEXTURE_SIZE);
+        this->previewTexture->setPixelFormat(Ogre::PFG_RGBA8_UNORM_SRGB);
+        this->previewTexture->setNumMipmaps(1u);
+        this->previewTexture->scheduleTransitionTo(Ogre::GpuResidency::Resident);
+        this->previewTexture->_setNextResidencyStatus(Ogre::GpuResidency::Resident);
+    }
+
+    Ogre::CompositorManager2* compositorManager = NOWA::AppStateManager::getSingletonPtr()->getWorkspaceModule()->getCompositorManager();
+
+    // The definitions only reference an input channel, no texture name, so they are created once and kept
+    if (false == compositorManager->hasNodeDefinition(MESH_PREVIEW_NODE_DEF_NAME))
+    {
+        Ogre::CompositorNodeDef* nodeDef = compositorManager->addNodeDefinition(MESH_PREVIEW_NODE_DEF_NAME);
+        nodeDef->addTextureSourceName("MeshPreviewRT", 0, Ogre::TextureDefinitionBase::TEXTURE_INPUT);
+
+        nodeDef->setNumTargetPass(1);
+        {
+            Ogre::CompositorTargetDef* targetDef = nodeDef->addTargetPass("MeshPreviewRT");
+            targetDef->setNumPasses(2);
+            {
+                Ogre::CompositorPassClearDef* passClear = static_cast<Ogre::CompositorPassClearDef*>(targetDef->addPass(Ogre::PASS_CLEAR));
+                passClear->mClearColour[0] = Ogre::ColourValue(0.16f, 0.17f, 0.19f, 1.0f);
+                passClear->setAllStoreActions(Ogre::StoreAction::Store);
+            }
+            {
+                Ogre::CompositorPassSceneDef* passScene = static_cast<Ogre::CompositorPassSceneDef*>(targetDef->addPass(Ogre::PASS_SCENE));
+                passScene->setAllStoreActions(Ogre::StoreAction::Store);
+                passScene->mIncludeOverlays = false;
+            }
+        }
+        nodeDef->mapOutputChannel(0, "MeshPreviewRT");
+    }
+
+    if (false == compositorManager->hasWorkspaceDefinition(MESH_PREVIEW_WORKSPACE_DEF_NAME))
+    {
+        Ogre::CompositorWorkspaceDef* workspaceDef = compositorManager->addWorkspaceDefinition(MESH_PREVIEW_WORKSPACE_DEF_NAME);
+        workspaceDef->clearAllInterNodeConnections();
+        workspaceDef->connectExternal(0, MESH_PREVIEW_NODE_DEF_NAME, 0);
+    }
+
+    Ogre::CompositorChannelVec externalChannels(1);
+    externalChannels[0] = this->previewTexture;
+
+    // Position 0: rendered before the main workspace, so MyGUI shows the image of this frame
+    this->previewWorkspace = compositorManager->addWorkspace(this->previewSceneManager, externalChannels, this->previewCamera, MESH_PREVIEW_WORKSPACE_DEF_NAME, false, 0);
+}
+
+void ResourcesPanelMeshPreview::destroyPreviewItem(void)
+{
+    if (nullptr != this->previewItem && nullptr != this->previewSceneManager)
+    {
+        if (nullptr != this->modelNode && this->previewItem->isAttached())
+        {
+            this->modelNode->detachObject(this->previewItem);
+        }
+        this->previewSceneManager->destroyItem(this->previewItem);
+    }
+    this->previewItem = nullptr;
+}
+
+void ResourcesPanelMeshPreview::destroyPreviewScene(void)
+{
+    if (nullptr != this->previewImage)
+    {
+        this->previewImage->setImageTexture("");
+        this->previewImage->setVisible(false);
+    }
+
+    // MyGUI keeps its own texture object for the name, remove it (see MinimapComponent::removeWorkspace)
+    if (nullptr != this->previewTexture && nullptr != MyGUI::RenderManager::getInstancePtr())
+    {
+        MyGUI::ITexture* myGuiTexture = MyGUI::RenderManager::getInstancePtr()->getTexture(MESH_PREVIEW_TEXTURE_NAME);
+        if (nullptr != myGuiTexture)
+        {
+            static_cast<MyGUI::Ogre2RenderManager*>(MyGUI::RenderManager::getInstancePtr())->removeTexture(myGuiTexture);
+        }
+    }
+
+    if (nullptr != this->previewWorkspace)
+    {
+        Ogre::CompositorManager2* compositorManager = NOWA::AppStateManager::getSingletonPtr()->getWorkspaceModule()->getCompositorManager();
+        compositorManager->removeWorkspace(this->previewWorkspace);
+        this->previewWorkspace = nullptr;
+    }
+
+    this->destroyPreviewItem();
+
+    if (nullptr != this->previewTexture)
+    {
+        Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager()->destroyTexture(this->previewTexture);
+        this->previewTexture = nullptr;
+    }
+
+    if (nullptr != this->previewSceneManager)
+    {
+        // Destroys camera, light, nodes
+        Ogre::Root::getSingletonPtr()->destroySceneManager(this->previewSceneManager);
+        this->previewSceneManager = nullptr;
+    }
+
+    this->previewCamera = nullptr;
+    this->previewLight = nullptr;
+    this->lightNode = nullptr;
+    this->rotateNode = nullptr;
+    this->modelNode = nullptr;
+    this->currentMeshName.clear();
+}
+
+void ResourcesPanelMeshPreview::fitCamera(void)
+{
+    if (nullptr == this->previewItem || nullptr == this->previewCamera)
+    {
+        return;
+    }
+
+    // Bounding sphere around the centered mesh: it fits into the view from every direction, so rotating never cuts it off
+    const Ogre::Aabb localAabb = this->previewItem->getLocalAabb();
+    Ogre::Real radius = localAabb.mHalfSize.length();
+    if (radius < 0.0001f)
+    {
+        radius = 1.0f;
+    }
+
+    const Ogre::Radian halfFov = this->previewCamera->getFOVy() * 0.5f;
+    // 10 % margin to the panel border
+    const Ogre::Real distance = (radius / Ogre::Math::Sin(halfFov)) * 1.1f;
+
+    this->previewCamera->setNearClipDistance(std::max(distance - radius * 1.5f, distance * 0.01f));
+    this->previewCamera->setFarClipDistance(distance + radius * 1.5f);
+    this->previewCamera->setPosition(Ogre::Vector3(0.0f, 0.0f, distance));
+    this->previewCamera->lookAt(Ogre::Vector3::ZERO);
+}
+
+void ResourcesPanelMeshPreview::applyRotation(void)
+{
+    if (nullptr == this->rotateNode)
+    {
+        return;
+    }
+
+    // Pitch around the camera's right axis (world x), yaw around world y: dragging behaves the same, however the mesh is turned
+    const Ogre::Quaternion pitch(Ogre::Degree(this->pitchDegree), Ogre::Vector3::UNIT_X);
+    const Ogre::Quaternion yaw(Ogre::Degree(this->yawDegree), Ogre::Vector3::UNIT_Y);
+    this->rotateNode->setOrientation(pitch * yaw);
+}
+
+void ResourcesPanelMeshPreview::notifyMouseButtonPressed(MyGUI::Widget* sender, int left, int top, MyGUI::MouseButton id)
+{
+    this->lastMouseX = left;
+    this->lastMouseY = top;
+}
+
+void ResourcesPanelMeshPreview::notifyMouseDrag(MyGUI::Widget* sender, int left, int top, MyGUI::MouseButton id)
+{
+    if (MyGUI::MouseButton::Left != id)
+    {
+        return;
+    }
+
+    const int deltaX = left - this->lastMouseX;
+    const int deltaY = top - this->lastMouseY;
+    this->lastMouseX = left;
+    this->lastMouseY = top;
+
+    NOWA::GraphicsModule::RenderCommand renderCommand = [this, deltaX, deltaY]()
+    {
+        this->yawDegree = std::fmod(this->yawDegree + static_cast<Ogre::Real>(deltaX) * 0.5f, 360.0f);
+        this->pitchDegree = Ogre::Math::Clamp(this->pitchDegree + static_cast<Ogre::Real>(deltaY) * 0.5f, -89.0f, 89.0f);
+        this->applyRotation();
+    };
+    if (true == NOWA::GraphicsModule::getInstance()->isRenderThread())
+    {
+        renderCommand();
+    }
+    else
+    {
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ResourcesPanelMeshPreview::notifyMouseDrag");
+    }
+}
+
+void ResourcesPanelMeshPreview::notifyMouseButtonDoubleClick(MyGUI::Widget* sender)
+{
+    NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+    {
+        this->yawDegree = MESH_PREVIEW_DEFAULT_YAW;
+        this->pitchDegree = MESH_PREVIEW_DEFAULT_PITCH;
+        this->applyRotation();
+    };
+    if (true == NOWA::GraphicsModule::getInstance()->isRenderThread())
+    {
+        renderCommand();
+    }
+    else
+{
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ResourcesPanelMeshPreview::notifyMouseButtonDoubleClick");
+    }
+}
 
 /////////////////////////////////////////////////////////////////////////////
 
@@ -682,6 +1072,11 @@ ResourcesPanelGameObjects::ResourcesPanelGameObjects() : BasePanelViewItem("Reso
 void ResourcesPanelGameObjects::setEditorManager(NOWA::EditorManager* editorManager)
 {
     this->editorManager = editorManager;
+}
+
+void ResourcesPanelGameObjects::setMeshPreview(ResourcesPanelMeshPreview* meshPreview)
+{
+    this->meshPreview = meshPreview;
 }
 
 void ResourcesPanelGameObjects::initialise()
@@ -982,6 +1377,20 @@ void ResourcesPanelGameObjects::notifyTreeNodeSelected(MyGUI::TreeControl* treeC
             if (GetAsyncKeyState(VK_RCONTROL))
             {
                 this->editorManager->focusCameraGameObject(gameObjectPtr.get());
+            }
+
+            // Show the mesh of the game object in the preview (only items, e.g. no lights, cameras or procedural geometry without a mesh name)
+            if (nullptr != this->meshPreview)
+            {
+                Ogre::Item* item = dynamic_cast<Ogre::Item*>(gameObjectPtr->getMovableObject());
+                if (nullptr != item && nullptr != item->getMesh())
+                {
+                    this->meshPreview->showMesh(item->getMesh()->getName());
+                }
+                else
+                {
+                    this->meshPreview->clear();
+                }
             }
         }
 

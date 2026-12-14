@@ -1,4 +1,4 @@
-﻿#include "NOWAPrecompiled.h"
+#include "NOWAPrecompiled.h"
 
 #include "LuaScriptApi.h"
 #include "TranslationModule.h"
@@ -4143,7 +4143,11 @@ namespace NOWA
 
     void showMouse(MyGUI::PointerManager* instance, bool bShow)
     {
-        ENQUEUE_RENDER_COMMAND_MULTI_NO_THIS("PointerManager::showMouse", _2(instance, bShow), { instance->setVisible(bShow); });
+        NOWA::GraphicsModule::RenderCommand renderCommand = [instance, bShow]()
+        {
+            instance->setVisible(bShow);
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "PointerManager::showMouse");
     }
 
     void bindMyGUI(lua_State* lua)

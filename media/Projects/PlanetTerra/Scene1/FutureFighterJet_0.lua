@@ -13,6 +13,7 @@ local physComp      = nil
 local particleComp  = nil
 local soundComp     = nil
 local attribComp    = nil
+local universumComp = nil
 
 -- =========================================================================
 --  Flight tuning
@@ -64,6 +65,13 @@ FutureFighterJet_0["connect"] = function(gameObject)
     particleComp = go:getParticleFxComponentFromIndex(0)
     soundComp    = go:getSimpleSoundComponent()
     attribComp   = go:getAttributesComponent();
+
+    -- Universe: in inverse free flight the ship body stays still and the universe is moved around it
+    universumComp = nil
+    local universumGameObject = AppStateManager:getGameObjectController():getGameObjectFromId("1061997306")
+    if universumGameObject ~= nil then
+        universumComp = universumGameObject:getUniversumComponent()
+    end
 
     physComp:setGravitySourceCategory("")
 
@@ -220,7 +228,9 @@ FutureFighterJet_0["update"] = function(dt)
 
     local orient  = physComp:getOrientation()
     local forward = orient:zAxis()
-    physComp:applyRequiredForceForVelocity(forward * smoothSpeed)
+
+    -- Inverse free flight: the ship body stays where it is, the universe moves (see UniversumComponent "Inverse Free Flight")
+    local freeFlight = (universumComp ~= nil) and universumComp:isFreeFlightActive()
 
     -- ----------------------------------------------------------------
     --  4. AUTO-BANK STATE MACHINE
@@ -255,13 +265,19 @@ FutureFighterJet_0["update"] = function(dt)
     local localX = orient:xAxis()
     local localZ = orient:zAxis()
 
+    -- Yaw around the universe up axis (identity universe frame = world Y as before)
+    local up = Vector3(0.0, 1.0, 0.0)
+    if universumComp ~= nil then
+        up = universumComp:getUniverseFrameOrientation():yAxis()
+    end
+
     local px = localX.x * pitchRaw * PITCH_RATE
     local py = localX.y * pitchRaw * PITCH_RATE
     local pz = localX.z * pitchRaw * PITCH_RATE
 
-    local yx = 0.0
-    local yy = yawRaw * YAW_RATE
-    local yz = 0.0
+    local yx = up.x * yawRaw * YAW_RATE
+    local yy = up.y * yawRaw * YAW_RATE
+    local yz = up.z * yawRaw * YAW_RATE
 
     local rx = localZ.x * rollRaw * ROLL_RATE
     local ry = localZ.y * rollRaw * ROLL_RATE
@@ -270,17 +286,30 @@ FutureFighterJet_0["update"] = function(dt)
     local bx = localZ.x * bankOmega
     local by = localZ.y * bankOmega
     local bz = localZ.z * bankOmega
-    
-   
 
+    local omega = Vector3(0.0, 0.0, 0.0)
     if anyRotInput or math.abs(bankOmega) > 0.001 then
-        physComp:applyOmegaForce(Vector3(
+        omega = Vector3(
             px + yx + rx + bx,
             py + yy + ry + by,
             pz + yz + rz + bz
-        ))
+        )
+    end
+
+    if freeFlight then
+        -- Body stays in place, the universe gets the motion (moved by -velocity, rotated by -omega around the ship).
+        -- The auto-bank is only the look of the ship in a curve: it tilts the ship body itself (around its forward axis,
+        -- so the flight direction does not change) and is NOT handed to the universe, otherwise every planet tilts with it.
+        local steerOmega = Vector3(0.0, 0.0, 0.0)
+        if anyRotInput then
+            steerOmega = Vector3(px + yx + rx, py + yy + ry, pz + yz + rz)
+        end
+        physComp:applyRequiredForceForVelocity(Vector3(0.0, 0.0, 0.0))
+        physComp:applyOmegaForce(Vector3(bx, by, bz))
+        universumComp:setShipMotion(forward * smoothSpeed, steerOmega)
     else
-        physComp:applyOmegaForce(Vector3(0.0, 0.0, 0.0))
+        physComp:applyRequiredForceForVelocity(forward * smoothSpeed)
+        physComp:applyOmegaForce(omega)
     end
 
     -- ----------------------------------------------------------------

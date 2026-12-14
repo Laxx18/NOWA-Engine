@@ -791,7 +791,8 @@ namespace NOWA
     void OceanComponent::setEnvTexture(const Ogre::String& envTextureName)
     {
         const Ogre::String textureName = envTextureName;
-        ENQUEUE_RENDER_COMMAND_MULTI_WAIT("OceanComponent::setEnvTexture", _1(textureName), {
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, textureName]()
+        {
             Ogre::Root* rootLocal = Ogre::Root::getSingletonPtr();
             if (nullptr == rootLocal)
             {
@@ -805,7 +806,8 @@ namespace NOWA
                 // This will internally call flushRenderables()
                 hlmsOcean->setDatablockEnvReflection(this->datablock, textureName);
             }
-        });
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::setEnvTexture");
     }
 
     Ogre::String OceanComponent::getReflectionTextureName(void) const
@@ -1478,12 +1480,14 @@ namespace NOWA
         if (nullptr != this->datablock)
         {
             const Ogre::Vector3 c = deepColour;
-            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("OceanComponent::setDeepColour", _1(c), {
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, c]()
+            {
                 if (nullptr != this->datablock)
                 {
                     static_cast<Ogre::HlmsOceanDatablock*>(this->datablock)->setDeepColour(c);
                 }
-            });
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::setDeepColour");
         }
     }
 
@@ -1499,12 +1503,14 @@ namespace NOWA
         if (nullptr != this->datablock)
         {
             const Ogre::Vector3 c = shallowColour;
-            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("OceanComponent::setShallowColour", _1(c), {
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, c]()
+            {
                 if (nullptr != this->datablock)
                 {
                     static_cast<Ogre::HlmsOceanDatablock*>(this->datablock)->setShallowColour(c);
                 }
-            });
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::setShallowColour");
         }
     }
 
@@ -1529,13 +1535,15 @@ namespace NOWA
         const Ogre::OceanBrdf::OceanBrdf brdfFlags = this->mapStringToOceanBrdf(brdfStr);
 
         // Apply on render thread (match your macro name/signature)
-        ENQUEUE_RENDER_COMMAND_MULTI("OceanComponent::setBrdf", _1(brdfFlags), {
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, brdfFlags]()
+        {
             auto* oceanDb = static_cast<Ogre::HlmsOceanDatablock*>(this->datablock);
             if (oceanDb)
             {
                 oceanDb->setBrdf(brdfFlags);
             }
-        });
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "OceanComponent::setBrdf");
     }
 
     Ogre::String OceanComponent::getBrdf(void) const
@@ -1559,12 +1567,14 @@ namespace NOWA
         if (nullptr != this->datablock)
         {
             const Ogre::Real s = wavesScale;
-            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("OceanComponent::setShaderWavesScale", _1(s), {
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, s]()
+            {
                 if (nullptr != this->datablock)
                 {
                     static_cast<Ogre::HlmsOceanDatablock*>(this->datablock)->setWavesScale(s);
                 }
-            });
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::setShaderWavesScale");
         }
     }
 
@@ -1585,12 +1595,14 @@ namespace NOWA
         if (nullptr != this->ocean)
         {
             const Ogre::Real s = intensity;
-            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("OceanComponent::setWavesIntensity", _1(s), {
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, s]()
+            {
                 if (nullptr != this->ocean)
                 {
                     this->ocean->setWavesIntensity(s);
                 }
-            });
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::setWavesIntensity");
         }
     }
 
@@ -1611,12 +1623,14 @@ namespace NOWA
         if (nullptr != this->ocean)
         {
             const Ogre::Real s = wavesScale;
-            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("OceanComponent::setOceanWavesScale", _1(s), {
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, s]()
+            {
                 if (nullptr != this->ocean)
                 {
                     this->ocean->setWavesScale(s);
                 }
-            });
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::setOceanWavesScale");
         }
     }
 
@@ -1633,12 +1647,14 @@ namespace NOWA
         if (nullptr != this->ocean)
         {
             const bool s = useSkirts;
-            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("OceanComponent::setUseSkirts", _1(s), {
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, s]()
+            {
                 if (nullptr != this->ocean)
                 {
                     this->ocean->setUseSkirts(s);
                 }
-            });
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::setUseSkirts");
         }
     }
 
@@ -1659,12 +1675,14 @@ namespace NOWA
         if (nullptr != this->ocean)
         {
             const Ogre::Real s = timeScale;
-            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("OceanComponent::setWaveTimeScale", _1(s), {
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, s]()
+            {
                 if (nullptr != this->ocean)
                 {
                     this->ocean->setWaveTimeScale(s);
                 }
-            });
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::setWaveTimeScale");
         }
     }
 
@@ -1685,12 +1703,14 @@ namespace NOWA
         if (nullptr != this->ocean)
         {
             const Ogre::Real s = freqScale;
-            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("OceanComponent::setWaveFrequencyScale", _1(s), {
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, s]()
+            {
                 if (nullptr != this->ocean)
                 {
                     this->ocean->setWaveFrequencyScale(s);
                 }
-            });
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::setWaveFrequencyScale");
         }
     }
 
@@ -1711,12 +1731,14 @@ namespace NOWA
         if (nullptr != this->ocean)
         {
             const Ogre::Real s = chaos;
-            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("OceanComponent::setWaveChaos", _1(s), {
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, s]()
+            {
                 if (nullptr != this->ocean)
                 {
                     this->ocean->setWaveChaos(s);
                 }
-            });
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::setWaveChaos");
         }
     }
 
@@ -1752,12 +1774,14 @@ namespace NOWA
         if (nullptr != this->datablock)
         {
             const Ogre::Real s = strength;
-            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("OceanComponent::setReflectionStrength", _1(s), {
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, s]()
+            {
                 if (nullptr != this->datablock)
                 {
                     static_cast<Ogre::HlmsOceanDatablock*>(this->datablock)->setReflectionStrength(s);
                 }
-            });
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::setReflectionStrength");
         }
     }
 
@@ -1773,12 +1797,14 @@ namespace NOWA
         if (nullptr != this->datablock)
         {
             const Ogre::Real r = roughness;
-            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("OceanComponent::setBaseRoughness", _1(r), {
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, r]()
+            {
                 if (nullptr != this->datablock)
                 {
                     static_cast<Ogre::HlmsOceanDatablock*>(this->datablock)->setBaseRoughness(r);
                 }
-            });
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::setBaseRoughness");
         }
     }
 
@@ -1794,12 +1820,14 @@ namespace NOWA
         if (nullptr != this->datablock)
         {
             const Ogre::Real r = roughness;
-            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("OceanComponent::setFoamRoughness", _1(r), {
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, r]()
+            {
                 if (nullptr != this->datablock)
                 {
                     static_cast<Ogre::HlmsOceanDatablock*>(this->datablock)->setFoamRoughness(r);
                 }
-            });
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::setFoamRoughness");
         }
     }
 
@@ -1815,12 +1843,14 @@ namespace NOWA
         if (nullptr != this->datablock)
         {
             const Ogre::Real r = reduction;
-            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("OceanComponent::setAmbientReduction", _1(r), {
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, r]()
+            {
                 if (nullptr != this->datablock)
                 {
                     static_cast<Ogre::HlmsOceanDatablock*>(this->datablock)->setAmbientReduction(r);
                 }
-            });
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::setAmbientReduction");
         }
     }
 
@@ -1836,12 +1866,14 @@ namespace NOWA
         if (nullptr != this->datablock)
         {
             const Ogre::Real s = scale;
-            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("OceanComponent::setDiffuseScale", _1(s), {
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, s]()
+            {
                 if (nullptr != this->datablock)
                 {
                     static_cast<Ogre::HlmsOceanDatablock*>(this->datablock)->setDiffuseScale(s);
                 }
-            });
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::setDiffuseScale");
         }
     }
 
@@ -1857,12 +1889,14 @@ namespace NOWA
         if (nullptr != this->datablock)
         {
             const Ogre::Real i = intensity;
-            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("OceanComponent::setFoamIntensity", _1(i), {
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, i]()
+            {
                 if (nullptr != this->datablock)
                 {
                     static_cast<Ogre::HlmsOceanDatablock*>(this->datablock)->setFoamIntensity(i);
                 }
-            });
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OceanComponent::setFoamIntensity");
         }
     }
 

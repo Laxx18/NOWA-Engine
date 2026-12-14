@@ -41919,6 +41919,86 @@ return {
 				returns = "(boolean)",
 				valuetype = "boolean"
 			},
+			getUniverseFramePosition =
+			{
+				type = "function",
+				description = "Position of the universe origin in the world (world = frame orientation * universe + frame position).",
+				args = "()",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			getUniverseFrameOrientation =
+			{
+				type = "function",
+				description = "Orientation of the universe in the world.",
+				args = "()",
+				returns = "(Quaternion)",
+				valuetype = "Quaternion"
+			},
+			universeToWorldPosition =
+			{
+				type = "function",
+				description = "Converts a universe position to a world position. Store positions in space as universe positions.",
+				args = "(Vector3 universePosition)",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			worldToUniversePosition =
+			{
+				type = "function",
+				description = "Converts a world position to a universe position.",
+				args = "(Vector3 worldPosition)",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			universeToWorldOrientation =
+			{
+				type = "function",
+				description = "Converts a universe orientation to a world orientation.",
+				args = "(Quaternion universeOrientation)",
+				returns = "(Quaternion)",
+				valuetype = "Quaternion"
+			},
+			worldToUniverseOrientation =
+			{
+				type = "function",
+				description = "Converts a world orientation to a universe orientation.",
+				args = "(Quaternion worldOrientation)",
+				returns = "(Quaternion)",
+				valuetype = "Quaternion"
+			},
+			setInverseFreeFlight =
+			{
+				type = "method",
+				description = "Enables or disables the inverse free flight (universe moves around the ship in open space).",
+				args = "(boolean inverseFreeFlight)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getInverseFreeFlight =
+			{
+				type = "function",
+				description = "Gets whether the inverse free flight is enabled.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			isFreeFlightActive =
+			{
+				type = "function",
+				description = "True while the universe is moved around the ship. The ship script must then not move its body but call setShipMotion.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setShipMotion =
+			{
+				type = "method",
+				description = "Sets the ship motion for this frame in world space (velocity in m/s, omega = axis * rad/s). Used while isFreeFlightActive() is true.",
+				args = "(Vector3 velocity, Vector3 omega)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
 			setLandingCategories =
 			{
 				type = "method",

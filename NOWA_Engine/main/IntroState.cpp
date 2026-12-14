@@ -20,7 +20,7 @@ namespace NOWA
 		ProcessManager::getInstance()->attachProcess(ProcessPtr(new FaderProcess(FaderProcess::FadeOperation::FADE_IN, 1.0f)));
 		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[IntroState] Entering...");
 
-		ENQUEUE_RENDER_COMMAND_WAIT("IntroState::enter",
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 		{
 			// Create scene manager
 			this->sceneManager = Core::getSingletonPtr()->getOgreRoot()->createSceneManager(Ogre::ST_GENERIC, 1, "IntroState");
@@ -41,7 +41,8 @@ namespace NOWA
 			this->introTimeDt = 10.0f;
 
 			this->createScene();
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "IntroState::enter");
 	}
 
 	void IntroState::createScene(void)

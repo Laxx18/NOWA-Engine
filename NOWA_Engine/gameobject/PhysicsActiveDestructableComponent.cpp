@@ -804,11 +804,12 @@ namespace NOWA
 
 		SplitPart* part = nullptr;
 
-		ENQUEUE_RENDER_COMMAND_MULTI_WAIT("PhysicsActiveDestructableComponent::SplitPart", _2(meshName, &part),
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this, meshName, &part]()
 		{
 			part = new SplitPart(this, meshName, this->gameObjectPtr->getSceneManager());
 			this->parts.emplace(meshName, part);
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PhysicsActiveDestructableComponent::SplitPart");
 
 		return part;
 	}

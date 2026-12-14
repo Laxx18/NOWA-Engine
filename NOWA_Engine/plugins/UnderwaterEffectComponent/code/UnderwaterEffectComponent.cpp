@@ -568,7 +568,7 @@ namespace NOWA
 
 		UnderwaterParams params = this->gatherParams();
 
-		ENQUEUE_RENDER_COMMAND_MULTI("UnderwaterEffectComponent::applyUnderwaterParamsToMaterial", _1(params),
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this, params]()
 		{
 			Ogre::MaterialPtr material =
 				Ogre::MaterialManager::getSingleton().load("Ocean/UnderwaterPost",
@@ -652,7 +652,8 @@ namespace NOWA
 					psParams->setNamedConstant("projectionParams", projectionAB);
 				}
 			}
-		});
+		};
+		NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "UnderwaterEffectComponent::applyUnderwaterParamsToMaterial");
 	}
 
 	void UnderwaterEffectComponent::markCustomAndApply(void)

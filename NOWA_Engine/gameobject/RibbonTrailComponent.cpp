@@ -31,7 +31,7 @@ namespace
 		virtual void onInit(void) override
 		{
 			this->succeed();
-			ENQUEUE_RENDER_COMMAND("RibbonTrailComponent SetDataBlockProcess::onInit",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				// Attention: Is this necessary, or here id of external node to be tracked?
 				if (nullptr != this->trackNode)
@@ -40,7 +40,8 @@ namespace
 				}
 				this->ribbonTrail->setVisible(true);
 				this->ribbonTrail->setDatablock(this->datablockName);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "RibbonTrailComponent SetDataBlockProcess::onInit");
 
 			//https://forums.ogre3d.org/viewtopic.php?t=82797
 			//static_cast<Ogre::HlmsUnlitDatablock*>(this->ribbonTrail->getDatablock())->setTextureUvSource(0, 0); //Tex Unit 0 will be sampled using uv0
@@ -114,10 +115,11 @@ namespace NOWA
 			this->faceCameraId->setValue(static_cast<unsigned long>(0));
 			if (nullptr != this->ribbonTrail)
 			{
-				ENQUEUE_RENDER_COMMAND("RibbonTrailComponen::handleRemoveCamera",
+				NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 				{
 					this->ribbonTrail->setFaceCamera(false, Ogre::Vector3::ZERO);
-				});
+				};
+				NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "RibbonTrailComponen::handleRemoveCamera");
 			}
 		}
 	}
@@ -301,7 +303,7 @@ namespace NOWA
 
 		if (nullptr != this->ribbonTrail)
 		{
-			ENQUEUE_RENDER_COMMAND("RibbonTrailComponen::onRemoveComponent",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				this->gameObjectPtr->getSceneNode()->detachObject(this->ribbonTrail);
 				this->gameObjectPtr->getSceneNode()->detachObject(this->billboardSet);
@@ -310,7 +312,8 @@ namespace NOWA
 
 				delete this->billboardSet;
 				this->billboardSet = nullptr;
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "RibbonTrailComponen::onRemoveComponent");
 		}
 	}
 
@@ -338,7 +341,7 @@ namespace NOWA
 	{
 		if (nullptr == this->ribbonTrail)
 		{
-			ENQUEUE_RENDER_COMMAND("RibbonTrailComponen::createRibbonTrail",
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 			{
 				// Creates a ribbon trail that our lights will leave behind
 				this->ribbonTrail = new Ogre::v1::RibbonTrail(Ogre::Id::generateNewId<Ogre::MovableObject>(), &this->gameObjectPtr->getSceneManager()->_getEntityMemoryManager(Ogre::SCENE_DYNAMIC),
@@ -388,7 +391,8 @@ namespace NOWA
 
 
 				// this->billboardSet->setVisible(true);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "RibbonTrailComponen::createRibbonTrail");
 		}
 	}
 
@@ -576,10 +580,11 @@ namespace NOWA
 		this->maxChainElements->setValue(maxChainElements);
 		if (nullptr != this->ribbonTrail)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("RibbonTrailComponen::setMaxChainElements", _1(maxChainElements),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, maxChainElements]()
 			{
 				this->ribbonTrail->setMaxChainElements(maxChainElements);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "RibbonTrailComponen::setMaxChainElements");
 		}
 	}
 
@@ -595,13 +600,14 @@ namespace NOWA
 
 		if (nullptr != this->ribbonTrail)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("RibbonTrailComponen::setNumberOfChains", _1(numberOfChains),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, numberOfChains]()
 			{
 				// TODO: Nothing works here for clear, so delete complete chain and re-create from scratch if something changes
 				this->ribbonTrail->removeNode(this->gameObjectPtr->getSceneNode());
 				this->ribbonTrail->clearAllChains();
 				this->ribbonTrail->setNumberOfChains(numberOfChains);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "RibbonTrailComponen::setNumberOfChains");
 		}
 
 		if (numberOfChains > oldSize)
@@ -649,11 +655,12 @@ namespace NOWA
 		this->colorChanges[chainIndex]->setValue(valuePerSecond);
 		if (nullptr != this->ribbonTrail)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("RibbonTrailComponen::setColorChange", _2(chainIndex, valuePerSecond),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, chainIndex, valuePerSecond]()
 			{
 				// What is with alpha?
 				this->ribbonTrail->setColourChange(chainIndex, valuePerSecond.x, valuePerSecond.y, valuePerSecond.z, 1.0f);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "RibbonTrailComponen::setColorChange");
 		}
 	}
 
@@ -675,10 +682,11 @@ namespace NOWA
 		this->widthChanges[chainIndex]->setValue(widthDeltaPerSecond);
 		if (nullptr != this->ribbonTrail)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("RibbonTrailComponen::setWidthChange", _2(chainIndex, widthDeltaPerSecond),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, chainIndex, widthDeltaPerSecond]()
 			{
 				this->ribbonTrail->setWidthChange(chainIndex, widthDeltaPerSecond);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "RibbonTrailComponen::setWidthChange");
 		}
 	}
 
@@ -700,10 +708,11 @@ namespace NOWA
 		this->initialColors[chainIndex]->setValue(color);
 		if (nullptr != this->ribbonTrail)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("RibbonTrailComponen::setInitialColor", _2(chainIndex, color),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, chainIndex, color]()
 			{
 				this->ribbonTrail->setInitialColour(chainIndex, Ogre::ColourValue(color.x, color.y, color.z, 1.0f));
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "RibbonTrailComponen::setInitialColor");
 		}
 	}
 
@@ -726,10 +735,11 @@ namespace NOWA
 		this->initialWidths[chainIndex]->setValue(width);
 		if (nullptr != this->ribbonTrail)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("RibbonTrailComponen::setInitialWidth", _2(chainIndex, width),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, chainIndex, width]()
 			{
 				this->ribbonTrail->setInitialWidth(chainIndex, width);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "RibbonTrailComponen::setInitialWidth");
 		}
 	}
 
@@ -755,10 +765,11 @@ namespace NOWA
 
 				if (nullptr != this->ribbonTrail)
 				{
-					ENQUEUE_RENDER_COMMAND("RibbonTrailComponen::setFaceCameraId1", 
+					NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 					{
 						this->ribbonTrail->setFaceCamera(true, this->camera->getDirection());
-					});
+					};
+					NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "RibbonTrailComponen::setFaceCameraId1");
 				}
 			}
 		}
@@ -766,10 +777,11 @@ namespace NOWA
 		{
 			if (nullptr != this->ribbonTrail)
 			{
-				ENQUEUE_RENDER_COMMAND("RibbonTrailComponen::setFaceCameraId2",
+				NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
 				{
 					this->ribbonTrail->setFaceCamera(false);
-				});
+				};
+				NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "RibbonTrailComponen::setFaceCameraId2");
 			}
 		}
 	}
@@ -784,10 +796,11 @@ namespace NOWA
 		this->textureCoordRange->setValue(texCoordChange);
 		if (nullptr != this->ribbonTrail)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("RibbonTrailComponen::setTexCoordChange", _1(texCoordChange),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, texCoordChange]()
 			{
 				this->ribbonTrail->setOtherTextureCoordRange(texCoordChange.x, texCoordChange.y);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "RibbonTrailComponen::setTexCoordChange");
 		}
 	}
 
@@ -801,10 +814,11 @@ namespace NOWA
 		this->trailLength->setValue(trailLength);
 		if (nullptr != this->ribbonTrail)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("RibbonTrailComponen::setTrailLength", _1(trailLength),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, trailLength]()
 			{
 				this->ribbonTrail->setTrailLength(trailLength);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "RibbonTrailComponen::setTrailLength");
 		}
 	}
 
@@ -818,10 +832,11 @@ namespace NOWA
 		this->renderDistance->setValue(renderDistance);
 		if (nullptr != this->ribbonTrail)
 		{
-			ENQUEUE_RENDER_COMMAND_MULTI("RibbonTrailComponen::setRenderDistance", _1(renderDistance),
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, renderDistance]()
 			{
 				this->ribbonTrail->setRenderingDistance(renderDistance);
-			});
+			};
+			NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "RibbonTrailComponen::setRenderDistance");
 		}
 	}
 
