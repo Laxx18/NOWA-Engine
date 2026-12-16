@@ -177,6 +177,20 @@ namespace NOWA
         void setIgnoreGameObjectId(unsigned long ignoreGameObjectId);
 
         /**
+         * @brief Bodies whose GameObject has this tag name are ignored by the occlusion
+         *        probe (sweep and ray cluster). Used for a big vehicle whose rooms and hull
+         *        are separate GameObjects around the camera target (e.g. the walkable
+         *        Minerva: tag "Minerva"), otherwise the probe hits the hull from inside
+         *        and pulls the camera into the ship. Empty (default) = nothing ignored.
+         */
+        void setIgnoreTagName(const Ogre::String& ignoreTagName);
+
+        /**
+         * @brief Gets the tag name whose GameObjects the occlusion probe ignores.
+         */
+        const Ogre::String& getIgnoreTagName(void) const;
+
+        /**
          * @brief Radius of the swept sphere, in world units (roughly the camera lens's
          *        physical size - a few tens of centimeters, NOT meters). Rebuilds the
          *        probe shape immediately if called after onSetData(). Default 0.25.
@@ -201,7 +215,6 @@ namespace NOWA
          *        run with vsync.
          */
         void setReleaseSmoothValue(Ogre::Real releaseSmoothValue);
-
 
         void setPullInSmoothValue(Ogre::Real pullInSmoothValue);
 
@@ -306,6 +319,7 @@ namespace NOWA
         Ogre::Real cameraSpringLength;
         OgreNewt::Body* physicsBody;
         unsigned long ignoreGameObjectId;
+        Ogre::String ignoreTagName;
 
         OgreNewt::CollisionPtr probeShape;
         Ogre::Real probeRadius;

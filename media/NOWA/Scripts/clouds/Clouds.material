@@ -1,7 +1,10 @@
 //---------------------------------------------------
 // Procedural volumetric clouds post-process effect (CloudsComponent)
 //
-// Single pass. Takes:
+// Half resolution + temporal (see CloudsCompositorNode.compositor): Postprocess/Clouds(Msaa) marches into two half-resolution
+// targets, Postprocess/CloudsTemporal accumulates the frames, Postprocess/CloudsComposite(Msaa) puts them onto the scene.
+//
+// March pass. Takes:
 //   texture unit 0 - scene colour (rt_input)
 //   texture unit 1 - depth buffer (depthTexture, auto-wired by reconnectAllNodes)
 //   texture unit 2 - shape noise 3D (NOWA_CloudsShapeNoise, generated and set by CloudsComponent)
@@ -185,6 +188,273 @@ material Postprocess/CloudsMsaa
             {
                 tex_address_mode wrap
                 filtering linear linear none
+            }
+        }
+    }
+}
+
+//---------------------------------------------------
+// Temporal accumulation (CloudsTemporal_ps): last frame reprojected with the camera motion, clamped and blended.
+//   texture unit 0 - cloudsCurrent, 1 - cloudsDistance, 2 - cloudsHistory (bilinear)
+// Values pushed every frame from CloudsComponent::update.
+//---------------------------------------------------
+
+fragment_program CloudsTemporal_ps_GLSL glsl
+{
+    source CloudsTemporal_ps.glsl
+    default_params
+    {
+        param_named CurrentTex  int 0
+        param_named DistanceTex int 1
+        param_named HistoryTex  int 2
+    }
+}
+fragment_program CloudsTemporal_ps_VK glslvk
+{
+    source CloudsTemporal_ps.glsl
+    default_params
+    {
+        param_named CurrentTex  int 0
+        param_named DistanceTex int 1
+        param_named HistoryTex  int 2
+    }
+}
+fragment_program CloudsTemporal_ps_HLSL hlsl
+{
+    source CloudsTemporal_ps.hlsl
+    target ps_5_0 ps_4_1
+    entry_point main
+}
+fragment_program CloudsTemporal_ps_Metal metal
+{
+    source CloudsTemporal_ps.metal
+    shader_reflection_pair_hint Ogre/Compositor/Quad_vs
+}
+fragment_program CloudsTemporal_ps unified
+{
+    delegate CloudsTemporal_ps_HLSL
+    delegate CloudsTemporal_ps_GLSL
+    delegate CloudsTemporal_ps_VK
+    delegate CloudsTemporal_ps_Metal
+}
+
+material Postprocess/CloudsTemporal
+{
+    technique
+    {
+        pass
+        {
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref Ogre/Compositor/Quad_vs {}
+
+            fragment_program_ref CloudsTemporal_ps
+            {
+            }
+
+            // current clouds (read with Load)
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            // cloud distance (read with Load)
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            // history of the last frame
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+        }
+    }
+}
+
+//---------------------------------------------------
+// Composite (CloudsComposite_ps): scene * transmittance + cloud light at full resolution, depth test against the cloud distance.
+//   texture unit 0 - scene colour, 1 - cloudsResolved (bilinear), 2 - cloudsDistance, 3 - depth buffer
+// Postprocess/CloudsCompositeMsaa: MSAA=1, the depth buffer is multisampled.
+//---------------------------------------------------
+
+fragment_program CloudsComposite_ps_GLSL glsl
+{
+    source CloudsComposite_ps.glsl
+    preprocessor_defines MSAA=0
+    default_params
+    {
+        param_named RT          int 0
+        param_named CloudsTex   int 1
+        param_named DistanceTex int 2
+        param_named DepthTex    int 3
+    }
+}
+fragment_program CloudsComposite_ps_VK glslvk
+{
+    source CloudsComposite_ps.glsl
+    preprocessor_defines MSAA=0
+    default_params
+    {
+        param_named RT          int 0
+        param_named CloudsTex   int 1
+        param_named DistanceTex int 2
+        param_named DepthTex    int 3
+    }
+}
+fragment_program CloudsComposite_ps_HLSL hlsl
+{
+    source CloudsComposite_ps.hlsl
+    preprocessor_defines MSAA=0
+    target ps_5_0 ps_4_1
+    entry_point main
+}
+fragment_program CloudsComposite_ps_Metal metal
+{
+    source CloudsComposite_ps.metal
+    preprocessor_defines MSAA=0
+    shader_reflection_pair_hint Ogre/Compositor/Quad_vs
+}
+fragment_program CloudsComposite_ps unified
+{
+    delegate CloudsComposite_ps_HLSL
+    delegate CloudsComposite_ps_GLSL
+    delegate CloudsComposite_ps_VK
+    delegate CloudsComposite_ps_Metal
+}
+
+fragment_program CloudsComposite_Msaa_ps_GLSL glsl
+{
+    source CloudsComposite_ps.glsl
+    preprocessor_defines MSAA=1
+    default_params
+    {
+        param_named RT          int 0
+        param_named CloudsTex   int 1
+        param_named DistanceTex int 2
+        param_named DepthTex    int 3
+    }
+}
+fragment_program CloudsComposite_Msaa_ps_VK glslvk
+{
+    source CloudsComposite_ps.glsl
+    preprocessor_defines MSAA=1
+    default_params
+    {
+        param_named RT          int 0
+        param_named CloudsTex   int 1
+        param_named DistanceTex int 2
+        param_named DepthTex    int 3
+    }
+}
+fragment_program CloudsComposite_Msaa_ps_HLSL hlsl
+{
+    source CloudsComposite_ps.hlsl
+    preprocessor_defines MSAA=1
+    target ps_5_0 ps_4_1
+    entry_point main
+}
+fragment_program CloudsComposite_Msaa_ps_Metal metal
+{
+    source CloudsComposite_ps.metal
+    preprocessor_defines MSAA=1
+    shader_reflection_pair_hint Ogre/Compositor/Quad_vs
+}
+fragment_program CloudsComposite_Msaa_ps unified
+{
+    delegate CloudsComposite_Msaa_ps_HLSL
+    delegate CloudsComposite_Msaa_ps_GLSL
+    delegate CloudsComposite_Msaa_ps_VK
+    delegate CloudsComposite_Msaa_ps_Metal
+}
+
+material Postprocess/CloudsComposite
+{
+    technique
+    {
+        pass
+        {
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref Ogre/Compositor/Quad_vs {}
+
+            fragment_program_ref CloudsComposite_ps
+            {
+            }
+
+            // scene colour
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+            // clouds, half resolution
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+            // cloud distance, half resolution (read with Load)
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            // depth buffer (read with Load)
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}
+
+material Postprocess/CloudsCompositeMsaa
+{
+    technique
+    {
+        pass
+        {
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref Ogre/Compositor/Quad_vs {}
+
+            fragment_program_ref CloudsComposite_Msaa_ps
+            {
+            }
+
+            // scene colour
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+            // clouds, half resolution
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+            // cloud distance, half resolution (read with Load)
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+            // depth buffer (read with Load)
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
             }
         }
     }

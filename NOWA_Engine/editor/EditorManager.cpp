@@ -4518,6 +4518,15 @@ namespace NOWA
             NOWA::AppStateManager::getSingletonPtr()->enqueueAndWait(std::move(logicCommand));
         }
 
+        // The shader cache (HlmsDiskCache + microcode cache) was only written when the scene was destroyed, i.e. when NOWA-Design was closed normally.
+        // After a crash every shader compiled in this session was lost, and the next start compiled them again while playing (render hitches when
+        // turning the camera). Now it is also written after every simulation run; saveHlmsDiskCache only writes the caches that changed.
+        NOWA::GraphicsModule::RenderCommand saveShaderCacheCommand = []()
+        {
+            Core::getSingletonPtr()->saveHlmsDiskCache();
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(saveShaderCacheCommand), "EditorManager::stopSimulation::saveHlmsDiskCache");
+
         // Must be LAST: flush transform buffer -> scene nodes synchronously on
         // the render thread, so that the next startSimulation() snapshot via
         // getSceneNode()->getPosition() sees the undo'd positions, not the

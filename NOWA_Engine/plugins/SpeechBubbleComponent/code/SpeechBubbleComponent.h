@@ -537,6 +537,58 @@ namespace NOWA
         bool getPopIn(void) const;
 
         /**
+         * @brief Sets the surface label mode, e.g. for the name of a planet. The bubble then sits on the surface of the surface target (or of
+         *        the own game object) on the side towards the active camera, always faces the camera and keeps a constant size on the screen.
+         * @param[in] surfaceLabel The flag to set.
+         */
+        void setSurfaceLabel(bool surfaceLabel);
+
+        /**
+         * @brief Gets whether the surface label mode is on.
+         * @return surfaceLabel
+         */
+        bool getSurfaceLabel(void) const;
+
+        /**
+         * @brief Sets the game object, on whose surface the label sits in surface label mode. 0 uses the own game object. With this one
+         *        speech bubble (e.g. on a manager game object) can label any planet.
+         * @param[in] surfaceTargetId The game object id to set.
+         */
+        void setSurfaceTargetId(unsigned long surfaceTargetId);
+
+        /**
+         * @brief Gets the id of the game object, on whose surface the label sits in surface label mode.
+         * @return surfaceTargetId
+         */
+        unsigned long getSurfaceTargetId(void) const;
+
+        /**
+         * @brief Sets the radius of the surface in surface label mode, e.g. the planet radius (UniversumComponent:getCelestialBodyRadius).
+         *        0 uses half of the largest extent of the surface target.
+         * @param[in] surfaceRadius The radius to set.
+         */
+        void setSurfaceRadius(Ogre::Real surfaceRadius);
+
+        /**
+         * @brief Gets the radius of the surface in surface label mode.
+         * @return surfaceRadius
+         */
+        Ogre::Real getSurfaceRadius(void) const;
+
+        /**
+         * @brief Sets the size of the label on the screen in surface label mode: the height of one text line in world units per unit of
+         *        distance to the camera (0.03 is about 3.5 percent of the screen height at a vertical field of view of 45 degrees).
+         * @param[in] labelScreenSize The size to set.
+         */
+        void setLabelScreenSize(Ogre::Real labelScreenSize);
+
+        /**
+         * @brief Gets the size of the label on the screen in surface label mode.
+         * @return labelScreenSize
+         */
+        Ogre::Real getLabelScreenSize(void) const;
+
+        /**
          * @brief Gets the internally owned movable text, e.g. to tweak it further.
          * @return movableText The movable text or nullptr if not yet created.
          */
@@ -643,9 +695,34 @@ namespace NOWA
         {
             return "Pop In";
         }
+        static const Ogre::String AttrSurfaceLabel(void)
+        {
+            return "Surface Label";
+        }
+        static const Ogre::String AttrSurfaceTargetId(void)
+        {
+            return "Surface Target Id";
+        }
+        static const Ogre::String AttrSurfaceRadius(void)
+        {
+            return "Surface Radius";
+        }
+        static const Ogre::String AttrLabelScreenSize(void)
+        {
+            return "Label Screen Size";
+        }
 
     protected:
         virtual void drawSpeechBubble(Ogre::Real dt);
+
+        /**
+         * @brief Surface label mode: places the text node on the surface of the target towards the active camera, facing the camera, with a
+         *        scale that keeps the size on the screen constant. Render thread only.
+         * @param[in] anchorLift The lift of the bubble, so that its tail tip ends at the surface point.
+         * @param[in] popScale The current pop in scale.
+         * @return true, if the node was placed, false if there is no camera or target (then the normal placement is used).
+         */
+        bool placeSurfaceLabel(Ogre::Real anchorLift, Ogre::Real popScale);
 
         void createSpeechBubble(void);
 
@@ -797,6 +874,10 @@ namespace NOWA
         Variant* highlight;
         Variant* shadow;
         Variant* popIn;
+        Variant* surfaceLabel;
+        Variant* surfaceTargetId;
+        Variant* surfaceRadius;
+        Variant* labelScreenSize;
         // Declared LAST on purpose. Variants appear in the editor in construction
         // order, and members are constructed in declaration order regardless of how
         // the initialiser list is written. Keeping these at the end puts "Caption

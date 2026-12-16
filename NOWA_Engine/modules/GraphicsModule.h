@@ -734,28 +734,6 @@ namespace NOWA
         // use setCameraTransform() instead if you need an instant warp.
         void updateCameraTransform(Ogre::Camera* camera, const Ogre::Vector3& position, const Ogre::Quaternion& orientation);
 
-        /**
-         * @brief   Gets the target position of the camera, which is the position last written via updateCameraPosition() / updateCameraTransform()
-         *          into the current transform buffer, not the interpolated position the camera shows at the moment.
-         * @note    Use this as base for incremental camera movement (new position = target position + step). If the interpolated position
-         *          (camera->getPosition()) is used instead, each call writes "lagging position + step" into the buffer: most of the step
-         *          is lost, the camera crawls and stutters, worst when called from the render thread at a high frame rate.
-         * @param   camera  The camera to get the target position for. It is registered for tracking, if it is not yet.
-         * @return  The target position.
-         */
-        Ogre::Vector3 getCameraTargetPosition(Ogre::Camera* camera);
-
-        /**
-         * @brief   Sets the camera position in ALL transform buffers (a real teleport, no interpolation between the logic frames).
-         * @note    Use this for camera movement that runs on the render thread every rendered frame (editor camera, not simulating).
-         *          updateCameraPosition() only writes the current buffer, the render thread then lerps between the previous and the current
-         *          logic frame: a movement that is written at the render frame rate is warped by that lerp (fast, slow, fast within every
-         *          logic frame). Called on the render thread, the camera is set at once as well.
-         * @param   camera      The camera to set the position for. It is registered for tracking, if it is not yet.
-         * @param   position    The new position.
-         */
-        void teleportCameraPosition(Ogre::Camera* camera, const Ogre::Vector3& position);
-
         // Instant warp - see setNodePosition() for the full contract.
         void setCameraPosition(Ogre::Camera* camera, const Ogre::Vector3& position);
 

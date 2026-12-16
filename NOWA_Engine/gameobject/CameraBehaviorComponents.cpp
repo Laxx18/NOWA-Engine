@@ -1248,7 +1248,8 @@ namespace NOWA
         minDistance(new Variant(CameraBehaviorThirdPersonOcclusionComponent::AttrMinDistance(), 0.5f, this->attributes)),
         releaseSmoothValue(new Variant(CameraBehaviorThirdPersonOcclusionComponent::AttrReleaseSmoothValue(), 1.5f, this->attributes)),
         pullInSmoothValue(new Variant(CameraBehaviorThirdPersonOcclusionComponent::AttrPullInSmoothValue(), 10.0f, this->attributes)),
-        probeOriginLift(new Variant(CameraBehaviorThirdPersonOcclusionComponent::AttrProbeOriginLift(), 0.0f, this->attributes))
+        probeOriginLift(new Variant(CameraBehaviorThirdPersonOcclusionComponent::AttrProbeOriginLift(), 0.0f, this->attributes)),
+        ignoreTagName(new Variant(CameraBehaviorThirdPersonOcclusionComponent::AttrIgnoreTagName(), Ogre::String(""), this->attributes))
     {
         this->offsetPosition->setDescription("Offset of the camera relative to the target, in the camera's local right/up/forward axes (x/y/z).");
         this->lookAtOffset->setDescription("Offset added to the target's position before the camera looks at it, e.g. to aim at head height instead of the pivot.");
@@ -1266,6 +1267,8 @@ namespace NOWA
         this->probeOriginLift->setDescription("Vertical offset raising the occlusion probe's cast origin above the target, keeping the probe sphere clear of a floor directly underfoot (e.g. inside a building, where the floor is normal "
                                               "geometry and not excluded from the sweep the way outdoor terrain is). 0.0 (default) auto-derives the lift from the target's standing height (GetSize().y * 0.281) when the camera activates; "
                                               "set explicitly to override for targets where the auto value doesn't fit.");
+        this->ignoreTagName->setDescription("GameObjects with this tag name are ignored by the occlusion probe. For a big vehicle whose rooms and hull are separate game objects around the camera target "
+                                            "(e.g. the walkable Minerva, tag 'Minerva'), otherwise the probe hits the hull from inside and pulls the camera into the ship. Empty = nothing ignored.");
     }
 
     CameraBehaviorThirdPersonOcclusionComponent::~CameraBehaviorThirdPersonOcclusionComponent()
@@ -1337,6 +1340,11 @@ namespace NOWA
             this->probeOriginLift->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.0f));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "IgnoreTagName")
+        {
+            this->ignoreTagName->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         return success;
     }
 
@@ -1356,6 +1364,7 @@ namespace NOWA
         clonedCompPtr->setReleaseSmoothValue(this->releaseSmoothValue->getReal());
         clonedCompPtr->setPullInSmoothValue(this->pullInSmoothValue->getReal());
         clonedCompPtr->setProbeOriginLift(this->probeOriginLift->getReal());
+        clonedCompPtr->setIgnoreTagName(this->ignoreTagName->getString());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
         clonedCompPtr->setOwner(clonedGameObjectPtr);
@@ -1451,6 +1460,10 @@ namespace NOWA
         {
             this->setProbeOriginLift(attribute->getReal());
         }
+        else if (CameraBehaviorThirdPersonOcclusionComponent::AttrIgnoreTagName() == attribute->getName())
+        {
+            this->setIgnoreTagName(attribute->getString());
+        }
     }
 
     void CameraBehaviorThirdPersonOcclusionComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -1528,6 +1541,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("name", "ProbeOriginLift"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->probeOriginLift->getReal())));
         propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "IgnoreTagName"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->ignoreTagName->getString())));
+        propertiesXML->append_node(propertyXML);
     }
 
     void CameraBehaviorThirdPersonOcclusionComponent::setActivated(bool activated)
@@ -1567,6 +1586,7 @@ namespace NOWA
             }
             static_cast<ThirdPersonOcclusionCamera*>(this->baseCamera)->setProbeOriginLift(resolvedProbeOriginLift);
             static_cast<ThirdPersonOcclusionCamera*>(this->baseCamera)->setIgnoreGameObjectId(this->gameObjectPtr->getId());
+            static_cast<ThirdPersonOcclusionCamera*>(this->baseCamera)->setIgnoreTagName(this->ignoreTagName->getString());
         }
         CameraBehaviorComponent::setActivated(activated);
 
@@ -1710,6 +1730,20 @@ namespace NOWA
         return this->probeOriginLift->getReal();
     }
 
+    void CameraBehaviorThirdPersonOcclusionComponent::setIgnoreTagName(const Ogre::String& ignoreTagName)
+    {
+        this->ignoreTagName->setValue(ignoreTagName);
+        if (nullptr != this->baseCamera)
+        {
+            static_cast<ThirdPersonOcclusionCamera*>(this->baseCamera)->setIgnoreTagName(ignoreTagName);
+        }
+    }
+
+    Ogre::String CameraBehaviorThirdPersonOcclusionComponent::getIgnoreTagName(void) const
+    {
+        return this->ignoreTagName->getString();
+    }
+
     Ogre::String CameraBehaviorThirdPersonOcclusionComponent::getClassName(void) const
     {
         return "CameraBehaviorThirdPersonOcclusionComponent";
@@ -1767,7 +1801,9 @@ namespace NOWA
                 .def("setOcclusionMaxSpeed", &CameraBehaviorThirdPersonOcclusionComponent::setOcclusionMaxSpeed)
                 .def("getOcclusionMaxSpeed", &CameraBehaviorThirdPersonOcclusionComponent::getOcclusionMaxSpeed)
                 .def("setProbeOriginLift", &CameraBehaviorThirdPersonOcclusionComponent::setProbeOriginLift)
-                .def("getProbeOriginLift", &CameraBehaviorThirdPersonOcclusionComponent::getProbeOriginLift)];
+                .def("getProbeOriginLift", &CameraBehaviorThirdPersonOcclusionComponent::getProbeOriginLift)
+                .def("setIgnoreTagName", &CameraBehaviorThirdPersonOcclusionComponent::setIgnoreTagName)
+                .def("getIgnoreTagName", &CameraBehaviorThirdPersonOcclusionComponent::getIgnoreTagName)];
 
         LuaScriptApi::getInstance()->addClassToCollection("CameraBehaviorThirdPersonOcclusionComponent", "void setOffsetPosition(Vector3 offsetPosition)",
             "Sets the offset of the camera relative to the target, in the camera's local right/up/forward axes (x/y/z).");
@@ -1791,6 +1827,9 @@ namespace NOWA
             "Sets the vertical lift added to the occlusion probe's cast origin, keeping the probe clear of a floor directly underfoot (e.g. inside a building). "
             "0.0 (default) auto-derives the lift from the target's standing height instead of requiring manual tuning per target.");
         LuaScriptApi::getInstance()->addClassToCollection("CameraBehaviorThirdPersonOcclusionComponent", "float getProbeOriginLift()", "Gets the configured probe origin lift. 0.0 means auto-derive from target size, not that no lift is applied.");
+        LuaScriptApi::getInstance()->addClassToCollection("CameraBehaviorThirdPersonOcclusionComponent", "void setIgnoreTagName(string ignoreTagName)",
+            "Sets the tag name of game objects the occlusion probe looks through, e.g. the rooms and hull of a big ship around the camera target. Empty = nothing ignored.");
+        LuaScriptApi::getInstance()->addClassToCollection("CameraBehaviorThirdPersonOcclusionComponent", "string getIgnoreTagName()", "Gets the tag name of game objects the occlusion probe looks through.");
 
         gameObjectClass.def("getCameraBehaviorThirdPersonOcclusionComponentFromName", &getCameraBehaviorThirdPersonOcclusionComponentFromName);
         gameObjectClass.def("getCameraBehaviorThirdPersonOcclusionComponent", (CameraBehaviorThirdPersonOcclusionComponent * (*)(GameObject*)) & getCameraBehaviorThirdPersonOcclusionComponent);

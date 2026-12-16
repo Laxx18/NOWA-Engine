@@ -3,6 +3,16 @@
 // Two nodes: Clouds (workspace without MSAA) and CloudsMsaa (workspace with MSAA, the depth buffer is multisampled).
 // The component enables the one that matches the workspace. Both declare "in 2 depthTexture", reconnectAllNodes()
 // wires the depth channel automatically.
+//
+// Half resolution + temporal reprojection (Steam Deck):
+//   1. march      Postprocess/Clouds(Msaa)      -> cloudsCurrent (rgb = cloud light, a = transmittance) + cloudsDistance (entry distance),
+//                                                  half resolution, march start jittered differently every frame
+//   2. temporal   Postprocess/CloudsTemporal    -> cloudsResolved: last frame (cloudsHistory) reprojected with the camera motion,
+//                                                  clamped to the colour range of the current neighbourhood and blended with it
+//   3. history    Ogre/Copy/4xFP32              -> cloudsHistory (keep_content) for the next frame
+//   4. composite  Postprocess/CloudsComposite(Msaa) -> rt_output = scene * transmittance + cloud light, full resolution,
+//                                                  no clouds on pixels whose surface is closer than the cloud entry
+// The march material keeps its name, so the UniversumComponent (planet shell constants) keeps working.
 
 compositor_node Clouds
 {
@@ -12,14 +22,63 @@ compositor_node Clouds
 
     custom_id Ogre/Postprocess
 
+    texture cloudsCurrent  target_width_scaled 0.5 target_height_scaled 0.5 PFG_RGBA16_FLOAT depth_pool 0
+    texture cloudsDistance target_width_scaled 0.5 target_height_scaled 0.5 PFG_R32_FLOAT depth_pool 0
+    texture cloudsResolved target_width_scaled 0.5 target_height_scaled 0.5 PFG_RGBA16_FLOAT depth_pool 0
+    texture cloudsHistory  target_width_scaled 0.5 target_height_scaled 0.5 PFG_RGBA16_FLOAT depth_pool 0 keep_content
+
+    rtv cloudsMarchTargets
+    {
+        colour cloudsCurrent cloudsDistance
+        depth_pool 0
+    }
+
+    target cloudsMarchTargets
+    {
+        pass render_quad
+        {
+            load { all dont_care }
+            store { depth dont_care stencil dont_care }
+            material Postprocess/Clouds
+            input 0 rt_input      // scene colour (unused by the march, keeps the noise on units 2 and 3)
+            input 1 depthTexture  // depth buffer  -> texture unit 1
+        }
+    }
+
+    target cloudsResolved
+    {
+        pass render_quad
+        {
+            load { all dont_care }
+            store { depth dont_care stencil dont_care }
+            material Postprocess/CloudsTemporal
+            input 0 cloudsCurrent
+            input 1 cloudsDistance
+            input 2 cloudsHistory
+        }
+    }
+
+    target cloudsHistory
+    {
+        pass render_quad
+        {
+            load { all dont_care }
+            store { depth dont_care stencil dont_care }
+            material Ogre/Copy/4xFP32
+            input 0 cloudsResolved
+        }
+    }
+
     target rt_output
     {
         pass render_quad
         {
             load { all dont_care }
-            material Postprocess/Clouds
-            input 0 rt_input      // scene colour  -> texture unit 0
-            input 1 depthTexture  // depth buffer  -> texture unit 1
+            material Postprocess/CloudsComposite
+            input 0 rt_input       // scene colour
+            input 1 cloudsResolved // clouds, half resolution, bilinear
+            input 2 cloudsDistance // cloud entry distance, half resolution
+            input 3 depthTexture   // depth buffer, full resolution
         }
     }
 
@@ -35,14 +94,63 @@ compositor_node CloudsMsaa
 
     custom_id Ogre/Postprocess
 
+    texture cloudsCurrent  target_width_scaled 0.5 target_height_scaled 0.5 PFG_RGBA16_FLOAT depth_pool 0
+    texture cloudsDistance target_width_scaled 0.5 target_height_scaled 0.5 PFG_R32_FLOAT depth_pool 0
+    texture cloudsResolved target_width_scaled 0.5 target_height_scaled 0.5 PFG_RGBA16_FLOAT depth_pool 0
+    texture cloudsHistory  target_width_scaled 0.5 target_height_scaled 0.5 PFG_RGBA16_FLOAT depth_pool 0 keep_content
+
+    rtv cloudsMarchTargets
+    {
+        colour cloudsCurrent cloudsDistance
+        depth_pool 0
+    }
+
+    target cloudsMarchTargets
+    {
+        pass render_quad
+        {
+            load { all dont_care }
+            store { depth dont_care stencil dont_care }
+            material Postprocess/CloudsMsaa
+            input 0 rt_input      // scene colour (unused by the march, keeps the noise on units 2 and 3)
+            input 1 depthTexture  // depth buffer (multisampled) -> texture unit 1
+        }
+    }
+
+    target cloudsResolved
+    {
+        pass render_quad
+        {
+            load { all dont_care }
+            store { depth dont_care stencil dont_care }
+            material Postprocess/CloudsTemporal
+            input 0 cloudsCurrent
+            input 1 cloudsDistance
+            input 2 cloudsHistory
+        }
+    }
+
+    target cloudsHistory
+    {
+        pass render_quad
+        {
+            load { all dont_care }
+            store { depth dont_care stencil dont_care }
+            material Ogre/Copy/4xFP32
+            input 0 cloudsResolved
+        }
+    }
+
     target rt_output
     {
         pass render_quad
         {
             load { all dont_care }
-            material Postprocess/CloudsMsaa
-            input 0 rt_input      // scene colour  -> texture unit 0
-            input 1 depthTexture  // depth buffer  -> texture unit 1
+            material Postprocess/CloudsCompositeMsaa
+            input 0 rt_input       // scene colour
+            input 1 cloudsResolved // clouds, half resolution, bilinear
+            input 2 cloudsDistance // cloud entry distance, half resolution
+            input 3 depthTexture   // depth buffer (multisampled), full resolution
         }
     }
 

@@ -138,6 +138,16 @@ namespace NOWA
     {
         if (false == notSimulating)
         {
+            // A deactivated kinematic body (removed from the Newton world, e.g. a ship part that the UniversumComponent hangs under the
+            // flying hull) must not drive its node anymore: setKinematicPositionOrientation below calls updateNode, the render callback
+            // then writes the old WORLD pose of the body into a new interpolation slot every frame and the part stays behind where it was.
+            if (nullptr == this->physicsBody || false == this->physicsBody->isInWorld())
+            {
+                // No velocity from a stale transform once the body is back in the world
+                this->hasPreviousTransform = false;
+                return;
+            }
+
             this->gravityDirection = Ogre::Vector3::NEGATIVE_UNIT_Y;
 
             // Calculates orientation vectors relative to planet surface

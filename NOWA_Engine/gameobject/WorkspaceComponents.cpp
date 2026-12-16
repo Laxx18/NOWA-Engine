@@ -3602,6 +3602,51 @@ namespace NOWA
         return this->workspace;
     }
 
+    bool WorkspaceBaseComponent::setPostprocessNodeEnabled(const Ogre::String& nodeName, bool enabled, const Ogre::String& otherNodeNameToDisable)
+    {
+        bool nodeFound = false;
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, nodeName, enabled, otherNodeNameToDisable, &nodeFound]()
+        {
+            if (nullptr == this->workspace)
+            {
+                return;
+            }
+
+            Ogre::CompositorNode* node = this->workspace->findNodeNoThrow(nodeName);
+            if (nullptr == node)
+            {
+                return;
+            }
+            nodeFound = true;
+
+            bool changed = false;
+            if (enabled != node->getEnabled())
+            {
+                node->setEnabled(enabled);
+                changed = true;
+            }
+
+            if (false == otherNodeNameToDisable.empty())
+            {
+                Ogre::CompositorNode* otherNode = this->workspace->findNodeNoThrow(otherNodeNameToDisable);
+                if (nullptr != otherNode && true == otherNode->getEnabled())
+                {
+                    otherNode->setEnabled(false);
+                    changed = true;
+                }
+            }
+
+            // Same as for the effect components: chain the enabled postprocess nodes and wire the depth texture
+            if (true == changed)
+            {
+                this->reconnectAllNodes();
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "WorkspaceBaseComponent::setPostprocessNodeEnabled");
+
+        return nodeFound;
+    }
+
     bool WorkspaceBaseComponent::createOrthographicScreenshot(const Ogre::String& filePathName, const Ogre::Vector2& worldMin, const Ogre::Vector2& worldMax, Ogre::Real pixelsPerUnit, unsigned int maxSize,
         const std::vector<Ogre::SceneNode*>& hiddenNodes)
     {

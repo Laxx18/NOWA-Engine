@@ -16,6 +16,9 @@ require("init");
 FIGHTER_GO_ID = "2599276278";
 PLAYER_GO_ID       = "1959649159";
 PLANET_MINIMAP_GO_ID = "1527832358";
+-- Walkable ship Minerva (Minerva_Exterior = Minerva_16) standing on Eri: own compass marker on the minimap (slot 2)
+MINERVA_GO_ID = "2200238187";
+MINERVA_COMPASS_INDEX = 2;
 
 local universumGameObject    = nil;
 local universumComp  = nil;
@@ -27,9 +30,15 @@ local planetMinimapGo = nil;
 local mainGo = nil;
 local landStartButton = nil;
 
+-- Planet name label: a left click on a sun, planet or moon shows its name in the SpeechBubbleComponent of this game object
+-- (Surface Label mode: sits on the surface of the clicked body towards the camera, constant size on the screen).
+PLANET_LABEL_DURATION = 4.0;
+local planetLabel = nil;
+local planetLabelMouseWasDown = false;
+
 Universum_0 = {}
 
-local function activatePlayer()
+local function activatePlayer(planetGameObject)
 
     local spawnPos   = nil;
     local spawnOrient = Quaternion.IDENTITY;
@@ -42,10 +51,25 @@ local function activatePlayer()
         fighterGo:getPhysicsActiveComponent():setGravitySourceCategory("Planets");
         fighterGo:getParticleFxComponent():setActivated(false);
         
-        -- Place the player 3 units to the right of the ship in ship-local space
-        -- and 1 unit up so they stand on the surface next to the ship.
+        -- Place the player 5 units to the right of the ship and a bit above it, along the planet's radial up.
+        -- Attention: this used world Y as up (shipPos.y + 1, right without its y part). On the side of a planet that is sideways or
+        -- even down, the player was spawned inside the terrain and fell through the planet.
+        local up = Vector3(0.0, 1.0, 0.0);
+        if (planetGameObject ~= nil) then
+            local fromCentre = shipPos - planetGameObject:getPosition();
+            if (fromCentre:isZeroLength() == false) then
+                up = fromCentre:normalisedCopy();
+            end
+        end
         local shipRight = shipOrient:xAxis();
-        spawnPos = Vector3(shipPos.x + shipRight.x * 5.0, shipPos.y + 1.0, shipPos.z + shipRight.z * 5.0);
+        -- Right along the ground (tangent plane), so the side offset does not push the spawn into or above the terrain
+        local tangentRight = shipRight - up * shipRight:dotProduct(up);
+        if (tangentRight:isZeroLength() == true) then
+            tangentRight = up:perpendicular();
+        end
+        tangentRight = tangentRight:normalisedCopy();
+        -- The ship origin stands ~2 m above the ground, 1.5 m more keeps the player out of a slope beside the ship (and out of the coarse planet collision)
+        spawnPos = shipPos + tangentRight * 5.0 + up * 1.5;
         -- Face the same direction as the ship.
         spawnOrient = shipOrient;
     elseif lastContactPos ~= nil and lastContactNorm ~= nil then
@@ -108,6 +132,14 @@ Universum_0["connect"] = function(gameObject)
     -- listener runs - so this and any other script's handler on the same
     -- button all see the same value regardless of execution order or what
     -- another handler changes the caption to in response to this same click.
+    planetLabel = universumGameObject:getSpeechBubbleComponent();
+    if (planetLabel ~= nil) then
+        planetLabel:setSurfaceLabel(true);
+        planetLabel:setActivated(false);
+    else
+        log("[Universum_0] No SpeechBubbleComponent on " .. universumGameObject:getName() .. ", clicked planets show no name.");
+    end
+
     landStartButton:reactOnMouseButtonClick(function(caption)
         log("[Universum_0] button clicked, received caption='" .. tostring(caption) .. "'");
         if caption == "Land" then
@@ -172,16 +204,37 @@ Universum_0["connect"] = function(gameObject)
     -- Fired when autopilot has fully settled the ship.
     universumComp:reactOnLanded(function(planetGameObject, shipGameObject)
         planetGameObject = AppStateManager:getGameObjectController():castGameObject(planetGameObject);
-        log("[Universum] reactOnLanded fired -- spawning player");
-        activatePlayer();
+        shipGameObject = AppStateManager:getGameObjectController():castGameObject(shipGameObject);
+        local landedShipGo = fighterGo;
+        if (shipGameObject:getId() == FIGHTER_GO_ID) then
+            log("[Universum] reactOnLanded fired -- spawning player");
+            activatePlayer(planetGameObject);
+        else
+            -- Walkable ship (Minerva, MinervaFlight.lua): the character stays on the pilot seat and stands up with USE
+            log("[Universum] reactOnLanded fired -- " .. shipGameObject:getName() .. " landed, pilot stays seated");
+            landedShipGo = shipGameObject;
+        end
         fadeWindowComponent:setAlpha(0);
         fadeWindowComponent:setActivated(true);
         
         planetMinimapGo:getPlanetMinimapComponent():setPlanetId(planetGameObject:getId());
         planetMinimapGo:getPlanetMinimapComponent():setTargetId(playerGo:getId());
-        planetMinimapGo:getPlanetMinimapComponent():setCompassGameObjectId(0, fighterGo:getId());
+        planetMinimapGo:getPlanetMinimapComponent():setCompassGameObjectId(0, landedShipGo:getId());
         
         planetMinimapGo:getPlanetMinimapComponent():setCompassToolTipText(0, "Spaceship");
+        
+        -- The Minerva stands on Eri: its own marker, unless it is the ship that just landed (then slot 0 shows it already)
+        local minimapComp = planetMinimapGo:getPlanetMinimapComponent();
+        if (minimapComp:getCompassObjectCount() < MINERVA_COMPASS_INDEX + 1) then
+            minimapComp:setCompassObjectCount(MINERVA_COMPASS_INDEX + 1);
+        end
+        if (planetGameObject:getName() == "Eri" and landedShipGo:getId() ~= MINERVA_GO_ID) then
+            minimapComp:setCompassGameObjectId(MINERVA_COMPASS_INDEX, MINERVA_GO_ID);
+            minimapComp:setCompassImage(MINERVA_COMPASS_INDEX, "CompassGold.png");
+            minimapComp:setCompassToolTipText(MINERVA_COMPASS_INDEX, "Minerva");
+        else
+            minimapComp:setCompassGameObjectId(MINERVA_COMPASS_INDEX, "0");
+        end
         
          if (planetGameObject:getName() == "Corba") then
             -- Quester
@@ -207,10 +260,41 @@ Universum_0["disconnect"] = function()
     AppStateManager:getGameObjectController():undoAll();
 end
 
+-- Left click (rising edge) on a sun, planet or moon: shows its name as surface label for PLANET_LABEL_DURATION seconds.
+local function updatePlanetLabel()
+    if (planetLabel == nil) then
+        return;
+    end
+
+    local mouseState = InputDeviceCore:getMouse():getMouseState();
+    local isDown = mouseState:buttonDown(Mouse.MB_LEFT);
+    local pressed = (isDown == true and planetLabelMouseWasDown == false);
+    planetLabelMouseWasDown = isDown;
+    if (pressed == false) then
+        return;
+    end
+
+    local body = universumComp:getCelestialBodyAtScreenPosition(mouseState.X.abs, mouseState.Y.abs);
+    if (body == nil) then
+        return;
+    end
+    body = AppStateManager:getGameObjectController():castGameObject(body);
+
+    planetLabel:setActivated(false);
+    planetLabel:setSurfaceTargetId(body:getId());
+    planetLabel:setSurfaceRadius(universumComp:getCelestialBodyRadius(body));
+    planetLabel:setCaptionCount(1);
+    planetLabel:setCaption(body:getName());
+    planetLabel:setSpeechDuration(PLANET_LABEL_DURATION);
+    planetLabel:setActivated(true);
+end
+
 Universum_0["update"] = function(dt)
    if (window:isActivated() == true) then
        landDegreeText:setCaption("Landing Degree: " .. universumComp:getCurrentLandingPlanetGradient());
    end
+
+   updatePlanetLabel();
 end
 
 -- No per-frame logic needed here -- the UniversumComponent handles

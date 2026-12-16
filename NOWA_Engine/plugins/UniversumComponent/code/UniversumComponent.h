@@ -415,6 +415,24 @@ namespace NOWA
         /** @brief Converts a world position to a universe position. */
         Ogre::Vector3 worldToUniversePosition(const Ogre::Vector3& worldPosition) const;
 
+        /**
+         * @brief   Gets the sun, planet or moon under a screen position, e.g. the mouse cursor (ray from the active camera against the body spheres).
+         * @note    The bodies are tested as spheres (planets and moons with their outermost terrain radius), not via polygons, so that also a far away
+         *          planet of which only a few pixels are visible is found. The nearest hit along the ray wins.
+         * @param   screenX     The x position in pixels (e.g. mouse X.abs).
+         * @param   screenY     The y position in pixels (e.g. mouse Y.abs).
+         * @return  The game object of the body, or nullptr (nil in Lua), if the ray hits no body.
+         */
+        GameObject* getCelestialBodyAtScreenPosition(int screenX, int screenY);
+
+        /**
+         * @brief   Gets the radius of a sun, planet or moon: PlanetTerraComponent = outermost terrain radius, PlanetSunComponent = its radius,
+         *          else half of the largest extent of the game object.
+         * @param   bodyGameObject  The game object of the body.
+         * @return  The radius, 0 if it can not be determined.
+         */
+        Ogre::Real getCelestialBodyRadius(GameObject* bodyGameObject) const;
+
         /** @brief Converts a universe orientation to a world orientation. */
         Ogre::Quaternion universeToWorldOrientation(const Ogre::Quaternion& universeOrientation) const;
 
@@ -441,6 +459,49 @@ namespace NOWA
          * @param[in] omega    Angular velocity of the ship in rad/s (world space, axis * rate).
          */
         void setShipMotion(const Ogre::Vector3& velocity, const Ogre::Vector3& omega);
+
+        // ---- Ship parts (walkable ship made of many game objects, e.g. the Minerva) ----------------------------------------
+        // A walkable ship consists of one flight body (a PhysicsActiveComponent game object, e.g. the hull) and many part game objects
+        // (rooms, doors, props with static/kinematic physics). While the ship is piloted near a planet (not in the inverse free flight and
+        // not landed) the scene nodes of all parts hang under the scene node of the flight body and their physics is off, so they follow
+        // the flight body without any setPosition per frame. In the inverse free flight and after landing the parts are released: their
+        // nodes go back to their old parent at the current pose, their bodies are set there once and switched on again, so the character
+        // can walk inside. After a landing the parts (and the flight body) are registered as surface objects of the landed planet/moon.
+
+        /**
+         * @brief Sets the walkable ship: the flight body and the TagName of all its parts.
+         * @param[in] flightGameObject The game object with the PhysicsActiveComponent that flies and lands (it is the player game object while piloted).
+         * @param[in] tagName          TagName of all part game objects (the flight body itself is skipped). Empty removes the ship parts.
+         * @note  The flight body is made not collidable while the parts are released (the character walks inside its convex hull).
+         */
+        void setShipParts(GameObject* flightGameObject, const Ogre::String& tagName);
+
+        /**
+         * @brief Sets whether the walkable ship is piloted right now (character sits on the pilot seat).
+         *        Only a piloted ship gets its parts attached when it flies near a planet.
+         */
+        void setShipPiloted(bool piloted);
+
+        /** @brief Gets whether the walkable ship is piloted. */
+        bool getShipPiloted(void) const;
+
+        /** @brief True while the ship parts hang under the flight body (physics of the parts off, character must stay seated). */
+        bool areShipPartsAttached(void) const;
+
+        /**
+         * @brief Sets the height of the flight body origin above the ground when landed (e.g. landing gear length). Only used while the
+         *        flight body of setShipParts is the player game object. 0 = half the height of the flight body + 0.5 (as for every other ship).
+         */
+        void setShipLandingHeight(Ogre::Real landingHeight);
+
+        /** @brief Gets the landing height of the walkable ship. */
+        Ogre::Real getShipLandingHeight(void) const;
+
+        /**
+         * @brief Gets the current landing state as text: "None" (open space), "Approaching" (near a planet/moon, flying),
+         *        "Landing" (landing autopilot), "Landed" or "TakingOff" (takeoff autopilot).
+         */
+        Ogre::String getLandingStateName(void) const;
 
         // Setter/Getter (bei den anderen public Set/Get-Methoden)
         /**
@@ -511,6 +572,14 @@ namespace NOWA
             Ogre::Vector3 savedWorldPosition = Ogre::Vector3::ZERO;         // World position at connect() for disconnect() restore
             Ogre::Quaternion savedWorldOrientation = Ogre::Quaternion::IDENTITY;
             bool bWasVisible = true;
+            // True between hideSurfaceObjects and showSurfaceObjects. A second hide (e.g. an orbit resumed that was never paused) must not
+            // capture again: it would store the HIDDEN state as bWasVisible/activation states and the object never came back.
+            bool hidden = false;
+
+            // The editor shows the 64x64 PlanetTerra mesh, while simulating the LOD terrain is rendered, which can be many metres higher (Minerva was 11 m
+            // under ground). Radial shift onto the LOD ground, the same for all objects of a cluster (a ship stays rigid). Computed once at the first show.
+            Ogre::Vector3 groundShift = Ogre::Vector3::ZERO;
+            bool groundShiftComputed = false;
 
             // Per-component activation snapshot, taken at hideSurfaceObjects() time
             // and consumed at showSurfaceObjects()/restoreAllSurfaceObjects() time via
@@ -537,7 +606,10 @@ namespace NOWA
             float gravityStrength = 0.0f; // Computed from radius: larger = stronger
             Ogre::Vector3 currentPosition = Ogre::Vector3::ZERO;
             Ogre::Quaternion currentOrientation = Ogre::Quaternion::IDENTITY;
-            std::vector<SurfaceObject> surfaceObjects; // GOs placed on this body's surface
+            std::vector<SurfaceObject> surfaceObjects;         // GOs placed on this body's surface
+            Ogre::Vector3 startPosition = Ogre::Vector3::ZERO; // World pose of the body at simulation start, put back when the simulation stops
+            Ogre::Quaternion startOrientation = Ogre::Quaternion::IDENTITY;
+            bool hasStartPose = false;
         };
 
         struct SolarSystem
@@ -552,7 +624,10 @@ namespace NOWA
             Ogre::Vector3 sunUniversePosition = Ogre::Vector3::ZERO;              // Sun position in universe space, taken at connect
             Ogre::Quaternion sunUniverseOrientation = Ogre::Quaternion::IDENTITY; // Sun orientation in universe space, taken at connect
             bool hasSunUniversePosition = false;
-            bool sunMadeDynamic = false; // Sun GO (static PhysicsArtifactComponent body) switched to dynamic for the inverse free flight
+            bool sunMadeDynamic = false;                          // Sun GO (static PhysicsArtifactComponent body) switched to dynamic for the inverse free flight
+            Ogre::Vector3 sunStartPosition = Ogre::Vector3::ZERO; // World pose of the sun at simulation start, put back when the simulation stops
+            Ogre::Quaternion sunStartOrientation = Ogre::Quaternion::IDENTITY;
+            bool hasSunStartPose = false;
         };
 
         enum class LandingState : unsigned int
@@ -664,6 +739,12 @@ namespace NOWA
 
         unsigned long getInnermostOverlapId() const;
 
+        // Leaving the area of interest of a body: resume its orbit (and pause the next inner overlapping body, if any)
+        void finishOrbitResume(unsigned long bodyId, unsigned long gameObjectId);
+
+        // Hysteresis for leaving a body: its orbit resumes only once the player is clearly outside, see pendingResumeBodyId
+        void updatePendingOrbitResume(void);
+
         void applyShipMovement(GameObjectPtr shipGo, const Ogre::Vector3& velocity, const Ogre::Quaternion& targetOrient, float orientStrength);
         void setPlayerInputLock(bool locked);
         void updateLandingStateMachine(Ogre::Real dt);
@@ -694,11 +775,95 @@ namespace NOWA
         // Sends the inverse frame orientation to the sky postprocess material (sky cubemap is fixed in the universe)
         void applySkyRotation(void);
 
+        // Phase 2 atmosphere: finds the nearest planet with atmosphere (ProceduralPlanetComponent) and feeds the sky pass constants of NOWASkyPostprocess.
+        // sunDirection = direction TO the sun as used for the lighting (faked day/night on the surface)
+        void updatePlanetAtmosphere(const Ogre::Vector3& cameraPosition, const Ogre::Vector3& sunDirection, Ogre::Real dt);
+
+        // Atmosphere of a further planet (not the nearest one): only its glow in the sky pass, no haze, no sun disk, no clouds
+        struct ExtraAtmosphere
+        {
+            Ogre::Vector3 centre = Ogre::Vector3::ZERO;       // World position of the planet (made camera relative in the render closure)
+            Ogre::Vector4 radii = Ogre::Vector4::ZERO;        // Planet radius, atmosphere radius, scale height, intensity
+            Ogre::Vector4 sunDirection = Ogre::Vector4::ZERO; // Direction from the planet to its sun, w = density
+            Ogre::Vector3 color = Ogre::Vector3::ZERO;        // Rayleigh colour
+            Ogre::Vector3 sunset = Ogre::Vector3::ZERO;       // Mie tint when the sun is low
+        };
+
+        // Number of further atmospheres the sky shader can draw besides the nearest one (atmoCentre1 .. atmoCentre3 in NOWASkyPostprocess_ps)
+        static constexpr size_t MaxExtraAtmospheres = 3;
+
+        // Writes the atmosphere constants into the sky material and the haze materials (render thread closure), enabled = false switches the atmosphere off.
+        // hazeScale = strength of the haze on objects (phase 3), 0 = none
+        // planetCentre = world position of the planet: the closure makes it relative to the rendering camera on the render thread (exact for the frame).
+        // extraAtmospheres = the next nearest planets (at most MaxExtraAtmospheres), drawn as glow in the sky only.
+        void applyAtmosphereShaderConstants(bool enabled, const Ogre::Vector3& planetCentre, const Ogre::Vector4& radii, const Ogre::Vector3& sunDirection, Ogre::Real density, const Ogre::Vector3& atmosphereColor, const Ogre::Vector3& sunsetColor,
+            Ogre::Real hazeScale, const std::vector<ExtraAtmosphere>& extraAtmospheres);
+
+        // Phase 3: enables/disables the PlanetHaze (or PlanetHazeMsaa) compositor node in the primary workspace. Only acts when the wish, the workspace or MSAA changed.
+        void updatePlanetHazeNode(bool wanted);
+
+        // Phase 4: writes the cloud shell of the planet into the Clouds materials (CloudsComponent shader). planetCentre.w: 1 = shell, -1 = no clouds,
+        // 0 = old world-Y layer. shell: x = bottom radius, y = top radius, z = coverage. persistent = false writes once and removes the closure (reset).
+        void applyCloudShellConstants(const Ogre::Vector4& planetCentre, const Ogre::Quaternion& inversePlanetOrientation, const Ogre::Vector4& shell, bool persistent);
+
+        /**
+         * @brief   Diagnostic: logs the cloud shell state ("planet ...", "none: ...", "not updated: ...") once whenever it changes.
+         */
+        void logCloudShellState(const Ogre::String& state);
+
+        // Shows the sun game object again that was hidden inside an atmosphere
+        void restoreHiddenSun(void);
+
         // Current world position of the sun of the given system (from the universe frame if known, else from the scene node)
         Ogre::Vector3 getSunWorldPosition(const SolarSystem& system, const GameObjectPtr& sunGo) const;
 
         // Places the sun GOs through the universe frame (kinematic, like the planets)
         void placeSunsThroughFrame(void);
+
+        // Attaches or releases the ship parts depending on piloted / free flight / landed (see setShipParts)
+        void updateShipParts(void);
+
+        // Hangs the nodes of all ship parts under the flight body node and switches their physics off
+        void attachShipParts(GameObjectPtr flightGo);
+
+        // Turns the flight body upright in the world (character gravity in space is world -Y) and the universe frame by the same rotation around it
+        bool levelShipForFreeFlight(GameObjectPtr flightGo, Ogre::Quaternion& outLevelOrientation);
+
+        // Puts the nodes of all ship parts back to their old parent at the current pose and switches their physics on there
+        // (overrideOrientation: the flight body was just turned to this orientation, its body may still report the old one)
+        void releaseShipParts(GameObjectPtr flightGo, bool overrideOrientation, const Ogre::Quaternion& orientation);
+
+        // Removes the ship parts and the flight body from the surface object lists of all planets and moons
+        void removeShipPartsFromSurfaceObjects(void);
+
+        // Puts the flight body into the Newton world (attached: it flies and collides) or takes it out (released: the character walks inside
+        // its convex hull). Attention: a not collidable shape is NOT enough in Newton 4: the contacts of a not collidable shape are still fully
+        // calculated (collision mode only drops the points at the end), so the 45 m hull over the room tree collisions cost ~180 ms per step.
+        void setShipFlightBodyInWorld(GameObject* flightGo, bool inWorld);
+
+        // Registers the ship parts and the flight body as surface objects of the given planet or moon (after a landing)
+        void registerShipPartsOnBody(unsigned long bodyId);
+
+        // Puts every ship part back to its pose from simulation start (attached parts are released first)
+        void restoreShipParts(bool isDestroying);
+
+        // Puts every planet, moon and sun back to its world pose of the simulation start (the orbits and the free flight moved them)
+        void restoreBodyStartPoses(void);
+
+        // Ogre-Next does not update a moved SCENE_STATIC node (transform and culling bounds) by itself: notifies the scene manager for every static node of the given game objects
+        void notifyStaticNodesDirty(const std::vector<unsigned long>& gameObjectIds);
+
+        // Diagnostic: logs for every surface object of the body where its node really is on the render thread (derived position, world AABB, visibility,
+        // static, rendering distance, camera distance, height above the body centre compared with the camera)
+        void logSurfaceObjectsRenderState(const OrbitalBody& body, const Ogre::String& tag);
+
+        // Computes SurfaceObject::groundShift for the body: objects closer than 60 m form a cluster. Clusters of 10+ objects (ships, buildings) that are
+        // tilted 2..45 deg are turned upright (radial) rigidly around the object nearest to their centre. Then the cluster is lifted along its radial
+        // direction until every object is at least as high above the LOD ground as it was above the editor ground (nothing ends up under ground).
+        void computeSurfaceGroundShift(OrbitalBody& body);
+
+        // Adds the movable objects of the attached ship parts to the given list (landing rays must not hit the own ship)
+        void appendShipPartMovables(std::vector<Ogre::MovableObject*>& movableObjects) const;
 
     private:
         void handleSceneParsed(EventDataPtr eventData);
@@ -757,6 +922,38 @@ namespace NOWA
         bool freeFlightActive = false;
         Ogre::Vector3 shipMotionVelocity = Ogre::Vector3::ZERO;
         Ogre::Vector3 shipMotionOmega = Ogre::Vector3::ZERO;
+        // Walkable ship (see setShipParts)
+        struct ShipPart
+        {
+            unsigned long gameObjectId = 0ul;
+            Ogre::SceneNode* sceneNode = nullptr;
+            Ogre::SceneNode* originalParentNode = nullptr;
+            bool wasStatic = false;
+            bool staticCaptured = false;
+            Ogre::Vector3 savedWorldPosition = Ogre::Vector3::ZERO; // Pose at simulation start, restored when the simulation stops
+            Ogre::Quaternion savedWorldOrientation = Ogre::Quaternion::IDENTITY;
+            Ogre::Vector3 localPosition = Ogre::Vector3::ZERO; // Fixed pose in the ship (relative to the flight body), from the poses at simulation start
+            Ogre::Quaternion localOrientation = Ogre::Quaternion::IDENTITY;
+            Ogre::Vector3 releasedPosition = Ogre::Vector3::ZERO; // World pose at the last release
+            Ogre::Quaternion releasedOrientation = Ogre::Quaternion::IDENTITY;
+        };
+        std::vector<ShipPart> shipParts;
+        unsigned long shipFlightGameObjectId = 0ul;
+        Ogre::String shipPartsTagName;
+        Ogre::Vector3 shipFlightSavedPosition = Ogre::Vector3::ZERO;
+        Ogre::Quaternion shipFlightSavedOrientation = Ogre::Quaternion::IDENTITY;
+        bool shipFlightSavedCollidable = true;
+        bool shipFlightSavedActivated = true;
+        // [SHIP-DIAG] log every 120 updates while the ship flight body is the player
+        unsigned int shipDiagCounter = 0;
+        bool shipPiloted = false;
+        bool shipPartsAttached = false;
+        unsigned long shipPartsRegisteredBodyId = 0ul; // Body the parts were registered on by registerShipPartsOnBody (0 = none)
+
+        // Diagnostic of showSurfaceObjects: second log some frames later (does a node jump back?)
+        unsigned long surfaceDiagBodyId = 0ul;
+        int surfaceDiagFramesLeft = 0;
+        Ogre::Real shipLandingHeight = 0.0f;
         bool postInitDone;
         bool loadedFromFile;             // True when solarSystems were restored from scene XML -- skip generateUniverse.
         Ogre::Light* cachedSunLight;     // Raw ptr to the hijacked scene directional light
@@ -776,6 +973,10 @@ namespace NOWA
         // Destroyed in destroyUniverse.
         std::vector<PlanetOrbitObserver*> planetObservers;
         std::set<unsigned long> activeTriggerOverlaps;
+        // Body whose area of interest the player left, but whose orbit is still paused until the player is pendingResumeDistance away from
+        // its centre. Without it the ship flapped at the edge: leave -> orbit resumes -> the planet moves into the ship again -> enter -> pause.
+        unsigned long pendingResumeBodyId = 0ul;
+        Ogre::Real pendingResumeDistance = 0.0f;
 
         // Texture pools built once per generateUniverse() call from TerrainTextures group.
         std::vector<Ogre::String> sunTextures;
@@ -800,6 +1001,28 @@ namespace NOWA
         float landingDebugTimer;
         float fakeLightElapsed;
         float fakeLightAxialSpeed;
+        // Spin axis of the body the player landed on (world, frozen with the planet): the faked sun turns around it (day/night)
+        Ogre::Vector3 landingSpinAxis;
+
+        // Planet atmosphere (sky pass): the planet whose atmosphere is drawn, searched a few times per second
+        unsigned long atmospherePlanetId = 0ul;
+        // The next nearest planets with atmosphere (at most MaxExtraAtmospheres, nearest first): their glow is drawn in the sky too
+        std::vector<unsigned long> atmosphereExtraPlanetIds;
+        Ogre::Real atmosphereSearchTimer = 0.0f;
+        // Diagnostic: position of the camera game object (Camera GameObject Id) vs. the rendering camera, logged every 2 s
+        Ogre::Vector3 diagCameraGameObjectPosition = Ogre::Vector3::ZERO;
+        Ogre::Real atmosphereDiagTimer = 0.0f;
+        bool atmosphereShaderActive = false;
+        // The sun game object is hidden while the camera is inside an atmosphere: the sky pass draws the faked sun disk instead
+        unsigned long hiddenSunGameObjectId = 0ul;
+        // Haze on objects (phase 3): state of the PlanetHaze compositor node, the workspace it was set for (a new workspace starts with it disabled)
+        Ogre::CompositorWorkspace* hazeWorkspace = nullptr;
+        bool hazeNodeEnabled = false;
+        bool hazeNodeMsaa = false;
+        // Clouds (phase 4): planet shell constants were written (reset sets them back to zero)
+        bool cloudShellActive = false;
+        // Diagnostic: last logged cloud shell state
+        Ogre::String lastCloudShellState;
         bool shadowsConfiguredForSurface;
         bool landingContactActive;
         float landingContactTimer;

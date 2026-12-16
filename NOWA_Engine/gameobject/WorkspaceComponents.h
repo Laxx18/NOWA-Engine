@@ -238,6 +238,17 @@ namespace NOWA
         Ogre::CompositorWorkspace* getWorkspace(void) const;
 
         /**
+         * @brief Enables or disables a postprocess compositor node (custom_id Ogre/Postprocess) that is not driven by a CompositorEffectBaseComponent,
+         *        e.g. the planet haze (PlanetHaze / PlanetHazeMsaa) of the UniversumComponent, and reconnects all nodes if something changed.
+         *        Depth based nodes ("in 2 depthTexture") get the depth texture automatically. Runs on the render thread and waits.
+         * @param nodeName               The compositor node to enable or disable.
+         * @param enabled                true to enable the node.
+         * @param otherNodeNameToDisable Optional node that is disabled in the same step (e.g. the MSAA variant of the node), may be empty.
+         * @return false if there is no workspace or the node does not exist in it.
+         */
+        bool setPostprocessNodeEnabled(const Ogre::String& nodeName, bool enabled, const Ogre::String& otherNodeNameToDisable);
+
+        /**
          * @brief Renders a world rectangle in the x/y plane with an orthographic view along -Z into an own texture and saves it as image,
          *        e.g. the whole level for a map. Uses the workspace definition of this component (same look: HDR, SSAO, water, ...), only without
          *        MyGUI and without the objects in RENDER_QUEUE_ALWAYS_PRESENT (speech bubbles). The camera of this component is switched to

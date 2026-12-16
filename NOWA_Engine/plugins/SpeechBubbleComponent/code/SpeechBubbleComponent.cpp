@@ -186,6 +186,10 @@ namespace NOWA
         highlight(new Variant(SpeechBubbleComponent::AttrHighlight(), true, this->attributes)),
         shadow(new Variant(SpeechBubbleComponent::AttrShadow(), true, this->attributes)),
         popIn(new Variant(SpeechBubbleComponent::AttrPopIn(), true, this->attributes)),
+        surfaceLabel(new Variant(SpeechBubbleComponent::AttrSurfaceLabel(), false, this->attributes)),
+        surfaceTargetId(new Variant(SpeechBubbleComponent::AttrSurfaceTargetId(), static_cast<unsigned long>(0), this->attributes, true)),
+        surfaceRadius(new Variant(SpeechBubbleComponent::AttrSurfaceRadius(), 0.0f, this->attributes)),
+        labelScreenSize(new Variant(SpeechBubbleComponent::AttrLabelScreenSize(), 0.03f, this->attributes)),
         captionCount(new Variant(SpeechBubbleComponent::AttrCaptionCount(), static_cast<unsigned int>(1), this->attributes))
     {
         this->captionCount->addUserData(GameObject::AttrActionNeedRefresh());
@@ -225,6 +229,15 @@ namespace NOWA
         this->highlight->setDescription("Draws a cartoon like gloss band at the top left of the bubble.");
         this->shadow->setDescription("Draws a drop shadow behind the bubble.");
         this->popIn->setDescription("The bubble pops in with a short overshooting scale each time a caption appears.");
+        this->surfaceLabel->setDescription("Label mode for large bodies like planets: the bubble sits on the surface of the surface target (or of this game object) "
+                                           "on the side towards the active camera, always faces the camera and keeps a constant size on the screen (Label Screen Size). "
+                                           "The surface radius is half of the largest extent of the target game object. Offset Position and Orientation Target Id are not used then.");
+        this->surfaceTargetId->setDescription("Surface label mode: the game object on whose surface the label sits, e.g. a planet. 0 uses this game object. "
+                                              "So one speech bubble (e.g. on a manager game object) can label any planet, set it in Lua via setSurfaceTargetId.");
+        this->surfaceRadius->setDescription("Surface label mode: radius of the surface, e.g. the planet radius (set in Lua via UniversumComponent:getCelestialBodyRadius). "
+                                            "0 uses half of the largest extent of the surface target.");
+        this->labelScreenSize->setDescription("Surface label mode: height of one text line in world units per unit of distance to the camera. "
+                                              "0.03 is about 3.5 percent of the screen height at a vertical field of view of 45 degrees.");
 
         this->textColor->addUserData(GameObject::AttrActionColorDialog());
         this->bubbleColor->addUserData(GameObject::AttrActionColorDialog());
@@ -524,6 +537,26 @@ namespace NOWA
             this->popIn->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SurfaceLabel")
+        {
+            this->surfaceLabel->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SurfaceTargetId")
+        {
+            this->surfaceTargetId->setValue(XMLConverter::getAttribUnsignedLong(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SurfaceRadius")
+        {
+            this->surfaceRadius->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "LabelScreenSize")
+        {
+            this->labelScreenSize->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.03f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         this->setCaptionCount(std::max(this->captionCount->getUInt(), 1u));
 
@@ -575,6 +608,10 @@ namespace NOWA
         clonedCompPtr->setHighlight(this->highlight->getBool());
         clonedCompPtr->setShadow(this->shadow->getBool());
         clonedCompPtr->setPopIn(this->popIn->getBool());
+        clonedCompPtr->setSurfaceLabel(this->surfaceLabel->getBool());
+        clonedCompPtr->setSurfaceTargetId(this->surfaceTargetId->getULong());
+        clonedCompPtr->setSurfaceRadius(this->surfaceRadius->getReal());
+        clonedCompPtr->setLabelScreenSize(this->labelScreenSize->getReal());
 
         clonedCompPtr->setActivated(this->activated->getBool());
 
@@ -809,6 +846,22 @@ namespace NOWA
         {
             this->setPopIn(attribute->getBool());
         }
+        else if (SpeechBubbleComponent::AttrSurfaceLabel() == attribute->getName())
+        {
+            this->setSurfaceLabel(attribute->getBool());
+        }
+        else if (SpeechBubbleComponent::AttrSurfaceTargetId() == attribute->getName())
+        {
+            this->setSurfaceTargetId(attribute->getULong());
+        }
+        else if (SpeechBubbleComponent::AttrSurfaceRadius() == attribute->getName())
+        {
+            this->setSurfaceRadius(attribute->getReal());
+        }
+        else if (SpeechBubbleComponent::AttrLabelScreenSize() == attribute->getName())
+        {
+            this->setLabelScreenSize(attribute->getReal());
+        }
         else
         {
             // The indexed captions are created at runtime, so they can only be matched
@@ -1006,6 +1059,30 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "PopIn"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->popIn->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "SurfaceLabel"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->surfaceLabel->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "SurfaceTargetId"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->surfaceTargetId->getULong())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "SurfaceRadius"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->surfaceRadius->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "LabelScreenSize"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->labelScreenSize->getReal())));
         propertiesXML->append_node(propertyXML);
     }
 
@@ -1840,12 +1917,15 @@ namespace NOWA
             this->popInTime += dt;
             popScale = popInScale(this->popInTime);
         }
+        if (false == this->surfaceLabel->getBool() || false == this->placeSurfaceLabel(anchorLift, popScale))
+        {
         this->textNode->setScale(Ogre::Vector3(popScale, popScale, popScale));
         this->textNode->setPosition(this->offsetPosition->getVector3() + Ogre::Vector3(0.0f, anchorLift * popScale, 0.0f));
 
         // The orientation is read back from the node further down, so it has to be
         // updated AFTER the position has been corrected.
         this->updateOrientation();
+        }
 
         // ---- Colours -------------------------------------------------------
         const Ogre::Vector4 bc = this->bubbleColor->getVector4();
@@ -2577,6 +2657,119 @@ namespace NOWA
         this->popIn->setValue(popIn);
     }
 
+    void SpeechBubbleComponent::setSurfaceLabel(bool surfaceLabel)
+    {
+        this->surfaceLabel->setValue(surfaceLabel);
+    }
+
+    bool SpeechBubbleComponent::getSurfaceLabel(void) const
+    {
+        return this->surfaceLabel->getBool();
+    }
+
+    void SpeechBubbleComponent::setSurfaceTargetId(unsigned long surfaceTargetId)
+    {
+        // Read on the render thread in placeSurfaceLabel, an unsigned long write is fine there (a label shows at worst one frame on the old target)
+        this->surfaceTargetId->setValue(surfaceTargetId);
+    }
+
+    unsigned long SpeechBubbleComponent::getSurfaceTargetId(void) const
+    {
+        return this->surfaceTargetId->getULong();
+    }
+
+    void SpeechBubbleComponent::setSurfaceRadius(Ogre::Real surfaceRadius)
+    {
+        this->surfaceRadius->setValue(std::max(surfaceRadius, 0.0f));
+    }
+
+    Ogre::Real SpeechBubbleComponent::getSurfaceRadius(void) const
+    {
+        return this->surfaceRadius->getReal();
+    }
+
+    void SpeechBubbleComponent::setLabelScreenSize(Ogre::Real labelScreenSize)
+    {
+        this->labelScreenSize->setValue(std::max(labelScreenSize, 0.001f));
+    }
+
+    Ogre::Real SpeechBubbleComponent::getLabelScreenSize(void) const
+    {
+        return this->labelScreenSize->getReal();
+    }
+
+    bool SpeechBubbleComponent::placeSurfaceLabel(Ogre::Real anchorLift, Ogre::Real popScale)
+    {
+        Ogre::Camera* camera = AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCamera();
+        if (nullptr == camera || nullptr == this->textNode)
+        {
+            return false;
+        }
+
+        GameObject* target = this->gameObjectPtr.get();
+        if (0ul != this->surfaceTargetId->getULong())
+        {
+            GameObjectPtr targetPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->surfaceTargetId->getULong());
+            if (nullptr == targetPtr)
+            {
+                return false;
+            }
+            target = targetPtr.get();
+        }
+        if (nullptr == target || nullptr == target->getSceneNode())
+        {
+            return false;
+        }
+
+        Ogre::SceneNode* parentNode = this->textNode->getParentSceneNode();
+        if (nullptr == parentNode)
+        {
+            return false;
+        }
+
+        const Ogre::Vector3 cameraPosition = camera->getDerivedPosition();
+        const Ogre::Quaternion cameraOrientation = camera->getDerivedOrientation();
+
+        // Surface point towards the camera. Radius: Surface Radius, or half of the largest extent of the target.
+        const Ogre::Vector3 center = target->getSceneNode()->_getDerivedPositionUpdated();
+        Ogre::Real surfaceRadius = this->surfaceRadius->getReal();
+        if (surfaceRadius <= 0.0f)
+        {
+            const Ogre::Vector3 size = target->getSize();
+            surfaceRadius = std::max(size.x, std::max(size.y, size.z)) * 0.5f;
+        }
+
+        Ogre::Vector3 toCamera = cameraPosition - center;
+        const Ogre::Real cameraDistance = toCamera.normalise();
+        if (cameraDistance < 0.0001f)
+        {
+            return false;
+        }
+        // Camera inside the body (or on its surface): the label stays just in front of the camera
+        const Ogre::Vector3 surfacePoint = center + toCamera * std::min(surfaceRadius, cameraDistance * 0.99f);
+
+        // Constant size on the screen: one text line is labelScreenSize world units high per unit of distance to the camera
+        const Ogre::Real distanceToLabel = std::max((cameraPosition - surfacePoint).length(), 0.01f);
+        const Ogre::Real charHeight = std::max(this->charHeight->getReal(), 0.0001f);
+        const Ogre::Real worldScale = popScale * distanceToLabel * this->labelScreenSize->getReal() / charHeight;
+
+        // Facing the camera like the screen (camera up = text up). The tail tip ends at the surface point, the bubble grows upwards on the screen.
+        const Ogre::Quaternion worldOrientation = cameraOrientation;
+        const Ogre::Vector3 worldPosition = surfacePoint + worldOrientation * Ogre::Vector3(0.0f, anchorLift * worldScale, 0.0f);
+
+        // The text node is a child of the own game object node: convert the world transform into its local space
+        const Ogre::Vector3 parentPosition = parentNode->_getDerivedPositionUpdated();
+        const Ogre::Quaternion parentOrientation = parentNode->_getDerivedOrientationUpdated();
+        const Ogre::Vector3 parentScale = parentNode->_getDerivedScaleUpdated();
+        const Ogre::Quaternion parentInverse = parentOrientation.Inverse();
+
+        this->textNode->setPosition((parentInverse * (worldPosition - parentPosition)) / parentScale);
+        this->textNode->setOrientation(parentInverse * worldOrientation);
+        this->textNode->setScale(Ogre::Vector3(worldScale, worldScale, worldScale) / parentScale);
+        this->movableText->setOrientationOverride(worldOrientation);
+        return true;
+    }
+
     bool SpeechBubbleComponent::getPopIn(void) const
     {
         return this->popIn->getBool();
@@ -2840,6 +3033,11 @@ namespace NOWA
         instance->setOrientationTargetId(Ogre::StringConverter::parseUnsignedLong(id));
     }
 
+    void setInternalSurfaceTargetId(SpeechBubbleComponent* instance, const Ogre::String& id)
+    {
+        instance->setSurfaceTargetId(Ogre::StringConverter::parseUnsignedLong(id));
+    }
+
     void SpeechBubbleComponent::createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
     {
         module(lua)[class_<SpeechBubbleComponent, GameObjectComponent>("SpeechBubbleComponent")
@@ -2900,6 +3098,14 @@ namespace NOWA
                 .def("getShadow", &SpeechBubbleComponent::getShadow)
                 .def("setPopIn", &SpeechBubbleComponent::setPopIn)
                 .def("getPopIn", &SpeechBubbleComponent::getPopIn)
+                .def("setSurfaceLabel", &SpeechBubbleComponent::setSurfaceLabel)
+                .def("getSurfaceLabel", &SpeechBubbleComponent::getSurfaceLabel)
+                .def("setSurfaceTargetId", &setInternalSurfaceTargetId)
+                .def("getSurfaceTargetId", &SpeechBubbleComponent::getSurfaceTargetId)
+                .def("setSurfaceRadius", &SpeechBubbleComponent::setSurfaceRadius)
+                .def("getSurfaceRadius", &SpeechBubbleComponent::getSurfaceRadius)
+                .def("setLabelScreenSize", &SpeechBubbleComponent::setLabelScreenSize)
+                .def("getLabelScreenSize", &SpeechBubbleComponent::getLabelScreenSize)
                 .def("reactOnSpeechDone", &SpeechBubbleComponent::reactOnSpeechDone)];
 
         LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "class inherits GameObjectComponent", SpeechBubbleComponent::getStaticInfoText());
@@ -2952,6 +3158,17 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "bool getShadow()", "Gets whether a drop shadow is drawn behind the bubble.");
         LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "void setPopIn(bool popIn)", "Sets whether the bubble pops in each time a caption appears.");
         LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "bool getPopIn()", "Gets whether the bubble pops in.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "void setSurfaceLabel(bool surfaceLabel)",
+            "Sets the surface label mode (e.g. planet names): the bubble sits on the surface of the surface target towards the camera, faces the camera and keeps a constant size on the screen.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "bool getSurfaceLabel()", "Gets whether the surface label mode is on.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "void setSurfaceTargetId(string id)", "Sets the game object id, on whose surface the label sits. 0 uses the own game object.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "number getSurfaceTargetId()", "Gets the game object id, on whose surface the label sits.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "void setSurfaceRadius(number surfaceRadius)",
+            "Sets the surface radius in surface label mode, e.g. UniversumComponent:getCelestialBodyRadius(planet). 0 uses half of the largest extent of the target.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "number getSurfaceRadius()", "Gets the surface radius in surface label mode.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "void setLabelScreenSize(number labelScreenSize)",
+            "Sets the label size in surface label mode: text line height in world units per unit of distance to the camera (0.03 = about 3.5 percent of the screen height).");
+        LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "number getLabelScreenSize()", "Gets the label size in surface label mode.");
         LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "void setCaptionCount(int captionCount)", "Sets how many captions are played back one after another.");
         LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "int getCaptionCount()", "Gets how many captions are played back one after another.");
         LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "void setCaptionAt(int index, string caption)", "Sets the caption of the given index.");

@@ -15,13 +15,27 @@
 //
 // cloudMode 1 = Sky Plane: one sample on the bottom plane and one light sample, for 2.5D games / the Steam Deck.
 //
+// Planet shell (cloudPlanetCentre.w > 0, written by UniversumComponent for the nearest planet with clouds): the layer is a spherical
+// shell between the radii cloudPlanetShell.x and .y around the planet centre instead of a world-Y slab, cloudPlanetShell.z is the
+// coverage of that planet. All noise is sampled in planet-local coordinates (cloudPlanetRotation = inverse planet orientation), so
+// the clouds turn with the planet; the weather map is sampled in 3D on the bottom sphere, so there is no seam at the poles.
+// Always volumetric (Sky Plane is ignored). cloudPlanetCentre.w < 0 = universe scene without a planet with clouds nearby: no clouds.
+// All zero (never set, every scene without UniversumComponent) = the old world-Y layer, unless cloudPlanetOnly is set
+// (CloudsComponent 'Planet Only'): then only the planet shell is ever drawn.
+//
 // MSAA: the material Postprocess/CloudsMsaa compiles this file with MSAA=1, the depth buffer is then read as Texture2DMS
 // (sample 0). The component picks the node (Clouds / CloudsMsaa) that matches the workspace.
+//
+// Half resolution: this pass renders into two half-resolution targets (see CloudsCompositorNode.compositor):
+//   target 0 = float4(cloud light, transmittance), target 1 = cloud distance (transmittance weighted, 1e6 = no cloud).
+// The depth of the 2x2 full-resolution pixels is read and the farthest one is used, so sky pixels next to geometry get their
+// clouds; CloudsComposite drops the clouds again on the pixels whose own surface is closer than the cloud distance.
+// The march start is jittered differently every frame (cloudFrameJitter), CloudsTemporal accumulates the frames.
 //
 // All values are pushed every frame from CloudsComponent::update via a tracked closure.
 //-------------------------------
 
-Texture2D<float4> RT : register(t0);  // scene colour
+Texture2D<float4> RT : register(t0);  // scene colour (not read by the half-resolution march, keeps the texture unit layout)
 #if MSAA
 Texture2DMS<float> DepthTex : register(t1);
 #else
@@ -39,6 +53,22 @@ struct PS_INPUT
     float2 uv0 : TEXCOORD0;
 };
 
+struct PS_OUTPUT
+{
+    float4 clouds   : SV_Target0; // rgb = cloud light, a = transmittance
+    float  distance : SV_Target1; // transmittance weighted cloud distance, 1e6 = no cloud
+};
+
+static const float NO_CLOUD_DISTANCE = 1.0e6f;
+
+static PS_OUTPUT noClouds()
+{
+    PS_OUTPUT outPs;
+    outPs.clouds = float4(0.0f, 0.0f, 0.0f, 1.0f);
+    outPs.distance = NO_CLOUD_DISTANCE;
+    return outPs;
+}
+
 struct CloudParams
 {
     float  bottom;
@@ -51,6 +81,10 @@ struct CloudParams
     float  weatherScale;
     float3 windOffset;
     float  evolution;
+    // Planet shell: bottom/top are radii then, coverage is the one of the planet
+    bool   planet;
+    float3 planetCentre;
+    float4 planetRotation;
 };
 
 static const float PI = 3.14159265f;
@@ -61,6 +95,12 @@ static float3 getWorldPos(float2 uv, float rawDepth, float4x4 invViewProjMatrix)
     float4 ndcPos = float4(uv.x * 2.0f - 1.0f, (1.0f - uv.y) * 2.0f - 1.0f, rawDepth, 1.0f);
     float4 worldPos = mul(invViewProjMatrix, ndcPos);
     return worldPos.xyz / worldPos.w;
+}
+
+// Rotates v by the quaternion q (x, y, z, w)
+static float3 rotateByQuaternion(float3 v, float4 q)
+{
+    return v + 2.0f * cross(q.xyz, cross(q.xyz, v) + q.w * v);
 }
 
 static float remap(float v, float lo, float hi, float newLo, float newHi)
@@ -93,14 +133,32 @@ static float heightGradient(float h, float cloudType)
 // Cloud density 0..1 at a world position. cheap = without the detail erosion (light steps).
 static float cloudDensityAt(float3 p, bool cheap, CloudParams cp, out float h)
 {
-    h = saturate((p.y - cp.bottom) / (cp.top - cp.bottom));
+    float3 q;
+    float weather;
+    if (cp.planet)
+    {
+        // Planet-local: height = distance from the centre, the wind shifts the 3D noise field
+        float3 local = rotateByQuaternion(p - cp.planetCentre, cp.planetRotation);
+        float r = max(length(local), 0.001f);
+        h = saturate((r - cp.bottom) / (cp.top - cp.bottom));
+        q = local - cp.windOffset;
 
-    float3 q = float3(p.x - cp.windOffset.x, p.y, p.z - cp.windOffset.z);
+        // Weather in 3D on the bottom sphere: no seam, no stretching at the poles
+        float3 weatherPos = ((local / r) * cp.bottom - cp.windOffset) * cp.weatherScale;
+        weather = ShapeNoise.SampleLevel(samplerShape, weatherPos, 0).r * 0.65f +
+                  ShapeNoise.SampleLevel(samplerShape, weatherPos * 2.71f + float3(0.37f, 0.63f, 0.11f), 0).g * 0.35f;
+    }
+    else
+    {
+        h = saturate((p.y - cp.bottom) / (cp.top - cp.bottom));
 
-    // Weather / coverage: large blobs of the shape noise in XZ, two octaves against visible tiling.
-    float2 weatherUv = q.xz * cp.weatherScale;
-    float weather = ShapeNoise.SampleLevel(samplerShape, float3(weatherUv.x, 0.21f, weatherUv.y), 0).r * 0.65f +
-                    ShapeNoise.SampleLevel(samplerShape, float3(weatherUv.x * 2.71f + 0.37f, 0.63f, weatherUv.y * 2.71f + 0.11f), 0).g * 0.35f;
+        q = float3(p.x - cp.windOffset.x, p.y, p.z - cp.windOffset.z);
+
+        // Weather / coverage: large blobs of the shape noise in XZ, two octaves against visible tiling.
+        float2 weatherUv = q.xz * cp.weatherScale;
+        weather = ShapeNoise.SampleLevel(samplerShape, float3(weatherUv.x, 0.21f, weatherUv.y), 0).r * 0.65f +
+                  ShapeNoise.SampleLevel(samplerShape, float3(weatherUv.x * 2.71f + 0.37f, 0.63f, weatherUv.y * 2.71f + 0.11f), 0).g * 0.35f;
+    }
     float localCoverage = smoothstep(1.0f - cp.coverage - 0.05f, 1.0f - cp.coverage + 0.3f, weather);
     if (localCoverage <= 0.001f)
     {
@@ -123,6 +181,26 @@ static float cloudDensityAt(float3 p, bool cheap, CloudParams cp, out float h)
     float highFrequencyFbm = detail.r * 0.625f + detail.g * 0.25f + detail.b * 0.125f;
     float detailModifier = lerp(highFrequencyFbm, 1.0f - highFrequencyFbm, saturate(h * 8.0f));
     return saturate(remap(density, detailModifier * 0.35f * cp.billow, 1.0f, 0.0f, 1.0f));
+}
+
+// Planet shell: the planet itself shadows the clouds on its night side. 1 = sun visible, 0 = the sun ray from p hits the planet
+// (taken as the sphere of the cloud bottom), soft over half the shell thickness. Without it the night side and the clouds behind
+// the limb (looking toward the sun) got the full sun light with the strong forward scattering and outshone everything.
+static float planetShadow(float3 p, float3 sunDirection, CloudParams cp)
+{
+    if (false == cp.planet)
+    {
+        return 1.0f;
+    }
+    float3 v = p - cp.planetCentre;
+    float b = dot(v, sunDirection);
+    if (b >= 0.0f)
+    {
+        return 1.0f;
+    }
+    float closest = sqrt(max(dot(v, v) - b * b, 0.0f));
+    float softness = (cp.top - cp.bottom) * 0.5f;
+    return smoothstep(cp.bottom - softness, cp.bottom + softness, closest);
 }
 
 // Optical depth toward the sun, steps grow with the distance.
@@ -149,12 +227,13 @@ static float sunTransmittance(float opticalDepth)
     return max(exp(-opticalDepth), exp(-opticalDepth * 0.25f) * 0.7f);
 }
 
-float4 main
+PS_OUTPUT main
 (
     PS_INPUT inPs,
     float4 gl_FragCoord : SV_Position,
 
     uniform float4x4 invViewProjMatrix,
+    uniform float4x4 invViewProjRot,     // inverse of projection * view rotation: camera-relative positions, no precision loss far from the origin
     uniform float3   cameraPosition,
 
     uniform float    cloudMode,
@@ -181,28 +260,42 @@ float4 main
     uniform float    marchSteps,
     uniform float    lightSteps,
     uniform float    maxDistance,
-    uniform float    horizonFade
-) : SV_Target
-{
-    float3 sceneColor = RT.Sample(samplerBilinear, inPs.uv0).rgb;
+    uniform float    horizonFade,
 
-    if (cloudCoverage <= 0.0f || cloudDensity <= 0.0f)
+    uniform float4   cloudPlanetCentre,
+    uniform float4   cloudPlanetRotation,
+    uniform float4   cloudPlanetShell,
+    uniform float    cloudFrameJitter,
+    uniform float    cloudPlanetOnly
+)
+{
+    const bool planetShell = cloudPlanetCentre.w > 0.5f;
+    // Universe scene, no planet with clouds near: no clouds at all (the world-Y layer would hang in space)
+    // 'Planet Only' (universe scene): never the world-Y layer, also not while the UniversumComponent sends nothing (editor)
+    if (cloudPlanetCentre.w < -0.5f || (cloudPlanetOnly > 0.5f && false == planetShell) || cloudDensity <= 0.0f || (false == planetShell && cloudCoverage <= 0.0f) || (true == planetShell && cloudPlanetShell.z <= 0.0f))
     {
-        return float4(sceneColor, 1.0f);
+        return noClouds();
     }
 
-    int2 pixel = int2(gl_FragCoord.xy);
+    // Half resolution: the 2x2 full-resolution depth pixels of this pixel, the farthest surface wins.
+    int2 pixel = int2(gl_FragCoord.xy) * 2;
+    float surfaceDistance = 0.0f;
+    [unroll]
+    for (int k = 0; k < 4; ++k)
+    {
+        int2 fullPixel = pixel + int2(k & 1, k >> 1);
 #if MSAA
-    float rawDepth = DepthTex.Load(pixel, 0).x;
+        float rawDepth = DepthTex.Load(fullPixel, 0).x;
 #else
-    float rawDepth = DepthTex.Load(int3(pixel, 0)).x;
+        float rawDepth = DepthTex.Load(int3(fullPixel, 0)).x;
 #endif
+        const bool isSky = rawDepth <= 0.000001f || rawDepth >= 0.999999f;
+        surfaceDistance = max(surfaceDistance, isSky ? 1.0e9f : length(getWorldPos(inPs.uv0, rawDepth, invViewProjRot)));
+    }
 
     // The ray direction comes from a point in the middle of the depth range, which is valid for sky pixels too
     // (reverse depth: the sky has depth 0, its reconstructed position would be at infinity).
-    float3 rayDir = normalize(getWorldPos(inPs.uv0, 0.5f, invViewProjMatrix) - cameraPosition);
-    const bool isSky = rawDepth <= 0.000001f || rawDepth >= 0.999999f;
-    float surfaceDistance = isSky ? 1.0e9f : length(getWorldPos(inPs.uv0, rawDepth, invViewProjMatrix) - cameraPosition);
+    float3 rayDir = normalize(getWorldPos(inPs.uv0, 0.5f, invViewProjRot));
 
     CloudParams cp;
     cp.bottom = cloudBottom;
@@ -215,6 +308,15 @@ float4 main
     cp.weatherScale = weatherScale;
     cp.windOffset = windOffset;
     cp.evolution = evolution;
+    cp.planet = planetShell;
+    cp.planetCentre = cloudPlanetCentre.xyz;
+    cp.planetRotation = cloudPlanetRotation;
+    if (planetShell)
+    {
+        cp.bottom = cloudPlanetShell.x;
+        cp.top = max(cloudPlanetShell.y, cloudPlanetShell.x + 1.0f);
+        cp.coverage = cloudPlanetShell.z;
+    }
 
     float cosTheta = dot(rayDir, sunDirection);
     float phase = 0.7f * henyeyGreenstein(cosTheta, 0.6f) + 0.3f * henyeyGreenstein(cosTheta, -0.2f);
@@ -227,18 +329,21 @@ float4 main
     float transmittance = 1.0f;
     float3 cloudLight = float3(0.0f, 0.0f, 0.0f);
     float entryDistance = 0.0f;
+    // Transmittance weighted distance of the cloud, for the reprojection and the depth test of the composite
+    float weightedDistance = 0.0f;
+    float distanceWeight = 0.0f;
 
-    if (cloudMode > 0.5f)
+    if (cloudMode > 0.5f && false == planetShell)
     {
         // Sky Plane: a single sample on the bottom plane, the layer thickness is integrated analytically.
         if (abs(rayDir.y) < 0.00001f)
         {
-            return float4(sceneColor, 1.0f);
+            return noClouds();
         }
         float t = (cloudBottom - cameraPosition.y) / rayDir.y;
         if (t <= 0.0f || t > min(maxDistance, surfaceDistance))
         {
-            return float4(sceneColor, 1.0f);
+            return noClouds();
         }
         entryDistance = t;
         float thickness = cloudTop - cloudBottom;
@@ -256,14 +361,44 @@ float4 main
             float3 sampleLight = sunLight * sunTransmittance(lightDepth) * phase + ambientLight * 0.65f;
             transmittance = exp(-opticalDepth);
             cloudLight = sampleLight * (1.0f - transmittance);
+            weightedDistance = t * (1.0f - transmittance);
+            distanceWeight = 1.0f - transmittance;
         }
     }
     else
     {
-        // Volumetric: march through the slab cloudBottom..cloudTop.
+        // Volumetric: march through the slab cloudBottom..cloudTop (or the planet shell).
         float tEnter = 0.0f;
         float tExit = -1.0f;
-        if (abs(rayDir.y) > 0.00001f)
+        if (planetShell)
+        {
+            // Ray against the two spheres of the shell. Only the first piece of the shell along the ray: below the layer from the
+            // exit of the bottom sphere, inside from the camera, above from the entry of the top sphere; it ends at the bottom
+            // sphere (the planet is behind it) or at the exit of the top sphere.
+            float3 c = cp.planetCentre - cameraPosition;
+            float b = dot(rayDir, c);
+            float cc = dot(c, c);
+            float discTop = b * b - (cc - cp.top * cp.top);
+            if (discTop > 0.0f)
+            {
+                float sqTop = sqrt(discTop);
+                float discBottom = b * b - (cc - cp.bottom * cp.bottom);
+                float sqBottom = sqrt(max(discBottom, 0.0f));
+                float cameraRadius = sqrt(cc);
+                bool hitsBottom = discBottom > 0.0f && b - sqBottom > 0.0f;
+                if (cameraRadius < cp.bottom)
+                {
+                    tEnter = b + sqBottom;
+                    tExit = b + sqTop;
+                }
+                else
+                {
+                    tEnter = (cameraRadius <= cp.top) ? 0.0f : max(b - sqTop, 0.0f);
+                    tExit = (true == hitsBottom) ? b - sqBottom : b + sqTop;
+                }
+            }
+        }
+        else if (abs(rayDir.y) > 0.00001f)
         {
             float t0 = (cloudBottom - cameraPosition.y) / rayDir.y;
             float t1 = (cloudTop - cameraPosition.y) / rayDir.y;
@@ -278,13 +413,14 @@ float4 main
 
         if (tExit <= tEnter)
         {
-            return float4(sceneColor, 1.0f);
+            return noClouds();
         }
         entryDistance = tEnter;
 
         int steps = clamp(int(marchSteps), 8, 128);
         float stepLength = (tExit - tEnter) / float(steps);
-        float jitter = interleavedGradientNoise(gl_FragCoord.xy);
+        // Different every frame (golden ratio sequence), the temporal pass averages the frames.
+        float jitter = frac(interleavedGradientNoise(gl_FragCoord.xy) + cloudFrameJitter);
 
         [loop]
         for (int i = 0; i < steps; ++i)
@@ -297,11 +433,15 @@ float4 main
             if (density > 0.0f)
             {
                 float extinction = density * cloudDensity;
-                float lightDepth = lightOpticalDepth(p, sunDirection, lightStepCount, cloudDensity, cp);
-                float3 sampleLight = sunLight * sunTransmittance(lightDepth) * phase + ambientLight * (0.3f + 0.7f * h);
+                float shadow = planetShadow(p, sunDirection, cp);
+                float lightDepth = (shadow > 0.0f) ? lightOpticalDepth(p, sunDirection, lightStepCount, cloudDensity, cp) : 0.0f;
+                float3 sampleLight = sunLight * (sunTransmittance(lightDepth) * phase * shadow) + ambientLight * (0.3f + 0.7f * h);
 
                 float stepTransmittance = exp(-extinction * stepLength);
-                cloudLight += transmittance * (1.0f - stepTransmittance) * sampleLight;
+                float stepWeight = transmittance * (1.0f - stepTransmittance);
+                cloudLight += stepWeight * sampleLight;
+                weightedDistance += stepWeight * t;
+                distanceWeight += stepWeight;
                 transmittance *= stepTransmittance;
                 if (transmittance < 0.01f)
                 {
@@ -316,5 +456,8 @@ float4 main
     transmittance = lerp(1.0f, transmittance, fade);
     cloudLight *= fade * brightness;
 
-    return float4(sceneColor * transmittance + cloudLight, 1.0f);
+    PS_OUTPUT outPs;
+    outPs.clouds = float4(cloudLight, transmittance);
+    outPs.distance = (distanceWeight > 0.0001f && transmittance < 0.999f) ? weightedDistance / distanceWeight : NO_CLOUD_DISTANCE;
+    return outPs;
 }

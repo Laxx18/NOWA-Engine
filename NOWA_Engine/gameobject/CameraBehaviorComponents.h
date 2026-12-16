@@ -718,6 +718,18 @@ namespace NOWA
          */
         Ogre::Real getProbeOriginLift(void) const;
 
+        /**
+         * @brief Sets the tag name of GameObjects the occlusion probe looks through.
+         * @param ignoreTagName Tag name, e.g. "Minerva" for the walkable rooms and hull of a
+         *        big ship whose flight body carries this camera. Empty = nothing ignored.
+         */
+        void setIgnoreTagName(const Ogre::String& ignoreTagName);
+
+        /**
+         * @brief Gets the tag name of GameObjects the occlusion probe looks through.
+         */
+        Ogre::String getIgnoreTagName(void) const;
+
     public:
         static const Ogre::String AttrOffsetPosition(void)
         {
@@ -767,6 +779,10 @@ namespace NOWA
         {
             return "ProbeOriginLift";
         }
+        static Ogre::String AttrIgnoreTagName(void)
+        {
+            return "Ignore Tag Name";
+        }
 
     private:
         Variant* offsetPosition;
@@ -781,6 +797,7 @@ namespace NOWA
         Variant* releaseSmoothValue;
         Variant* pullInSmoothValue;
         Variant* probeOriginLift;
+        Variant* ignoreTagName;
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////////////////

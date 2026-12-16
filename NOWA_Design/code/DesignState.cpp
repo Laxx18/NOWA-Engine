@@ -578,7 +578,7 @@ void DesignState::setupMyGUIWidgets(void)
             this->cameraSpeedEdit->setOnlyText("100 %");
             this->cameraSpeedEdit->setEnabled(false);
             this->cameraSpeedEdit->setNeedToolTip(true);
-            this->cameraSpeedEdit->setUserString("tooltip", "Camera speed in percent, type a value and press Enter (100 % = 10 units per second, in a universe scene its suggested speed)");
+            this->cameraSpeedEdit->setUserString("tooltip", "Camera speed in percent, type a value and press Enter (100 % = move speed 10, in a universe scene its suggested speed)");
             this->cameraSpeedEdit->eventToolTip += MyGUI::newDelegate(MyGUIHelper::getInstance(), &MyGUIHelper::notifyToolTip);
             this->cameraSpeedEdit->eventEditSelectAccept += MyGUI::newDelegate(this, &DesignState::notifyEditSelectAccept);
         }
@@ -1063,7 +1063,7 @@ void DesignState::handleFeedback(NOWA::EventDataPtr eventData)
             if (suggestedSpeed > 0.0f)
             {
                 this->cameraBaseSpeed = suggestedSpeed;
-                }
+            }
             this->setCameraSpeedPercent(100.0f);
         }
         return; // Don't display this in the status bar
@@ -1663,9 +1663,9 @@ void DesignState::buttonHit(MyGUI::Widget* sender)
     else if (this->cameraSpeedDownButton == sender)
     {
         this->stepCameraSpeed(-1);
-        }
+    }
     else if (nullptr != this->planetCameraButton && this->planetCameraButton == sender)
-        {
+    {
         this->togglePlanetCamera();
     }
     else if (this->removeButton == sender)
@@ -2241,7 +2241,7 @@ void DesignState::setCameraSpeedPercent(Ogre::Real percent)
     {
         caption = Ogre::StringConverter::toString(static_cast<int>(percent + 0.5f)) + " %";
     }
-    const Ogre::String speedText = "Camera speed: " + caption + " (" + Ogre::StringConverter::toString(this->cameraMoveSpeed) + " units per second)";
+    const Ogre::String speedText = "Camera speed: " + caption + "(move speed " + Ogre::StringConverter::toString(this->cameraMoveSpeed) + ") ";
 
     MyGUI::EditBox* cameraSpeedEdit = this->cameraSpeedEdit;
     MyGUI::Button* cameraSpeedUpButton = this->cameraSpeedUpButton;
@@ -2398,13 +2398,13 @@ void DesignState::togglePlanetCamera(void)
     const Ogre::Vector3 forward = (orientation * Ogre::Vector3::NEGATIVE_UNIT_Z).normalisedCopy();
     Ogre::Vector3 right = forward.crossProduct(up);
     if (right.squaredLength() < 1e-4f)
-        {
+    {
         // Looking straight down (top down) or up: keep the current right vector, only flattened onto the local horizon
         right = orientation * Ogre::Vector3::UNIT_X;
         right = right - up * up.dotProduct(right);
     }
     if (right.squaredLength() > 1e-8f)
-            {
+    {
         right.normalise();
         Ogre::Vector3 cameraUp = right.crossProduct(forward);
         cameraUp.normalise();
@@ -2412,31 +2412,31 @@ void DesignState::togglePlanetCamera(void)
         levelled.FromAxes(right, cameraUp, -forward);
         levelled.normalise();
         NOWA::GraphicsModule::getInstance()->updateCameraOrientation(this->camera, levelled);
-            }
+    }
 
     if (nullptr != behavior)
-            {
+    {
         behavior->setGravityDirection(-up);
-            }
+    }
 
     NOWA::GraphicsModule::RenderCommand renderCommand = [planetCameraButton]()
     {
         if (nullptr != planetCameraButton)
-            {
+        {
             planetCameraButton->setStateSelected(true);
         }
     };
     NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "DesignState::togglePlanetCamera on");
 
     Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[DesignState] Planet camera: on, center: " + Ogre::StringConverter::toString(center) + " (" + centerName + ")");
-            }
+}
 
 void DesignState::updatePlanetCamera(void)
 {
     if (false == this->targetCoordinateSystemModeActive || false == this->planetLastUpValid)
     {
         return;
-        }
+    }
 
     Ogre::Vector3 up = this->camera->getPositionForViewUpdate() - this->planetCenter;
     if (up.squaredLength() < 1e-8f)

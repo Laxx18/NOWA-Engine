@@ -1,21 +1,21 @@
 /* Copyright (c) <2003-2022> <Julio Jerez, Newton Game Dynamics>
-* 
+*
 * This software is provided 'as-is', without any express or implied
 * warranty. In no event will the authors be held liable for any damages
 * arising from the use of this software.
-* 
+*
 * Permission is granted to anyone to use this software for any purpose,
 * including commercial applications, and to alter it and redistribute it
 * freely, subject to the following restrictions:
-* 
+*
 * 1. The origin of this software must not be misrepresented; you must not
 * claim that you wrote the original software. If you use this software
 * in a product, an acknowledgment in the product documentation would be
 * appreciated but is not required.
-* 
+*
 * 2. Altered source versions must be plainly marked as such, and must not be
 * misrepresented as being the original software.
-* 
+*
 * 3. This notice may not be removed or altered from any source distribution.
 */
 
@@ -30,16 +30,16 @@
 //#define D_CONVEX_POLYGON_SKIRT_LENGTH ndFloat32 (0.025f)
 #define D_CONVEX_POLYGON_SKIRT_LENGTH ndFloat32 (0.25f)
 
-ndShapeConvexPolygon::ndShapeConvexPolygon ()
+ndShapeConvexPolygon::ndShapeConvexPolygon()
 	:ndShapeConvex(m_polygonCollision)
-	,m_faceClipSize(0)
-	,m_faceNormalIndex(0)
-	,m_vertexArray(nullptr)
-	,m_vertexIndex(nullptr)
+	, m_faceClipSize(0)
+	, m_faceNormalIndex(0)
+	, m_vertexArray(nullptr)
+	, m_vertexIndex(nullptr)
 {
 }
 
-ndShapeConvexPolygon::~ndShapeConvexPolygon ()
+ndShapeConvexPolygon::~ndShapeConvexPolygon()
 {
 }
 
@@ -53,13 +53,13 @@ ndVector ndShapeConvexPolygon::SupportVertex(const ndVector& dir) const
 {
 	ndAssert(ndAbs(dir.m_w) == ndFloat32(0.0f));
 	ndAssert(ndAbs(dir.DotProduct(dir).GetScalar() - 1.0f) < ndFloat32(1.0e-2f));
-	
+
 	ndInt32 index = m_localPoly.GetCount() - 1;
 	ndFloat32 val = m_localPoly[index].DotProduct(dir).GetScalar();
 	for (ndInt32 i = m_localPoly.GetCount() - 2; i >= 0; --i)
 	{
 		ndFloat32 val1 = m_localPoly[i].DotProduct(dir).GetScalar();
-		if (val1 > val) 
+		if (val1 > val)
 		{
 			val = val1;
 			index = i;
@@ -97,11 +97,20 @@ void ndShapeConvexPolygon::GenerateConvexCap()
 	{
 		if (m_adjacentFaceEdgeNormalIndex[i0] > 0)
 		{
+			// NOWA: every skirt adds two vertices to the fixed size m_localPoly (D_CONVEX_POLYGON_MAX_VERTEX_COUNT). A face that is not clipped
+			// (smaller than the umbra of a big convex hull, e.g. a 47 m space ship) with more than about 21 vertices (merged coplanar faces of an
+			// optimized tree collision) wrote past the end of the array and crashed in the worker thread. The remaining edges get no skirt.
+			if ((m_localPoly.GetCount() + 2 > m_localPoly.GetCapacity()) || (m_adjancentEdge.GetCount() >= m_adjancentEdge.GetCapacity()) ||
+				(m_convexCapFace.GetCount() + 2 > m_convexCapFace.GetCapacity()) || (m_convexCapFaceIndex.GetCount() + 4 > m_convexCapFaceIndex.GetCapacity()))
+			{
+				break;
+			}
+
 			const ndVector faceEddge(m_localPoly[i] - m_localPoly[i0]);
 			ndAssert(faceEddge.m_w == ndFloat32(0.0f));
 			ndAssert(faceEddge.DotProduct(faceEddge).GetScalar() > ndFloat32(0.0f));
 			const ndVector edge(faceEddge.Normalize());
-			
+
 			const ndInt32 adjacentNormalIndex = m_adjacentFaceEdgeNormalIndex[i0];
 			const ndVector localAdjacentNormal(m_vertexArray[adjacentNormalIndex]);
 			const ndVector adjacentNormal(CalculateGlobalNormal(localAdjacentNormal & ndVector::m_triplexMask));
@@ -153,7 +162,7 @@ bool ndShapeConvexPolygon::BeamClipping(const ndVector& origin, ndFloat32 dist)
 	for (ndInt32 i = 0; i < count; ++i)
 	{
 		ndInt32 j = i << 1;
-		ndAssert(j < ndInt32 (sizeof(clippedFace) / sizeof(clippedFace[0])));
+		ndAssert(j < ndInt32(sizeof(clippedFace) / sizeof(clippedFace[0])));
 
 		points[i] = m_localPoly[i];
 
@@ -178,7 +187,7 @@ bool ndShapeConvexPolygon::BeamClipping(const ndVector& origin, ndFloat32 dist)
 	dgClippedFaceEdge* first = &clippedFace[0];
 
 	const ndFloat32 tol = ndFloat32(1.0e-5f);
-	for (ndInt32 i = 0; i < 4; ++i) 
+	for (ndInt32 i = 0; i < 4; ++i)
 	{
 		const ndBigPlane& plane = planes[i];
 
@@ -187,13 +196,13 @@ bool ndShapeConvexPolygon::BeamClipping(const ndVector& origin, ndFloat32 dist)
 		dgClippedFaceEdge* ptr = first;
 		dgClippedFaceEdge* newFirst = first;
 		ndFloat64 test0 = plane.Evalue(points[ptr->m_incidentVertex]);
-		do 
+		do
 		{
 			ndFloat64 test1 = plane.Evalue(points[ptr->m_next->m_incidentVertex]);
 
-			if (test0 > tol) 
+			if (test0 > tol)
 			{
-				if (test1 <= -tol) 
+				if (test1 <= -tol)
 				{
 					const ndBigVector& p0 = points[ptr->m_incidentVertex];
 					const ndBigVector& p1 = points[ptr->m_next->m_incidentVertex];
@@ -224,9 +233,9 @@ bool ndShapeConvexPolygon::BeamClipping(const ndVector& origin, ndFloat32 dist)
 					ptr = newEdge;
 				}
 			}
-			else 
+			else
 			{
-				if ((test1 > tol) && (test0 * test1) < ndFloat32(0.0f)) 
+				if ((test1 > tol) && (test0 * test1) < ndFloat32(0.0f))
 				{
 					newFirst = ptr->m_next;
 					const ndBigVector& p0 = points[ptr->m_incidentVertex];
@@ -285,7 +294,7 @@ bool ndShapeConvexPolygon::BeamClipping(const ndVector& origin, ndFloat32 dist)
 			ndAssert(minDist < ndFloat32(1.0e-3f));
 		}
 
-		if (conectCount > 1) 
+		if (conectCount > 1)
 		{
 			first = newFirst;
 			ndAssert(conectCount == 2);
@@ -309,12 +318,12 @@ bool ndShapeConvexPolygon::BeamClipping(const ndVector& origin, ndFloat32 dist)
 	}
 
 	dgClippedFaceEdge* ptr = first;
-	do 
+	do
 	{
 		ndBigVector dist1(points[ptr->m_next->m_incidentVertex] - points[ptr->m_incidentVertex]);
 		ndAssert(dist1.m_w == ndFloat32(0.0f));
 		ndFloat64 error = dist1.DotProduct(dist1).GetScalar();
-		if (error < ndFloat32(1.0e-4f)) 
+		if (error < ndFloat32(1.0e-4f))
 		{
 			ptr->m_next = ptr->m_next->m_next;
 			first = ptr;
@@ -324,9 +333,9 @@ bool ndShapeConvexPolygon::BeamClipping(const ndVector& origin, ndFloat32 dist)
 
 	m_localPoly.SetCount(0);
 	m_adjacentFaceEdgeNormalIndex.SetCount(0);
-	do 
+	do
 	{
-		m_localPoly.PushBack(ndVector (points[ptr->m_incidentVertex]));
+		m_localPoly.PushBack(ndVector(points[ptr->m_incidentVertex]));
 		m_adjacentFaceEdgeNormalIndex.PushBack(ptr->m_incidentNormal);
 		ptr = ptr->m_next;
 	} while (ptr != first);
@@ -669,16 +678,16 @@ ndInt32 ndShapeConvexPolygon::CalculatePlaneIntersection(const ndVector& normalI
 			count++;
 		}
 
-		#ifdef _DEBUG
-			ndInt32 j = count - 1;
-			for (ndInt32 i = 0; i < count; ++i)
-			{
-				ndVector error(contactsOut[i] - contactsOut[j]);
-				ndAssert(error.m_w == ndFloat32(0.0f));
-				ndAssert(error.DotProduct(error).GetScalar() > ndFloat32(1.0e-20f));
-				j = i;
-			}
-		#endif
+#ifdef _DEBUG
+		ndInt32 j = count - 1;
+		for (ndInt32 i = 0; i < count; ++i)
+		{
+			ndVector error(contactsOut[i] - contactsOut[j]);
+			ndAssert(error.m_w == ndFloat32(0.0f));
+			ndAssert(error.DotProduct(error).GetScalar() > ndFloat32(1.0e-20f));
+			j = i;
+		}
+#endif
 	}
 	else if (projectFactor > ndFloat32(0.1736f))
 	{
@@ -702,7 +711,8 @@ ndInt32 ndShapeConvexPolygon::CalculatePlaneIntersection(const ndVector& normalI
 					ndVector edgeSegment(contactsOut[count - 1] - contactsOut[count - 2]);
 					ndAssert(edgeSegment.m_w == ndFloat32(0.0f));
 					ndFloat32 error = edgeSegment.DotProduct(edgeSegment).GetScalar();
-					if (error < ndFloat32(1.0e-8f)) {
+					if (error < ndFloat32(1.0e-8f))
+					{
 						count--;
 					}
 				}
@@ -838,7 +848,7 @@ ndInt32 ndShapeConvexPolygon::CalculatePlaneIntersection(const ndVector& normalI
 	return count;
 
 #else
-	
+
 	const ndInt32 vertexCount = m_convexCapFace[1];
 	ndFloat32 coplanar = m_normal.DotProduct(normalIn & ndVector::m_triplexMask).GetScalar();
 	if (coplanar >= ndFloat32(0.9994f))
@@ -882,7 +892,7 @@ ndInt32 ndShapeConvexPolygon::CalculatePlaneIntersection(const ndVector& normalI
 		i0 = i1;
 	}
 	if (isInside)
-	{ 
+	{
 		// edge feature, the colliding edge is the closest
 		ndInt32 voronoiEdge1 = (voronoiEdge0 + 1) % vertexCount;
 		contactsOut[0] = m_localPoly[voronoiEdge0];

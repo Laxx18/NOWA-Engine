@@ -285,6 +285,10 @@ namespace NOWA
         CompositorEffectBaseComponent(),
         name("CloudsComponent"),
         cloudsPass(nullptr),
+        temporalPass(nullptr),
+        compositePass(nullptr),
+        temporalState(std::make_shared<TemporalState>()),
+        historyResetCount(0),
         cameraWarningLogged(false),
         runtimeCoverage(0.45f),
         fadeTargetCoverage(0.45f),
@@ -313,7 +317,9 @@ namespace NOWA
         marchSteps(new Variant(CloudsComponent::AttrMarchSteps(), 32, this->attributes)),
         lightSteps(new Variant(CloudsComponent::AttrLightSteps(), 4, this->attributes)),
         maxDistance(new Variant(CloudsComponent::AttrMaxDistance(), 12000.0f, this->attributes)),
-        horizonFade(new Variant(CloudsComponent::AttrHorizonFade(), 0.35f, this->attributes))
+        horizonFade(new Variant(CloudsComponent::AttrHorizonFade(), 0.35f, this->attributes)),
+        temporalBlend(new Variant(CloudsComponent::AttrTemporalBlend(), 0.9f, this->attributes)),
+        planetOnly(new Variant(CloudsComponent::AttrPlanetOnly(), false, this->attributes))
     {
         this->effectName = "Clouds";
 
@@ -335,6 +341,7 @@ namespace NOWA
         this->lightSteps->setConstraints(0, 8);
         this->maxDistance->setConstraints(10.0f, 1000000.0f);
         this->horizonFade->setConstraints(0.0f, 1.0f);
+        this->temporalBlend->setConstraints(0.0f, 0.97f);
 
         this->mode->setDescription("Volumetric: full ray march through the cloud layer (3D clouds, you can fly through them). "
                                    "Sky Plane: one sample on the cloud bottom plane, very cheap (2.5D games, Steam Deck).");
@@ -360,6 +367,12 @@ namespace NOWA
         this->lightSteps->setDescription("Steps toward the sun per cloud sample for the self shadowing. 0 = no self shadowing (cheapest).");
         this->maxDistance->setDescription("Camera distance up to which clouds are drawn.");
         this->horizonFade->setDescription("Fraction of 'Max Distance' over which the clouds fade out toward the horizon.");
+        this->temporalBlend->setDescription("The clouds are marched at half resolution with a different start every frame. Share of the last frames "
+                                            "(reprojected with the camera motion): 0 = only the current frame (grainy with few steps), 0.9 = smooth, max 0.97. "
+                                            "Allows fewer 'March Steps', e.g. 16-24 on the Steam Deck.");
+        this->planetOnly->setDescription("Universe scenes (UniversumComponent): clouds only as a shell around the nearest planet with clouds, never the flat "
+                                         "world-Y layer between 'Bottom Height' and 'Top Height' (which would hang in space or fill the editor view). "
+                                         "Bottom, top and coverage then come from the planet (ProceduralPlanetComponent).");
     }
 
     CloudsComponent::~CloudsComponent(void)
@@ -479,6 +492,14 @@ namespace NOWA
             {
                 this->horizonFade->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
             }
+            else if (attributeName == AttrTemporalBlend())
+            {
+                this->temporalBlend->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (attributeName == AttrPlanetOnly())
+            {
+                this->planetOnly->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+            }
             else
             {
                 break;
@@ -524,6 +545,8 @@ namespace NOWA
         bool success = CompositorEffectBaseComponent::connect();
 
         this->cameraWarningLogged = false;
+        // The history of the editor frames must not be blended into the first simulated frame.
+        ++this->historyResetCount;
         this->runtimeCoverage = this->coverage->getReal();
         this->fadeTargetCoverage = this->runtimeCoverage;
         this->fadeCoverageSpeed = 0.0f;
@@ -534,6 +557,8 @@ namespace NOWA
     bool CloudsComponent::disconnect(void)
     {
         bool success = CompositorEffectBaseComponent::disconnect();
+
+        ++this->historyResetCount;
 
         // Back to the attribute value, a fade from Lua must not stay in the editor.
         this->runtimeCoverage = this->coverage->getReal();
@@ -580,6 +605,30 @@ namespace NOWA
         }
 
         this->cloudsPass = this->cloudsMaterial->getTechnique(0)->getPass(0);
+
+        // Temporal accumulation and composite of the half-resolution clouds (see CloudsCompositorNode.compositor)
+        this->temporalPass = nullptr;
+        this->compositePass = nullptr;
+        Ogre::MaterialPtr temporalMaterial = Ogre::MaterialManager::getSingletonPtr()->getByName("Postprocess/CloudsTemporal");
+        if (false == temporalMaterial.isNull())
+        {
+            this->temporalPass = temporalMaterial->getTechnique(0)->getPass(0);
+        }
+        else
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CloudsComponent] Material not found: 'Postprocess/CloudsTemporal'");
+        }
+
+        const Ogre::String compositeMaterialName = (true == msaa) ? "Postprocess/CloudsCompositeMsaa" : "Postprocess/CloudsComposite";
+        Ogre::MaterialPtr compositeMaterial = Ogre::MaterialManager::getSingletonPtr()->getByName(compositeMaterialName);
+        if (false == compositeMaterial.isNull())
+        {
+            this->compositePass = compositeMaterial->getTechnique(0)->getPass(0);
+        }
+        else
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CloudsComponent] Material not found: '" + compositeMaterialName + "'");
+        }
     }
 
     Ogre::Camera* CloudsComponent::resolveCamera(void) const
@@ -694,6 +743,8 @@ namespace NOWA
 
         this->effectName = usedNode;
         this->resolvePass(msaa);
+        // A node that was off has an old history.
+        ++this->historyResetCount;
 
         CompositorEffectBaseComponent::enableEffect(unusedNode, false);
         CompositorEffectBaseComponent::enableEffect(usedNode, enabled);
@@ -775,6 +826,9 @@ namespace NOWA
             Ogre::Real lightSteps;
             Ogre::Real maxDistance;
             Ogre::Real horizonFade;
+            Ogre::Real temporalBlend;
+            Ogre::Real planetOnly;
+            unsigned int historyResetCount;
         };
 
         CloudValues values;
@@ -802,12 +856,18 @@ namespace NOWA
         values.lightSteps = static_cast<Ogre::Real>(this->lightSteps->getInt());
         values.maxDistance = this->maxDistance->getReal();
         values.horizonFade = this->horizonFade->getReal();
+        values.temporalBlend = this->temporalBlend->getReal();
+        values.planetOnly = (true == this->planetOnly->getBool()) ? 1.0f : 0.0f;
+        values.historyResetCount = this->historyResetCount;
 
         Ogre::Pass* pass = this->cloudsPass;
+        Ogre::Pass* temporalPass = this->temporalPass;
+        Ogre::Pass* compositePass = this->compositePass;
+        std::shared_ptr<TemporalState> temporalState = this->temporalState;
         Ogre::Light* sunLight = this->resolveSunLight();
         Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
 
-        auto closureFunction = [pass, camera, sunLight, sceneManager, values](Ogre::Real /*renderDt*/)
+        auto closureFunction = [pass, temporalPass, compositePass, temporalState, camera, sunLight, sceneManager, values](Ogre::Real /*renderDt*/)
         {
             Ogre::GpuProgramParametersSharedPtr params = pass->getFragmentProgramParameters();
             // A uniform the compiler optimised away must not throw.
@@ -833,9 +893,21 @@ namespace NOWA
             }
 
             // Inverse view-projection: world pos = invVP * ndcPos
-            const Ogre::Matrix4 invViewProj = (camera->getProjectionMatrixWithRSDepth() * camera->getViewMatrix()).inverse();
+            const Ogre::Matrix4 projection = camera->getProjectionMatrixWithRSDepth();
+            const Ogre::Matrix4 invViewProj = (projection * camera->getViewMatrix()).inverse();
+            const Ogre::Vector3 cameraPosition = camera->getDerivedPosition();
+
+            // View without translation: positions are reconstructed camera relative. With the full matrix the ray directions lost
+            // precision far away from the origin (universe scenes, tens of km) and the clouds became blocky.
+            Ogre::Matrix4 viewRotation = camera->getViewMatrix();
+            viewRotation[0][3] = 0.0f;
+            viewRotation[1][3] = 0.0f;
+            viewRotation[2][3] = 0.0f;
+            const Ogre::Matrix4 invViewProjRot = (projection * viewRotation).inverse();
+
             params->setNamedConstant("invViewProjMatrix", invViewProj);
-            params->setNamedConstant("cameraPosition", camera->getDerivedPosition());
+            params->setNamedConstant("invViewProjRot", invViewProjRot);
+            params->setNamedConstant("cameraPosition", cameraPosition);
 
             params->setNamedConstant("cloudMode", values.mode);
             params->setNamedConstant("cloudBottom", values.bottom);
@@ -862,6 +934,54 @@ namespace NOWA
             params->setNamedConstant("lightSteps", values.lightSteps);
             params->setNamedConstant("maxDistance", values.maxDistance);
             params->setNamedConstant("horizonFade", values.horizonFade);
+            params->setNamedConstant("cloudPlanetOnly", values.planetOnly);
+
+            // Temporal accumulation of the half-resolution clouds. The state is only touched here on the render thread.
+            TemporalState& state = *temporalState;
+
+            // Different march start every frame (golden ratio sequence), the temporal pass averages the frames.
+            const Ogre::Real frameJitter = std::fmod(static_cast<Ogre::Real>(state.frameIndex % 1024u) * 0.618034f, 1.0f);
+            params->setNamedConstant("cloudFrameJitter", frameJitter);
+
+            // Camera relative reprojection: last projection * last view rotation * translation (camera - last camera).
+            // No large world coordinates in the matrix, so no precision loss far away from the origin.
+            const Ogre::Vector3 cameraMotion = cameraPosition - state.previousCameraPosition;
+            Ogre::Matrix4 translation = Ogre::Matrix4::IDENTITY;
+            translation.setTrans(cameraMotion);
+            const Ogre::Matrix4 reprojection = state.previousProjection * state.previousViewRotation * translation;
+
+            // No usable history: first frame, other material (MSAA switch), node was off / simulation started or stopped, camera jump.
+            const Ogre::Real maxCameraJump = 500.0f;
+            const bool historyValid = true == state.hasPrevious && state.previousMarchPass == pass && state.seenResetCount == values.historyResetCount && cameraMotion.squaredLength() < maxCameraJump * maxCameraJump;
+
+            if (nullptr != temporalPass)
+            {
+                Ogre::GpuProgramParametersSharedPtr temporalParams = temporalPass->getFragmentProgramParameters();
+                temporalParams->setIgnoreMissingParams(true);
+                temporalParams->setNamedConstant("invViewProjMatrix", invViewProj);
+                temporalParams->setNamedConstant("invViewProjRot", invViewProjRot);
+                temporalParams->setNamedConstant("cameraPosition", cameraPosition);
+                temporalParams->setNamedConstant("cloudReprojection", reprojection);
+                temporalParams->setNamedConstant("cloudTemporalBlend", values.temporalBlend);
+                temporalParams->setNamedConstant("cloudHistoryValid", (true == historyValid) ? 1.0f : 0.0f);
+            }
+
+            if (nullptr != compositePass)
+            {
+                Ogre::GpuProgramParametersSharedPtr compositeParams = compositePass->getFragmentProgramParameters();
+                compositeParams->setIgnoreMissingParams(true);
+                compositeParams->setNamedConstant("invViewProjMatrix", invViewProj);
+                compositeParams->setNamedConstant("invViewProjRot", invViewProjRot);
+                compositeParams->setNamedConstant("cameraPosition", cameraPosition);
+            }
+
+            state.previousProjection = projection;
+            state.previousViewRotation = viewRotation;
+            state.previousCameraPosition = cameraPosition;
+            state.previousMarchPass = pass;
+            state.seenResetCount = values.historyResetCount;
+            state.hasPrevious = true;
+            ++state.frameIndex;
         };
 
         NOWA::GraphicsModule::getInstance()->updateTrackedClosure(closureId, closureFunction, false);
@@ -961,6 +1081,14 @@ namespace NOWA
         {
             this->setHorizonFade(attribute->getReal());
         }
+        else if (attributeName == AttrTemporalBlend())
+        {
+            this->setTemporalBlend(attribute->getReal());
+        }
+        else if (attributeName == AttrPlanetOnly())
+        {
+            this->setPlanetOnly(attribute->getBool());
+        }
     }
 
     void CloudsComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -1005,6 +1133,8 @@ namespace NOWA
         writeProperty("2", AttrLightSteps(), Ogre::StringConverter::toString(this->lightSteps->getInt()));
         writeProperty("6", AttrMaxDistance(), Ogre::StringConverter::toString(this->maxDistance->getReal()));
         writeProperty("6", AttrHorizonFade(), Ogre::StringConverter::toString(this->horizonFade->getReal()));
+        writeProperty("6", AttrTemporalBlend(), Ogre::StringConverter::toString(this->temporalBlend->getReal()));
+        writeProperty("12", AttrPlanetOnly(), Ogre::StringConverter::toString(this->planetOnly->getBool()));
     }
 
     Ogre::String CloudsComponent::getClassName(void) const
@@ -1266,6 +1396,26 @@ namespace NOWA
     Ogre::Real CloudsComponent::getHorizonFade(void) const
     {
         return this->horizonFade->getReal();
+    }
+
+    void CloudsComponent::setTemporalBlend(Ogre::Real temporalBlend)
+    {
+        this->temporalBlend->setValue(Ogre::Math::Clamp(temporalBlend, 0.0f, 0.97f));
+    }
+
+    Ogre::Real CloudsComponent::getTemporalBlend(void) const
+    {
+        return this->temporalBlend->getReal();
+    }
+
+    void CloudsComponent::setPlanetOnly(bool planetOnly)
+    {
+        this->planetOnly->setValue(planetOnly);
+    }
+
+    bool CloudsComponent::getPlanetOnly(void) const
+    {
+        return this->planetOnly->getBool();
     }
 
     // -----------------------------------------------------------------------

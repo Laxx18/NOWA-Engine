@@ -499,10 +499,13 @@ compositor_node "Old Movie"
 }*/
 
 //Radial blur effect
+// in 2 depthTexture: wired automatically by reconnectAllNodes (3 input channels). Pixels nearer than sharpDistance
+// (see RadialBlur.material, e.g. the spaceship around the camera) stay sharp, only the world outside is blurred.
 compositor_node "Radial Blur"
 {
 	in 0 rt_input
 	in 1 rt_output
+	in 2 depthTexture
 
 	custom_id Ogre/Postprocess
 	
@@ -515,6 +518,7 @@ compositor_node "Radial Blur"
 			// Renders a fullscreen quad with a material
 			material Postprocess/RadialBlur
 			input 0 rt_input
+			input 1 depthTexture
 		}
 	}
 

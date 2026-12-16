@@ -525,6 +525,9 @@ namespace NOWA
         // Planet transform when the collision bodies were created; they are destroyed as soon as the planet moves
         Ogre::Vector3 collisionPlanetPosition;
         Ogre::Quaternion collisionPlanetOrientation;
+        // Diagnostic of the tree collision (counts updateCollisions calls, logs about every 2 s)
+        unsigned int collisionDiagCounter = 0u;
+        unsigned int collisionMovedCounter = 0u;
 
         // Copy of the PlanetTerra blend weights (RGBA8, blendTexSize^2), taken on the first use and again on regenerate
         std::vector<uint8_t> blendData;

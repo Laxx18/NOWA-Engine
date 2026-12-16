@@ -12,6 +12,8 @@ GPL v3
 #include "gameobject/GameObjectComponent.h"
 #include "main/Events.h"
 
+#include <memory>
+
 namespace NOWA
 {
     /**
@@ -256,6 +258,16 @@ namespace NOWA
         void setHorizonFade(Ogre::Real horizonFade);
         Ogre::Real getHorizonFade(void) const;
 
+        /** Share of the last frames in the half-resolution clouds (temporal accumulation). 0 = only the current frame,
+         *  0.9 = smooth (default), max 0.97. Higher values hide the jitter of few march steps but smear fast changes a little. */
+        void setTemporalBlend(Ogre::Real temporalBlend);
+        Ogre::Real getTemporalBlend(void) const;
+
+        /** Only clouds on a planet shell (written by the UniversumComponent for the nearest planet with clouds), never the flat
+         *  world-Y layer. For universe scenes: no layer in space or in the editor. Default false. */
+        void setPlanetOnly(bool planetOnly);
+        bool getPlanetOnly(void) const;
+
     public:
         /**
          * @see		GameObjectComponent::getStaticClassId
@@ -293,6 +305,8 @@ namespace NOWA
                    "The sun is the LightDirectionalComponent of 'Light GameObject Id' (0 = main light), the ambient light comes from the scene,\n"
                    "so an AtmosphereComponent (time of day) colours the clouds too.\n"
                    "Mode 'Sky Plane' is a cheap flat variant for 2.5D games and the Steam Deck.\n"
+                   "The clouds are marched at half resolution with a different start every frame; 'Temporal Blend' averages the frames\n"
+                   "(reprojected with the camera motion), so fewer 'March Steps' still look smooth.\n"
                    "\n"
                    "Works with and without MSAA. Changes are visible in the editor right away.";
         }
@@ -391,6 +405,14 @@ namespace NOWA
         {
             return "Horizon Fade";
         }
+        static const Ogre::String AttrTemporalBlend(void)
+        {
+            return "Temporal Blend";
+        }
+        static const Ogre::String AttrPlanetOnly(void)
+        {
+            return "Planet Only";
+        }
 
     private:
         bool isWorkspaceMsaa(void) const;
@@ -405,9 +427,29 @@ namespace NOWA
         void createNoiseTextures(void);
 
     private:
+        /**
+         * @brief   Camera of the last rendered frame for the temporal reprojection. Only used on the render thread (in the update
+         *          closure); the logic thread only increments historyResetCount, the closure compares it with seenResetCount.
+         */
+        struct TemporalState
+        {
+            Ogre::Matrix4 previousProjection = Ogre::Matrix4::IDENTITY;
+            Ogre::Matrix4 previousViewRotation = Ogre::Matrix4::IDENTITY;
+            Ogre::Vector3 previousCameraPosition = Ogre::Vector3::ZERO;
+            Ogre::Pass* previousMarchPass = nullptr;
+            unsigned int frameIndex = 0;
+            unsigned int seenResetCount = 0;
+            bool hasPrevious = false;
+        };
+
+    private:
         Ogre::String name;
         Ogre::MaterialPtr cloudsMaterial;
         Ogre::Pass* cloudsPass;
+        Ogre::Pass* temporalPass;
+        Ogre::Pass* compositePass;
+        std::shared_ptr<TemporalState> temporalState;
+        unsigned int historyResetCount;
         bool cameraWarningLogged;
 
         // Runtime state (main thread)
@@ -440,6 +482,8 @@ namespace NOWA
         Variant* lightSteps;
         Variant* maxDistance;
         Variant* horizonFade;
+        Variant* temporalBlend;
+        Variant* planetOnly;
     };
 
 }; // namespace end

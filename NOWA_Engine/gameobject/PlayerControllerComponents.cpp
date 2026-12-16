@@ -1822,9 +1822,18 @@ namespace NOWA
 
         if (nullptr != this->animationBlender)
         {
-            // this->animationBlender->clearAnimations();
-            this->animationBlender->resetBlendState();
-            // Reset animation to T-Pose
+            // Attention: resetBlendState() calls setEnabled(false) on the skeleton animations, which erases them from the active animation list of the
+            // Ogre::SkeletonInstance. Done here on the logic thread, it raced with SceneManager::updateAllAnimationsThread on the render thread's
+            // worker threads: they walked a list that was just changed and crashed in SkeletonAnimation::_applyAnimation (this = 0xFFFFFFFFFFFFFFFF),
+            // mostly when stopping the simulation. So it runs on the render thread, between two frames, like AnimationComponentV2::resetAnimation.
+            AnimationBlenderV2* animationBlender = this->animationBlender;
+            NOWA::GraphicsModule::RenderCommand renderCommand = [animationBlender]()
+            {
+                // animationBlender->clearAnimations();
+                animationBlender->resetBlendState();
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PlayerControllerJumpNRunComponent::disconnect::resetBlendState");
+            // Reset animation to T-Pose (does its own render command)
             this->animationBlender->setSourceEnabled(false);
         }
 

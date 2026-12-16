@@ -72,6 +72,20 @@ namespace NOWA
         layerGrassThresh(new Variant(ProceduralPlanetComponent::AttrLayerGrassThresh(), 0.5f, this->attributes)),
         layerRockThresh(new Variant(ProceduralPlanetComponent::AttrLayerRockThresh(), 0.75f, this->attributes)),
         layerSlopeRock(new Variant(ProceduralPlanetComponent::AttrLayerSlopeRock(), 0.45f, this->attributes)),
+        dayLength(new Variant(ProceduralPlanetComponent::AttrDayLength(), 0.0f, this->attributes)),
+        atmosphere(new Variant(ProceduralPlanetComponent::AttrAtmosphere(), true, this->attributes)),
+        atmosphereHeight(new Variant(ProceduralPlanetComponent::AttrAtmosphereHeight(), 600.0f, this->attributes)),
+        atmosphereColor(new Variant(ProceduralPlanetComponent::AttrAtmosphereColor(), Ogre::Vector3(0.22f, 0.48f, 1.0f), this->attributes)),
+        sunsetColor(new Variant(ProceduralPlanetComponent::AttrSunsetColor(), Ogre::Vector3(1.0f, 0.45f, 0.18f), this->attributes)),
+        atmosphereDensity(new Variant(ProceduralPlanetComponent::AttrAtmosphereDensity(), 1.0f, this->attributes)),
+        atmosphereBrightness(new Variant(ProceduralPlanetComponent::AttrAtmosphereBrightness(), 1.0f, this->attributes)),
+        nightBrightness(new Variant(ProceduralPlanetComponent::AttrNightBrightness(), 0.15f, this->attributes)),
+        atmosphereHaze(new Variant(ProceduralPlanetComponent::AttrAtmosphereHaze(), 1.0f, this->attributes)),
+        clouds(new Variant(ProceduralPlanetComponent::AttrClouds(), true, this->attributes)),
+        cloudCoverage(new Variant(ProceduralPlanetComponent::AttrCloudCoverage(), 0.45f, this->attributes)),
+        cloudBottom(new Variant(ProceduralPlanetComponent::AttrCloudBottom(), 300.0f, this->attributes)),
+        cloudTop(new Variant(ProceduralPlanetComponent::AttrCloudTop(), 700.0f, this->attributes)),
+        randomizeAtmosphereButton(new Variant(ProceduralPlanetComponent::AttrRandomizeAtmosphere(), Ogre::String("Randomize"), this->attributes)),
         currentRadius(50.0f),
         currentRadiusScale(1.0f)
     {
@@ -145,6 +159,38 @@ namespace NOWA
         this->layerGrassThresh->setConstraints(0.0f, 1.0f);
         this->layerRockThresh->setConstraints(0.0f, 1.0f);
         this->layerSlopeRock->setConstraints(0.0f, 1.0f);
+
+        this->dayLength->setDescription("Length of one day on this planet in minutes. While the player stands on the planet the sun goes round once per day "
+                                        "(sunrise, sunset, night). 0 = not set yet: random 20..45 minutes are rolled when the scene is loaded.");
+        this->dayLength->setConstraints(0.0f, 1440.0f);
+        this->atmosphere->setDescription("Whether this planet has an atmosphere: sky colour and dusk on the ground, glowing rim seen from space.");
+        this->atmosphereHeight->setDescription("Thickness of the atmosphere above the base radius of the planet in metres.");
+        this->atmosphereHeight->setConstraints(50.0f, 5000.0f);
+        this->atmosphereColor->setDescription("Scattering colour of the day sky (Earth: blue, desert planet: reddish).");
+        this->atmosphereColor->addUserData(GameObject::AttrActionColorDialog());
+        this->sunsetColor->setDescription("Tint of the sun light and of the sky near the sun at sunrise and sunset.");
+        this->sunsetColor->addUserData(GameObject::AttrActionColorDialog());
+        this->atmosphereDensity->setDescription("Density of the atmosphere: higher = deeper sky colour, redder and darker horizon.");
+        this->atmosphereDensity->setConstraints(0.05f, 5.0f);
+        this->atmosphereBrightness->setDescription("Brightness of the scattered sky light.");
+        this->atmosphereBrightness->setConstraints(0.0f, 20.0f);
+        this->nightBrightness->setDescription("Ambient brightness at night: 0 = black, 1 = like an overcast day. The character and the ships have lights.");
+        this->nightBrightness->setConstraints(0.0f, 1.0f);
+        this->atmosphereHaze->setDescription("Haze on objects: distant mountains and objects fade into the sky colour (thin near the ground, stronger seen from above or space). "
+                                             "0 = no haze, 1 = default, 2 = very hazy.");
+        this->atmosphereHaze->setConstraints(0.0f, 5.0f);
+        this->clouds->setDescription("Whether this planet has clouds. They are drawn by a CloudsComponent in the scene (look: density, type, wind, steps) "
+                                     "as a shell around the nearest planet with atmosphere; coverage and height come from here.");
+        this->cloudCoverage->setDescription("Cloud coverage of this planet: 0 = clear sky, 1 = overcast.");
+        this->cloudCoverage->setConstraints(0.0f, 1.0f);
+        this->cloudBottom->setDescription("Height of the cloud base above the base radius of the planet in metres (high mountains reach into the clouds).");
+        this->cloudBottom->setConstraints(0.0f, 5000.0f);
+        this->cloudTop->setDescription("Height of the cloud tops above the base radius of the planet in metres.");
+        this->cloudTop->setConstraints(1.0f, 6000.0f);
+        this->randomizeAtmosphereButton->setDescription("Rolls new random values for day length and atmosphere of this planet.");
+        this->randomizeAtmosphereButton->addUserData(GameObject::AttrActionExec());
+        this->randomizeAtmosphereButton->addUserData(GameObject::AttrActionNeedRefresh());
+        this->randomizeAtmosphereButton->addUserData(GameObject::AttrActionExecId(), ProceduralPlanetComponent::ActionRandomizeAtmosphere());
     }
 
     ProceduralPlanetComponent::~ProceduralPlanetComponent()
@@ -345,6 +391,71 @@ namespace NOWA
             this->layerSlopeRock->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrDayLength())
+        {
+            this->dayLength->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrAtmosphere())
+        {
+            this->atmosphere->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrAtmosphereHeight())
+        {
+            this->atmosphereHeight->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrAtmosphereColor())
+        {
+            this->atmosphereColor->setValue(XMLConverter::getAttribVector3(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrSunsetColor())
+        {
+            this->sunsetColor->setValue(XMLConverter::getAttribVector3(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrAtmosphereDensity())
+        {
+            this->atmosphereDensity->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrAtmosphereBrightness())
+        {
+            this->atmosphereBrightness->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrNightBrightness())
+        {
+            this->nightBrightness->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrAtmosphereHaze())
+        {
+            this->atmosphereHaze->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrClouds())
+        {
+            this->clouds->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrCloudCoverage())
+        {
+            this->cloudCoverage->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrCloudBottom())
+        {
+            this->cloudBottom->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrCloudTop())
+        {
+            this->cloudTop->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         return success;
     }
@@ -356,6 +467,12 @@ namespace NOWA
     bool ProceduralPlanetComponent::postInit(void)
     {
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralPlanetComponent] Init for game object: " + this->gameObjectPtr->getName());
+
+        // Planets generated before day/night existed (or a new planet): roll the random values once, they are saved with the scene
+        if (this->dayLength->getReal() <= 0.0f)
+        {
+            this->randomizeAtmosphere();
+        }
         return true;
     }
 
@@ -455,6 +572,15 @@ namespace NOWA
             propertiesXML->append_node(propertyXML);
         };
 
+        auto writeVector3 = [&](const Ogre::String& attrName, const Ogre::Vector3& value)
+        {
+            propertyXML = doc.allocate_node(node_element, "property");
+            propertyXML->append_attribute(doc.allocate_attribute("type", "9"));
+            propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, attrName)));
+            propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, value)));
+            propertiesXML->append_node(propertyXML);
+        };
+
         writeReal(AttrHillAmplitude(), this->hillAmplitude->getReal());
         writeReal(AttrHillFrequency(), this->hillFrequency->getReal());
         writeUInt(AttrOctaves(), this->octaves->getUInt());
@@ -484,6 +610,19 @@ namespace NOWA
         writeReal(AttrLayerGrassThresh(), this->layerGrassThresh->getReal());
         writeReal(AttrLayerRockThresh(), this->layerRockThresh->getReal());
         writeReal(AttrLayerSlopeRock(), this->layerSlopeRock->getReal());
+        writeReal(AttrDayLength(), this->dayLength->getReal());
+        writeBool(AttrAtmosphere(), this->atmosphere->getBool());
+        writeReal(AttrAtmosphereHeight(), this->atmosphereHeight->getReal());
+        writeVector3(AttrAtmosphereColor(), this->atmosphereColor->getVector3());
+        writeVector3(AttrSunsetColor(), this->sunsetColor->getVector3());
+        writeReal(AttrAtmosphereDensity(), this->atmosphereDensity->getReal());
+        writeReal(AttrAtmosphereBrightness(), this->atmosphereBrightness->getReal());
+        writeReal(AttrNightBrightness(), this->nightBrightness->getReal());
+        writeReal(AttrAtmosphereHaze(), this->atmosphereHaze->getReal());
+        writeBool(AttrClouds(), this->clouds->getBool());
+        writeReal(AttrCloudCoverage(), this->cloudCoverage->getReal());
+        writeReal(AttrCloudBottom(), this->cloudBottom->getReal());
+        writeReal(AttrCloudTop(), this->cloudTop->getReal());
     }
 
     // =========================================================================
@@ -610,6 +749,58 @@ namespace NOWA
         {
             this->setLayerSopeRock(attribute->getReal());
         }
+        else if (AttrDayLength() == attribute->getName())
+        {
+            this->setDayLength(attribute->getReal());
+        }
+        else if (AttrAtmosphere() == attribute->getName())
+        {
+            this->setAtmosphereEnabled(attribute->getBool());
+        }
+        else if (AttrAtmosphereHeight() == attribute->getName())
+        {
+            this->setAtmosphereHeight(attribute->getReal());
+        }
+        else if (AttrAtmosphereColor() == attribute->getName())
+        {
+            this->setAtmosphereColor(attribute->getVector3());
+        }
+        else if (AttrSunsetColor() == attribute->getName())
+        {
+            this->setSunsetColor(attribute->getVector3());
+        }
+        else if (AttrAtmosphereDensity() == attribute->getName())
+        {
+            this->setAtmosphereDensity(attribute->getReal());
+        }
+        else if (AttrAtmosphereBrightness() == attribute->getName())
+        {
+            this->setAtmosphereBrightness(attribute->getReal());
+        }
+        else if (AttrNightBrightness() == attribute->getName())
+        {
+            this->setNightBrightness(attribute->getReal());
+        }
+        else if (AttrAtmosphereHaze() == attribute->getName())
+        {
+            this->setAtmosphereHaze(attribute->getReal());
+        }
+        else if (AttrClouds() == attribute->getName())
+        {
+            this->setCloudsEnabled(attribute->getBool());
+        }
+        else if (AttrCloudCoverage() == attribute->getName())
+        {
+            this->setCloudCoverage(attribute->getReal());
+        }
+        else if (AttrCloudBottom() == attribute->getName())
+        {
+            this->setCloudBottom(attribute->getReal());
+        }
+        else if (AttrCloudTop() == attribute->getName())
+        {
+            this->setCloudTop(attribute->getReal());
+        }
     }
 
     bool ProceduralPlanetComponent::executeAction(const Ogre::String& actionId, NOWA::Variant* attribute)
@@ -617,6 +808,11 @@ namespace NOWA
         if (ActionGenerate() == actionId)
         {
             this->generateProceduralPlanet();
+            return true;
+        }
+        if (ActionRandomizeAtmosphere() == actionId)
+        {
+            this->randomizeAtmosphere();
             return true;
         }
         return false;
@@ -1766,6 +1962,199 @@ namespace NOWA
     Ogre::Real ProceduralPlanetComponent::getLayerSlopeRock(void) const
     {
         return this->layerSlopeRock->getReal();
+    }
+
+    void ProceduralPlanetComponent::setDayLength(Ogre::Real minutes)
+    {
+        this->dayLength->setValue(Ogre::Math::Clamp(minutes, 0.0f, 1440.0f));
+    }
+
+    Ogre::Real ProceduralPlanetComponent::getDayLength(void) const
+    {
+        return this->dayLength->getReal();
+    }
+
+    void ProceduralPlanetComponent::setAtmosphereEnabled(bool enabled)
+    {
+        this->atmosphere->setValue(enabled);
+    }
+
+    bool ProceduralPlanetComponent::getAtmosphereEnabled(void) const
+    {
+        return this->atmosphere->getBool();
+    }
+
+    void ProceduralPlanetComponent::setAtmosphereHeight(Ogre::Real height)
+    {
+        this->atmosphereHeight->setValue(Ogre::Math::Clamp(height, 50.0f, 5000.0f));
+    }
+
+    Ogre::Real ProceduralPlanetComponent::getAtmosphereHeight(void) const
+    {
+        return this->atmosphereHeight->getReal();
+    }
+
+    void ProceduralPlanetComponent::setAtmosphereColor(const Ogre::Vector3& color)
+    {
+        this->atmosphereColor->setValue(color);
+    }
+
+    Ogre::Vector3 ProceduralPlanetComponent::getAtmosphereColor(void) const
+    {
+        return this->atmosphereColor->getVector3();
+    }
+
+    void ProceduralPlanetComponent::setSunsetColor(const Ogre::Vector3& color)
+    {
+        this->sunsetColor->setValue(color);
+    }
+
+    Ogre::Vector3 ProceduralPlanetComponent::getSunsetColor(void) const
+    {
+        return this->sunsetColor->getVector3();
+    }
+
+    void ProceduralPlanetComponent::setAtmosphereDensity(Ogre::Real density)
+    {
+        this->atmosphereDensity->setValue(Ogre::Math::Clamp(density, 0.05f, 5.0f));
+    }
+
+    Ogre::Real ProceduralPlanetComponent::getAtmosphereDensity(void) const
+    {
+        return this->atmosphereDensity->getReal();
+    }
+
+    void ProceduralPlanetComponent::setAtmosphereBrightness(Ogre::Real brightness)
+    {
+        this->atmosphereBrightness->setValue(Ogre::Math::Clamp(brightness, 0.0f, 20.0f));
+    }
+
+    Ogre::Real ProceduralPlanetComponent::getAtmosphereBrightness(void) const
+    {
+        return this->atmosphereBrightness->getReal();
+    }
+
+    void ProceduralPlanetComponent::setNightBrightness(Ogre::Real brightness)
+    {
+        this->nightBrightness->setValue(Ogre::Math::Clamp(brightness, 0.0f, 1.0f));
+    }
+
+    Ogre::Real ProceduralPlanetComponent::getNightBrightness(void) const
+    {
+        return this->nightBrightness->getReal();
+    }
+
+    void ProceduralPlanetComponent::setAtmosphereHaze(Ogre::Real haze)
+    {
+        this->atmosphereHaze->setValue(Ogre::Math::Clamp(haze, 0.0f, 5.0f));
+    }
+
+    Ogre::Real ProceduralPlanetComponent::getAtmosphereHaze(void) const
+    {
+        return this->atmosphereHaze->getReal();
+    }
+
+    void ProceduralPlanetComponent::setCloudsEnabled(bool enabled)
+    {
+        this->clouds->setValue(enabled);
+    }
+
+    bool ProceduralPlanetComponent::getCloudsEnabled(void) const
+    {
+        return this->clouds->getBool();
+    }
+
+    void ProceduralPlanetComponent::setCloudCoverage(Ogre::Real coverage)
+    {
+        this->cloudCoverage->setValue(Ogre::Math::Clamp(coverage, 0.0f, 1.0f));
+    }
+
+    Ogre::Real ProceduralPlanetComponent::getCloudCoverage(void) const
+    {
+        return this->cloudCoverage->getReal();
+    }
+
+    void ProceduralPlanetComponent::setCloudBottom(Ogre::Real height)
+    {
+        this->cloudBottom->setValue(Ogre::Math::Clamp(height, 0.0f, 5000.0f));
+    }
+
+    Ogre::Real ProceduralPlanetComponent::getCloudBottom(void) const
+    {
+        return this->cloudBottom->getReal();
+    }
+
+    void ProceduralPlanetComponent::setCloudTop(Ogre::Real height)
+    {
+        this->cloudTop->setValue(Ogre::Math::Clamp(height, 1.0f, 6000.0f));
+    }
+
+    Ogre::Real ProceduralPlanetComponent::getCloudTop(void) const
+    {
+        return this->cloudTop->getReal();
+    }
+
+    void ProceduralPlanetComponent::randomizeAtmosphere(void)
+    {
+        // Seed + game object id: reproducible per planet, but every planet of a universe differs
+        const unsigned long id = this->gameObjectPtr->getId();
+        std::mt19937 rng(static_cast<unsigned int>(this->seed->getUInt() * 2654435761u) ^ static_cast<unsigned int>(id) ^ static_cast<unsigned int>(id >> 32));
+        std::uniform_real_distribution<float> unit(0.0f, 1.0f);
+
+        this->dayLength->setValue(20.0f + unit(rng) * 25.0f);
+        this->atmosphereHeight->setValue(400.0f + unit(rng) * 500.0f);
+        this->atmosphereDensity->setValue(0.7f + unit(rng) * 0.8f);
+        this->atmosphereBrightness->setValue(0.8f + unit(rng) * 0.5f);
+        this->nightBrightness->setValue(0.1f + unit(rng) * 0.1f);
+
+        // Day sky: mostly earth like blue, some planets teal, violet or reddish (desert)
+        static const Ogre::Vector3 skyColors[] = {
+            Ogre::Vector3(0.22f, 0.48f, 1.0f),  // earth blue
+            Ogre::Vector3(0.18f, 0.62f, 0.9f),  // teal
+            Ogre::Vector3(0.45f, 0.38f, 1.0f),  // violet
+            Ogre::Vector3(1.0f, 0.55f, 0.35f),  // reddish desert
+            Ogre::Vector3(0.35f, 0.75f, 0.55f), // greenish
+        };
+        static const float skyWeights[] = {0.45f, 0.2f, 0.12f, 0.15f, 0.08f};
+        float pick = unit(rng);
+        size_t skyIndex = 0;
+        for (size_t i = 0; i < 5; ++i)
+        {
+            if (pick < skyWeights[i])
+            {
+                skyIndex = i;
+                break;
+            }
+            pick -= skyWeights[i];
+            skyIndex = i;
+        }
+        // A little variation around the base colour
+        Ogre::Vector3 skyColor = skyColors[skyIndex];
+        skyColor.x = Ogre::Math::Clamp(skyColor.x + (unit(rng) - 0.5f) * 0.12f, 0.05f, 1.0f);
+        skyColor.y = Ogre::Math::Clamp(skyColor.y + (unit(rng) - 0.5f) * 0.12f, 0.05f, 1.0f);
+        skyColor.z = Ogre::Math::Clamp(skyColor.z + (unit(rng) - 0.5f) * 0.12f, 0.05f, 1.0f);
+        this->atmosphereColor->setValue(skyColor);
+
+        // Sunset: orange to deep red, a reddish sky gets a bluish sunset (like Mars)
+        Ogre::Vector3 sunset = Ogre::Vector3(1.0f, 0.35f + unit(rng) * 0.25f, 0.1f + unit(rng) * 0.15f);
+        if (3 == skyIndex)
+        {
+            sunset = Ogre::Vector3(0.45f, 0.6f, 1.0f);
+        }
+        this->sunsetColor->setValue(sunset);
+
+        // Haze on objects: most planets clear to moderate, some very hazy (rolled last, so the values above stay as before)
+        this->atmosphereHaze->setValue(0.6f + unit(rng) * 0.9f);
+
+        // Clouds (rolled after the haze, so all values above stay as before): most planets have some, a few are clear
+        this->clouds->setValue(unit(rng) < 0.85f);
+        this->cloudCoverage->setValue(0.25f + unit(rng) * 0.45f);
+        const Ogre::Real bottom = 250.0f + unit(rng) * 150.0f;
+        this->cloudBottom->setValue(bottom);
+        this->cloudTop->setValue(bottom + 250.0f + unit(rng) * 250.0f);
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
+            "[ProceduralPlanetComponent] Atmosphere of '" + this->gameObjectPtr->getName() + "' randomized: day length " + Ogre::StringConverter::toString(this->dayLength->getReal()) + " min, sky " + Ogre::StringConverter::toString(skyColor));
     }
 
     // =========================================================================

@@ -313,6 +313,11 @@ namespace NOWA
         // Surface height above the base radius along a planet-local direction (LOD surface). Logic thread only.
         Ogre::Real getLodSurfaceHeight(const Ogre::Vector3& dirLocal) const;
 
+        // Surface of the 64x64 PlanetTerra mesh along a planet-local direction: the ground the editor shows and game objects were placed on.
+        // Also while the chunk LOD runs (then the LOD surface is rendered, which can differ by many metres, see getLodSurfaceHeight).
+        // outLocalPos is planet-local (planet centre = origin). Logic thread only. Returns false if no PlanetTerra is built yet.
+        bool sampleEditorSurfaceLocal(const Ogre::Vector3& dirLocal, Ogre::Vector3& outLocalPos) const;
+
     protected:
         /** @brief Left-click begins a brush stroke; captures pre-stroke snapshot for undo. */
         virtual bool mousePressed(const OIS::MouseEvent& evt, OIS::MouseButtonID id) override;

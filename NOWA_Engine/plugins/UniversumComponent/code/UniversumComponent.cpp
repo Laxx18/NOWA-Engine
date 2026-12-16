@@ -19,7 +19,9 @@
 #include "gameobject/PhysicsActiveKinematicComponent.h"
 #include "gameobject/PhysicsArtifactComponent.h"
 #include "gameobject/PhysicsComponent.h"
+#include "gameobject/WorkspaceComponents.h"
 #include "main/AppStateManager.h"
+#include "main/Core.h"
 #include "main/EventManager.h"
 #include "modules/LuaScriptApi.h"
 #include "modules/WorkspaceModule.h"
@@ -34,7 +36,9 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <map>
 #include <random>
+#include <tuple>
 
 namespace NOWA
 {
@@ -59,6 +63,15 @@ namespace NOWA
             this->owner->callPlanetEnteredFunction(this->planetId, gameObject->getId());
             return;
         }
+
+        // Back into the body that was just left: its orbit is still paused (hysteresis), nothing to do
+        if (this->owner->pendingResumeBodyId == this->planetId)
+        {
+            this->owner->pendingResumeBodyId = 0ul;
+            return;
+        }
+        // Another body: the one that was left is resumed below like before (it is the currently paused one)
+        this->owner->pendingResumeBodyId = 0ul;
 
         // Never interrupt an active landing/takeoff sequence.
         // The ship is mid-transition and AOI overlaps are transient.
@@ -103,18 +116,70 @@ namespace NOWA
             return;
         }
 
-        this->owner->resumePlanetOrbit(this->planetId, gameObject->getId());
+        // Hysteresis: the orbit is not resumed right at the edge of the area. Resumed at once, the planet moved on along its orbit, came into
+        // the slow ship again (no boost near a planet), the orbit paused, the ship left again, ... the "Land" dialog came and went and the
+        // ship could not get away. Now the orbit stays paused until the ship is clearly outside (updatePendingOrbitResume).
+        if (0ul != this->owner->pendingResumeBodyId && this->owner->pendingResumeBodyId != this->planetId)
+        {
+            const unsigned long previousBodyId = this->owner->pendingResumeBodyId;
+            this->owner->pendingResumeBodyId = 0ul;
+            this->owner->finishOrbitResume(previousBodyId, gameObject->getId());
+        }
+
+        GameObjectPtr bodyGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->planetId);
+        if (nullptr != bodyGo)
+        {
+            this->owner->pendingResumeBodyId = this->planetId;
+            this->owner->pendingResumeDistance = (gameObject->getPosition() - bodyGo->getPosition()).length() * 1.15f;
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
+                "[UniversumComponent] Left area of body id=" + Ogre::StringConverter::toString(this->planetId) + ", orbit resumes at distance " + Ogre::StringConverter::toString(this->owner->pendingResumeDistance));
+            return;
+        }
+
+        this->owner->finishOrbitResume(this->planetId, gameObject->getId());
+    }
+
+    void UniversumComponent::finishOrbitResume(unsigned long bodyId, unsigned long gameObjectId)
+    {
+        this->resumePlanetOrbit(bodyId, gameObjectId);
 
         // Only re-pause another body if we are fully in NONE state —
         // never auto-pause during any active state transition.
-        if (this->owner->getLandingState() == LandingState::NONE)
+        if (this->getLandingState() == LandingState::NONE)
         {
-            unsigned long fallbackId = this->owner->getInnermostOverlapId();
+            unsigned long fallbackId = this->getInnermostOverlapId();
             if (fallbackId != 0ul)
             {
-                this->owner->pausePlanetOrbit(fallbackId, gameObject->getId());
+                this->pausePlanetOrbit(fallbackId, gameObjectId);
             }
         }
+    }
+
+    void UniversumComponent::updatePendingOrbitResume(void)
+    {
+        if (0ul == this->pendingResumeBodyId)
+        {
+            return;
+        }
+
+        // A landing or takeoff has the say (and the leave/enter rules skip those states as well)
+        if (LandingState::LANDING == this->landingState || LandingState::LANDED == this->landingState || LandingState::TAKING_OFF == this->landingState)
+        {
+            this->pendingResumeBodyId = 0ul;
+            return;
+        }
+
+        const unsigned long bodyId = this->pendingResumeBodyId;
+        const unsigned long playerId = this->playerGameObjectId->getULong();
+        GameObjectPtr playerGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(playerId);
+        GameObjectPtr bodyGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(bodyId);
+        if (nullptr != playerGo && nullptr != bodyGo && (playerGo->getPosition() - bodyGo->getPosition()).length() < this->pendingResumeDistance)
+        {
+            return;
+        }
+
+        this->pendingResumeBodyId = 0ul;
+        this->finishOrbitResume(bodyId, playerId);
     }
 
     // =========================================================================
@@ -182,6 +247,7 @@ namespace NOWA
         landingDebugTimer(0.0f),
         fakeLightElapsed(0.0f),
         fakeLightAxialSpeed(0.0f),
+        landingSpinAxis(Ogre::Vector3::UNIT_Y),
         shadowsConfiguredForSurface(false),
         landingContactActive(false),
         landingContactTimer(0.0f),
@@ -719,8 +785,11 @@ namespace NOWA
             GameObjectPtr frameSunGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(system.sunId);
             system.hasSunUniversePosition = (nullptr != frameSunGo);
             system.sunMadeDynamic = false;
+            system.hasSunStartPose = (nullptr != frameSunGo);
             if (nullptr != frameSunGo)
             {
+                system.sunStartPosition = frameSunGo->getPosition();
+                system.sunStartOrientation = frameSunGo->getOrientation();
                 system.sunUniversePosition = this->worldToUniversePosition(frameSunGo->getPosition());
                 system.sunUniverseOrientation = this->worldToUniverseOrientation(frameSunGo->getOrientation());
             }
@@ -735,6 +804,9 @@ namespace NOWA
                     // position on the first frame.
                     planet.currentPosition = planetGo->getPosition();
                     planet.orbitalElapsed = 0.0f;
+                    planet.startPosition = planetGo->getPosition();
+                    planet.startOrientation = planetGo->getOrientation();
+                    planet.hasStartPose = true;
 
                     if (false == planet.orbitalPaused)
                     {
@@ -758,6 +830,9 @@ namespace NOWA
                 {
                     // Initialize currentPosition from the actual saved scene node position.
                     moon.currentPosition = moonGo->getPosition();
+                    moon.startPosition = moonGo->getPosition();
+                    moon.startOrientation = moonGo->getOrientation();
+                    moon.hasStartPose = true;
 
                     if (false == moonPair.second.orbitalPaused)
                     {
@@ -847,6 +922,42 @@ namespace NOWA
 
         Ogre::String closureId = this->gameObjectPtr->getName() + "::sunLight";
         NOWA::GraphicsModule::getInstance()->removeTrackedClosure(closureId);
+
+        // Atmosphere off in the sky material, sun visible again
+        NOWA::GraphicsModule::getInstance()->removeTrackedClosure(this->gameObjectPtr->getName() + "::atmosphere");
+        if (true == this->atmosphereShaderActive)
+        {
+            this->applyAtmosphereShaderConstants(false, Ogre::Vector3::ZERO, Ogre::Vector4::ZERO, Ogre::Vector3::UNIT_Y, 0.0f, Ogre::Vector3::ZERO, Ogre::Vector3::ZERO, 0.0f, std::vector<ExtraAtmosphere>());
+            this->atmosphereShaderActive = false;
+        }
+        this->atmospherePlanetId = 0ul;
+        this->atmosphereExtraPlanetIds.clear();
+        this->atmosphereSearchTimer = 0.0f;
+        if (false == AppStateManager::getSingletonPtr()->getGameObjectController()->getIsDestroying())
+        {
+            // Phase 3: haze compositor node off again (editor shows the scene without it)
+            this->updatePlanetHazeNode(false);
+        }
+        this->hazeWorkspace = nullptr;
+        this->hazeNodeEnabled = false;
+        this->hazeNodeMsaa = false;
+
+        // Phase 4: clouds back to the old world-Y layer (all planet shell constants zero)
+        NOWA::GraphicsModule::getInstance()->removeTrackedClosure(this->gameObjectPtr->getName() + "::clouds");
+        if (true == this->cloudShellActive)
+        {
+            this->applyCloudShellConstants(Ogre::Vector4::ZERO, Ogre::Quaternion::IDENTITY, Ogre::Vector4::ZERO, false);
+            this->cloudShellActive = false;
+        }
+        this->lastCloudShellState.clear();
+        if (false == AppStateManager::getSingletonPtr()->getGameObjectController()->getIsDestroying())
+        {
+            this->restoreHiddenSun();
+        }
+        this->hiddenSunGameObjectId = 0ul;
+
+        // Walkable ship parts back to their parent node and their pose from simulation start, before the surface objects are restored
+        this->restoreShipParts(AppStateManager::getSingletonPtr()->getGameObjectController()->getIsDestroying());
 
         // During destruction just unregister without touching physics or visibility.
         // restoreAllSurfaceObjects calls setActivated(true) which hangs if Newton is gone.
@@ -943,6 +1054,7 @@ namespace NOWA
         this->landedOnBodyId = 0ul;
         this->landingFired = false;
         this->landingDebugTimer = 0.0f;
+        this->pendingResumeBodyId = 0ul;
         this->fakeLightAxialSpeed = 0.0f;
         this->fakeLightElapsed = 0.0f;
         this->shadowsConfiguredForSurface = false;
@@ -969,6 +1081,13 @@ namespace NOWA
             {
                 actComp->setActivated(true);
             }
+        }
+
+        // Planets, moons and suns back to where they stood at simulation start. The undo system does not do it for them, so the next start
+        // registered the surface objects against the moved planet and resumed its orbit from there (Eri turned another way, surface objects misplaced).
+        if (false == AppStateManager::getSingletonPtr()->getGameObjectController()->getIsDestroying())
+        {
+            this->restoreBodyStartPoses();
         }
 
         // The undo system puts every node back to its saved (identity frame) position, so the universe frame starts over too
@@ -1149,7 +1268,9 @@ namespace NOWA
             const Ogre::Vector3 halfExtents = shipSize * 0.5f;
             // const float shipHalfHeight = std::abs(halfExtents.x * surfaceNormal.x) + std::abs(halfExtents.y * surfaceNormal.y) + std::abs(halfExtents.z * surfaceNormal.z);
             const float shipHalfHeight = halfExtents.y;
-            const float settleHeight = shipHalfHeight + 0.5f;
+            // Walkable ship: its origin stands at the given height above the ground (e.g. landing gear below the hull)
+            const bool useShipLandingHeight = this->shipLandingHeight > 0.0f && playerGOId == this->shipFlightGameObjectId;
+            const float settleHeight = true == useShipLandingHeight ? this->shipLandingHeight : shipHalfHeight + 0.5f;
 
             // Per-frame raycast from ship straight toward planet centre.
             // This gives the TRUE distance from ship physics centre to terrain surface,
@@ -1174,6 +1295,8 @@ namespace NOWA
 
                     std::vector<Ogre::MovableObject*> excludeObjects;
                     excludeObjects.emplace_back(shipGo->getMovableObject());
+                    // The rooms and the hull of an attached walkable ship are no ground
+                    this->appendShipPartMovables(excludeObjects);
 
                     Ogre::Vector3 hitPoint = Ogre::Vector3::ZERO;
                     Ogre::Vector3 hitNormal = surfaceNormal;
@@ -1406,6 +1529,14 @@ namespace NOWA
 
                         // World up = opposite of gravity
                         Ogre::Vector3 worldUp = -gravityDir.normalisedCopy();
+
+                        // On a planet or moon up is away from its centre. A ship without a gravity source (e.g. the walkable ship,
+                        // gravity 0 0 0) still reports -Y as gravity direction, which would tilt it on the side of a planet.
+                        const Ogre::Vector3 awayFromBody = actComp->getPosition() - this->landingBodyCentre;
+                        if (0ul != this->landedOnBodyId && awayFromBody.squaredLength() > 1e-4f)
+                        {
+                            worldUp = awayFromBody.normalisedCopy();
+                        }
 
                         // Extract the ship's current forward in world space
                         Ogre::Vector3 forward = currentOrient * defaultDir;
@@ -1720,7 +1851,24 @@ namespace NOWA
         this->fakeLightElapsed = 0.0f;
         this->landingState = LandingState::APPROACHING;
 
+        // Day/night: the frozen body keeps its current spin, so the sun stands where it really is (real time of day at landing).
+        // From then on the light turns around the spin axis of the body (frame Y of the orbit formula) with the day length of the planet.
+        this->landingSpinAxis = body.currentOrientation * Ogre::Vector3::UNIT_Y;
+        if (this->landingSpinAxis.squaredLength() < 1e-6f)
+        {
+            this->landingSpinAxis = Ogre::Vector3::UNIT_Y;
+        }
+        this->landingSpinAxis.normalise();
+
         GameObjectPtr bodyGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(bodyGoId);
+        if (nullptr != bodyGo)
+        {
+            auto proceduralPlanetComp = NOWA::makeStrongPtr(bodyGo->getComponent<ProceduralPlanetComponent>());
+            if (nullptr != proceduralPlanetComp && proceduralPlanetComp->getDayLength() > 0.0f)
+            {
+                this->fakeLightAxialSpeed = Ogre::Math::TWO_PI / (proceduralPlanetComp->getDayLength() * 60.0f);
+            }
+        }
         if (nullptr != bodyGo)
         {
             auto terraComp = NOWA::makeStrongPtr(bodyGo->getComponent<PlanetTerraComponent>());
@@ -1933,7 +2081,7 @@ namespace NOWA
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[findFlatLandingSpot] GRADIENT: validCount=" + Ogre::StringConverter::toString(validCount) + " heightDelta=" + Ogre::StringConverter::toString(heightDelta) +
                                                                                " footprintArc=" + Ogre::StringConverter::toString(footprintArc) + " slopeAngleDeg=" + Ogre::StringConverter::toString(slopeAngleDeg));
 
-        const float maxSlopeAngleDeg = 30.0f;
+        const float maxSlopeAngleDeg = 35.0f;
         if (slopeAngleDeg > maxSlopeAngleDeg)
         {
             Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[findFlatLandingSpot] Too steep: " + Ogre::StringConverter::toString(slopeAngleDeg) + " deg");
@@ -1990,6 +2138,8 @@ namespace NOWA
         {
             excludeObjects.emplace_back(shipGo->getMovableObject());
         }
+        // The rooms and the hull of an attached walkable ship are no ground
+        this->appendShipPartMovables(excludeObjects);
 
         Ogre::Vector3 hitPoint = Ogre::Vector3::ZERO;
         Ogre::Vector3 hitNormal = outwardDir;
@@ -2300,6 +2450,11 @@ namespace NOWA
 
     void UniversumComponent::resumePlanetOrbit(unsigned long planetGameObjectId, unsigned long gameObjectId)
     {
+        if (this->pendingResumeBodyId == planetGameObjectId)
+        {
+            this->pendingResumeBodyId = 0ul;
+        }
+
         // Always reset landing state at the top regardless of which branch fires.
         if (true == this->landingInputLocked)
         {
@@ -2432,15 +2587,11 @@ namespace NOWA
                     this->setPlanetDynamic(planetGo, true);
                 }
 
-                this->teardownLandingState(planetGameObjectId, gameObjectId, planet, true, system);
-
-                GameObjectPtr sunGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(system.sunId);
-                if (nullptr != sunGo)
-                {
-                    this->snapPlanetToOrbit(planet, this->getSunWorldPosition(system, sunGo));
-                }
-
-                // Resume all moons of this planet that were force-paused during landing.
+                // The moons of this planet that were force-paused during the landing are released BEFORE teardownLandingState:
+                // it sets playerOnSurface = "any body still paused". With the moon still flagged the player stayed "on the surface"
+                // for good after leaving the planet, so the inverse free flight never started again (log 2026-12-16: moon resumed
+                // after the teardown, no "Inverse free flight started"). They are placed on their orbit below, once the planet is.
+                std::vector<OrbitalBody*> resumedMoons;
                 size_t planetIdx = 0u;
                 bool foundIdx = false;
                 for (size_t pi = 0u; pi < system.planets.size(); ++pi)
@@ -2456,22 +2607,32 @@ namespace NOWA
                 {
                     for (auto& moonPair : system.moons)
                     {
-                        if (moonPair.first != planetIdx)
-                        {
-                            continue;
-                        }
-                        if (true == moonPair.second.orbitalPaused)
+                        if (moonPair.first == planetIdx && true == moonPair.second.orbitalPaused)
                         {
                             moonPair.second.orbitalPaused = false;
-                            GameObjectPtr moonGo2 = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(moonPair.second.gameObjectId);
-                            if (nullptr != moonGo2)
-                            {
-                                this->setPlanetDynamic(moonGo2, true);
-                            }
-                            this->snapMoonToOrbit(moonPair.second, planet);
-                            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[UniversumComponent] Moon id=" + Ogre::StringConverter::toString(moonPair.second.gameObjectId) + " resumed after player left parent planet.");
+                            resumedMoons.push_back(&moonPair.second);
                         }
                     }
+                }
+
+                this->teardownLandingState(planetGameObjectId, gameObjectId, planet, true, system);
+
+                GameObjectPtr sunGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(system.sunId);
+                if (nullptr != sunGo)
+                {
+                    this->snapPlanetToOrbit(planet, this->getSunWorldPosition(system, sunGo));
+                }
+
+                // Resume all moons of this planet that were force-paused during landing.
+                for (OrbitalBody* resumedMoon : resumedMoons)
+                {
+                    GameObjectPtr moonGo2 = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(resumedMoon->gameObjectId);
+                    if (nullptr != moonGo2)
+                    {
+                        this->setPlanetDynamic(moonGo2, true);
+                    }
+                    this->snapMoonToOrbit(*resumedMoon, planet);
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[UniversumComponent] Moon id=" + Ogre::StringConverter::toString(resumedMoon->gameObjectId) + " resumed after player left parent planet.");
                 }
 
                 Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[UniversumComponent] Orbital motion resumed for planet id=" + Ogre::StringConverter::toString(planetGameObjectId));
@@ -2494,6 +2655,27 @@ namespace NOWA
                     this->setPlanetDynamic(moonGo, true);
                 }
 
+                // Parent planet and sibling moons that were frozen for this moon are released BEFORE teardownLandingState,
+                // otherwise playerOnSurface stays true ("any body still paused") and the free flight never starts again.
+                bool parentWasPaused = false;
+                std::vector<OrbitalBody*> resumedSiblings;
+                if (parentIdx < system.planets.size())
+                {
+                    if (true == system.planets[parentIdx].orbitalPaused)
+                    {
+                        system.planets[parentIdx].orbitalPaused = false;
+                        parentWasPaused = true;
+                    }
+                    for (auto& siblingPair : system.moons)
+                    {
+                        if (siblingPair.first == parentIdx && siblingPair.second.gameObjectId != planetGameObjectId && true == siblingPair.second.orbitalPaused)
+                        {
+                            siblingPair.second.orbitalPaused = false;
+                            resumedSiblings.push_back(&siblingPair.second);
+                        }
+                    }
+                }
+
                 this->teardownLandingState(planetGameObjectId, gameObjectId, moon, true, system);
 
                 if (parentIdx < system.planets.size())
@@ -2502,9 +2684,8 @@ namespace NOWA
 
                     // Resume the parent planet that was frozen when we landed on this moon.
                     OrbitalBody& parentPlanet = system.planets[parentIdx];
-                    if (true == parentPlanet.orbitalPaused)
+                    if (true == parentWasPaused)
                     {
-                        parentPlanet.orbitalPaused = false;
                         GameObjectPtr parentGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(parentPlanet.gameObjectId);
                         if (nullptr != parentGo)
                         {
@@ -2519,22 +2700,15 @@ namespace NOWA
                     }
 
                     // Resume sibling moons of this parent that were force-paused.
-                    for (auto& siblingPair : system.moons)
+                    for (OrbitalBody* resumedSibling : resumedSiblings)
                     {
-                        if (siblingPair.first == parentIdx && siblingPair.second.gameObjectId != planetGameObjectId)
+                        GameObjectPtr siblingGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(resumedSibling->gameObjectId);
+                        if (nullptr != siblingGo)
                         {
-                            if (true == siblingPair.second.orbitalPaused)
-                            {
-                                siblingPair.second.orbitalPaused = false;
-                                GameObjectPtr siblingGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(siblingPair.second.gameObjectId);
-                                if (nullptr != siblingGo)
-                                {
-                                    this->setPlanetDynamic(siblingGo, true);
-                                }
-                                this->snapMoonToOrbit(siblingPair.second, parentPlanet);
-                                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[UniversumComponent] Sibling moon id=" + Ogre::StringConverter::toString(siblingPair.second.gameObjectId) + " resumed after player left moon.");
-                            }
+                            this->setPlanetDynamic(siblingGo, true);
                         }
+                        this->snapMoonToOrbit(*resumedSibling, parentPlanet);
+                        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[UniversumComponent] Sibling moon id=" + Ogre::StringConverter::toString(resumedSibling->gameObjectId) + " resumed after player left moon.");
                     }
                 }
 
@@ -2556,8 +2730,41 @@ namespace NOWA
 
         this->elapsedTime += dt;
 
+        // ---- Diagnostic: second log of the surface objects about one second after they were shown ----
+        if (this->surfaceDiagFramesLeft > 0)
+        {
+            --this->surfaceDiagFramesLeft;
+            if (0 == this->surfaceDiagFramesLeft)
+            {
+                for (SolarSystem& system : this->solarSystems)
+                {
+                    for (OrbitalBody& planet : system.planets)
+                    {
+                        if (planet.gameObjectId == this->surfaceDiagBodyId)
+                        {
+                            this->logSurfaceObjectsRenderState(planet, "1s later");
+                        }
+                    }
+                    for (auto& moonPair : system.moons)
+                    {
+                        if (moonPair.second.gameObjectId == this->surfaceDiagBodyId)
+                        {
+                            this->logSurfaceObjectsRenderState(moonPair.second, "1s later");
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---- Left a planet or moon: its orbit resumes once the player is clearly outside its area ----
+        this->updatePendingOrbitResume();
+
         // ---- Inverse free flight: move the universe frame around the ship before the orbits are placed with it ----
         this->updateFreeFlight(dt);
+
+        // ---- Walkable ship: parts follow the flight body while it flies near a planet, released when it stands still ----
+        // (before the orbits: levelling the ship for the free flight turns the universe frame, the planets are placed with it below)
+        this->updateShipParts();
 
         // ---- Orbital motion ----
         if (true == this->useMotion->getBool())
@@ -2703,12 +2910,14 @@ namespace NOWA
         // ---- Sun light steering ----
         if (nullptr == this->cachedSunLight || 0ul == this->cameraGameObjectId->getULong())
         {
+            this->logCloudShellState((nullptr == this->cachedSunLight) ? "not updated: no sun light (atmosphere and clouds are not steered)" : "not updated: Camera GameObject Id is 0 (atmosphere and clouds are not steered)");
             return;
         }
 
         GameObjectPtr cameraGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->cameraGameObjectId->getULong());
         if (nullptr == cameraGo)
         {
+            this->logCloudShellState("not updated: camera game object " + Ogre::StringConverter::toString(this->cameraGameObjectId->getULong()) + " not found");
             return;
         }
 
@@ -2733,12 +2942,14 @@ namespace NOWA
         }
         if (nullptr == nearestSystem)
         {
+            this->logCloudShellState("not updated: no solar system with a sun game object");
             return;
         }
 
         GameObjectPtr sunGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(nearestSystem->sunId);
         if (nullptr == sunGo)
         {
+            this->logCloudShellState("not updated: sun game object of the nearest solar system not found");
             return;
         }
 
@@ -2775,8 +2986,7 @@ namespace NOWA
             playerActuallyOnSurface = (distToSurface <= 20.0f);
         }
 
-        // Light color lerp runs every frame in all modes.
-        this->currentLightColor = this->currentLightColor + (nearestSystem->sunLightColor - this->currentLightColor) * dt * 0.5f;
+        // Light color: lerped further below towards the space colour or the surface colour (sunrise/sunset tint)
 
         // Power lerp only in space/approach mode.
         if (this->surfaceBlend < 0.5f)
@@ -2824,15 +3034,10 @@ namespace NOWA
 
         Ogre::Vector3 baseDir = (this->landingBodyCentre - sunPos).normalisedCopy();
 
-        Ogre::Vector3 planetAxis = (this->landingBodyCentre - sunPos);
-        if (planetAxis.squaredLength() < 1e-6f)
-        {
-            planetAxis = Ogre::Vector3::UNIT_Y;
-        }
-        planetAxis.normalise();
-
-        Ogre::Radian fakeAngle(this->fakeLightElapsed * this->fakeLightAxialSpeed);
-        Ogre::Quaternion fakeRot(fakeAngle, planetAxis);
+        // Day/night: the light turns around the SPIN axis of the planet (before it turned around the planet->sun axis, which is the light
+        // direction itself: nothing moved, the sun stood still). The planet spins positive around its axis, so the sun moves the other way.
+        Ogre::Radian fakeAngle(-this->fakeLightElapsed * this->fakeLightAxialSpeed);
+        Ogre::Quaternion fakeRot(fakeAngle, this->landingSpinAxis);
 
         surfaceDir = fakeRot * baseDir;
 
@@ -2850,23 +3055,65 @@ namespace NOWA
         float dayFactor = Ogre::Math::Clamp((sunElevation + 0.15f) / 0.30f, 0.0f, 1.0f);
         dayFactor = dayFactor * dayFactor * (3.0f - 2.0f * dayFactor);
 
-        const Ogre::Vector3 nightUpper(0.01f, 0.01f, 0.02f);
-        const Ogre::Vector3 nightLower(0.005f, 0.005f, 0.01f);
+        // Per planet values (ProceduralPlanetComponent): sky colour for the ambient, sunset tint, night brightness
+        Ogre::Vector3 atmosphereColor(0.22f, 0.48f, 1.0f);
+        Ogre::Vector3 sunsetColor(1.0f, 0.45f, 0.18f);
+        Ogre::Real nightBrightness = 0.15f;
+        bool hasAtmosphere = false;
+        {
+            GameObjectPtr landedBodyGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->landedOnBodyId);
+            if (nullptr != landedBodyGo)
+            {
+                auto proceduralPlanetComp = NOWA::makeStrongPtr(landedBodyGo->getComponent<ProceduralPlanetComponent>());
+                if (nullptr != proceduralPlanetComp)
+                {
+                    hasAtmosphere = proceduralPlanetComp->getAtmosphereEnabled();
+                    atmosphereColor = proceduralPlanetComp->getAtmosphereColor();
+                    sunsetColor = proceduralPlanetComp->getSunsetColor();
+                    nightBrightness = proceduralPlanetComp->getNightBrightness();
+                }
+            }
+        }
 
-        const Ogre::Vector3 dayUpper = nearestSystem->sunLightColor * 0.4f;
-        const Ogre::Vector3 dayLower = nearestSystem->sunLightColor * 0.15f;
+        // Night: darker but playable (the character and the ships have lights). Faint sky coloured light from above.
+        const Ogre::Vector3 nightUpper = Ogre::Vector3(0.02f, 0.02f, 0.035f) + atmosphereColor * (0.25f * nightBrightness);
+        const Ogre::Vector3 nightLower = nightUpper * 0.4f;
+
+        // Day: sun colour plus the sky colour from above (with atmosphere), ground bounce below
+        Ogre::Vector3 dayUpper = nearestSystem->sunLightColor * 0.4f;
+        Ogre::Vector3 dayLower = nearestSystem->sunLightColor * 0.15f;
+        if (true == hasAtmosphere)
+        {
+            dayUpper = nearestSystem->sunLightColor * 0.2f + atmosphereColor * 0.3f;
+        }
 
         surfaceAmbUpper = nightUpper + (dayUpper - nightUpper) * dayFactor;
         surfaceAmbLower = nightLower + (dayLower - nightLower) * dayFactor;
 
         surfacePower = nearestSystem->sunLightPower * dayFactor;
 
+        // Sunrise / sunset: the sun light takes the sunset tint while it is low (only with atmosphere: no air, no reddening)
+        Ogre::Vector3 surfaceLightColor = nearestSystem->sunLightColor;
+        if (true == hasAtmosphere)
+        {
+            Ogre::Real lowSun = 1.0f - Ogre::Math::Clamp(sunElevation / 0.35f, 0.0f, 1.0f);
+            lowSun = lowSun * lowSun * (3.0f - 2.0f * lowSun);
+            const Ogre::Vector3 tinted = nearestSystem->sunLightColor * sunsetColor;
+            surfaceLightColor = nearestSystem->sunLightColor + (tinted - nearestSystem->sunLightColor) * lowSun;
+            // The ambient of dusk takes a little of the sunset colour as well
+            surfaceAmbUpper += sunsetColor * (0.08f * lowSun * dayFactor);
+        }
+        // Space colour <-> surface colour (the lerp above ran towards the plain sun colour)
+        const Ogre::Vector3 targetLightColor = nearestSystem->sunLightColor * (1.0f - this->surfaceBlend) + surfaceLightColor * this->surfaceBlend;
+        this->currentLightColor = MathHelper::getInstance()->lowPassFilter(targetLightColor, this->currentLightColor, dt * 2.0f);
+
         // ------------------------------
         // BLEND SPACE <-> SURFACE
         // ------------------------------
 
-        // direction blend (important: prevents lighting snap)
-        dir = (camPos - sunPos) * (1.0f - blend) + surfaceDir * blend;
+        // direction blend (important: prevents lighting snap). Both normalised: (camPos - sunPos) is thousands of metres long and outweighed
+        // the unit surface direction during the whole blend.
+        dir = (camPos - sunPos).normalisedCopy() * (1.0f - blend) + surfaceDir.normalisedCopy() * blend;
 
         // ambient blend
         Ogre::Vector3 targetUpper = spaceAmbUpper * (1.0f - blend) + surfaceAmbUpper * blend;
@@ -2891,6 +3138,18 @@ namespace NOWA
         }
 
         dir.normalise();
+
+        // Phase 2: sky of the nearest planet with atmosphere, lit by the same (faked) sun direction.
+        // Atmosphere, haze and clouds are drawn for the camera that renders: its real position, not the position of the camera game object
+        // (a camera behavior may move the rendering camera away from it).
+        Ogre::Vector3 renderCameraPosition = camPos;
+        Ogre::Camera* activeCamera = AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCamera();
+        if (nullptr != activeCamera)
+        {
+            renderCameraPosition = activeCamera->getDerivedPosition();
+        }
+        this->diagCameraGameObjectPosition = camPos;
+        this->updatePlanetAtmosphere(renderCameraPosition, -dir, dt);
 
         Ogre::Light* light = this->cachedSunLight;
         Ogre::Vector3 color = this->currentLightColor;
@@ -3817,7 +4076,13 @@ namespace NOWA
         const Ogre::Vector3 hostPos = body.currentPosition;
         const Ogre::Quaternion hostRot = body.currentOrientation;
 
-        for (const SurfaceObject& so : body.surfaceObjects)
+        // Onto the LOD ground that is rendered while simulating (the objects were placed on the editor mesh)
+        this->computeSurfaceGroundShift(body);
+
+        std::vector<unsigned long> movedGameObjectIds;
+        movedGameObjectIds.reserve(body.surfaceObjects.size());
+
+        for (SurfaceObject& so : body.surfaceObjects)
         {
             GameObjectPtr go = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(so.gameObjectId);
             if (nullptr == go)
@@ -3827,7 +4092,7 @@ namespace NOWA
             }
 
             // 1. Position remains perfectly relative to the planetary center point
-            Ogre::Vector3 worldPos = hostPos + (hostRot * so.localPosition);
+            Ogre::Vector3 worldPos = hostPos + (hostRot * (so.localPosition + so.groundShift));
 
             // 2. Isolate the orientation so it rotates perfectly alongside the planet
             Ogre::Quaternion worldRot = hostRot * so.localOrientation;
@@ -3857,8 +4122,23 @@ namespace NOWA
                                                                                         Ogre::StringConverter::toString(worldRot));
             }
 
-            go->setVisible(so.bWasVisible);
+            // A game object with 'HideOnConnect' (e.g. an invisible collision helper like the Minerva stair ramp) stays hidden while the
+            // simulation runs; restoreAllSurfaceObjects() gives it its configured visibility back for the editor.
+            go->setVisible(so.bWasVisible && false == go->getHideOnConnect());
             go->restoreComponentActivationStates(so.componentActivationStates);
+            so.hidden = false;
+
+            // The released flight body of the ship stays out of the Newton world, even if its physics was active when it was hidden
+            if (so.gameObjectId == this->shipFlightGameObjectId && false == this->shipPartsAttached)
+            {
+                this->setShipFlightBodyInWorld(go.get(), false);
+            }
+
+            // A node that still owns an active interpolation slot of the GraphicsModule (moved via updateNode*/teleportNode* before: physics move callback,
+            // editor gizmo or undo sync) gets that buffered OLD transform re-applied by updateAllTransforms() every frame. setNodeTransform/setNodePosition
+            // do not touch the buffer, so the object jumped straight back to where it was before the planet orbited away: physics and the game object
+            // position were correct (collision, minimap), the mesh was rendered far away. The slot is released, the next updateNode* acquires a new one.
+            NOWA::GraphicsModule::getInstance()->removeTrackedNode(go->getSceneNode());
 
             auto physComp = NOWA::makeStrongPtr(go->getComponent<PhysicsComponent>());
             if (nullptr != physComp)
@@ -3880,7 +4160,15 @@ namespace NOWA
                 go->setAttributePosition(worldPos);
                 go->setAttributeOrientation(worldRot);
             }
+            movedGameObjectIds.push_back(so.gameObjectId);
         }
+
+        // Static surface objects (e.g. the Minerva parts) stayed invisible: their node was moved, but Ogre kept the old transform and culling bounds
+        this->notifyStaticNodesDirty(movedGameObjectIds);
+
+        this->logSurfaceObjectsRenderState(body, "shown");
+        this->surfaceDiagBodyId = body.gameObjectId;
+        this->surfaceDiagFramesLeft = 120;
     }
 
     void UniversumComponent::hideSurfaceObjects(OrbitalBody& body)
@@ -3892,6 +4180,13 @@ namespace NOWA
             {
                 continue;
             }
+
+            // Already hidden: keep the states captured by the first hide
+            if (true == so.hidden)
+            {
+                continue;
+            }
+            so.hidden = true;
 
             so.bWasVisible = go->isVisible();
 
@@ -3915,6 +4210,8 @@ namespace NOWA
 
     void UniversumComponent::restoreAllSurfaceObjects(void)
     {
+        std::vector<unsigned long> movedGameObjectIds;
+
         for (SolarSystem& system : this->solarSystems)
         {
             for (OrbitalBody& planet : system.planets)
@@ -3928,6 +4225,8 @@ namespace NOWA
                     }
                     go->setVisible(so.bWasVisible);
                     go->restoreComponentActivationStates(so.componentActivationStates);
+                    // Same as showSurfaceObjects: a stale interpolation slot would put the node back every frame
+                    NOWA::GraphicsModule::getInstance()->removeTrackedNode(go->getSceneNode());
                     auto physComp = NOWA::makeStrongPtr(go->getComponent<PhysicsComponent>());
                     if (nullptr != physComp)
                     {
@@ -3943,6 +4242,7 @@ namespace NOWA
                         go->setAttributePosition(so.savedWorldPosition);
                         go->setAttributeOrientation(so.savedWorldOrientation);
                     }
+                    movedGameObjectIds.push_back(so.gameObjectId);
                 }
                 planet.surfaceObjects.clear();
             }
@@ -3957,6 +4257,8 @@ namespace NOWA
                     }
                     go->setVisible(so.bWasVisible);
                     go->restoreComponentActivationStates(so.componentActivationStates);
+                    // Same as showSurfaceObjects: a stale interpolation slot would put the node back every frame
+                    NOWA::GraphicsModule::getInstance()->removeTrackedNode(go->getSceneNode());
                     auto physComp = NOWA::makeStrongPtr(go->getComponent<PhysicsComponent>());
                     if (nullptr != physComp)
                     {
@@ -3972,10 +4274,400 @@ namespace NOWA
                         go->setAttributePosition(so.savedWorldPosition);
                         go->setAttributeOrientation(so.savedWorldOrientation);
                     }
+                    movedGameObjectIds.push_back(so.gameObjectId);
                 }
                 moonPair.second.surfaceObjects.clear();
             }
         }
+
+        if (false == AppStateManager::getSingletonPtr()->getGameObjectController()->getIsDestroying())
+        {
+            this->notifyStaticNodesDirty(movedGameObjectIds);
+        }
+    }
+
+    void UniversumComponent::notifyStaticNodesDirty(const std::vector<unsigned long>& gameObjectIds)
+    {
+        std::vector<Ogre::SceneNode*> sceneNodes;
+        sceneNodes.reserve(gameObjectIds.size());
+        for (const unsigned long gameObjectId : gameObjectIds)
+        {
+            GameObjectPtr go = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(gameObjectId);
+            if (nullptr != go && nullptr != go->getSceneNode())
+            {
+                sceneNodes.push_back(go->getSceneNode());
+            }
+        }
+
+        if (true == sceneNodes.empty())
+        {
+            return;
+        }
+
+        // Enqueued after the node transforms of the caller (commands run in order), so Ogre takes the new transforms
+        NOWA::GraphicsModule::RenderCommand renderCommand = [sceneNodes]()
+        {
+            for (Ogre::SceneNode* sceneNode : sceneNodes)
+            {
+                if (true == sceneNode->isStatic() && nullptr != sceneNode->getCreator())
+                {
+                    sceneNode->getCreator()->notifyStaticDirty(sceneNode);
+                }
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "UniversumComponent::notifyStaticNodesDirty");
+    }
+
+    void UniversumComponent::computeSurfaceGroundShift(OrbitalBody& body)
+    {
+        bool anyMissing = false;
+        for (const SurfaceObject& so : body.surfaceObjects)
+        {
+            if (false == so.groundShiftComputed)
+            {
+                anyMissing = true;
+                break;
+            }
+        }
+        if (false == anyMissing)
+        {
+            return;
+        }
+
+        GameObjectPtr bodyGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(body.gameObjectId);
+        if (nullptr == bodyGo)
+        {
+            return;
+        }
+        auto planetTerraCompPtr = NOWA::makeStrongPtr(bodyGo->getComponent<PlanetTerraComponent>());
+        if (nullptr == planetTerraCompPtr || false == planetTerraCompPtr->isLodActive())
+        {
+            // No LOD terrain: the editor mesh is rendered, the objects stand where they were placed
+            return;
+        }
+
+        // Parts of one ship / building group are at most a few dozen metres apart, separate places on a planet much further
+        const Ogre::Real clusterDistance = 60.0f;
+        // Groups with at least this many objects (ships, buildings) are turned upright (radial) when they are tilted more than uprightMinAngle.
+        // Single objects (characters, rocks, trees) keep their orientation.
+        const size_t uprightMinObjects = 10;
+        const Ogre::Radian uprightMinAngle = Ogre::Degree(2.0f);
+        const Ogre::Radian uprightMaxAngle = Ogre::Degree(45.0f);
+
+        const size_t count = body.surfaceObjects.size();
+
+        // Height of every object above the editor ground (64x64 mesh it was placed on), at its ORIGINAL place. It keeps at least this clearance
+        // above the LOD ground that is rendered while simulating.
+        std::vector<Ogre::Real> clearance(count, 0.0f);
+        std::vector<bool> hasClearance(count, false);
+        for (size_t i = 0; i < count; ++i)
+        {
+            const SurfaceObject& so = body.surfaceObjects[i];
+            if (true == so.groundShiftComputed)
+            {
+                continue;
+            }
+            Ogre::Vector3 editorGround = Ogre::Vector3::ZERO;
+            if (true == planetTerraCompPtr->sampleEditorSurfaceLocal(so.localPosition, editorGround))
+            {
+                clearance[i] = std::max(so.localPosition.length() - editorGround.length(), 0.0f);
+                hasClearance[i] = true;
+            }
+        }
+
+        // Clusters (union find over the objects that still need a shift)
+        std::vector<size_t> parent(count);
+        for (size_t i = 0; i < count; ++i)
+        {
+            parent[i] = i;
+        }
+        auto findRoot = [&parent](size_t i) -> size_t
+        {
+            while (parent[i] != i)
+            {
+                parent[i] = parent[parent[i]];
+                i = parent[i];
+            }
+            return i;
+        };
+        for (size_t i = 0; i < count; ++i)
+        {
+            if (true == body.surfaceObjects[i].groundShiftComputed)
+            {
+                continue;
+            }
+            for (size_t j = i + 1; j < count; ++j)
+            {
+                if (true == body.surfaceObjects[j].groundShiftComputed)
+                {
+                    continue;
+                }
+                if (body.surfaceObjects[i].localPosition.squaredDistance(body.surfaceObjects[j].localPosition) < clusterDistance * clusterDistance)
+                {
+                    const size_t rootI = findRoot(i);
+                    const size_t rootJ = findRoot(j);
+                    if (rootI != rootJ)
+                    {
+                        parent[rootJ] = rootI;
+                    }
+                }
+            }
+        }
+
+        std::map<size_t, Ogre::Vector3> clusterCentre;
+        std::map<size_t, unsigned int> clusterCount;
+        for (size_t i = 0; i < count; ++i)
+        {
+            if (true == body.surfaceObjects[i].groundShiftComputed)
+            {
+                continue;
+            }
+            const size_t root = findRoot(i);
+            // Ogre::Vector3 has no initialising default constructor: insert with zero first
+            auto centreIt = clusterCentre.emplace(root, Ogre::Vector3::ZERO).first;
+            centreIt->second += body.surfaceObjects[i].localPosition;
+            ++clusterCount[root];
+        }
+        for (auto& centre : clusterCentre)
+        {
+            centre.second /= static_cast<Ogre::Real>(clusterCount[centre.first]);
+        }
+
+        // Upright: the up axis of the object nearest to the cluster centre (for a ship the hull / a room, origin = ship origin) is turned onto the
+        // radial direction, the whole cluster rigidly around that object (planet-local space, the planet centre is the origin)
+        for (const auto& centre : clusterCentre)
+        {
+            if (clusterCount[centre.first] < uprightMinObjects)
+            {
+                continue;
+            }
+            size_t reference = centre.first;
+            Ogre::Real bestDistance = std::numeric_limits<Ogre::Real>::max();
+            for (size_t i = 0; i < count; ++i)
+            {
+                if (false == body.surfaceObjects[i].groundShiftComputed && findRoot(i) == centre.first)
+                {
+                    const Ogre::Real distance = body.surfaceObjects[i].localPosition.squaredDistance(centre.second);
+                    if (distance < bestDistance)
+                    {
+                        bestDistance = distance;
+                        reference = i;
+                    }
+                }
+            }
+
+            const Ogre::Vector3 pivot = body.surfaceObjects[reference].localPosition;
+            const Ogre::Vector3 up = body.surfaceObjects[reference].localOrientation * Ogre::Vector3::UNIT_Y;
+            const Ogre::Vector3 radial = pivot.normalisedCopy();
+            const Ogre::Radian tilt = up.angleBetween(radial);
+            if (tilt < uprightMinAngle || tilt > uprightMaxAngle)
+            {
+                continue;
+            }
+
+            const Ogre::Quaternion uprightRotation = up.getRotationTo(radial);
+            for (size_t i = 0; i < count; ++i)
+            {
+                SurfaceObject& so = body.surfaceObjects[i];
+                if (false == so.groundShiftComputed && findRoot(i) == centre.first)
+                {
+                    so.localPosition = pivot + uprightRotation * (so.localPosition - pivot);
+                    so.localOrientation = uprightRotation * so.localOrientation;
+                }
+            }
+
+            GameObjectPtr referenceGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(body.surfaceObjects[reference].gameObjectId);
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[UniversumComponent] Surface cluster around '" + (nullptr != referenceGo ? referenceGo->getName() : Ogre::String("?")) + "' objects=" +
+                                                                                  Ogre::StringConverter::toString(clusterCount[centre.first]) + " turned upright by " + Ogre::StringConverter::toString(Ogre::Degree(tilt).valueDegrees()) + " deg");
+        }
+
+        // Per object: how far it must go up so that it is as high above the LOD ground as it was above the editor ground (at the new place, after the upright).
+        // Per cluster the largest value (no part closer to the ground than placed), along the radial direction of the cluster centre (rigid).
+        std::map<size_t, Ogre::Real> clusterMaxDelta;
+        for (size_t i = 0; i < count; ++i)
+        {
+            const SurfaceObject& so = body.surfaceObjects[i];
+            if (true == so.groundShiftComputed || false == hasClearance[i])
+            {
+                continue;
+            }
+            Ogre::Vector3 lodGround = Ogre::Vector3::ZERO;
+            Ogre::Vector3 lodNormal = Ogre::Vector3::UNIT_Y;
+            if (false == planetTerraCompPtr->sampleSurfaceLocal(so.localPosition, lodGround, lodNormal))
+            {
+                continue;
+            }
+            const Ogre::Real delta = lodGround.length() + clearance[i] - so.localPosition.length();
+            const size_t root = findRoot(i);
+            auto it = clusterMaxDelta.find(root);
+            if (it == clusterMaxDelta.end() || delta > it->second)
+            {
+                clusterMaxDelta[root] = delta;
+            }
+        }
+
+        for (size_t i = 0; i < count; ++i)
+        {
+            SurfaceObject& so = body.surfaceObjects[i];
+            if (true == so.groundShiftComputed)
+            {
+                continue;
+            }
+            const size_t root = findRoot(i);
+            auto it = clusterMaxDelta.find(root);
+            if (it != clusterMaxDelta.end())
+            {
+                so.groundShift = clusterCentre[root].normalisedCopy() * it->second;
+            }
+            so.groundShiftComputed = true;
+        }
+
+        for (const auto& cluster : clusterMaxDelta)
+        {
+            GameObjectPtr firstGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(body.surfaceObjects[cluster.first].gameObjectId);
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[UniversumComponent] Surface cluster '" + (nullptr != firstGo ? firstGo->getName() : Ogre::String("?")) +
+                                                                                   "' objects=" + Ogre::StringConverter::toString(clusterCount[cluster.first]) + " moved onto LOD ground by " + Ogre::StringConverter::toString(cluster.second) + " m");
+        }
+    }
+
+    void UniversumComponent::logSurfaceObjectsRenderState(const OrbitalBody& body, const Ogre::String& tag)
+    {
+        struct DiagEntry
+        {
+            Ogre::String name;
+            Ogre::SceneNode* sceneNode = nullptr;
+            Ogre::MovableObject* movableObject = nullptr;
+            Ogre::Vector3 targetPosition = Ogre::Vector3::ZERO;
+            Ogre::Vector3 attributePosition = Ogre::Vector3::ZERO;
+            bool visibleAttribute = true;
+            bool hidden = false;
+            bool hasGround = false;
+            Ogre::Real aboveGround = 0.0f; // Distance of the object origin above the LOD terrain that is rendered while simulating (negative = under ground)
+        };
+
+        // The LOD terrain (only while simulating) is not the 64x64 mesh the object was placed on in the editor: check whether the object ends up under it
+        PlanetTerraComponent* planetTerraComponent = nullptr;
+        GameObjectPtr bodyGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(body.gameObjectId);
+        if (nullptr != bodyGo)
+        {
+            auto planetTerraCompPtr = NOWA::makeStrongPtr(bodyGo->getComponent<PlanetTerraComponent>());
+            if (nullptr != planetTerraCompPtr && true == planetTerraCompPtr->isLodActive())
+            {
+                planetTerraComponent = planetTerraCompPtr.get();
+            }
+        }
+
+        std::vector<DiagEntry> entries;
+        entries.reserve(body.surfaceObjects.size());
+        for (const SurfaceObject& so : body.surfaceObjects)
+        {
+            GameObjectPtr go = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(so.gameObjectId);
+            if (nullptr == go || nullptr == go->getSceneNode())
+            {
+                continue;
+            }
+            DiagEntry entry;
+            entry.name = go->getName();
+            entry.sceneNode = go->getSceneNode();
+            entry.movableObject = go->getMovableObject();
+            const Ogre::Vector3 shiftedLocalPosition = so.localPosition + so.groundShift;
+            entry.targetPosition = body.currentPosition + (body.currentOrientation * shiftedLocalPosition);
+            entry.attributePosition = go->getPosition();
+            entry.visibleAttribute = go->isVisible();
+            entry.hidden = so.hidden;
+            if (nullptr != planetTerraComponent)
+            {
+                Ogre::Vector3 groundLocalPosition = Ogre::Vector3::ZERO;
+                Ogre::Vector3 groundLocalNormal = Ogre::Vector3::UNIT_Y;
+                if (true == planetTerraComponent->sampleSurfaceLocal(shiftedLocalPosition, groundLocalPosition, groundLocalNormal))
+                {
+                    entry.hasGround = true;
+                    entry.aboveGround = shiftedLocalPosition.length() - groundLocalPosition.length();
+                }
+            }
+            entries.push_back(entry);
+        }
+
+        if (true == entries.empty())
+        {
+            return;
+        }
+
+        Ogre::Camera* camera = AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCamera();
+        const Ogre::Vector3 bodyCentre = body.currentPosition;
+        const unsigned long bodyId = body.gameObjectId;
+
+        // Read on the render thread: only there the node and the culling data are what Ogre really renders. Cached getters only (no *Updated), so the
+        // log shows exactly what the culling sees and changes nothing.
+        NOWA::GraphicsModule::RenderCommand renderCommand = [entries, camera, bodyCentre, bodyId, tag]()
+        {
+            Ogre::Vector3 cameraPosition = Ogre::Vector3::ZERO;
+            if (nullptr != camera)
+            {
+                cameraPosition = camera->getDerivedPosition();
+            }
+            const Ogre::Real cameraRadius = (cameraPosition - bodyCentre).length();
+
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[SURFACE-DIAG] " + tag + " body id=" + Ogre::StringConverter::toString(bodyId) + " objects=" + Ogre::StringConverter::toString(entries.size()) +
+                                                                                    " camera=" + Ogre::StringConverter::toString(cameraPosition) + " cameraRadius=" + Ogre::StringConverter::toString(cameraRadius));
+
+            unsigned int nodeOffCount = 0;
+            unsigned int aabbOffCount = 0;
+            unsigned int invisibleCount = 0;
+            unsigned int underGroundCount = 0;
+            for (const DiagEntry& entry : entries)
+            {
+                if (true == entry.hasGround && entry.aboveGround < -1.0f)
+                {
+                    ++underGroundCount;
+                }
+
+                const Ogre::Vector3 nodePosition = entry.sceneNode->getPosition();
+                const Ogre::Real nodeError = (nodePosition - entry.targetPosition).length();
+
+                Ogre::String movableText = "no movable";
+                bool aabbOff = false;
+                bool invisible = false;
+                if (nullptr != entry.movableObject)
+                {
+                    const Ogre::Aabb worldAabb = entry.movableObject->getWorldAabb();
+                    const Ogre::Real aabbError = (worldAabb.mCenter - entry.targetPosition).length();
+                    aabbOff = aabbError > worldAabb.getRadius() + 1.0f;
+                    invisible = false == entry.movableObject->isVisible();
+                    movableText = "visible=" + Ogre::StringConverter::toString(entry.movableObject->isVisible()) + " getVisible=" + Ogre::StringConverter::toString(entry.movableObject->getVisible()) +
+                                  " flags=" + Ogre::StringConverter::toString(entry.movableObject->getVisibilityFlags()) + " static=" + Ogre::StringConverter::toString(entry.movableObject->isStatic()) +
+                                  " renderDist=" + Ogre::StringConverter::toString(entry.movableObject->getRenderingDistance()) + " aabbCentre=" + Ogre::StringConverter::toString(worldAabb.mCenter) +
+                                  " aabbRadius=" + Ogre::StringConverter::toString(worldAabb.getRadius()) + " aabbError=" + Ogre::StringConverter::toString(aabbError) +
+                                  " queue=" + Ogre::StringConverter::toString(static_cast<int>(entry.movableObject->getRenderQueueGroup()));
+                }
+
+                if (nodeError > 1.0f)
+                {
+                    ++nodeOffCount;
+                }
+                if (true == aabbOff)
+                {
+                    ++aabbOffCount;
+                }
+                if (true == invisible)
+                {
+                    ++invisibleCount;
+                }
+
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[SURFACE-DIAG]   " + entry.name + " hidden=" + Ogre::StringConverter::toString(entry.hidden) + " visibleAttr=" + Ogre::StringConverter::toString(entry.visibleAttribute) +
+                        " nodeStatic=" + Ogre::StringConverter::toString(entry.sceneNode->isStatic()) + " parent=" + (nullptr != entry.sceneNode->getParent() ? entry.sceneNode->getParent()->getName() : Ogre::String("none")) +
+                        " target=" + Ogre::StringConverter::toString(entry.targetPosition) + " node=" + Ogre::StringConverter::toString(nodePosition) + " nodeError=" + Ogre::StringConverter::toString(nodeError) +
+                        " attrError=" + Ogre::StringConverter::toString((entry.attributePosition - entry.targetPosition).length()) + " heightOverCamera=" + Ogre::StringConverter::toString((entry.targetPosition - bodyCentre).length() - cameraRadius) +
+                        " aboveLodGround=" + (true == entry.hasGround ? Ogre::StringConverter::toString(entry.aboveGround) : Ogre::String("n/a")) + " cameraDist=" + Ogre::StringConverter::toString((entry.targetPosition - cameraPosition).length()) +
+                        " " + movableText);
+            }
+
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[SURFACE-DIAG] " + tag + " summary: nodeNotAtTarget=" + Ogre::StringConverter::toString(nodeOffCount) +
+                                                                                    " aabbNotAtTarget=" + Ogre::StringConverter::toString(aabbOffCount) + " movableInvisible=" + Ogre::StringConverter::toString(invisibleCount) +
+                                                                                    " underLodGround=" + Ogre::StringConverter::toString(underGroundCount) + " of " + Ogre::StringConverter::toString(entries.size()));
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "UniversumComponent::logSurfaceObjectsRenderState");
     }
 
     void UniversumComponent::buildTexturePools(void)
@@ -5148,6 +5840,89 @@ namespace NOWA
         return this->universeFrameOrientation.Inverse() * relative;
     }
 
+    GameObject* UniversumComponent::getCelestialBodyAtScreenPosition(int screenX, int screenY)
+    {
+        Ogre::Camera* camera = AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCamera();
+        if (nullptr == camera)
+        {
+            return nullptr;
+        }
+
+        Ogre::Real viewportX = 0.0f;
+        Ogre::Real viewportY = 0.0f;
+        MathHelper::getInstance()->mouseToViewPort(screenX, screenY, viewportX, viewportY, Core::getSingletonPtr()->getOgreRenderWindow());
+        const Ogre::Ray ray = camera->getCameraToViewportRay(viewportX, viewportY);
+
+        GameObject* nearestBody = nullptr;
+        Ogre::Real nearestDistance = std::numeric_limits<Ogre::Real>::max();
+
+        auto testBody = [&](unsigned long gameObjectId)
+        {
+            if (0ul == gameObjectId)
+            {
+                return;
+            }
+            GameObjectPtr bodyGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(gameObjectId);
+            if (nullptr == bodyGo)
+            {
+                return;
+            }
+
+            const Ogre::Real radius = this->getCelestialBodyRadius(bodyGo.get());
+            if (radius <= 0.0f)
+            {
+                return;
+            }
+
+            const std::pair<bool, Ogre::Real> hit = Ogre::Math::intersects(ray, Ogre::Sphere(bodyGo->getPosition(), radius));
+            if (true == hit.first && hit.second < nearestDistance)
+            {
+                nearestDistance = hit.second;
+                nearestBody = bodyGo.get();
+            }
+        };
+
+        for (const auto& system : this->solarSystems)
+        {
+            testBody(system.sunId);
+            for (const auto& planet : system.planets)
+            {
+                testBody(planet.gameObjectId);
+            }
+            for (const auto& moon : system.moons)
+            {
+                testBody(moon.second.gameObjectId);
+            }
+        }
+
+        return nearestBody;
+    }
+
+    Ogre::Real UniversumComponent::getCelestialBodyRadius(GameObject* bodyGameObject) const
+    {
+        if (nullptr == bodyGameObject)
+        {
+            return 0.0f;
+        }
+
+        auto terraComp = NOWA::makeStrongPtr(bodyGameObject->getComponent<PlanetTerraComponent>());
+        if (nullptr != terraComp)
+        {
+            // Outermost terrain vertex (base sphere + highest hill)
+            return terraComp->getComputedMaxRadius();
+        }
+
+        auto sunComp = NOWA::makeStrongPtr(bodyGameObject->getComponent<PlanetSunComponent>());
+        if (nullptr != sunComp)
+        {
+            return sunComp->getRadius();
+        }
+
+        // Any other body: half of the largest extent of the game object
+        const Ogre::Vector3 size = bodyGameObject->getSize();
+        return std::max(size.x, std::max(size.y, size.z)) * 0.5f;
+    }
+
     Ogre::Quaternion UniversumComponent::universeToWorldOrientation(const Ogre::Quaternion& universeOrientation) const
     {
         return this->universeFrameOrientation * universeOrientation;
@@ -5412,9 +6187,1221 @@ namespace NOWA
         NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "UniversumComponent::applySkyRotation");
     }
 
+    void UniversumComponent::updatePlanetAtmosphere(const Ogre::Vector3& cameraPosition, const Ogre::Vector3& sunDirection, Ogre::Real dt)
+    {
+        // Nearest planet with atmosphere (moons have no ProceduralPlanetComponent and so no atmosphere). Searched 4 times per second.
+        this->atmosphereSearchTimer -= dt;
+        if (this->atmosphereSearchTimer <= 0.0f)
+        {
+            this->atmosphereSearchTimer = 0.25f;
+
+            // All planets with atmosphere sorted by the distance to their atmosphere: the nearest gets the full atmosphere (sky, haze, sun disk,
+            // clouds), the next ones (MaxExtraAtmospheres) only their glow in the sky
+            std::vector<std::pair<Ogre::Real, unsigned long>> candidates;
+            for (SolarSystem& system : this->solarSystems)
+            {
+                for (OrbitalBody& planet : system.planets)
+                {
+                    GameObjectPtr planetGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(planet.gameObjectId);
+                    if (nullptr == planetGo)
+                    {
+                        continue;
+                    }
+                    auto proceduralPlanetComp = NOWA::makeStrongPtr(planetGo->getComponent<ProceduralPlanetComponent>());
+                    auto terraComp = NOWA::makeStrongPtr(planetGo->getComponent<PlanetTerraComponent>());
+                    if (nullptr == proceduralPlanetComp || nullptr == terraComp || false == proceduralPlanetComp->getAtmosphereEnabled())
+                    {
+                        continue;
+                    }
+                    const Ogre::Real distance = (planet.currentPosition - cameraPosition).length() - (terraComp->getRadius() + proceduralPlanetComp->getAtmosphereHeight());
+                    candidates.emplace_back(distance, planet.gameObjectId);
+                }
+            }
+            std::sort(candidates.begin(), candidates.end(),
+                [](const std::pair<Ogre::Real, unsigned long>& a, const std::pair<Ogre::Real, unsigned long>& b)
+                {
+                    return a.first < b.first;
+                });
+
+            this->atmospherePlanetId = (false == candidates.empty()) ? candidates[0].second : 0ul;
+            this->atmosphereExtraPlanetIds.clear();
+            for (size_t i = 1; i < candidates.size() && this->atmosphereExtraPlanetIds.size() < MaxExtraAtmospheres; ++i)
+            {
+                this->atmosphereExtraPlanetIds.push_back(candidates[i].second);
+            }
+        }
+
+        OrbitalBody* atmosphereBody = nullptr;
+        SolarSystem* atmosphereSystem = nullptr;
+        for (SolarSystem& system : this->solarSystems)
+        {
+            for (OrbitalBody& planet : system.planets)
+            {
+                if (planet.gameObjectId == this->atmospherePlanetId)
+                {
+                    atmosphereBody = &planet;
+                    atmosphereSystem = &system;
+                }
+            }
+        }
+
+        GameObjectPtr planetGo;
+        if (nullptr != atmosphereBody)
+        {
+            planetGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(atmosphereBody->gameObjectId);
+        }
+        boost::shared_ptr<ProceduralPlanetComponent> proceduralPlanetComp;
+        boost::shared_ptr<PlanetTerraComponent> terraComp;
+        if (nullptr != planetGo)
+        {
+            proceduralPlanetComp = NOWA::makeStrongPtr(planetGo->getComponent<ProceduralPlanetComponent>());
+            terraComp = NOWA::makeStrongPtr(planetGo->getComponent<PlanetTerraComponent>());
+        }
+
+        // Diagnostic every 2 s: which camera position is used, which planet, inside or not
+        this->atmosphereDiagTimer -= dt;
+        const bool logDiag = this->atmosphereDiagTimer <= 0.0f;
+        if (true == logDiag)
+        {
+            this->atmosphereDiagTimer = 2.0f;
+        }
+
+        if (nullptr == proceduralPlanetComp || nullptr == terraComp || false == proceduralPlanetComp->getAtmosphereEnabled())
+        {
+            if (true == logDiag)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
+                    "[UniversumComponent] Atmosphere diag: no planet with atmosphere, render camera " + Ogre::StringConverter::toString(cameraPosition) + " camera game object " + Ogre::StringConverter::toString(this->diagCameraGameObjectPosition));
+            }
+            if (true == this->atmosphereShaderActive)
+            {
+                this->applyAtmosphereShaderConstants(false, Ogre::Vector3::ZERO, Ogre::Vector4::ZERO, Ogre::Vector3::UNIT_Y, 0.0f, Ogre::Vector3::ZERO, Ogre::Vector3::ZERO, 0.0f, std::vector<ExtraAtmosphere>());
+                this->atmosphereShaderActive = false;
+            }
+            this->updatePlanetHazeNode(false);
+            // No planet with atmosphere: no clouds (a CloudsComponent would otherwise draw its world-Y layer in space)
+            this->applyCloudShellConstants(Ogre::Vector4(0.0f, 0.0f, 0.0f, -1.0f), Ogre::Quaternion::IDENTITY, Ogre::Vector4::ZERO, true);
+            this->cloudShellActive = true;
+            this->logCloudShellState("none: no planet with atmosphere found");
+            this->restoreHiddenSun();
+            return;
+        }
+
+        const Ogre::Real planetRadius = terraComp->getRadius();
+        const Ogre::Real atmosphereRadius = planetRadius + proceduralPlanetComp->getAtmosphereHeight();
+        const Ogre::Vector3 centreRelativeToCamera = atmosphereBody->currentPosition - cameraPosition;
+        const bool cameraInside = centreRelativeToCamera.length() < atmosphereRadius;
+
+        // Inside the atmosphere the sky draws the (faked) sun disk, the sun game object would stand at its real place: hidden meanwhile
+        if (true == cameraInside && nullptr != atmosphereSystem && 0ul == this->hiddenSunGameObjectId)
+        {
+            GameObjectPtr sunGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(atmosphereSystem->sunId);
+            if (nullptr != sunGo && true == sunGo->isVisible())
+            {
+                sunGo->setVisible(false);
+                this->hiddenSunGameObjectId = atmosphereSystem->sunId;
+            }
+        }
+        else if (false == cameraInside)
+        {
+            this->restoreHiddenSun();
+        }
+
+        // x = planet radius, y = atmosphere radius, z = scale height (a quarter of the atmosphere), w = intensity (40 = tuned for sun power ~3)
+        const Ogre::Vector4 radii(planetRadius, atmosphereRadius, proceduralPlanetComp->getAtmosphereHeight() * 0.25f, 40.0f * proceduralPlanetComp->getAtmosphereBrightness());
+
+        // Phase 3: haze on objects (PlanetHaze compositor node). The atmosphere of these planets is scaled down a lot (600 m instead of 100 km),
+        // with the full sky coefficients the ground would turn blue after 100 m. So the haze on objects uses thinner air near the ground
+        // (~20 % at 1 km) and nearly the full coefficients from high above / space, where it gives the planet disk its blue veil.
+        const Ogre::Real cameraAltitude = centreRelativeToCamera.length() - planetRadius;
+        Ogre::Real altitudeBlend = Ogre::Math::Clamp(cameraAltitude / (2.0f * proceduralPlanetComp->getAtmosphereHeight()), 0.0f, 1.0f);
+        altitudeBlend = altitudeBlend * altitudeBlend * (3.0f - 2.0f * altitudeBlend);
+        const Ogre::Real hazeScale = proceduralPlanetComp->getAtmosphereHaze() * (0.06f + (0.7f - 0.06f) * altitudeBlend);
+
+        if (true == logDiag)
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
+                "[UniversumComponent] Atmosphere diag: planet '" + planetGo->getName() + "' orbit centre " + Ogre::StringConverter::toString(atmosphereBody->currentPosition) + " game object " +
+                    Ogre::StringConverter::toString(planetGo->getPosition()) + " | render camera " + Ogre::StringConverter::toString(cameraPosition) + " camera game object " + Ogre::StringConverter::toString(this->diagCameraGameObjectPosition) +
+                    " (apart " + Ogre::StringConverter::toString(cameraPosition.distance(this->diagCameraGameObjectPosition)) + " m) | distance to centre " + Ogre::StringConverter::toString(centreRelativeToCamera.length()) + " planet radius " +
+                    Ogre::StringConverter::toString(planetRadius) + " atmosphere radius " + Ogre::StringConverter::toString(atmosphereRadius) + " inside " + Ogre::StringConverter::toString(cameraInside) + " haze " +
+                    Ogre::StringConverter::toString(hazeScale) + " sun dir " + Ogre::StringConverter::toString(sunDirection.normalisedCopy()));
+        }
+
+        // The next nearest planets: glow only. Their sun direction is the real one (from the planet to the sun of its system), the faked
+        // day/night sun of the landing planet only applies to the nearest planet.
+        std::vector<ExtraAtmosphere> extraAtmospheres;
+        for (unsigned long extraId : this->atmosphereExtraPlanetIds)
+        {
+            for (SolarSystem& system : this->solarSystems)
+            {
+                for (OrbitalBody& planet : system.planets)
+                {
+                    if (planet.gameObjectId != extraId)
+                    {
+                        continue;
+                    }
+                    GameObjectPtr extraGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(extraId);
+                    if (nullptr == extraGo)
+                    {
+                        continue;
+                    }
+                    auto extraProceduralComp = NOWA::makeStrongPtr(extraGo->getComponent<ProceduralPlanetComponent>());
+                    auto extraTerraComp = NOWA::makeStrongPtr(extraGo->getComponent<PlanetTerraComponent>());
+                    if (nullptr == extraProceduralComp || nullptr == extraTerraComp || false == extraProceduralComp->getAtmosphereEnabled())
+                    {
+                        continue;
+                    }
+                    GameObjectPtr sunGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(system.sunId);
+                    Ogre::Vector3 toSun = this->getSunWorldPosition(system, sunGo) - planet.currentPosition;
+                    if (toSun.squaredLength() < 0.0001f)
+                    {
+                        toSun = sunDirection;
+                    }
+                    toSun.normalise();
+
+                    ExtraAtmosphere extra;
+                    extra.centre = planet.currentPosition;
+                    const Ogre::Real extraRadius = extraTerraComp->getRadius();
+                    const Ogre::Real extraHeight = extraProceduralComp->getAtmosphereHeight();
+                    extra.radii = Ogre::Vector4(extraRadius, extraRadius + extraHeight, extraHeight * 0.25f, 40.0f * extraProceduralComp->getAtmosphereBrightness());
+                    extra.sunDirection = Ogre::Vector4(toSun.x, toSun.y, toSun.z, extraProceduralComp->getAtmosphereDensity());
+                    extra.color = extraProceduralComp->getAtmosphereColor();
+                    extra.sunset = extraProceduralComp->getSunsetColor();
+                    extraAtmospheres.push_back(extra);
+                }
+            }
+        }
+
+        this->applyAtmosphereShaderConstants(true, atmosphereBody->currentPosition, radii, sunDirection.normalisedCopy(), proceduralPlanetComp->getAtmosphereDensity(), proceduralPlanetComp->getAtmosphereColor(),
+            proceduralPlanetComp->getSunsetColor(), hazeScale, extraAtmospheres);
+        this->atmosphereShaderActive = true;
+
+        // The haze pass only runs near the planet (far away the planet is a few pixels and the ray misses the atmosphere anyway)
+        this->updatePlanetHazeNode(hazeScale > 0.0f && centreRelativeToCamera.length() < atmosphereRadius * 6.0f);
+
+        // Phase 4: cloud shell of this planet for the CloudsComponent shader (only drawn if the scene has a CloudsComponent).
+        // w = -1: planet without clouds, the shader draws nothing.
+        if (true == proceduralPlanetComp->getCloudsEnabled())
+        {
+            const Ogre::Real cloudBottom = std::min(proceduralPlanetComp->getCloudBottom(), proceduralPlanetComp->getCloudTop());
+            const Ogre::Real cloudTop = std::max(proceduralPlanetComp->getCloudBottom(), proceduralPlanetComp->getCloudTop());
+            const Ogre::Vector4 planetCentre(atmosphereBody->currentPosition.x, atmosphereBody->currentPosition.y, atmosphereBody->currentPosition.z, 1.0f);
+            const Ogre::Vector4 shell(planetRadius + cloudBottom, planetRadius + std::max(cloudTop, cloudBottom + 1.0f), proceduralPlanetComp->getCloudCoverage(), 0.0f);
+            // The noise is sampled planet-local: the clouds turn with the planet
+            this->applyCloudShellConstants(planetCentre, planetGo->getOrientation().Inverse(), shell, true);
+            this->logCloudShellState("planet '" + planetGo->getName() + "' shell radius " + Ogre::StringConverter::toString(shell.x) + " .. " + Ogre::StringConverter::toString(shell.y) + " coverage " + Ogre::StringConverter::toString(shell.z));
+        }
+        else
+        {
+            this->applyCloudShellConstants(Ogre::Vector4(0.0f, 0.0f, 0.0f, -1.0f), Ogre::Quaternion::IDENTITY, Ogre::Vector4::ZERO, true);
+            this->logCloudShellState("none: planet '" + planetGo->getName() + "' has Clouds off");
+        }
+        this->cloudShellActive = true;
+    }
+
+    void UniversumComponent::logCloudShellState(const Ogre::String& state)
+    {
+        if (state == this->lastCloudShellState)
+        {
+            return;
+        }
+        this->lastCloudShellState = state;
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[UniversumComponent] Cloud shell: " + state);
+    }
+
+    void UniversumComponent::applyCloudShellConstants(const Ogre::Vector4& planetCentre, const Ogre::Quaternion& inversePlanetOrientation, const Ogre::Vector4& shell, bool persistent)
+    {
+        const Ogre::Vector4 rotation(inversePlanetOrientation.x, inversePlanetOrientation.y, inversePlanetOrientation.z, inversePlanetOrientation.w);
+
+        // Same pattern as the atmosphere: persistent closure, written every render frame. The CloudsComponent writes its own constants
+        // into the same materials, these three are only written here.
+        auto closureFunction = [planetCentre, rotation, shell](Ogre::Real)
+        {
+            static const char* cloudMaterialNames[] = {"Postprocess/Clouds", "Postprocess/CloudsMsaa"};
+            for (const char* cloudMaterialName : cloudMaterialNames)
+            {
+                Ogre::MaterialPtr cloudMaterial = Ogre::MaterialManager::getSingleton().getByName(cloudMaterialName, Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME);
+                if (true == cloudMaterial.isNull() || 0 == cloudMaterial->getNumTechniques() || 0 == cloudMaterial->getTechnique(0)->getNumPasses())
+                {
+                    continue;
+                }
+                Ogre::Pass* cloudPass = cloudMaterial->getTechnique(0)->getPass(0);
+                if (false == cloudPass->hasFragmentProgram())
+                {
+                    continue;
+                }
+                Ogre::GpuProgramParametersSharedPtr cloudParams = cloudPass->getFragmentProgramParameters();
+                cloudParams->setIgnoreMissingParams(true);
+                cloudParams->setNamedConstant("cloudPlanetCentre", planetCentre);
+                cloudParams->setNamedConstant("cloudPlanetRotation", rotation);
+                cloudParams->setNamedConstant("cloudPlanetShell", shell);
+            }
+        };
+
+        const Ogre::String closureId = this->gameObjectPtr->getName() + "::clouds";
+        if (true == persistent)
+        {
+            NOWA::GraphicsModule::getInstance()->updateTrackedClosure(closureId, closureFunction, false);
+        }
+        else
+        {
+            // Switch off once (reset): zero = the old world-Y layer
+            NOWA::GraphicsModule::getInstance()->removeTrackedClosure(closureId);
+            NOWA::GraphicsModule::RenderCommand renderCommand = [closureFunction]()
+            {
+                closureFunction(0.0f);
+            };
+            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "UniversumComponent::applyCloudShellConstants");
+        }
+    }
+
+    void UniversumComponent::updatePlanetHazeNode(bool wanted)
+    {
+        WorkspaceBaseComponent* workspaceComponent = AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent();
+        Ogre::CompositorWorkspace* workspace = (nullptr != workspaceComponent) ? workspaceComponent->getWorkspace() : nullptr;
+        if (nullptr == workspace)
+        {
+            this->hazeWorkspace = nullptr;
+            this->hazeNodeEnabled = false;
+            return;
+        }
+
+        // An MSAA workspace has a multisampled depthTexture, which needs its own shader (node PlanetHazeMsaa), like the Fog effect
+        const bool msaa = true == workspaceComponent->getUseMSAA() && workspaceComponent->getMSAA() > 1;
+
+        // A new workspace (camera switch, workspace rebuilt) starts with all postprocess nodes disabled: compare the pointer too
+        if (workspace == this->hazeWorkspace && wanted == this->hazeNodeEnabled && msaa == this->hazeNodeMsaa)
+        {
+            return;
+        }
+
+        const Ogre::String usedNode = (true == msaa) ? "PlanetHazeMsaa" : "PlanetHaze";
+        const Ogre::String unusedNode = (true == msaa) ? "PlanetHaze" : "PlanetHazeMsaa";
+
+        if (false == workspaceComponent->setPostprocessNodeEnabled(usedNode, wanted, unusedNode) && true == wanted)
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[UniversumComponent] Compositor node '" + usedNode + "' not found, no haze on objects. Is PlanetHazeCompositorNode.compositor in media/NOWA/Scripts/planetatmosphere?");
+        }
+
+        this->hazeWorkspace = workspace;
+        this->hazeNodeEnabled = wanted;
+        this->hazeNodeMsaa = msaa;
+    }
+
+    void UniversumComponent::applyAtmosphereShaderConstants(bool enabled, const Ogre::Vector3& planetCentre, const Ogre::Vector4& radii, const Ogre::Vector3& sunDirection, Ogre::Real density, const Ogre::Vector3& atmosphereColor,
+        const Ogre::Vector3& sunsetColor, Ogre::Real hazeScale, const std::vector<ExtraAtmosphere>& extraAtmospheres)
+    {
+        // Copied for the closure (at most MaxExtraAtmospheres), switched off completely together with the main atmosphere
+        std::vector<ExtraAtmosphere> extras;
+        if (true == enabled)
+        {
+            const size_t extraCount = (extraAtmospheres.size() < MaxExtraAtmospheres) ? extraAtmospheres.size() : MaxExtraAtmospheres;
+            extras.assign(extraAtmospheres.begin(), extraAtmospheres.begin() + extraCount);
+        }
+        // w of atmoCentre = on/off, w of atmoColor = draw the sun disk (only from inside, from space the sun game object is visible).
+        // Both are made relative to the rendering camera in the closure (render thread, exact camera of the frame).
+        const Ogre::Vector4 atmoRadii = radii;
+        const Ogre::Vector4 atmoSunDir(sunDirection.x, sunDirection.y, sunDirection.z, density);
+        const Ogre::Vector3 atmosphereColour = atmosphereColor;
+        const Ogre::Vector4 atmoSunset(sunsetColor.x, sunsetColor.y, sunsetColor.z, 0.0f);
+        // x = haze scale for objects (0 = no haze), yzw reserved
+        const Ogre::Vector4 atmoHaze(true == enabled ? hazeScale : 0.0f, 0.0f, 0.0f, 0.0f);
+        Ogre::Camera* camera = AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCamera();
+
+        // Persistent closure: written every render frame with the latest values (re-registered every logic frame, see the sun light closure)
+        auto closureFunction = [enabled, planetCentre, atmoRadii, atmoSunDir, atmosphereColour, atmoSunset, atmoHaze, camera, extras](Ogre::Real)
+        {
+            const Ogre::Vector3 centreRelativeToCamera = (nullptr != camera && true == enabled) ? planetCentre - camera->getDerivedPosition() : Ogre::Vector3::ZERO;
+            const bool cameraInside = true == enabled && centreRelativeToCamera.length() < atmoRadii.y;
+            const Ogre::Vector4 atmoCentre(centreRelativeToCamera.x, centreRelativeToCamera.y, centreRelativeToCamera.z, true == enabled ? 1.0f : 0.0f);
+            const Ogre::Vector4 atmoColor(atmosphereColour.x, atmosphereColour.y, atmosphereColour.z, (true == cameraInside) ? 1.0f : 0.0f);
+
+            // Phase 3: same constants for the haze pass (PlanetHaze compositor node), plus the camera relative inverse view projection.
+            // Rotation only: the reconstructed position is relative to the camera, so no precision is lost at planet coordinates (~40 km).
+            Ogre::Matrix4 invViewProjRot = Ogre::Matrix4::IDENTITY;
+            if (nullptr != camera)
+            {
+                Ogre::Matrix4 viewRot = camera->getViewMatrix();
+                viewRot.setTrans(Ogre::Vector3::ZERO);
+                invViewProjRot = (camera->getProjectionMatrixWithRSDepth() * viewRot).inverse();
+            }
+            static const char* hazeMaterialNames[] = {"Postprocess/PlanetHaze", "Postprocess/PlanetHazeMsaa"};
+            for (const char* hazeMaterialName : hazeMaterialNames)
+            {
+                Ogre::MaterialPtr hazeMaterial = Ogre::MaterialManager::getSingleton().getByName(hazeMaterialName, Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME);
+                if (true == hazeMaterial.isNull() || 0 == hazeMaterial->getNumTechniques() || 0 == hazeMaterial->getTechnique(0)->getNumPasses())
+                {
+                    continue;
+                }
+                Ogre::Pass* hazePass = hazeMaterial->getTechnique(0)->getPass(0);
+                if (false == hazePass->hasFragmentProgram())
+                {
+                    continue;
+                }
+                Ogre::GpuProgramParametersSharedPtr hazeParams = hazePass->getFragmentProgramParameters();
+                // A uniform the compiler optimised away must not throw
+                hazeParams->setIgnoreMissingParams(true);
+                hazeParams->setNamedConstant("invViewProjRot", invViewProjRot);
+                hazeParams->setNamedConstant("atmoCentre", atmoCentre);
+                hazeParams->setNamedConstant("atmoRadii", atmoRadii);
+                hazeParams->setNamedConstant("atmoSunDir", atmoSunDir);
+                hazeParams->setNamedConstant("atmoColor", atmoColor);
+                hazeParams->setNamedConstant("atmoSunset", atmoSunset);
+                hazeParams->setNamedConstant("atmoHaze", atmoHaze);
+            }
+
+            Ogre::MaterialPtr skyMaterial = Ogre::MaterialManager::getSingleton().getByName("NOWASkyPostprocess", Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME);
+            if (true == skyMaterial.isNull() || 0 == skyMaterial->getNumTechniques())
+            {
+                return;
+            }
+            Ogre::Technique* technique = skyMaterial->getTechnique(0);
+            if (0 == technique->getNumPasses())
+            {
+                return;
+            }
+            Ogre::Pass* pass = technique->getPass(0);
+            if (false == pass->hasFragmentProgram())
+            {
+                return;
+            }
+            Ogre::GpuProgramParametersSharedPtr psParams = pass->getFragmentProgramParameters();
+            if (nullptr == psParams->_findNamedConstantDefinition("atmoCentre"))
+            {
+                return;
+            }
+            psParams->setNamedConstant("atmoCentre", atmoCentre);
+            psParams->setNamedConstant("atmoRadii", atmoRadii);
+            psParams->setNamedConstant("atmoSunDir", atmoSunDir);
+            psParams->setNamedConstant("atmoColor", atmoColor);
+            psParams->setNamedConstant("atmoSunset", atmoSunset);
+
+            // Further planets: glow only (atmoCentreN.w = 0 switches a slot off). An older shader without the slots is left alone.
+            if (nullptr == psParams->_findNamedConstantDefinition("atmoCentre1"))
+            {
+                return;
+            }
+            static const char* extraCentreNames[] = {"atmoCentre1", "atmoCentre2", "atmoCentre3"};
+            static const char* extraRadiiNames[] = {"atmoRadii1", "atmoRadii2", "atmoRadii3"};
+            static const char* extraSunDirNames[] = {"atmoSunDir1", "atmoSunDir2", "atmoSunDir3"};
+            static const char* extraColorNames[] = {"atmoColor1", "atmoColor2", "atmoColor3"};
+            static const char* extraSunsetNames[] = {"atmoSunset1", "atmoSunset2", "atmoSunset3"};
+            psParams->setIgnoreMissingParams(true);
+            for (size_t i = 0; i < MaxExtraAtmospheres; ++i)
+            {
+                if (i < extras.size() && nullptr != camera)
+                {
+                    const ExtraAtmosphere& extra = extras[i];
+                    const Ogre::Vector3 extraCentre = extra.centre - camera->getDerivedPosition();
+                    psParams->setNamedConstant(extraCentreNames[i], Ogre::Vector4(extraCentre.x, extraCentre.y, extraCentre.z, 1.0f));
+                    psParams->setNamedConstant(extraRadiiNames[i], extra.radii);
+                    psParams->setNamedConstant(extraSunDirNames[i], extra.sunDirection);
+                    psParams->setNamedConstant(extraColorNames[i], Ogre::Vector4(extra.color.x, extra.color.y, extra.color.z, 0.0f));
+                    psParams->setNamedConstant(extraSunsetNames[i], Ogre::Vector4(extra.sunset.x, extra.sunset.y, extra.sunset.z, 0.0f));
+                }
+                else
+                {
+                    psParams->setNamedConstant(extraCentreNames[i], Ogre::Vector4::ZERO);
+                }
+            }
+        };
+
+        const Ogre::String closureId = this->gameObjectPtr->getName() + "::atmosphere";
+        if (true == enabled)
+        {
+            NOWA::GraphicsModule::getInstance()->updateTrackedClosure(closureId, closureFunction, false);
+        }
+        else
+        {
+            // Switch off once: remove the per frame closure and write w = 0
+            NOWA::GraphicsModule::getInstance()->removeTrackedClosure(closureId);
+            NOWA::GraphicsModule::RenderCommand renderCommand = [closureFunction]()
+            {
+                closureFunction(0.0f);
+            };
+            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "UniversumComponent::applyAtmosphereShaderConstants");
+        }
+    }
+
+    void UniversumComponent::restoreHiddenSun(void)
+    {
+        if (0ul == this->hiddenSunGameObjectId)
+        {
+            return;
+        }
+        GameObjectPtr sunGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->hiddenSunGameObjectId);
+        if (nullptr != sunGo)
+        {
+            sunGo->setVisible(true);
+        }
+        this->hiddenSunGameObjectId = 0ul;
+    }
+
     // =========================================================================
     //  Lua delegation -- react callbacks + call dispatchers
     // =========================================================================
+
+    // =========================================================================
+    //  Ship parts (walkable ship, see setShipParts)
+    // =========================================================================
+
+    void UniversumComponent::setShipParts(GameObject* flightGameObject, const Ogre::String& tagName)
+    {
+        const unsigned long flightId = (nullptr != flightGameObject) ? flightGameObject->getId() : 0ul;
+        if (flightId == this->shipFlightGameObjectId && tagName == this->shipPartsTagName && false == this->shipParts.empty())
+        {
+            // Already set (the ship script may call this again, e.g. after its game object was shown again)
+            return;
+        }
+
+        if (true == this->shipPartsAttached)
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[UniversumComponent] setShipParts ignored: the ship parts are attached to the flight body right now.");
+            return;
+        }
+
+        this->shipParts.clear();
+        this->shipFlightGameObjectId = 0ul;
+        this->shipPartsTagName.clear();
+        this->shipPartsRegisteredBodyId = 0ul;
+        this->shipPiloted = false;
+
+        if (nullptr == flightGameObject || true == tagName.empty())
+        {
+            return;
+        }
+
+        // Pose at simulation start: a part that is a surface object has it in its SurfaceObject entry (it may be hidden somewhere else right now)
+        auto findSavedPose = [this](unsigned long gameObjectId, Ogre::Vector3& outPosition, Ogre::Quaternion& outOrientation) -> bool
+        {
+            for (const SolarSystem& system : this->solarSystems)
+            {
+                for (const OrbitalBody& planet : system.planets)
+                {
+                    for (const SurfaceObject& so : planet.surfaceObjects)
+                    {
+                        if (so.gameObjectId == gameObjectId)
+                        {
+                            outPosition = so.savedWorldPosition;
+                            outOrientation = so.savedWorldOrientation;
+                            return true;
+                        }
+                    }
+                }
+                for (const auto& moonPair : system.moons)
+                {
+                    for (const SurfaceObject& so : moonPair.second.surfaceObjects)
+                    {
+                        if (so.gameObjectId == gameObjectId)
+                        {
+                            outPosition = so.savedWorldPosition;
+                            outOrientation = so.savedWorldOrientation;
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        };
+
+        this->shipFlightGameObjectId = flightId;
+        this->shipPartsTagName = tagName;
+
+        if (false == findSavedPose(flightId, this->shipFlightSavedPosition, this->shipFlightSavedOrientation))
+        {
+            this->shipFlightSavedPosition = flightGameObject->getPosition();
+            this->shipFlightSavedOrientation = flightGameObject->getOrientation();
+        }
+
+        // Released state: the character walks inside the convex hull of the flight body, so it must not be in the Newton world
+        auto flightPhysicsComp = NOWA::makeStrongPtr(flightGameObject->getComponent<PhysicsComponent>());
+        if (nullptr != flightPhysicsComp)
+        {
+            this->shipFlightSavedCollidable = flightPhysicsComp->getCollidable();
+            this->shipFlightSavedActivated = flightPhysicsComp->isActivated();
+        }
+        this->setShipFlightBodyInWorld(flightGameObject, false);
+
+        std::vector<GameObjectPtr> partGameObjects = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectsFromTagName(tagName);
+        for (const GameObjectPtr& partGo : partGameObjects)
+        {
+            if (nullptr == partGo || partGo->getId() == flightId || nullptr == partGo->getSceneNode())
+            {
+                continue;
+            }
+
+            ShipPart part;
+            part.gameObjectId = partGo->getId();
+            part.sceneNode = partGo->getSceneNode();
+            if (false == findSavedPose(part.gameObjectId, part.savedWorldPosition, part.savedWorldOrientation))
+            {
+                part.savedWorldPosition = partGo->getPosition();
+                part.savedWorldOrientation = partGo->getOrientation();
+            }
+            // The ship is rigid: every part keeps this pose in the ship (doors closed, as placed)
+            const Ogre::Quaternion flightInverseOrientation = this->shipFlightSavedOrientation.Inverse();
+            part.localPosition = flightInverseOrientation * (part.savedWorldPosition - this->shipFlightSavedPosition);
+            part.localOrientation = flightInverseOrientation * part.savedWorldOrientation;
+            this->shipParts.push_back(part);
+        }
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
+            "[UniversumComponent] Ship parts set: flight body " + flightGameObject->getName() + ", TagName " + tagName + ", parts: " + Ogre::StringConverter::toString(this->shipParts.size()));
+    }
+
+    void UniversumComponent::setShipFlightBodyInWorld(GameObject* flightGo, bool inWorld)
+    {
+        if (nullptr == flightGo)
+        {
+            return;
+        }
+        auto flightPhysicsComp = NOWA::makeStrongPtr(flightGo->getComponent<PhysicsComponent>());
+        if (nullptr == flightPhysicsComp)
+        {
+            return;
+        }
+        if (true == inWorld)
+        {
+            flightPhysicsComp->setActivated(true);
+            flightPhysicsComp->setCollidable(true);
+        }
+        else
+        {
+            flightPhysicsComp->setCollidable(false);
+            flightPhysicsComp->setActivated(false);
+        }
+    }
+
+    void UniversumComponent::setShipPiloted(bool piloted)
+    {
+        this->shipPiloted = piloted;
+    }
+
+    bool UniversumComponent::getShipPiloted(void) const
+    {
+        return this->shipPiloted;
+    }
+
+    bool UniversumComponent::areShipPartsAttached(void) const
+    {
+        return this->shipPartsAttached;
+    }
+
+    void UniversumComponent::setShipLandingHeight(Ogre::Real landingHeight)
+    {
+        this->shipLandingHeight = std::max(0.0f, landingHeight);
+    }
+
+    Ogre::Real UniversumComponent::getShipLandingHeight(void) const
+    {
+        return this->shipLandingHeight;
+    }
+
+    Ogre::String UniversumComponent::getLandingStateName(void) const
+    {
+        switch (this->landingState)
+        {
+        case LandingState::APPROACHING:
+            return "Approaching";
+        case LandingState::LANDING:
+            return "Landing";
+        case LandingState::LANDED:
+            return "Landed";
+        case LandingState::TAKING_OFF:
+            return "TakingOff";
+        default:
+            return "None";
+        }
+    }
+
+    void UniversumComponent::updateShipParts(void)
+    {
+        if (0ul == this->shipFlightGameObjectId || true == this->shipParts.empty())
+        {
+            return;
+        }
+
+        GameObjectPtr flightGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->shipFlightGameObjectId);
+        if (nullptr == flightGo)
+        {
+            return;
+        }
+
+        // Attached only while the piloted ship flies near a planet or moon. In the inverse free flight the flight body stands still
+        // (the universe moves) and after the landing it stands on the ground: then the parts are released and can be walked on.
+        const bool isPlayerShip = this->playerGameObjectId->getULong() == this->shipFlightGameObjectId;
+        const bool wantAttached = true == isPlayerShip && true == this->shipPiloted && false == this->freeFlightActive && LandingState::LANDED != this->landingState;
+
+        // [SHIP-DIAG] Why does the flight body not move? Once per 120 updates (~1 s) while it is the player.
+        if (true == isPlayerShip && 0 == (++this->shipDiagCounter % 120))
+        {
+            auto diagPhysicsComp = NOWA::makeStrongPtr(flightGo->getComponent<PhysicsActiveComponent>());
+            Ogre::String diag = "[SHIP-DIAG] state=" + this->getLandingStateName() + " attached=" + Ogre::StringConverter::toString(this->shipPartsAttached) + " wantAttached=" + Ogre::StringConverter::toString(wantAttached) +
+                                " piloted=" + Ogre::StringConverter::toString(this->shipPiloted) + " freeFlight=" + Ogre::StringConverter::toString(this->freeFlightActive);
+            if (nullptr != diagPhysicsComp && nullptr != diagPhysicsComp->getBody())
+            {
+                const Ogre::Vector3 bodyPosition = diagPhysicsComp->getPosition();
+                const Ogre::Real distToSurface = (bodyPosition - this->landingBodyCentre).length() - this->landingBodyRadius;
+                diag += " compActivated=" + Ogre::StringConverter::toString(diagPhysicsComp->isActivated()) + " inWorld=" + Ogre::StringConverter::toString(diagPhysicsComp->getBody()->isInWorld()) +
+                        " collidable=" + Ogre::StringConverter::toString(diagPhysicsComp->getCollidable()) + " mass=" + Ogre::StringConverter::toString(diagPhysicsComp->getMass()) + " bodyPos=" + Ogre::StringConverter::toString(bodyPosition) +
+                        " goPos=" + Ogre::StringConverter::toString(flightGo->getPosition()) + " velocity=" + Ogre::StringConverter::toString(diagPhysicsComp->getVelocity()) +
+                        " requiredVelocity=" + Ogre::StringConverter::toString(diagPhysicsComp->getCurrentForceForVelocity()) + " force=" + Ogre::StringConverter::toString(diagPhysicsComp->getForce()) +
+                        " distToSurface=" + Ogre::StringConverter::toString(distToSurface) + " landingBodyRadius=" + Ogre::StringConverter::toString(this->landingBodyRadius);
+            }
+            else
+            {
+                diag += " no physics body";
+            }
+            // Why no free flight? (updateFreeFlight conditions)
+            diag += " | inverseFreeFlightAttr=" + Ogre::StringConverter::toString(this->inverseFreeFlight->getBool()) + " useMotion=" + Ogre::StringConverter::toString(this->useMotion->getBool()) +
+                    " playerOnSurface=" + Ogre::StringConverter::toString(this->playerOnSurface) + " pendingResume=" + Ogre::StringConverter::toString(this->pendingResumeBodyId) + " paused:";
+            for (const SolarSystem& system : this->solarSystems)
+            {
+                if (false == system.hasSunUniversePosition)
+                {
+                    diag += " sunWithoutUniversePosition";
+                }
+                for (const OrbitalBody& planet : system.planets)
+                {
+                    if (true == planet.orbitalPaused)
+                    {
+                        diag += " planet " + Ogre::StringConverter::toString(planet.gameObjectId);
+                    }
+                }
+                for (const auto& moonPair : system.moons)
+                {
+                    if (true == moonPair.second.orbitalPaused)
+                    {
+                        diag += " moon " + Ogre::StringConverter::toString(moonPair.second.gameObjectId);
+                    }
+                }
+            }
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, diag);
+        }
+
+        if (wantAttached == this->shipPartsAttached)
+        {
+            return;
+        }
+
+        if (true == wantAttached)
+        {
+            // The ship leaves the body it stood on: its parts must not be hidden/placed with that body anymore
+            this->removeShipPartsFromSurfaceObjects();
+            this->attachShipParts(flightGo);
+        }
+        else
+        {
+            Ogre::Quaternion levelOrientation = Ogre::Quaternion::IDENTITY;
+            bool levelled = false;
+            if (true == this->freeFlightActive)
+            {
+                // The character walks with gravity along the world -Y axis in space, so the ship must stand upright in the world
+                levelled = this->levelShipForFreeFlight(flightGo, levelOrientation);
+            }
+            this->releaseShipParts(flightGo, levelled, levelOrientation);
+            if (LandingState::LANDED == this->landingState && 0ul != this->landedOnBodyId)
+            {
+                this->registerShipPartsOnBody(this->landedOnBodyId);
+            }
+        }
+    }
+
+    void UniversumComponent::attachShipParts(GameObjectPtr flightGo)
+    {
+        // 1. Physics of the parts off (removed from the Newton world) and no interpolated node transforms anymore,
+        //    else the GraphicsModule would write the old world transform into the now local node transform every frame.
+        for (const ShipPart& part : this->shipParts)
+        {
+            GameObjectPtr partGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(part.gameObjectId);
+            if (nullptr == partGo)
+            {
+                continue;
+            }
+            auto physicsComp = NOWA::makeStrongPtr(partGo->getComponent<PhysicsComponent>());
+            if (nullptr != physicsComp && nullptr != physicsComp->getBody())
+            {
+                physicsComp->setActivated(false);
+            }
+            NOWA::GraphicsModule::getInstance()->removeTrackedNode(part.sceneNode);
+        }
+
+        // 2. The flight body is back in the Newton world and collides (with the parts gone, nothing overlaps its convex hull)
+        this->setShipFlightBodyInWorld(flightGo.get(), true);
+
+        // 3. Nodes under the flight body node at their fixed pose in the ship (no read back of interpolated nodes, no drift)
+        Ogre::SceneNode* flightNode = flightGo->getSceneNode();
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, flightNode]()
+        {
+            for (ShipPart& part : this->shipParts)
+            {
+                Ogre::SceneNode* node = part.sceneNode;
+                if (nullptr == node || nullptr == node->getParentSceneNode() || flightNode == node->getParentSceneNode())
+                {
+                    continue;
+                }
+
+                if (false == part.staticCaptured)
+                {
+                    part.wasStatic = node->isStatic();
+                    part.staticCaptured = true;
+                }
+                // A static node can not hang under a moving node (stale world AABB, culled)
+                if (true == node->isStatic())
+                {
+                    node->setStatic(false);
+                }
+
+                part.originalParentNode = node->getParentSceneNode();
+                part.originalParentNode->removeChild(node);
+                flightNode->addChild(node);
+
+                node->setPosition(part.localPosition);
+                node->setOrientation(part.localOrientation);
+                node->setInheritScale(false);
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "UniversumComponent::attachShipParts");
+
+        this->shipPartsAttached = true;
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[UniversumComponent] Ship parts attached to " + flightGo->getName() + ": " + Ogre::StringConverter::toString(this->shipParts.size()));
+    }
+
+    bool UniversumComponent::levelShipForFreeFlight(GameObjectPtr flightGo, Ogre::Quaternion& outLevelOrientation)
+    {
+        auto flightPhysicsComp = NOWA::makeStrongPtr(flightGo->getComponent<PhysicsActiveComponent>());
+        if (nullptr == flightPhysicsComp || nullptr == flightPhysicsComp->getBody())
+        {
+            return false;
+        }
+
+        const Ogre::Vector3 pivot = flightPhysicsComp->getPosition();
+        const Ogre::Quaternion orientation = flightPhysicsComp->getOrientation();
+
+        // Shortest rotation that brings the up axis of the ship to the world up axis (heading kept as well as possible)
+        const Ogre::Vector3 shipUp = orientation * Ogre::Vector3::UNIT_Y;
+        const Ogre::Quaternion levelRotation = shipUp.getRotationTo(Ogre::Vector3::UNIT_Y, orientation * Ogre::Vector3::UNIT_Z);
+
+        Ogre::Radian angle;
+        Ogre::Vector3 axis;
+        levelRotation.ToAngleAxis(angle, axis);
+        if (Ogre::Math::Abs(angle.valueRadians()) < 0.001f)
+        {
+            return false;
+        }
+
+        // The ship is turned upright and the universe turned by the same rotation around the ship: nothing changes relative to the ship
+        Ogre::Quaternion levelOrientation = levelRotation * orientation;
+        levelOrientation.normalise();
+        flightPhysicsComp->setOrientation(levelOrientation);
+
+        this->universeFrameOrientation = levelRotation * this->universeFrameOrientation;
+        this->universeFrameOrientation.normalise();
+
+        double relativeX = this->universeFramePositionX - static_cast<double>(pivot.x);
+        double relativeY = this->universeFramePositionY - static_cast<double>(pivot.y);
+        double relativeZ = this->universeFramePositionZ - static_cast<double>(pivot.z);
+        rotateVectorDouble(levelRotation, relativeX, relativeY, relativeZ);
+        this->universeFramePositionX = static_cast<double>(pivot.x) + relativeX;
+        this->universeFramePositionY = static_cast<double>(pivot.y) + relativeY;
+        this->universeFramePositionZ = static_cast<double>(pivot.z) + relativeZ;
+
+        this->applySkyRotation();
+        this->placeSunsThroughFrame();
+
+        // Same as on takeoff: the camera jumps with the ship instead of swinging around
+        auto cameraComp = NOWA::makeStrongPtr(flightGo->getComponent<CameraBehaviorComponent>());
+        if (nullptr != cameraComp)
+        {
+            cameraComp->snapToTarget();
+        }
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[UniversumComponent] Ship levelled for the free flight by " + Ogre::StringConverter::toString(angle.valueDegrees()) + " degrees");
+
+        outLevelOrientation = levelOrientation;
+        return true;
+    }
+
+    void UniversumComponent::releaseShipParts(GameObjectPtr flightGo, bool overrideOrientation, const Ogre::Quaternion& orientation)
+    {
+        // 1. Flight body out of the Newton world before the parts come back into it (its convex hull holds them)
+        auto flightPhysicsComp = NOWA::makeStrongPtr(flightGo->getComponent<PhysicsComponent>());
+        this->setShipFlightBodyInWorld(flightGo.get(), false);
+
+        // 2. Flight body node exactly to its body pose (the interpolated node may lag a frame behind), so the parts land exactly where the body is
+        Ogre::SceneNode* flightNode = flightGo->getSceneNode();
+        Ogre::Vector3 flightPosition = flightGo->getPosition();
+        Ogre::Quaternion flightOrientation = flightGo->getOrientation();
+        const bool hasFlightBody = nullptr != flightPhysicsComp && nullptr != flightPhysicsComp->getBody();
+        if (true == hasFlightBody)
+        {
+            flightPosition = flightPhysicsComp->getPosition();
+            flightOrientation = true == overrideOrientation ? orientation : flightPhysicsComp->getOrientation();
+            NOWA::GraphicsModule::getInstance()->teleportNodePosition(flightNode, flightPosition, false);
+            NOWA::GraphicsModule::getInstance()->teleportNodeOrientation(flightNode, flightOrientation);
+        }
+
+        for (ShipPart& part : this->shipParts)
+        {
+            part.releasedPosition = flightPosition + flightOrientation * part.localPosition;
+            part.releasedOrientation = flightOrientation * part.localOrientation;
+        }
+
+        // 3. Nodes back to their old parent at their current world pose
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, flightNode, hasFlightBody, flightPosition, flightOrientation]()
+        {
+            if (true == hasFlightBody)
+            {
+                flightNode->setPosition(flightPosition);
+                flightNode->setOrientation(flightOrientation);
+            }
+
+            for (ShipPart& part : this->shipParts)
+            {
+                Ogre::SceneNode* node = part.sceneNode;
+                if (nullptr == node || flightNode != node->getParentSceneNode() || nullptr == part.originalParentNode)
+                {
+                    continue;
+                }
+
+                flightNode->removeChild(node);
+                part.originalParentNode->addChild(node);
+                node->setPosition(part.releasedPosition);
+                node->setOrientation(part.releasedOrientation);
+                node->setInheritScale(true);
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "UniversumComponent::releaseShipParts");
+
+        // 4. Bodies set there once and back into the Newton world
+        for (const ShipPart& part : this->shipParts)
+        {
+            GameObjectPtr partGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(part.gameObjectId);
+            if (nullptr == partGo)
+            {
+                continue;
+            }
+            auto physicsComp = NOWA::makeStrongPtr(partGo->getComponent<PhysicsComponent>());
+            if (nullptr != physicsComp && nullptr != physicsComp->getBody())
+            {
+                physicsComp->setPositionOrientation(part.releasedPosition, part.releasedOrientation);
+                physicsComp->setActivated(true);
+            }
+            else
+            {
+                partGo->setAttributePosition(part.releasedPosition);
+                partGo->setAttributeOrientation(part.releasedOrientation);
+            }
+        }
+
+        this->shipPartsAttached = false;
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[UniversumComponent] Ship parts released from " + flightGo->getName() + ": " + Ogre::StringConverter::toString(this->shipParts.size()));
+    }
+
+    void UniversumComponent::removeShipPartsFromSurfaceObjects(void)
+    {
+        std::set<unsigned long> shipIds;
+        shipIds.insert(this->shipFlightGameObjectId);
+        for (const ShipPart& part : this->shipParts)
+        {
+            shipIds.insert(part.gameObjectId);
+        }
+
+        auto isShipObject = [&shipIds](const SurfaceObject& so)
+        {
+            return shipIds.find(so.gameObjectId) != shipIds.end();
+        };
+
+        for (SolarSystem& system : this->solarSystems)
+        {
+            for (OrbitalBody& planet : system.planets)
+            {
+                planet.surfaceObjects.erase(std::remove_if(planet.surfaceObjects.begin(), planet.surfaceObjects.end(), isShipObject), planet.surfaceObjects.end());
+            }
+            for (auto& moonPair : system.moons)
+            {
+                moonPair.second.surfaceObjects.erase(std::remove_if(moonPair.second.surfaceObjects.begin(), moonPair.second.surfaceObjects.end(), isShipObject), moonPair.second.surfaceObjects.end());
+            }
+        }
+
+        this->shipPartsRegisteredBodyId = 0ul;
+    }
+
+    void UniversumComponent::registerShipPartsOnBody(unsigned long bodyId)
+    {
+        OrbitalBody* body = nullptr;
+        for (SolarSystem& system : this->solarSystems)
+        {
+            for (OrbitalBody& planet : system.planets)
+            {
+                if (planet.gameObjectId == bodyId)
+                {
+                    body = &planet;
+                    break;
+                }
+            }
+            for (auto& moonPair : system.moons)
+            {
+                if (nullptr == body && moonPair.second.gameObjectId == bodyId)
+                {
+                    body = &moonPair.second;
+                    break;
+                }
+            }
+            if (nullptr != body)
+            {
+                break;
+            }
+        }
+
+        if (nullptr == body)
+        {
+            return;
+        }
+
+        this->removeShipPartsFromSurfaceObjects();
+
+        // Same as registerAndHideSurfaceObjects: pose relative to the body, saved pose = pose at simulation start (restored on stop)
+        const Ogre::Vector3 hostPosition = body->currentPosition;
+        const Ogre::Quaternion hostInverseOrientation = body->currentOrientation.Inverse();
+
+        auto addSurfaceObject = [&](const GameObjectPtr& go, const Ogre::Vector3& worldPosition, const Ogre::Quaternion& worldOrientation, const Ogre::Vector3& savedPosition, const Ogre::Quaternion& savedOrientation)
+        {
+            SurfaceObject so;
+            so.gameObjectId = go->getId();
+            so.savedWorldPosition = savedPosition;
+            so.savedWorldOrientation = savedOrientation;
+            so.localPosition = hostInverseOrientation * (worldPosition - hostPosition);
+            so.localOrientation = hostInverseOrientation * worldOrientation;
+            // Landed on the real (LOD) ground already: no shift
+            so.groundShiftComputed = true;
+            so.bWasVisible = go->isVisible();
+            so.componentActivationStates = go->captureComponentActivationStates();
+            body->surfaceObjects.push_back(so);
+        };
+
+        for (const ShipPart& part : this->shipParts)
+        {
+            GameObjectPtr partGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(part.gameObjectId);
+            if (nullptr != partGo)
+            {
+                addSurfaceObject(partGo, part.releasedPosition, part.releasedOrientation, part.savedWorldPosition, part.savedWorldOrientation);
+            }
+        }
+
+        GameObjectPtr flightGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->shipFlightGameObjectId);
+        if (nullptr != flightGo)
+        {
+            Ogre::Vector3 flightPosition = flightGo->getPosition();
+            Ogre::Quaternion flightOrientation = flightGo->getOrientation();
+            auto flightPhysicsComp = NOWA::makeStrongPtr(flightGo->getComponent<PhysicsComponent>());
+            if (nullptr != flightPhysicsComp && nullptr != flightPhysicsComp->getBody())
+            {
+                flightPosition = flightPhysicsComp->getPosition();
+                flightOrientation = flightPhysicsComp->getOrientation();
+            }
+            addSurfaceObject(flightGo, flightPosition, flightOrientation, this->shipFlightSavedPosition, this->shipFlightSavedOrientation);
+        }
+
+        this->shipPartsRegisteredBodyId = bodyId;
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[UniversumComponent] Ship parts registered as surface objects of body id=" + Ogre::StringConverter::toString(bodyId));
+    }
+
+    void UniversumComponent::restoreShipParts(bool isDestroying)
+    {
+        if (true == this->shipParts.empty() && 0ul == this->shipFlightGameObjectId)
+        {
+            return;
+        }
+
+        GameObjectPtr flightGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->shipFlightGameObjectId);
+        Ogre::SceneNode* flightNode = (nullptr != flightGo) ? flightGo->getSceneNode() : nullptr;
+
+        // Nodes back to their old parent (also while destroying: a node must not stay a child of another game object's node)
+        // and to their pose from simulation start, static again if they were static.
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, flightNode, isDestroying]()
+        {
+            for (ShipPart& part : this->shipParts)
+            {
+                Ogre::SceneNode* node = part.sceneNode;
+                if (nullptr == node)
+                {
+                    continue;
+                }
+
+                if (nullptr != part.originalParentNode && nullptr != node->getParentSceneNode() && part.originalParentNode != node->getParentSceneNode())
+                {
+                    node->getParentSceneNode()->removeChild(node);
+                    part.originalParentNode->addChild(node);
+                    node->setInheritScale(true);
+                }
+
+                if (true == isDestroying)
+                {
+                    continue;
+                }
+
+                node->setPosition(part.savedWorldPosition);
+                node->setOrientation(part.savedWorldOrientation);
+
+                if (true == part.staticCaptured && true == part.wasStatic && false == node->isStatic())
+                {
+                    node->setStatic(true);
+                }
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "UniversumComponent::restoreShipParts");
+
+        if (false == isDestroying)
+        {
+            for (const ShipPart& part : this->shipParts)
+            {
+                GameObjectPtr partGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(part.gameObjectId);
+                if (nullptr == partGo)
+                {
+                    continue;
+                }
+                auto physicsComp = NOWA::makeStrongPtr(partGo->getComponent<PhysicsComponent>());
+                if (nullptr != physicsComp && nullptr != physicsComp->getBody())
+                {
+                    physicsComp->setPositionOrientation(part.savedWorldPosition, part.savedWorldOrientation);
+                    physicsComp->setActivated(true);
+                }
+                else
+                {
+                    partGo->setAttributePosition(part.savedWorldPosition);
+                    partGo->setAttributeOrientation(part.savedWorldOrientation);
+                }
+            }
+
+            if (nullptr != flightGo)
+            {
+                auto flightPhysicsComp = NOWA::makeStrongPtr(flightGo->getComponent<PhysicsComponent>());
+                if (nullptr != flightPhysicsComp)
+                {
+                    flightPhysicsComp->setPositionOrientation(this->shipFlightSavedPosition, this->shipFlightSavedOrientation);
+                    flightPhysicsComp->setCollidable(this->shipFlightSavedCollidable);
+                    flightPhysicsComp->setActivated(this->shipFlightSavedActivated);
+                }
+                else
+                {
+                    flightGo->setAttributePosition(this->shipFlightSavedPosition);
+                    flightGo->setAttributeOrientation(this->shipFlightSavedOrientation);
+                }
+            }
+        }
+
+        this->shipParts.clear();
+        this->shipFlightGameObjectId = 0ul;
+        this->shipPartsTagName.clear();
+        this->shipPiloted = false;
+        this->shipPartsAttached = false;
+        this->shipPartsRegisteredBodyId = 0ul;
+        this->shipLandingHeight = 0.0f;
+    }
+
+    void UniversumComponent::restoreBodyStartPoses(void)
+    {
+        // Node, position, orientation: all nodes are set in ONE render command (else one wait for the render thread per body)
+        std::vector<std::tuple<Ogre::SceneNode*, Ogre::Vector3, Ogre::Quaternion>> nodeTransforms;
+        std::vector<unsigned long> movedGameObjectIds;
+
+        auto placeBody = [&nodeTransforms, &movedGameObjectIds](unsigned long gameObjectId, const Ogre::Vector3& position, const Ogre::Quaternion& orientation)
+        {
+            GameObjectPtr bodyGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(gameObjectId);
+            if (nullptr == bodyGo)
+            {
+                return;
+            }
+
+            auto physicsComp = NOWA::makeStrongPtr(bodyGo->getComponent<PhysicsArtifactComponent>());
+            if (nullptr != physicsComp)
+            {
+                // Sets the attributes and the Newton body
+                physicsComp->setPositionOrientation(position, orientation);
+            }
+            else
+            {
+                bodyGo->setAttributePosition(position);
+                bodyGo->setAttributeOrientation(orientation);
+            }
+            // The node of a kinematically moved body is only written by the transform buffer: set it directly, like showSurfaceObjects does
+            if (nullptr != bodyGo->getSceneNode())
+            {
+                nodeTransforms.emplace_back(bodyGo->getSceneNode(), position, orientation);
+                movedGameObjectIds.push_back(gameObjectId);
+            }
+        };
+
+        for (SolarSystem& system : this->solarSystems)
+        {
+            if (true == system.hasSunStartPose)
+            {
+                placeBody(system.sunId, system.sunStartPosition, system.sunStartOrientation);
+                system.hasSunStartPose = false;
+            }
+
+            for (OrbitalBody& planet : system.planets)
+            {
+                if (true == planet.hasStartPose)
+                {
+                    placeBody(planet.gameObjectId, planet.startPosition, planet.startOrientation);
+                    planet.currentPosition = planet.startPosition;
+                    planet.currentOrientation = planet.startOrientation;
+                    planet.hasStartPose = false;
+                }
+            }
+
+            for (auto& moonPair : system.moons)
+            {
+                OrbitalBody& moon = moonPair.second;
+                if (true == moon.hasStartPose)
+                {
+                    placeBody(moon.gameObjectId, moon.startPosition, moon.startOrientation);
+                    moon.currentPosition = moon.startPosition;
+                    moon.currentOrientation = moon.startOrientation;
+                    moon.hasStartPose = false;
+                }
+            }
+        }
+
+        if (true == nodeTransforms.empty())
+        {
+            return;
+        }
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [nodeTransforms]()
+        {
+            for (const auto& nodeTransform : nodeTransforms)
+            {
+                NOWA::GraphicsModule::getInstance()->setNodeTransform(std::get<0>(nodeTransform), std::get<1>(nodeTransform), std::get<2>(nodeTransform), Ogre::Vector3::UNIT_SCALE, true);
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "UniversumComponent::restoreBodyStartPoses");
+
+        this->notifyStaticNodesDirty(movedGameObjectIds);
+    }
+
+    void UniversumComponent::appendShipPartMovables(std::vector<Ogre::MovableObject*>& movableObjects) const
+    {
+        if (false == this->shipPartsAttached)
+        {
+            return;
+        }
+
+        for (const ShipPart& part : this->shipParts)
+        {
+            GameObjectPtr partGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(part.gameObjectId);
+            if (nullptr != partGo && nullptr != partGo->getMovableObject())
+            {
+                movableObjects.emplace_back(partGo->getMovableObject());
+            }
+        }
+    }
 
     void UniversumComponent::setLandingCategories(const Ogre::String& categories)
     {
@@ -5756,6 +7743,8 @@ namespace NOWA
                 .def("getUniverseFramePosition", &UniversumComponent::getUniverseFramePosition)
                 .def("getUniverseFrameOrientation", &UniversumComponent::getUniverseFrameOrientation)
                 .def("universeToWorldPosition", &UniversumComponent::universeToWorldPosition)
+                .def("getCelestialBodyAtScreenPosition", &UniversumComponent::getCelestialBodyAtScreenPosition)
+                .def("getCelestialBodyRadius", &UniversumComponent::getCelestialBodyRadius)
                 .def("worldToUniversePosition", &UniversumComponent::worldToUniversePosition)
                 .def("universeToWorldOrientation", &UniversumComponent::universeToWorldOrientation)
                 .def("worldToUniverseOrientation", &UniversumComponent::worldToUniverseOrientation)
@@ -5763,6 +7752,13 @@ namespace NOWA
                 .def("getInverseFreeFlight", &UniversumComponent::getInverseFreeFlight)
                 .def("isFreeFlightActive", &UniversumComponent::isFreeFlightActive)
                 .def("setShipMotion", &UniversumComponent::setShipMotion)
+                .def("setShipParts", &UniversumComponent::setShipParts)
+                .def("setShipPiloted", &UniversumComponent::setShipPiloted)
+                .def("getShipPiloted", &UniversumComponent::getShipPiloted)
+                .def("areShipPartsAttached", &UniversumComponent::areShipPartsAttached)
+                .def("setShipLandingHeight", &UniversumComponent::setShipLandingHeight)
+                .def("getShipLandingHeight", &UniversumComponent::getShipLandingHeight)
+                .def("getLandingStateName", &UniversumComponent::getLandingStateName)
                 .def("setLandingCategories", &UniversumComponent::setLandingCategories)
                 .def("getLandingCategories", &UniversumComponent::getLandingCategories)
                 .def("getCurrentLandingPlanetGradient", &UniversumComponent::getCurrentLandingPlanetGradient)
@@ -5796,6 +7792,9 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "bool getAutoPauseOrbit()", "Gets whether automatic orbital pause on surface is enabled.");
         LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "Vector3 getUniverseFramePosition()", "Position of the universe origin in the world (world = frame orientation * universe + frame position).");
         LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "Quaternion getUniverseFrameOrientation()", "Orientation of the universe in the world.");
+        LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "GameObject getCelestialBodyAtScreenPosition(int screenX, int screenY)",
+            "Gets the sun, planet or moon under the screen position in pixels (e.g. mouse X.abs / Y.abs), tested as spheres against a ray from the active camera. Returns nil, if no body is hit.");
+        LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "number getCelestialBodyRadius(GameObject bodyGameObject)", "Gets the radius of a sun, planet or moon (planets and moons: outermost terrain radius).");
         LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "Vector3 universeToWorldPosition(Vector3 universePosition)", "Converts a universe position to a world position. Store positions in space as universe positions.");
         LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "Vector3 worldToUniversePosition(Vector3 worldPosition)", "Converts a world position to a universe position.");
         LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "Quaternion universeToWorldOrientation(Quaternion universeOrientation)", "Converts a universe orientation to a world orientation.");
@@ -5805,6 +7804,18 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "bool isFreeFlightActive()", "True while the universe is moved around the ship. The ship script must then not move its body but call setShipMotion.");
         LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "void setShipMotion(Vector3 velocity, Vector3 omega)",
             "Sets the ship motion for this frame in world space (velocity in m/s, omega = axis * rad/s). Used while isFreeFlightActive() is true.");
+        LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "void setShipParts(GameObject flightGameObject, String tagName)",
+            "Sets a walkable ship made of many game objects: the flight body (PhysicsActiveComponent, player game object while piloted) and the TagName of all its parts. "
+            "While the piloted ship flies near a planet, the part nodes hang under the flight body and their physics is off. In the inverse free flight and after the landing "
+            "they are released (physics on, walkable) and after a landing registered as surface objects of that planet. The flight body is not collidable while the parts are released.");
+        LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "void setShipPiloted(bool piloted)", "Sets whether the walkable ship is piloted (character on the pilot seat). Only a piloted ship gets its parts attached.");
+        LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "bool getShipPiloted()", "Gets whether the walkable ship is piloted.");
+        LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "bool areShipPartsAttached()", "True while the ship parts hang under the flight body. The character must stay seated then.");
+        LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "void setShipLandingHeight(number landingHeight)",
+            "Sets the height of the flight body origin above the ground when landed (e.g. landing gear length). 0 = half the height of the flight body + 0.5.");
+        LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "number getShipLandingHeight()", "Gets the landing height of the walkable ship.");
+        LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "String getLandingStateName()",
+            "Gets the landing state: \"None\" (open space), \"Approaching\" (near a planet or moon, flying), \"Landing\" (landing autopilot), \"Landed\" or \"TakingOff\" (takeoff autopilot).");
 
         LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "void setLandingCategories(String categories)",
             "Sets which GameObject categories count as a valid landing surface. Default \"ALL\" allows landing anywhere "

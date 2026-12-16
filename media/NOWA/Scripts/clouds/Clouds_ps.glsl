@@ -3,9 +3,10 @@
 //-------------------------------
 // Procedural volumetric clouds compositor effect (CloudsComponent), see Clouds_ps.hlsl for the description.
 // MSAA=1 (material Postprocess/CloudsMsaa): the depth buffer is a multisampled texture, sample 0 is read.
+// Half resolution: output 0 = vec4(cloud light, transmittance), output 1 = transmittance weighted cloud distance (1e6 = no cloud).
 //-------------------------------
 
-vulkan_layout( ogre_t0 ) uniform texture2D RT;           // scene colour
+vulkan_layout( ogre_t0 ) uniform texture2D RT;           // scene colour (not read by the half-resolution march, keeps the texture unit layout)
 #if MSAA
 uniform sampler2DMS DepthTex;
 #else
@@ -21,6 +22,7 @@ vulkan( layout( ogre_s3 ) uniform sampler samplerDetail  );
 
 vulkan( layout( ogre_P0 ) uniform Params { )
     uniform mat4  invViewProjMatrix;
+    uniform mat4  invViewProjRot;     // inverse of projection * view rotation: camera-relative positions
     uniform vec3  cameraPosition;
 
     uniform float cloudMode;
@@ -48,10 +50,18 @@ vulkan( layout( ogre_P0 ) uniform Params { )
     uniform float lightSteps;
     uniform float maxDistance;
     uniform float horizonFade;
+
+    uniform vec4  cloudPlanetCentre;
+    uniform vec4  cloudPlanetRotation;
+    uniform vec4  cloudPlanetShell;
+    uniform float cloudFrameJitter;
+    uniform float cloudPlanetOnly;
 vulkan( }; )
 
-vulkan_layout( location = 0 )
-out vec4 fragColour;
+layout( location = 0 ) out vec4 fragClouds;    // rgb = cloud light, a = transmittance
+layout( location = 1 ) out float fragDistance; // transmittance weighted cloud distance, 1e6 = no cloud
+
+const float NO_CLOUD_DISTANCE = 1.0e6;
 
 vulkan_layout( location = 0 )
 in block
@@ -61,11 +71,23 @@ in block
 
 const float PI = 3.14159265;
 
+// Layer used by the density functions, set at the start of main: the world-Y slab, or radii + coverage of the planet shell
+// (see Clouds_ps.hlsl for the planet shell description)
+bool  gPlanet = false;
+float gBottom = 0.0;
+float gTop = 1.0;
+float gCoverage = 0.0;
+
+vec3 rotateByQuaternion(vec3 v, vec4 q)
+{
+    return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
+}
+
 vec3 getWorldPos(vec2 uv, float rawDepth)
 {
     // Flip Y: Ogre UV (0,0) = top-left, NDC (-1,-1) = bottom-left. GL NDC Z in [-1,1].
     vec4 ndcPos = vec4(uv.x * 2.0 - 1.0, (1.0 - uv.y) * 2.0 - 1.0, rawDepth * 2.0 - 1.0, 1.0);
-    vec4 worldPos = invViewProjMatrix * ndcPos;
+    vec4 worldPos = invViewProjRot * ndcPos; // camera relative
     return worldPos.xyz / worldPos.w;
 }
 
@@ -96,14 +118,30 @@ float heightGradient(float h, float type)
 
 float cloudDensityAt(vec3 p, bool cheap, out float h)
 {
-    h = clamp((p.y - cloudBottom) / (cloudTop - cloudBottom), 0.0, 1.0);
+    vec3 q;
+    float weather;
+    if (gPlanet)
+    {
+        vec3 local = rotateByQuaternion(p - cloudPlanetCentre.xyz, cloudPlanetRotation);
+        float r = max(length(local), 0.001);
+        h = clamp((r - gBottom) / (gTop - gBottom), 0.0, 1.0);
+        q = local - windOffset;
 
-    vec3 q = vec3(p.x - windOffset.x, p.y, p.z - windOffset.z);
+        vec3 weatherPos = ((local / r) * gBottom - windOffset) * weatherScale;
+        weather = textureLod(vkSampler3D(ShapeNoise, samplerShape), weatherPos, 0.0).r * 0.65 +
+                  textureLod(vkSampler3D(ShapeNoise, samplerShape), weatherPos * 2.71 + vec3(0.37, 0.63, 0.11), 0.0).g * 0.35;
+    }
+    else
+    {
+        h = clamp((p.y - gBottom) / (gTop - gBottom), 0.0, 1.0);
 
-    vec2 weatherUv = q.xz * weatherScale;
-    float weather = textureLod(vkSampler3D(ShapeNoise, samplerShape), vec3(weatherUv.x, 0.21, weatherUv.y), 0.0).r * 0.65 +
-                    textureLod(vkSampler3D(ShapeNoise, samplerShape), vec3(weatherUv.x * 2.71 + 0.37, 0.63, weatherUv.y * 2.71 + 0.11), 0.0).g * 0.35;
-    float localCoverage = smoothstep(1.0 - cloudCoverage - 0.05, 1.0 - cloudCoverage + 0.3, weather);
+        q = vec3(p.x - windOffset.x, p.y, p.z - windOffset.z);
+
+        vec2 weatherUv = q.xz * weatherScale;
+        weather = textureLod(vkSampler3D(ShapeNoise, samplerShape), vec3(weatherUv.x, 0.21, weatherUv.y), 0.0).r * 0.65 +
+                  textureLod(vkSampler3D(ShapeNoise, samplerShape), vec3(weatherUv.x * 2.71 + 0.37, 0.63, weatherUv.y * 2.71 + 0.11), 0.0).g * 0.35;
+    }
+    float localCoverage = smoothstep(1.0 - gCoverage - 0.05, 1.0 - gCoverage + 0.3, weather);
     if (localCoverage <= 0.001)
     {
         return 0.0;
@@ -129,7 +167,7 @@ float cloudDensityAt(vec3 p, bool cheap, out float h)
 float lightOpticalDepth(vec3 p, int lightStepCount)
 {
     float opticalDepth = 0.0;
-    float stepBase = (cloudTop - cloudBottom) * 0.5 / float(max(lightStepCount, 1));
+    float stepBase = (gTop - gBottom) * 0.5 / float(max(lightStepCount, 1));
     float travelled = 0.0;
     for (int j = 0; j < lightStepCount; ++j)
     {
@@ -147,26 +185,58 @@ float sunTransmittance(float opticalDepth)
     return max(exp(-opticalDepth), exp(-opticalDepth * 0.25) * 0.7);
 }
 
+// Planet shell: the planet itself shadows the clouds on its night side. 1 = sun visible, 0 = the sun ray from p hits the planet
+// (taken as the sphere of the cloud bottom), soft over half the shell thickness. Without it the night side and the clouds behind
+// the limb (looking toward the sun) got the full sun light with the strong forward scattering and outshone everything.
+float planetShadow(vec3 p)
+{
+    if (false == gPlanet)
+    {
+        return 1.0;
+    }
+    vec3 v = p - cloudPlanetCentre.xyz;
+    float b = dot(v, sunDirection);
+    if (b >= 0.0)
+    {
+        return 1.0;
+    }
+    float closest = sqrt(max(dot(v, v) - b * b, 0.0));
+    float softness = (gTop - gBottom) * 0.5;
+    return smoothstep(gBottom - softness, gBottom + softness, closest);
+}
+
 void main()
 {
-    vec3 sceneColor = texture( vkSampler2D( RT, samplerBilinear ), inPs.uv0 ).rgb;
+    gPlanet = cloudPlanetCentre.w > 0.5;
+    gBottom = gPlanet ? cloudPlanetShell.x : cloudBottom;
+    gTop = gPlanet ? max(cloudPlanetShell.y, cloudPlanetShell.x + 1.0) : cloudTop;
+    gCoverage = gPlanet ? cloudPlanetShell.z : cloudCoverage;
 
-    if (cloudCoverage <= 0.0 || cloudDensity <= 0.0)
+    // Universe scene, no planet with clouds near: no clouds at all (the world-Y layer would hang in space)
+    // 'Planet Only' (universe scene): never the world-Y layer, also not while the UniversumComponent sends nothing (editor)
+    if (cloudPlanetCentre.w < -0.5 || (cloudPlanetOnly > 0.5 && false == gPlanet) || gCoverage <= 0.0 || cloudDensity <= 0.0)
     {
-        fragColour = vec4(sceneColor, 1.0);
+        fragClouds = vec4(0.0, 0.0, 0.0, 1.0);
+        fragDistance = NO_CLOUD_DISTANCE;
         return;
     }
 
-    ivec2 pixel = ivec2(gl_FragCoord.xy);
+    // Half resolution: the 2x2 full-resolution depth pixels of this pixel, the farthest surface wins.
+    ivec2 pixel = ivec2(gl_FragCoord.xy) * 2;
+    float surfaceDistance = 0.0;
+    for (int k = 0; k < 4; ++k)
+    {
+        ivec2 fullPixel = pixel + ivec2(k & 1, k >> 1);
 #if MSAA
-    float rawDepth = texelFetch( DepthTex, pixel, 0 ).x;
+        float rawDepth = texelFetch( DepthTex, fullPixel, 0 ).x;
 #else
-    float rawDepth = texelFetch( vkSampler2D( DepthTex, samplerPoint ), pixel, 0 ).x;
+        float rawDepth = texelFetch( vkSampler2D( DepthTex, samplerPoint ), fullPixel, 0 ).x;
 #endif
+        bool isSky = rawDepth <= 0.000001 || rawDepth >= 0.999999;
+        surfaceDistance = max(surfaceDistance, isSky ? 1.0e9 : length(getWorldPos(inPs.uv0, rawDepth)));
+    }
 
-    vec3 rayDir = normalize(getWorldPos(inPs.uv0, 0.5) - cameraPosition);
-    bool isSky = rawDepth <= 0.000001 || rawDepth >= 0.999999;
-    float surfaceDistance = isSky ? 1.0e9 : length(getWorldPos(inPs.uv0, rawDepth) - cameraPosition);
+    vec3 rayDir = normalize(getWorldPos(inPs.uv0, 0.5));
 
     float cosTheta = dot(rayDir, sunDirection);
     float phase = 0.7 * henyeyGreenstein(cosTheta, 0.6) + 0.3 * henyeyGreenstein(cosTheta, -0.2);
@@ -178,18 +248,23 @@ void main()
     float transmittance = 1.0;
     vec3 cloudLight = vec3(0.0);
     float entryDistance = 0.0;
+    // Transmittance weighted distance of the cloud, for the reprojection and the depth test of the composite
+    float weightedDistance = 0.0;
+    float distanceWeight = 0.0;
 
-    if (cloudMode > 0.5)
+    if (cloudMode > 0.5 && !gPlanet)
     {
         if (abs(rayDir.y) < 0.00001)
         {
-            fragColour = vec4(sceneColor, 1.0);
+            fragClouds = vec4(0.0, 0.0, 0.0, 1.0);
+            fragDistance = NO_CLOUD_DISTANCE;
             return;
         }
         float t = (cloudBottom - cameraPosition.y) / rayDir.y;
         if (t <= 0.0 || t > min(maxDistance, surfaceDistance))
         {
-            fragColour = vec4(sceneColor, 1.0);
+            fragClouds = vec4(0.0, 0.0, 0.0, 1.0);
+            fragDistance = NO_CLOUD_DISTANCE;
             return;
         }
         entryDistance = t;
@@ -208,13 +283,41 @@ void main()
             vec3 sampleLight = sunLight * sunTransmittance(lightDepth) * phase + ambientLight * 0.65;
             transmittance = exp(-opticalDepth);
             cloudLight = sampleLight * (1.0 - transmittance);
+            weightedDistance = t * (1.0 - transmittance);
+            distanceWeight = 1.0 - transmittance;
         }
     }
     else
     {
         float tEnter = 0.0;
         float tExit = -1.0;
-        if (abs(rayDir.y) > 0.00001)
+        if (gPlanet)
+        {
+            // Ray against the two spheres of the shell, first piece along the ray only (see Clouds_ps.hlsl)
+            vec3 c = cloudPlanetCentre.xyz - cameraPosition;
+            float b = dot(rayDir, c);
+            float cc = dot(c, c);
+            float discTop = b * b - (cc - gTop * gTop);
+            if (discTop > 0.0)
+            {
+                float sqTop = sqrt(discTop);
+                float discBottom = b * b - (cc - gBottom * gBottom);
+                float sqBottom = sqrt(max(discBottom, 0.0));
+                float cameraRadius = sqrt(cc);
+                bool hitsBottom = discBottom > 0.0 && b - sqBottom > 0.0;
+                if (cameraRadius < gBottom)
+                {
+                    tEnter = b + sqBottom;
+                    tExit = b + sqTop;
+                }
+                else
+                {
+                    tEnter = (cameraRadius <= gTop) ? 0.0 : max(b - sqTop, 0.0);
+                    tExit = hitsBottom ? b - sqBottom : b + sqTop;
+                }
+            }
+        }
+        else if (abs(rayDir.y) > 0.00001)
         {
             float t0 = (cloudBottom - cameraPosition.y) / rayDir.y;
             float t1 = (cloudTop - cameraPosition.y) / rayDir.y;
@@ -229,14 +332,16 @@ void main()
 
         if (tExit <= tEnter)
         {
-            fragColour = vec4(sceneColor, 1.0);
+            fragClouds = vec4(0.0, 0.0, 0.0, 1.0);
+            fragDistance = NO_CLOUD_DISTANCE;
             return;
         }
         entryDistance = tEnter;
 
         int steps = clamp(int(marchSteps), 8, 128);
         float stepLength = (tExit - tEnter) / float(steps);
-        float jitter = interleavedGradientNoise(gl_FragCoord.xy);
+        // Different every frame (golden ratio sequence), the temporal pass averages the frames.
+        float jitter = fract(interleavedGradientNoise(gl_FragCoord.xy) + cloudFrameJitter);
 
         for (int i = 0; i < steps; ++i)
         {
@@ -248,11 +353,15 @@ void main()
             if (density > 0.0)
             {
                 float extinction = density * cloudDensity;
-                float lightDepth = lightOpticalDepth(p, lightStepCount);
-                vec3 sampleLight = sunLight * sunTransmittance(lightDepth) * phase + ambientLight * (0.3 + 0.7 * h);
+                float shadow = planetShadow(p);
+                float lightDepth = (shadow > 0.0) ? lightOpticalDepth(p, lightStepCount) : 0.0;
+                vec3 sampleLight = sunLight * (sunTransmittance(lightDepth) * phase * shadow) + ambientLight * (0.3 + 0.7 * h);
 
                 float stepTransmittance = exp(-extinction * stepLength);
-                cloudLight += transmittance * (1.0 - stepTransmittance) * sampleLight;
+                float stepWeight = transmittance * (1.0 - stepTransmittance);
+                cloudLight += stepWeight * sampleLight;
+                weightedDistance += stepWeight * t;
+                distanceWeight += stepWeight;
                 transmittance *= stepTransmittance;
                 if (transmittance < 0.01)
                 {
@@ -266,5 +375,6 @@ void main()
     transmittance = mix(1.0, transmittance, fade);
     cloudLight *= fade * brightness;
 
-    fragColour = vec4(sceneColor * transmittance + cloudLight, 1.0);
+    fragClouds = vec4(cloudLight, transmittance);
+    fragDistance = (distanceWeight > 0.0001 && transmittance < 0.999) ? weightedDistance / distanceWeight : NO_CLOUD_DISTANCE;
 }

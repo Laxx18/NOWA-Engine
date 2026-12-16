@@ -4884,6 +4884,22 @@ return {
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
+			},
+			setIgnoreTagName =
+			{
+				type = "method",
+				description = "Sets the tag name of game objects the occlusion probe looks through, e.g. the rooms and hull of a big ship around the camera target. Empty = nothing ignored.",
+				args = "(string ignoreTagName)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getIgnoreTagName =
+			{
+				type = "function",
+				description = "Gets the tag name of game objects the occlusion probe looks through.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
 			}
 		}
 	},
@@ -5092,7 +5108,7 @@ return {
 	CloudsComponent =
 	{
 		type = "class",
-		description = "Requirements: A camera component and a workspace component on the game object of 'Workspace GameObject Id'. Procedural volumetric clouds: the view ray of every pixel is marched through the cloud layer between 'Bottom Height' and 'Top Height'.  Coverage: 0 = clear sky, 1 = overcast. Cloud Type: 0 = flat stratus, 1 = tall cumulus. Density: how thick the clouds are. Billow: how strongly the edges are eroded. Shape Size / Detail Size / Weather Size: world sizes of the noises, bigger = bigger clouds. Wind Direction / Wind Speed / Evolution Speed: drifting and changing clouds. The sun is the LightDirectionalComponent of 'Light GameObject Id' (0 = main light), the ambient light comes from the scene, so an AtmosphereComponent (time of day) colours the clouds too. Mode 'Sky Plane' is a cheap flat variant for 2.5D games and the Steam Deck.  Works with and without MSAA. Changes are visible in the editor right away.",
+		description = "Requirements: A camera component and a workspace component on the game object of 'Workspace GameObject Id'. Procedural volumetric clouds: the view ray of every pixel is marched through the cloud layer between 'Bottom Height' and 'Top Height'.  Coverage: 0 = clear sky, 1 = overcast. Cloud Type: 0 = flat stratus, 1 = tall cumulus. Density: how thick the clouds are. Billow: how strongly the edges are eroded. Shape Size / Detail Size / Weather Size: world sizes of the noises, bigger = bigger clouds. Wind Direction / Wind Speed / Evolution Speed: drifting and changing clouds. The sun is the LightDirectionalComponent of 'Light GameObject Id' (0 = main light), the ambient light comes from the scene, so an AtmosphereComponent (time of day) colours the clouds too. Mode 'Sky Plane' is a cheap flat variant for 2.5D games and the Steam Deck. The clouds are marched at half resolution with a different start every frame; 'Temporal Blend' averages the frames (reprojected with the camera motion), so fewer 'March Steps' still look smooth.  Works with and without MSAA. Changes are visible in the editor right away.",
 		inherits = "GameObjectComponent",
 		childs = 
 		{
@@ -40052,6 +40068,70 @@ return {
 				returns = "(boolean)",
 				valuetype = "boolean"
 			},
+			setSurfaceLabel =
+			{
+				type = "method",
+				description = "Sets the surface label mode (e.g. planet names): the bubble sits on the surface of the surface target towards the camera, faces the camera and keeps a constant size on the screen.",
+				args = "(boolean surfaceLabel)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSurfaceLabel =
+			{
+				type = "function",
+				description = "Gets whether the surface label mode is on.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setSurfaceTargetId =
+			{
+				type = "method",
+				description = "Sets the game object id, on whose surface the label sits. 0 uses the own game object.",
+				args = "(string id)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSurfaceTargetId =
+			{
+				type = "function",
+				description = "Gets the game object id, on whose surface the label sits.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setSurfaceRadius =
+			{
+				type = "method",
+				description = "Sets the surface radius in surface label mode, e.g. UniversumComponent:getCelestialBodyRadius(planet). 0 uses half of the largest extent of the target.",
+				args = "(number surfaceRadius)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSurfaceRadius =
+			{
+				type = "function",
+				description = "Gets the surface radius in surface label mode.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setLabelScreenSize =
+			{
+				type = "method",
+				description = "Sets the label size in surface label mode: text line height in world units per unit of distance to the camera (0.03 = about 3.5 percent of the screen height).",
+				args = "(number labelScreenSize)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getLabelScreenSize =
+			{
+				type = "function",
+				description = "Gets the label size in surface label mode.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
 			setCaptionCount =
 			{
 				type = "method",
@@ -41935,6 +42015,22 @@ return {
 				returns = "(Quaternion)",
 				valuetype = "Quaternion"
 			},
+			getCelestialBodyAtScreenPosition =
+			{
+				type = "function",
+				description = "Gets the sun, planet or moon under the screen position in pixels (e.g. mouse X.abs / Y.abs), tested as spheres against a ray from the active camera. Returns nil, if no body is hit.",
+				args = "(number screenX, number screenY)",
+				returns = "(GameObject)",
+				valuetype = "GameObject"
+			},
+			getCelestialBodyRadius =
+			{
+				type = "function",
+				description = "Gets the radius of a sun, planet or moon (planets and moons: outermost terrain radius).",
+				args = "(GameObject bodyGameObject)",
+				returns = "(number)",
+				valuetype = "number"
+			},
 			universeToWorldPosition =
 			{
 				type = "function",
@@ -41998,6 +42094,62 @@ return {
 				args = "(Vector3 velocity, Vector3 omega)",
 				returns = "(nil)",
 				valuetype = "nil"
+			},
+			setShipParts =
+			{
+				type = "method",
+				description = "Sets a walkable ship made of many game objects: the flight body (PhysicsActiveComponent, player game object while piloted) and the TagName of all its parts. While the piloted ship flies near a planet, the part nodes hang under the flight body and their physics is off. In the inverse free flight and after the landing they are released (physics on, walkable) and after a landing registered as surface objects of that planet. The flight body is not collidable while the parts are released.",
+				args = "(GameObject flightGameObject, string tagName)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			setShipPiloted =
+			{
+				type = "method",
+				description = "Sets whether the walkable ship is piloted (character on the pilot seat). Only a piloted ship gets its parts attached.",
+				args = "(boolean piloted)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getShipPiloted =
+			{
+				type = "function",
+				description = "Gets whether the walkable ship is piloted.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			areShipPartsAttached =
+			{
+				type = "function",
+				description = "True while the ship parts hang under the flight body. The character must stay seated then.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setShipLandingHeight =
+			{
+				type = "method",
+				description = "Sets the height of the flight body origin above the ground when landed (e.g. landing gear length). 0 = half the height of the flight body + 0.5.",
+				args = "(number landingHeight)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getShipLandingHeight =
+			{
+				type = "function",
+				description = "Gets the landing height of the walkable ship.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			getLandingStateName =
+			{
+				type = "function",
+				description = "Gets the landing state: "None" (open space), "Approaching" (near a planet or moon, flying), "Landing" (landing autopilot), "Landed" or "TakingOff" (takeoff autopilot).",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
 			},
 			setLandingCategories =
 			{

@@ -98,11 +98,7 @@ namespace NOWA
             return;
         }
 
-        // Attention: moveSpeed is in units per second now. Before, moveSpeed was added per frame and run through a low pass filter with a factor of
-        // smoothValue * dt, so the camera accelerated the whole time a key was held (about quadratic) and was faster at a higher frame rate.
-        // The editor speed buttons (percent) could therefore never give a predictable speed.
-        // Now: target velocity = direction * moveSpeed, eased in/out with a fixed time constant, and the step is velocity * dt.
-        Ogre::Vector3 moveDirection = Ogre::Vector3::ZERO;
+        Ogre::Vector3 moveValue = Ogre::Vector3::ZERO;
         bool isMoving = false;
 
         OIS::JoyStick* joyStick = NOWA::InputDeviceCore::getSingletonPtr()->getJoystick(0);
@@ -112,145 +108,143 @@ namespace NOWA
             // First time, somehow from a controller an impulse is sent, ignore it, else camera is moved ab bit each time a scene is started
             if (false == this->firstTimeMoveValueSet)
             {
+                Ogre::Real moveHorizontal = 0.0f; // Range is -1.f for full left to +1.f for full right
+                Ogre::Real moveVertical = 0.0f;   // -1.f for full down to +1.f for full up.
+
                 const OIS::JoyStickState& joystickState = joyStick->getJoyStickState();
 
-                // We receive the full analog range of the axes, and so have to implement our own dead zone.
+                // We receive the full analog range of the axes, and so have to implement our
+                // own dead zone.  This is an empirical value, since some joysticks have more
+                // jitter or creep around the center point than others.  We'll use 5% of the
+                // range as the dead zone, but generally you would want to give the user the
+                // option to change this.
                 const Ogre::Real DEAD_ZONE = 0.05f;
 
-                Ogre::Real moveVertical = static_cast<Ogre::Real>(joystickState.mAxes[2].abs) / 32767.0f;
-                Ogre::Real moveHorizontal = static_cast<Ogre::Real>(joystickState.mAxes[3].abs) / 32767.0f;
-
+                moveVertical = (Ogre::Real)joystickState.mAxes[2].abs / 32767.0f;
+                // Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[DesignState]: moveHorizontal " + Ogre::StringConverter::toString(moveHorizontal));
                 if (Ogre::Math::Abs(moveVertical) < DEAD_ZONE)
                 {
-                    moveVertical = 0.0f;
+                    isMoving = false;
                 }
-                if (Ogre::Math::Abs(moveHorizontal) < DEAD_ZONE)
+                else
                 {
-                    moveHorizontal = 0.0f;
-                }
-
-                if (0.0f != moveVertical || 0.0f != moveHorizontal)
-                {
-                    moveDirection += Ogre::Vector3(moveHorizontal, 0.0f, moveVertical);
                     isMoving = true;
                 }
+
+                moveHorizontal = (Ogre::Real)joystickState.mAxes[3].abs / 32767.0f;
+                // Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[DesignState]: moveVertical " + Ogre::StringConverter::toString(moveVertical));
+                if (Ogre::Math::Abs(moveHorizontal) < DEAD_ZONE)
+                {
+                    isMoving = false;
+                }
+                else
+                {
+                    isMoving = true;
+                }
+
+                moveValue += Ogre::Vector3((this->moveSpeed * moveHorizontal), 0.0f, (this->moveSpeed * moveVertical) * this->moveCameraWeight);
             }
         }
 
+        // Normalize movement speed by frame time
+        Ogre::Real normalizedMoveSpeed = this->moveSpeed * this->moveCameraWeight;
+
         if (NOWA::InputDeviceCore::getSingletonPtr()->getKeyboard()->isKeyDown(NOWA_K_CAMERA_LEFT))
         {
-            moveDirection += Ogre::Vector3(-1.0f, 0.0f, 0.0f);
+            moveValue += Ogre::Vector3(-normalizedMoveSpeed, 0.0f, 0.0f);
             isMoving = true;
         }
         else if (NOWA::InputDeviceCore::getSingletonPtr()->getKeyboard()->isKeyDown(NOWA_K_CAMERA_RIGHT))
         {
-            moveDirection += Ogre::Vector3(1.0f, 0.0f, 0.0f);
+            moveValue += Ogre::Vector3(normalizedMoveSpeed, 0.0f, 0.0f);
             isMoving = true;
         }
         if (NOWA::InputDeviceCore::getSingletonPtr()->getKeyboard()->isKeyDown(NOWA_K_CAMERA_BACKWARD))
         {
-            moveDirection += Ogre::Vector3(0.0f, 0.0f, 1.0f);
+            moveValue += Ogre::Vector3(0.0f, 0.0f, normalizedMoveSpeed);
             isMoving = true;
         }
         else if (NOWA::InputDeviceCore::getSingletonPtr()->getKeyboard()->isKeyDown(NOWA_K_CAMERA_FORWARD))
         {
-            moveDirection += Ogre::Vector3(0.0f, 0.0f, -1.0f);
+            moveValue += Ogre::Vector3(0.0f, 0.0f, -normalizedMoveSpeed);
             isMoving = true;
         }
         if (NOWA::InputDeviceCore::getSingletonPtr()->getKeyboard()->isKeyDown(NOWA_K_CAMERA_DOWN))
         {
-            moveDirection += Ogre::Vector3(0.0f, -1.0f, 0.0f);
+            moveValue += Ogre::Vector3(0.0f, -normalizedMoveSpeed, 0.0f);
             isMoving = true;
         }
         else if (NOWA::InputDeviceCore::getSingletonPtr()->getKeyboard()->isKeyDown(NOWA_K_CAMERA_UP))
         {
-            moveDirection += Ogre::Vector3(0.0f, 1.0f, 0.0f);
+            moveValue += Ogre::Vector3(0.0f, normalizedMoveSpeed, 0.0f);
             isMoving = true;
         }
 
         if (true == this->firstTimeMoveValueSet)
         {
-            this->lastMoveValue = Ogre::Vector3::ZERO;
+            this->lastMoveValue = moveValue;
             this->firstTimeMoveValueSet = false;
         }
 
-        // Diagonal movement must not be faster than straight movement
-        if (moveDirection.squaredLength() > 1.0f)
+        // Adjust low-pass filter interpolation based on frame time
+        Ogre::Real dynamicSmoothValue = this->smoothValue * dt;
+
+        // If not moving, gradually reduce lastMoveValue to zero
+        if (false == isMoving)
         {
-            moveDirection.normalise();
+            moveValue = Ogre::Vector3::ZERO;
+            dynamicSmoothValue = this->smoothValue * dt * 1000.0f; // Faster deceleration
         }
 
-        // A load spike must not throw the camera far away
-        const Ogre::Real clampedDt = Ogre::Math::Clamp(dt, 0.0f, 0.1f);
+        // Apply low-pass filter
+        moveValue = NOWA::MathHelper::getInstance()->lowPassFilter(moveValue, this->lastMoveValue, dynamicSmoothValue);
 
-        // lastMoveValue is the current velocity in camera space (units per second)
-        const Ogre::Vector3 targetVelocity = moveDirection * (this->moveSpeed * this->moveCameraWeight);
-
-        // Time constants: soft acceleration (~0.35 s) and soft braking (~0.25 s), frame rate independent.
-        const Ogre::Real timeConstant = (true == isMoving) ? 0.35f : 0.25f;
-        const Ogre::Real blend = 1.0f - std::exp(-clampedDt / timeConstant);
-
-        Ogre::Vector3 velocity = this->lastMoveValue + (targetVelocity - this->lastMoveValue) * blend;
-
-        if (false == isMoving && velocity.squaredLength() < 1e-6f)
+        // Clamp tiny drift, but DO NOT reset the filter state in a way that prevents ramp-up
+        const Ogre::Real eps2 = 1e-10f;
+        if (moveValue.squaredLength() < eps2)
         {
-            velocity = Ogre::Vector3::ZERO;
+            moveValue = Ogre::Vector3::ZERO;
+            this->lastMoveValue = Ogre::Vector3::ZERO;
         }
 
-        this->lastMoveValue = velocity;
-
-        const Ogre::Vector3 moveStep = velocity * clampedDt;
-
-        Ogre::Vector3 positionStep = moveStep;
+        // Always update lastMoveValue so the filter can ramp smoothly
+        this->lastMoveValue = moveValue;
 
         if (this->camera->getProjectionType() == Ogre::PT_ORTHOGRAPHIC)
         {
-            // Orthographic: forward / backward zooms (ortho window height), it must NOT move the camera along its view axis. Moving there changes
-            // nothing in the image but runs the scene through the near / far clip planes, so the scene seemed to jump far away.
-            positionStep.z = 0.0f;
+            // Orthographic: forward / backward zooms (ortho window height) and must NOT move the camera along its view axis. That changes
+            // nothing in the image, but runs the scene through the near / far clip planes, so the scene seemed to jump far away.
+            const Ogre::Real zoomDelta = moveValue.z;
+            moveValue.z = 0.0f;
 
-            if (0.0f != moveStep.z)
+            if (0.0f != zoomDelta)
             {
-                // Capture only the raw Ogre camera and the plain value, never 'this'
+                // Capture only the raw Ogre camera and plain values, never 'this'
                 Ogre::Camera* camera = this->camera;
-                // Relative zoom: the same key press zooms the same visible amount, whether the window is 2 or 2000 units high (exp(1) per 10 units of step)
-                const Ogre::Real zoomFactor = std::exp(moveStep.z * 0.1f);
+                // Relative zoom with dt: the same key press zooms the same visible amount at any window height and frame rate
+                const Ogre::Real zoomFactor = std::exp(Ogre::Math::Clamp(zoomDelta * dt * 0.1f, -0.5f, 0.5f));
 
                 auto closureFunction = [camera, zoomFactor](Ogre::Real renderDt)
                 {
-                    Ogre::Real height = camera->getOrthoWindowHeight() * zoomFactor;
-                    height = Ogre::Math::Clamp(height, 0.1f, 100000.0f);
-                    // Keep the aspect ratio of the camera (setOrthoWindow(w, h) would set it to w / h)
+                    const Ogre::Real height = Ogre::Math::Clamp(camera->getOrthoWindowHeight() * zoomFactor, 1.0f, 100000.0f);
+                    // Keeps the aspect ratio of the camera
                     camera->setOrthoWindowHeight(height);
                 };
 
-                // Attention: fireAndForget must be true. With false the closure was a PERSISTENT one, the render thread ran it every frame
-                // (~400 fps) until the next call replaced it: called from the logic thread (simulation), the last zoom step was applied
-                // again and again, the view stuttered and the camera zoomed far away. From the render thread (editor) it runs at once.
+                // Attention: fireAndForget must be true. With false the closure is a PERSISTENT one: called from the logic thread (simulation),
+                // the render thread ran the last zoom step again every frame, the view stuttered and zoomed far away.
                 Ogre::String id = "BaseCamera::moveCamera_" + Ogre::StringConverter::toString(reinterpret_cast<size_t>(camera));
                 NOWA::GraphicsModule::getInstance()->updateTrackedClosure(id, closureFunction, true);
             }
         }
 
         // Apply movement whenever we actually have something to apply
-        if (positionStep != Ogre::Vector3::ZERO)
+        if (moveValue != Ogre::Vector3::ZERO)
         {
-            Ogre::Vector3 worldMove = this->getOrientation() * positionStep;
-            // Attention: base is the target position in the transform buffer, NOT this->getPosition() (interpolated, lags behind).
-            // "Lagging position + step" lost most of each step: the camera hardly moved and stuttered, even at 10000 %.
-            Ogre::Vector3 newPosition = NOWA::GraphicsModule::getInstance()->getCameraTargetPosition(this->camera) + worldMove;
+            Ogre::Vector3 worldMove = this->getOrientation() * moveValue;
+            Ogre::Vector3 newPosition = this->getPosition() + worldMove;
 
-            if (true == NOWA::GraphicsModule::getInstance()->isRenderThread())
-            {
-                // Editor (not simulating): moveCamera runs every rendered frame. Each frame is already a smooth step, so it must not be
-                // interpolated between the logic frames (that made the speed pulse: fast, slow, fast within every logic frame).
-                NOWA::GraphicsModule::getInstance()->teleportCameraPosition(this->camera, newPosition);
-            }
-            else
-            {
-                // Logic thread (simulation): one step per logic frame, the render thread interpolates in between
-                NOWA::GraphicsModule::getInstance()->updateCameraPosition(this->camera, newPosition);
-            }
+            NOWA::GraphicsModule::getInstance()->updateCameraPosition(this->camera, newPosition);
         }
     }
 

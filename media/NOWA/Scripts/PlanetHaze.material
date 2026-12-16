@@ -1,0 +1,157 @@
+//---------------------------------------------------
+// Planet haze on objects (phase 3 of the planet atmosphere), driven by UniversumComponent
+//
+// Single pass. Takes:
+//   texture unit 0 - scene colour (rt_input)
+//   texture unit 1 - depth buffer (depthTexture, auto-wired by reconnectAllNodes)
+//
+// Two materials: Postprocess/PlanetHaze for a workspace without MSAA, Postprocess/PlanetHazeMsaa (MSAA=1, depth read as a multisampled
+// texture) for one with MSAA. UniversumComponent enables the matching compositor node (PlanetHaze / PlanetHazeMsaa) near a planet with
+// atmosphere and writes the constants (same as NOWASkyPostprocess + invViewProjRot + atmoHaze) every frame.
+//---------------------------------------------------
+
+fragment_program PlanetHaze_ps_GLSL glsl
+{
+    source PlanetHaze_ps.glsl
+    preprocessor_defines MSAA=0
+    default_params
+    {
+        param_named RT       int 0
+        param_named DepthTex int 1
+    }
+}
+fragment_program PlanetHaze_ps_VK glslvk
+{
+    source PlanetHaze_ps.glsl
+    preprocessor_defines MSAA=0
+    default_params
+    {
+        param_named RT       int 0
+        param_named DepthTex int 1
+    }
+}
+fragment_program PlanetHaze_ps_HLSL hlsl
+{
+    source PlanetHaze_ps.hlsl
+    preprocessor_defines MSAA=0
+    target ps_5_0 ps_4_1
+    entry_point main
+}
+fragment_program PlanetHaze_ps_Metal metal
+{
+    source PlanetHaze_ps.metal
+    preprocessor_defines MSAA=0
+    shader_reflection_pair_hint Ogre/Compositor/Quad_vs
+}
+fragment_program PlanetHaze_ps unified
+{
+    delegate PlanetHaze_ps_HLSL
+    delegate PlanetHaze_ps_GLSL
+    delegate PlanetHaze_ps_VK
+    delegate PlanetHaze_ps_Metal
+}
+
+fragment_program PlanetHaze_Msaa_ps_GLSL glsl
+{
+    source PlanetHaze_ps.glsl
+    preprocessor_defines MSAA=1
+    default_params
+    {
+        param_named RT       int 0
+        param_named DepthTex int 1
+    }
+}
+fragment_program PlanetHaze_Msaa_ps_VK glslvk
+{
+    source PlanetHaze_ps.glsl
+    preprocessor_defines MSAA=1
+    default_params
+    {
+        param_named RT       int 0
+        param_named DepthTex int 1
+    }
+}
+fragment_program PlanetHaze_Msaa_ps_HLSL hlsl
+{
+    source PlanetHaze_ps.hlsl
+    preprocessor_defines MSAA=1
+    target ps_5_0 ps_4_1
+    entry_point main
+}
+fragment_program PlanetHaze_Msaa_ps_Metal metal
+{
+    source PlanetHaze_ps.metal
+    preprocessor_defines MSAA=1
+    shader_reflection_pair_hint Ogre/Compositor/Quad_vs
+}
+fragment_program PlanetHaze_Msaa_ps unified
+{
+    delegate PlanetHaze_Msaa_ps_HLSL
+    delegate PlanetHaze_Msaa_ps_GLSL
+    delegate PlanetHaze_Msaa_ps_VK
+    delegate PlanetHaze_Msaa_ps_Metal
+}
+
+material Postprocess/PlanetHaze
+{
+    technique
+    {
+        pass
+        {
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref Ogre/Compositor/Quad_vs {}
+
+            fragment_program_ref PlanetHaze_ps
+            {
+            }
+
+            // scene colour
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+            // depth buffer (read with Load, no filtering)
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}
+
+material Postprocess/PlanetHazeMsaa
+{
+    technique
+    {
+        pass
+        {
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref Ogre/Compositor/Quad_vs {}
+
+            fragment_program_ref PlanetHaze_Msaa_ps
+            {
+            }
+
+            // scene colour
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+            // depth buffer (read with Load, no filtering)
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}

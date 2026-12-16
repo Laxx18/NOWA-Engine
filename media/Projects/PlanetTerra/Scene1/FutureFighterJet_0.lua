@@ -33,6 +33,9 @@ local BANK_RATE      = 1.6
 local BANK_RETURN    = 2.5
 
 local THRUST_SMOOTH  = 8.0
+-- Low pass for the steering (pitch, yaw, roll): 1/s, smaller = softer. At 4 the turn rate reaches ~63 % after 0.25 s and fades out the same way,
+-- so the universe does not start or stop turning abruptly in the inverse free flight.
+local STEER_SMOOTH   = 4.0
 
 local SOUND_PITCH_IDLE  = 0.55
 local SOUND_PITCH_MAX   = 1.80
@@ -48,6 +51,9 @@ local smoothSpeed     = 0.0
 local isOnPlanet      = false
 local maxSpeed        = 1000.0
 local currentBank     = 0.0
+local smoothPitch     = 0.0
+local smoothYaw       = 0.0
+local smoothRoll      = 0.0
 
 -- =========================================================================
 --  Entry points
@@ -115,6 +121,9 @@ FutureFighterJet_0["connect"] = function(gameObject)
     smoothSpeed   = 0.0
     isOnPlanet    = false
     currentBank   = 0.0
+    smoothPitch   = 0.0
+    smoothYaw     = 0.0
+    smoothRoll    = 0.0
     boostBlurActive = false
     go:getCompositorEffectRadialBlurComponent():setActivated(false)
 end
@@ -164,7 +173,16 @@ FutureFighterJet_0["update"] = function(dt)
     local runHeld    = inputDeviceComp:isActionDown(NOWA_A_RUN)
     local jumpHeld   = inputDeviceComp:isActionDown(NOWA_A_JUMP)
 
-    local anyRotInput = (pitchRaw ~= 0.0) or (yawRaw ~= 0.0) or (rollRaw ~= 0.0)
+    -- Steering through a low pass: the input is 0 or 1, the turn rate eases in and out
+    local kr = 1.0 - math.exp(-STEER_SMOOTH * dt)
+    smoothPitch = smoothPitch + (pitchRaw - smoothPitch) * kr
+    smoothYaw   = smoothYaw   + (yawRaw   - smoothYaw)   * kr
+    smoothRoll  = smoothRoll  + (rollRaw  - smoothRoll)  * kr
+    if math.abs(smoothPitch) < 0.001 then smoothPitch = 0.0 end
+    if math.abs(smoothYaw)   < 0.001 then smoothYaw   = 0.0 end
+    if math.abs(smoothRoll)  < 0.001 then smoothRoll  = 0.0 end
+
+    local anyRotInput = (smoothPitch ~= 0.0) or (smoothYaw ~= 0.0) or (smoothRoll ~= 0.0)
 
     -- ----------------------------------------------------------------
     --  2. TARGET SPEED
@@ -271,17 +289,17 @@ FutureFighterJet_0["update"] = function(dt)
         up = universumComp:getUniverseFrameOrientation():yAxis()
     end
 
-    local px = localX.x * pitchRaw * PITCH_RATE
-    local py = localX.y * pitchRaw * PITCH_RATE
-    local pz = localX.z * pitchRaw * PITCH_RATE
+    local px = localX.x * smoothPitch * PITCH_RATE
+    local py = localX.y * smoothPitch * PITCH_RATE
+    local pz = localX.z * smoothPitch * PITCH_RATE
 
-    local yx = up.x * yawRaw * YAW_RATE
-    local yy = up.y * yawRaw * YAW_RATE
-    local yz = up.z * yawRaw * YAW_RATE
+    local yx = up.x * smoothYaw * YAW_RATE
+    local yy = up.y * smoothYaw * YAW_RATE
+    local yz = up.z * smoothYaw * YAW_RATE
 
-    local rx = localZ.x * rollRaw * ROLL_RATE
-    local ry = localZ.y * rollRaw * ROLL_RATE
-    local rz = localZ.z * rollRaw * ROLL_RATE
+    local rx = localZ.x * smoothRoll * ROLL_RATE
+    local ry = localZ.y * smoothRoll * ROLL_RATE
+    local rz = localZ.z * smoothRoll * ROLL_RATE
 
     local bx = localZ.x * bankOmega
     local by = localZ.y * bankOmega

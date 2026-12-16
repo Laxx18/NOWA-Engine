@@ -2272,6 +2272,17 @@ namespace NOWA
         return this->lodCoarseHeight(dir) + this->lodDetailHeight(dir);
     }
 
+    bool PlanetTerraComponent::sampleEditorSurfaceLocal(const Ogre::Vector3& dirLocal, Ogre::Vector3& outLocalPos) const
+    {
+        if (nullptr == this->planet || dirLocal.squaredLength() < 1e-12f)
+        {
+            return false;
+        }
+        // PlanetTerra samples in its own local space (planet centre = origin, no rotation), see sampleHeightAndNormalAtDirection
+        Ogre::Vector3 localNormal = Ogre::Vector3::UNIT_Y;
+        return this->planet->sampleHeightAndNormalAtDirection(dirLocal.normalisedCopy(), outLocalPos, localNormal);
+    }
+
     bool PlanetTerraComponent::isLodActive(void) const
     {
         return true == this->lodRunning && false == this->lodCoarseHeights.empty();
@@ -3882,7 +3893,15 @@ namespace NOWA
         // Static bodies: destroyed as soon as the planet moves (orbit, teleport), built again when it stands still
         const Ogre::Vector3 planetPosition = this->gameObjectPtr->getPosition();
         const Ogre::Quaternion planetOrientation = this->gameObjectPtr->getOrientation();
-        const bool planetMoved = planetPosition.squaredDistance(this->lodCollisionPlanetPosition) > 1e-4f || false == planetOrientation.equals(this->lodCollisionPlanetOrientation, Ogre::Degree(0.01f));
+        // Ogre::Quaternion::equals measures acos(2 d^2 - 1). The planet orientation is the product of the universe frame and the axial
+        // rotation and therefore never exactly unit length: equals then reports ~0.05 deg even against the SAME quaternion. After a free
+        // flight (universe frame orientation not identity) the landed planet counted as moving every frame (log: planetMovedFrames 240/240,
+        // lastMove 0 m 0 deg), so the collision was never built. The angle is taken from the normalised relative rotation instead.
+        const Ogre::Quaternion relativeOrientation = this->lodCollisionPlanetOrientation.Inverse() * planetOrientation;
+        const Ogre::Real relativeLength = Ogre::Math::Sqrt(relativeOrientation.Norm());
+        const Ogre::Real relativeSinHalfAngle = relativeLength > 1e-6f ? Ogre::Vector3(relativeOrientation.x, relativeOrientation.y, relativeOrientation.z).length() / relativeLength : 1.0f;
+        const bool planetRotated = relativeSinHalfAngle > Ogre::Math::Sin(Ogre::Radian(Ogre::Degree(0.005f)));
+        const bool planetMoved = planetPosition.squaredDistance(this->lodCollisionPlanetPosition) > 1e-4f || true == planetRotated;
         if (true == planetMoved)
         {
             if (nullptr != this->lodBaseBody || false == this->lodCollisionTiles.empty() || true == this->lodArtifactDeactivated)

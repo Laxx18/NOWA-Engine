@@ -54,6 +54,7 @@ namespace
 #endif
 
 #ifdef NOWA_HITCH_DIAG
+#include "OgreHlms.h"
 #include "modules/LuaScriptApi.h"
 #include <algorithm>
 #include <mutex>
@@ -207,8 +208,33 @@ namespace
         double maxFrameMs = 0.0;
         uint64_t lastLogicFrameId = 0;
         bool hasLastLogicFrameId = false;
+        size_t lastShaderCount = 0; // Shader variants of all Hlms at the previous render frame
+        bool hasLastShaderCount = false;
+        size_t newShaders = 0; // Shader variants compiled in this second (not in the shader cache)
     };
     HitchRenderStats g_hitchRender;
+
+    // Number of shader variants all Hlms have built so far. It only grows when a renderable needs a shader variant that the shader cache
+    // (HlmsDiskCache NOWA_Engine<N>.bin + NOWA_Engine.cache) did not contain, so a slow frame with new shaders is a shader compile hitch.
+    size_t hitchDiagShaderCount(void)
+    {
+        Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingletonPtr()->getHlmsManager();
+        if (nullptr == hlmsManager)
+        {
+            return 0;
+        }
+
+        size_t shaderCount = 0;
+        for (size_t i = Ogre::HLMS_LOW_LEVEL + 1u; i < Ogre::HLMS_MAX; ++i)
+        {
+            Ogre::Hlms* hlms = hlmsManager->getHlms(static_cast<Ogre::HlmsTypes>(i));
+            if (nullptr != hlms)
+            {
+                shaderCount += hlms->getShaderCodeCache().size();
+            }
+        }
+        return shaderCount;
+    }
 
     void hitchDiagOnRenderFrame(Ogre::Real deltaTime, float alpha, uint64_t logicFrameId, unsigned int displayRefreshRate)
     {
@@ -222,6 +248,17 @@ namespace
         }
         g_hitchRender.lastLogicFrameId = logicFrameId;
         g_hitchRender.hasLastLogicFrameId = true;
+
+        // Shader variants built since the previous render frame (that is: inside the renderOneFrame this frame time contains)
+        const size_t shaderCount = hitchDiagShaderCount();
+        size_t newShadersThisFrame = 0;
+        if (true == g_hitchRender.hasLastShaderCount && shaderCount > g_hitchRender.lastShaderCount)
+        {
+            newShadersThisFrame = shaderCount - g_hitchRender.lastShaderCount;
+        }
+        g_hitchRender.lastShaderCount = shaderCount;
+        g_hitchRender.hasLastShaderCount = true;
+        g_hitchRender.newShaders += newShadersThisFrame;
 
         ++g_hitchRender.frames;
         ++g_hitchRender.stepsPerFrame[steps >= 3 ? 3 : steps];
@@ -245,7 +282,8 @@ namespace
             ++g_hitchRender.singleLines;
             Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[HITCH-RENDER] outlier: frame=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(frameMs)) + "ms (refresh " +
                                                                                     Ogre::StringConverter::toString(static_cast<Ogre::Real>(refreshPeriodMs)) + "ms) logicSteps=" + Ogre::StringConverter::toString(static_cast<size_t>(steps)) +
-                                                                                    " alpha=" + Ogre::StringConverter::toString(alpha));
+                                                                                    " alpha=" + Ogre::StringConverter::toString(alpha) + " newShaders=" + Ogre::StringConverter::toString(newShadersThisFrame) +
+                                                                                    " texturesStreaming=" + (true == Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager()->isDoneStreaming() ? "no" : "yes"));
         }
 
         const auto now = std::chrono::steady_clock::now();
@@ -258,12 +296,17 @@ namespace
             "[HITCH-RENDER] last second: frames=" + Ogre::StringConverter::toString(g_hitchRender.frames) + " refresh=" + Ogre::StringConverter::toString(displayRefreshRate) +
                 "Hz slow(>1.5x)=" + Ogre::StringConverter::toString(g_hitchRender.slowFrames) + " maxFrame=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(g_hitchRender.maxFrameMs)) +
                 "ms alphaClampedAt1=" + Ogre::StringConverter::toString(g_hitchRender.alphaClamped) + " logicStepsPerFrame 0:" + Ogre::StringConverter::toString(g_hitchRender.stepsPerFrame[0]) +
-                " 1:" + Ogre::StringConverter::toString(g_hitchRender.stepsPerFrame[1]) + " 2:" + Ogre::StringConverter::toString(g_hitchRender.stepsPerFrame[2]) + " 3+:" + Ogre::StringConverter::toString(g_hitchRender.stepsPerFrame[3]));
+                " 1:" + Ogre::StringConverter::toString(g_hitchRender.stepsPerFrame[1]) + " 2:" + Ogre::StringConverter::toString(g_hitchRender.stepsPerFrame[2]) + " 3+:" + Ogre::StringConverter::toString(g_hitchRender.stepsPerFrame[3]) +
+                " newShaders=" + Ogre::StringConverter::toString(g_hitchRender.newShaders) + " shadersTotal=" + Ogre::StringConverter::toString(g_hitchRender.lastShaderCount));
 
         const uint64_t keepLogicFrameId = g_hitchRender.lastLogicFrameId;
+        const size_t keepShaderCount = g_hitchRender.lastShaderCount;
+        const bool keepHasShaderCount = g_hitchRender.hasLastShaderCount;
         g_hitchRender = HitchRenderStats();
         g_hitchRender.lastLogicFrameId = keepLogicFrameId;
         g_hitchRender.hasLastLogicFrameId = true;
+        g_hitchRender.lastShaderCount = keepShaderCount;
+        g_hitchRender.hasLastShaderCount = keepHasShaderCount;
     }
 }
 #endif
@@ -3708,30 +3751,6 @@ namespace NOWA
         cameraTransforms->transforms[this->currentTransformCameraIdx].position = position;
         cameraTransforms->transforms[this->currentTransformCameraIdx].orientation = orientation;
         cameraTransforms->active.store(true, std::memory_order_relaxed);
-    }
-
-    Ogre::Vector3 GraphicsModule::getCameraTargetPosition(Ogre::Camera* camera)
-    {
-        GraphicsModule::CameraTransforms* cameraTransforms = this->acquireCameraSlot(camera);
-
-        return cameraTransforms->transforms[this->currentTransformCameraIdx].position;
-    }
-
-    void GraphicsModule::teleportCameraPosition(Ogre::Camera* camera, const Ogre::Vector3& position)
-    {
-        GraphicsModule::CameraTransforms* cameraTransforms = this->acquireCameraSlot(camera);
-
-        // Writes the position to all buffers, so that the interpolation between the logic frames does not warp it
-        for (size_t b = 0; b < NUM_TRANSFORM_BUFFERS; ++b)
-        {
-            cameraTransforms->transforms[b].position = position;
-        }
-        cameraTransforms->active.store(true, std::memory_order_relaxed);
-
-        if (true == this->isRenderThread())
-        {
-            camera->setPosition(position);
-        }
     }
 
     // Instant warp - see the contract comment on setNodePosition() in the header.

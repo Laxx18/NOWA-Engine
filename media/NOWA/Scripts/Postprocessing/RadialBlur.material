@@ -1,11 +1,21 @@
 fragment_program Postprocess/RadialBlur_ps_GLSL glsl
 {
 	source RadialBlur_ps.glsl
+	default_params
+	{
+		param_named rt0      int 0
+		param_named DepthTex int 1
+	}
 }
 
 fragment_program Postprocess/RadialBlur_ps_VK glslvk
 {
 	source RadialBlur_ps.glsl
+	default_params
+	{
+		param_named rt0      int 0
+		param_named DepthTex int 1
+	}
 }
 
 fragment_program Postprocess/RadialBlur_ps_HLSL hlsl
@@ -58,12 +68,23 @@ material Postprocess/RadialBlur
 				//blur is.
 				param_named			centerUVPos			float4 0.5 0.5 0.2 1.333
 				param_named			exponent			float 4.5
+				//Pixels nearer to the camera than this (world units) are not blurred, e.g. the spaceship
+				//around the camera in the hyperdrive: only the world outside gets blurred. 0 = blur everything.
+				//Depth texture without MSAA (workspace UseMSAA false).
+				param_named			sharpDistance		float 150.0
+				param_named_auto	nearClipDistance	near_clip_distance
 			}
 			
 			texture_unit
 			{
 				tex_address_mode clamp
 				filtering trilinear
+			}
+			// depth buffer (read with Load, no filtering)
+			texture_unit
+			{
+				tex_address_mode clamp
+				filtering none
 			}
 		}
 	}

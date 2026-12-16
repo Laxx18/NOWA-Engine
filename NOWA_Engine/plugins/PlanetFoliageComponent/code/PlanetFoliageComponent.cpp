@@ -1178,7 +1178,10 @@ namespace NOWA
             this->pendingKeys.erase(this->pendingKeys.begin(), this->pendingKeys.begin() + consumed);
         }
 
-        this->updateCollisions(cameraLocal, tileArc);
+        // The tile origins lie on the BASE sphere (radius), the camera stands on the terrain, which can be hundreds of metres higher
+        // (Eri: base 2618 m, mountains up to 2956 m). The 3D distance then never fell below the Collision Distance (log: nearestTile
+        // 120-180 m while walking through trees, bodies=0). So the distance is measured on the sphere: camera projected down onto it.
+        this->updateCollisions(cameraLocal.normalisedCopy() * radius, tileArc);
     }
 
     Ogre::Real PlanetFoliageComponent::getLayerFactor(const Ogre::Vector3& dir, const Ogre::Vector4& layerWeights)
@@ -1233,7 +1236,46 @@ namespace NOWA
         // still again (landed). Never moved per frame.
         const Ogre::Vector3 planetPosition = this->gameObjectPtr->getPosition();
         const Ogre::Quaternion planetOrientation = this->gameObjectPtr->getOrientation();
-        const bool planetMoved = planetPosition.squaredDistance(this->collisionPlanetPosition) > 1e-4f || false == planetOrientation.equals(this->collisionPlanetOrientation, Ogre::Degree(0.01f));
+        // Ogre::Quaternion::equals measures acos(2 d^2 - 1). The planet orientation is the product of the universe frame and the axial
+        // rotation and therefore never exactly unit length: equals then reports ~0.05 deg even against the SAME quaternion. After a free
+        // flight (universe frame orientation not identity) the landed planet counted as moving every frame (log: planetMovedFrames 240/240,
+        // lastMove 0 m 0 deg), so the collision was never built. The angle is taken from the normalised relative rotation instead.
+        const Ogre::Quaternion relativeOrientation = this->collisionPlanetOrientation.Inverse() * planetOrientation;
+        const Ogre::Real relativeLength = Ogre::Math::Sqrt(relativeOrientation.Norm());
+        const Ogre::Real relativeSinHalfAngle = relativeLength > 1e-6f ? Ogre::Vector3(relativeOrientation.x, relativeOrientation.y, relativeOrientation.z).length() / relativeLength : 1.0f;
+        const bool planetRotated = relativeSinHalfAngle > Ogre::Math::Sin(Ogre::Radian(Ogre::Degree(0.005f)));
+        const bool planetMoved = planetPosition.squaredDistance(this->collisionPlanetPosition) > 1e-4f || true == planetRotated;
+
+        // Diagnostic: why are there no tree bodies? (planet seen as moving every frame, or no collision tile near the camera)
+        ++this->collisionDiagCounter;
+        if (true == planetMoved)
+        {
+            ++this->collisionMovedCounter;
+        }
+        if (this->collisionDiagCounter >= 240u)
+        {
+            unsigned int bodyCount = 0u;
+            Ogre::Real nearestTileDistance = std::numeric_limits<Ogre::Real>::max();
+            for (const auto& entry : this->tileCollisions)
+            {
+                if (nullptr != entry.second.body)
+                {
+                    ++bodyCount;
+                }
+                nearestTileDistance = std::min(nearestTileDistance, entry.second.origin.distance(cameraLocal) - tileArc * 0.75f);
+            }
+            Ogre::Radian angle(0.0f);
+            Ogre::Vector3 axis = Ogre::Vector3::UNIT_Y;
+            (this->collisionPlanetOrientation.Inverse() * planetOrientation).ToAngleAxis(angle, axis);
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
+                "[PlanetFoliageComponent] Collision diag '" + this->gameObjectPtr->getName() + "': planetMovedFrames=" + Ogre::StringConverter::toString(this->collisionMovedCounter) + "/" +
+                    Ogre::StringConverter::toString(this->collisionDiagCounter) + " lastMove=" + Ogre::StringConverter::toString(planetPosition.distance(this->collisionPlanetPosition)) + " m " + Ogre::StringConverter::toString(angle.valueDegrees()) +
+                    " deg tiles=" + Ogre::StringConverter::toString(this->tileCollisions.size()) + " bodies=" + Ogre::StringConverter::toString(bodyCount) + " nearestTile=" + Ogre::StringConverter::toString(nearestTileDistance) +
+                    " m (Collision Distance " + Ogre::StringConverter::toString(distance) + ")");
+            this->collisionDiagCounter = 0u;
+            this->collisionMovedCounter = 0u;
+        }
+
         if (true == planetMoved)
         {
             this->destroyAllCollisions();

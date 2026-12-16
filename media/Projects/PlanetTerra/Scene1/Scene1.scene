@@ -107,6 +107,33 @@
 					<property type="6" name="ShadowSplitPadding" data="1"/>
 					<property type="12" name="AutoShadowDistance" data="false"/>
 					<property type="7" name="SkyBoxName" data="blue_starfield.dds"/>
+					<property type="7" name="ComponentCloudsComponent" data="CloudsComponent"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="WorkspaceGameObjectId" data="1111111112"/>
+					<property type="7" name="Mode" data="Volumetric"/>
+					<property type="6" name="Bottom Height" data="300"/>
+					<property type="6" name="Top Height" data="700"/>
+					<property type="6" name="Coverage" data="0.45"/>
+					<property type="6" name="Cloud Type" data="0.7"/>
+					<property type="6" name="Density" data="0.06"/>
+					<property type="6" name="Billow" data="0.6"/>
+					<property type="6" name="Shape Size" data="1200"/>
+					<property type="6" name="Detail Size" data="250"/>
+					<property type="6" name="Weather Size" data="6000"/>
+					<property type="8" name="Wind Direction" data="1 0.3"/>
+					<property type="6" name="Wind Speed" data="8"/>
+					<property type="6" name="Evolution Speed" data="3"/>
+					<property type="2" name="Light GameObject Id" data="0"/>
+					<property type="6" name="Silver Lining" data="0.6"/>
+					<property type="6" name="Ambient Strength" data="1"/>
+					<property type="6" name="Brightness" data="1"/>
+					<property type="9" name="Cloud Color" data="1 1 1"/>
+					<property type="2" name="March Steps" data="32"/>
+					<property type="2" name="Light Steps" data="4"/>
+					<property type="6" name="Max Distance" data="12000"/>
+					<property type="6" name="Horizon Fade" data="0.35"/>
+					<property type="6" name="Temporal Blend" data="0.9"/>
+					<property type="12" name="Planet Only" data="true"/>
 				</userData>
 			</item>
 		</node>
@@ -274,7 +301,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
-					<property type="9" name="CollisionSize" data="0 0 0"/>
+					<property type="9" name="CollisionSize" data="0.6 1 0.6"/>
 					<property type="9" name="OffsetPosition" data="0 0 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 0"/>
 					<property type="6" name="Mass" data="50"/>
@@ -355,7 +382,7 @@
 					<property type="6" name="MinDistance" data="0.25"/>
 					<property type="6" name="ReleaseSmoothValue" data="1.5"/>
 					<property type="6" name="PullInSmoothValue" data="10"/>
-					<property type="6" name="ProbeOriginLift" data="0"/>
+					<property type="6" name="ProbeOriginLift" data="1.2"/>
 					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -1144,6 +1171,241 @@
 					<property type="12" name="ReadOnly" data="true"/>
 					<property type="12" name="MultiLine" data="false"/>
 					<property type="12" name="WordWrap" data="false"/>
+					<property type="7" name="ComponentMyGUITextComponent" data="MyGUITextComponent"/>
+					<property type="7" name="Name" data="VerbHudText"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="1862076424"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.3 0.5"/>
+					<property type="8" name="Size" data="0.4 0.05"/>
+					<property type="7" name="Align" data="Default"/>
+					<property type="7" name="Layer" data="Popup"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="TextBox"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data=""/>
+					<property type="2" name="FontHeight" data="22"/>
+					<property type="7" name="TextAlign" data="HCenter"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="1 1 1 1"/>
+					<property type="12" name="ReadOnly" data="true"/>
+					<property type="12" name="MultiLine" data="false"/>
+					<property type="12" name="WordWrap" data="false"/>
+					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
+					<property type="7" name="Name" data="VerbPushButton"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="3098684656"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.34 0.56"/>
+					<property type="8" name="Size" data="0.1 0.06"/>
+					<property type="7" name="Align" data="Default"/>
+					<property type="7" name="Layer" data="Popup"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="Button"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="Push"/>
+					<property type="2" name="FontHeight" data="20"/>
+					<property type="7" name="TextAlign" data="HCenter"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="0 0 0 1"/>
+					<property type="12" name="Focusable" data="false"/>
+					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
+					<property type="7" name="Name" data="VerbPullButton"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="2945564775"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.45 0.56"/>
+					<property type="8" name="Size" data="0.1 0.06"/>
+					<property type="7" name="Align" data="Default"/>
+					<property type="7" name="Layer" data="Popup"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="Button"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="Pull"/>
+					<property type="2" name="FontHeight" data="20"/>
+					<property type="7" name="TextAlign" data="HCenter"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="0 0 0 1"/>
+					<property type="12" name="Focusable" data="false"/>
+					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
+					<property type="7" name="Name" data="VerbUseButton"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="2622187142"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.56 0.56"/>
+					<property type="8" name="Size" data="0.1 0.06"/>
+					<property type="7" name="Align" data="Default"/>
+					<property type="7" name="Layer" data="Popup"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="Button"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="Use"/>
+					<property type="2" name="FontHeight" data="20"/>
+					<property type="7" name="TextAlign" data="HCenter"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="0 0 0 1"/>
+					<property type="12" name="Focusable" data="false"/>
+					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
+					<property type="7" name="Name" data="VerbLookButton"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="658116237"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.34 0.63"/>
+					<property type="8" name="Size" data="0.1 0.06"/>
+					<property type="7" name="Align" data="Default"/>
+					<property type="7" name="Layer" data="Popup"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="Button"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="Look"/>
+					<property type="2" name="FontHeight" data="20"/>
+					<property type="7" name="TextAlign" data="HCenter"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="0 0 0 1"/>
+					<property type="12" name="Focusable" data="false"/>
+					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
+					<property type="7" name="Name" data="VerbTalkButton"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="2865283110"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.45 0.63"/>
+					<property type="8" name="Size" data="0.1 0.06"/>
+					<property type="7" name="Align" data="Default"/>
+					<property type="7" name="Layer" data="Popup"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="Button"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="Talk"/>
+					<property type="2" name="FontHeight" data="20"/>
+					<property type="7" name="TextAlign" data="HCenter"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="0 0 0 1"/>
+					<property type="12" name="Focusable" data="false"/>
+					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
+					<property type="7" name="Name" data="VerbReadButton"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="2944576926"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.56 0.63"/>
+					<property type="8" name="Size" data="0.1 0.06"/>
+					<property type="7" name="Align" data="Default"/>
+					<property type="7" name="Layer" data="Popup"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="Button"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="Read"/>
+					<property type="2" name="FontHeight" data="20"/>
+					<property type="7" name="TextAlign" data="HCenter"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="0 0 0 1"/>
+					<property type="12" name="Focusable" data="false"/>
+					<property type="7" name="ComponentMyGUITextComponent" data="MyGUITextComponent"/>
+					<property type="7" name="Name" data="CockpitText"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="2258288730"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.3 0.5"/>
+					<property type="8" name="Size" data="0.4 0.05"/>
+					<property type="7" name="Align" data="Default"/>
+					<property type="7" name="Layer" data="Popup"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="TextBox"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="Pilot seat"/>
+					<property type="2" name="FontHeight" data="22"/>
+					<property type="7" name="TextAlign" data="HCenter"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="1 1 1 1"/>
+					<property type="12" name="ReadOnly" data="true"/>
+					<property type="12" name="MultiLine" data="false"/>
+					<property type="12" name="WordWrap" data="false"/>
+					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
+					<property type="7" name="Name" data="CockpitStartButton"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="4185985276"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.34 0.56"/>
+					<property type="8" name="Size" data="0.14 0.06"/>
+					<property type="7" name="Align" data="Default"/>
+					<property type="7" name="Layer" data="Popup"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="Button"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="Start ship"/>
+					<property type="2" name="FontHeight" data="20"/>
+					<property type="7" name="TextAlign" data="HCenter"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="0 0 0 1"/>
+					<property type="12" name="Focusable" data="false"/>
+					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
+					<property type="7" name="Name" data="CockpitLightsButton"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="2298261819"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.34 0.56"/>
+					<property type="8" name="Size" data="0.14 0.06"/>
+					<property type="7" name="Align" data="Default"/>
+					<property type="7" name="Layer" data="Popup"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="Button"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="Lights on"/>
+					<property type="2" name="FontHeight" data="20"/>
+					<property type="7" name="TextAlign" data="HCenter"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="0 0 0 1"/>
+					<property type="12" name="Focusable" data="false"/>
+					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
+					<property type="7" name="Name" data="CockpitDriveButton"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="3281752726"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.34 0.56"/>
+					<property type="8" name="Size" data="0.14 0.06"/>
+					<property type="7" name="Align" data="Default"/>
+					<property type="7" name="Layer" data="Popup"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="Button"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="Sublight on"/>
+					<property type="2" name="FontHeight" data="20"/>
+					<property type="7" name="TextAlign" data="HCenter"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="0 0 0 1"/>
+					<property type="12" name="Focusable" data="false"/>
 				</userData>
 			</item>
 		</node>
@@ -5593,8 +5855,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_OfficeChair01_6" id="601570107">
-			<position x="10789.6" y="293.043" z="39349.8"/>
-			<rotation qw="0.579193" qx="-0.478485" qy="0.579193" qz="-0.316424"/>
+			<position x="10785.6" y="293.398" z="39344.2"/>
+			<rotation qw="0.449772" qx="-0.62411" qy="0.591765" qz="-0.240847"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_OfficeChair01_6" meshFile="Minerva_Prop_OfficeChair01_012.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -5638,8 +5900,8 @@
 			</item>
 		</node>
 		<node name="Minerva_TurretBase_L01_0" id="1231044534">
-			<position x="10809.4" y="287.409" z="39342.3"/>
-			<rotation qw="0.660223" qx="-0.397454" qy="-0.397454" qz="-0.498162"/>
+			<position x="10802.8" y="288.804" z="39331.5"/>
+			<rotation qw="0.712399" qx="-0.503475" qy="-0.361482" qz="-0.329137"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_TurretBase_L01_0" meshFile="Minerva_TurretBase_L01_A.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -5673,8 +5935,8 @@
 			</item>
 		</node>
 		<node name="Minerva_24" id="2485571672">
-			<position x="10789.2" y="290.037" z="39348.8"/>
-			<rotation qw="0.579193" qx="-0.478485" qy="0.579193" qz="-0.316424"/>
+			<position x="10785.5" y="290.22" z="39343.9"/>
+			<rotation qw="0.449772" qx="-0.62411" qy="0.591765" qz="-0.240847"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_24" meshFile="Minerva_MicrowaveDoor2.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -5710,8 +5972,8 @@
 			</item>
 		</node>
 		<node name="Minerva_4" id="578375446">
-			<position x="10795.3" y="289.49" z="39348.2"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10791.1" y="290.33" z="39341.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_4" meshFile="Minerva_Cargo.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -5762,9 +6024,52 @@
 				</userData>
 			</item>
 		</node>
+		<node name="Minerva_StairRamp" id="748688235">
+			<position x="10794.6092" y="290.6448" z="39340.5448"/>
+			<rotation qw="0.433553" qx="-0.853526" qy="-0.015298" qz="0.288603"/>
+			<scale x="0.9" y="0.05" z="2.6"/>
+			<item name="Minerva_StairRamp" meshFile="Case1.mesh" castShadows="false" visible="true">
+				<subitem index="0" datablockName="Material/SOLID/TEX/case1.png"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="2095245977"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Minerva"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="true"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="true"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="300"/>
+					<property type="6" name="LodDistance" data="300"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="0"/>
+					<property type="7" name="DataBlock0" data="Material/SOLID/TEX/case1.png"/>
+					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="6" name="Mass" data="10000"/>
+					<property type="12" name="Serialize" data="false"/>
+					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Box"/>
+					<property type="7" name="ComponentPlanetSurfaceComponent" data="PlanetSurfaceComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="2" name="Target Planet Id" data="2490287205"/>
+				</userData>
+			</item>
+		</node>
 		<node name="Minerva_Prop_BeaconLight01_0" id="3323392372">
-			<position x="10794.9" y="292.736" z="39349.4"/>
-			<rotation qw="0.896945" qx="-0.427034" qy="0.017926" qz="0.113184"/>
+			<position x="10790.5" y="293.683" z="39342.1"/>
+			<rotation qw="0.823085" qx="-0.488881" qy="0.141562" qz="0.251965"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_BeaconLight01_0" meshFile="Minerva_Prop_BeaconLight01_SpinningElement.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="Light"/>
@@ -5798,8 +6103,8 @@
 			</item>
 		</node>
 		<node name="Minerva_2" id="578376316">
-			<position x="10795.3" y="289.49" z="39348.2"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10791.1" y="290.33" z="39341.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_2" meshFile="Minerva_Bridge.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -5851,8 +6156,8 @@
 			</item>
 		</node>
 		<node name="Minerva_LG_BackR_4" id="2772493964">
-			<position x="10790.3" y="276.923" z="39350.7"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10789.6" y="278.089" z="39347.5"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_LG_BackR_4" meshFile="Minerva_LG_BackR_Pivot.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -5886,8 +6191,8 @@
 			</item>
 		</node>
 		<node name="Minerva_TurretBase_L01_A_0" id="2017380006">
-			<position x="10782" y="282.116" z="39345.9"/>
-			<rotation qw="0.498162" qx="-0.397454" qy="0.397454" qz="0.660223"/>
+			<position x="10779.4" y="281.011" z="39345"/>
+			<rotation qw="0.329137" qx="-0.361482" qy="0.503475" qz="0.712399"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_TurretBase_L01_A_0" meshFile="Minerva_TurretBase_L01_A_2.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -5921,8 +6226,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_MedKit01_0" id="966046474">
-			<position x="10802" y="281.338" z="39341.3"/>
-			<rotation qw="0.579193" qx="-0.478485" qy="0.579193" qz="-0.316424"/>
+			<position x="10796.8" y="281.776" z="39334.1"/>
+			<rotation qw="0.449772" qx="-0.62411" qy="0.591765" qz="-0.240847"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_MedKit01_0" meshFile="Minerva_Prop_MedKit01_001.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -5958,8 +6263,8 @@
 			</item>
 		</node>
 		<node name="Minerva_LG_Front_2" id="1765223706">
-			<position x="10791.4" y="293.137" z="39350.5"/>
-			<rotation qw="-0.0997193" qx="-0.988395" qy="-0.100518" qz="0.0550268"/>
+			<position x="10787.5" y="293.87" z="39344.2"/>
+			<rotation qw="-0.182842" qx="-0.939704" qy="-0.189505" qz="0.218206"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_LG_Front_2" meshFile="Minerva_LG_Front_PistonOuter1.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -5995,8 +6300,8 @@
 			</item>
 		</node>
 		<node name="Minerva_TurretBarrel_Base_L01_A_1" id="3883355188">
-			<position x="10794.8" y="286.948" z="39340.2"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10788.7" y="286.052" z="39334.6"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_TurretBarrel_Base_L01_A_1" meshFile="Minerva_TurretBarrel_Base_L01_A_3.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6032,8 +6337,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Door_Engineering_0" id="2837121233">
-			<position x="10796.3" y="281.736" z="39344.3"/>
-			<rotation qw="0" qx="-0.114594" qy="0.819102" qz="-0.562085"/>
+			<position x="10792.3" y="282.099" z="39338.7"/>
+			<rotation qw="-0.100404" qx="-0.271007" qy="0.736477" qz="-0.611617"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Door_Engineering_0" meshFile="Minerva_Door_Engineering_L.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6043,7 +6348,7 @@
 					<property type="7" name="Id" data="1494637296"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data="Minerva_Door_Engineering_L"/>
+					<property type="7" name="TagName" data="Minerva"/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
@@ -6093,8 +6398,8 @@
 			</item>
 		</node>
 		<node name="Minerva_11" id="2486168492">
-			<position x="10801.6" y="282.132" z="39343.5"/>
-			<rotation qw="0.579193" qx="-0.478485" qy="0.579193" qz="-0.316424"/>
+			<position x="10796.9" y="282.976" z="39336.1"/>
+			<rotation qw="0.449772" qx="-0.62411" qy="0.591765" qz="-0.240847"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_11" meshFile="Minerva_Drawer2.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6128,8 +6433,8 @@
 			</item>
 		</node>
 		<node name="Minerva_TurretBase_L01_A_5" id="2017382181">
-			<position x="10793.5" y="303.803" z="39355.5"/>
-			<rotation qw="0.114594" qx="0" qy="-0.562085" qz="-0.819102"/>
+			<position x="10788.9" y="305.551" z="39346.4"/>
+			<rotation qw="0.271007" qx="-0.100404" qy="-0.611617" qz="-0.736477"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_TurretBase_L01_A_5" meshFile="Minerva_TurretBase_L01_A_4.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6163,8 +6468,8 @@
 			</item>
 		</node>
 		<node name="Minerva_LG_BackR_2" id="2772493094">
-			<position x="10790.3" y="276.923" z="39350.7"/>
-			<rotation qw="0.80101" qx="-0.558517" qy="0.0632347" qz="0.206016"/>
+			<position x="10789.6" y="278.089" z="39347.5"/>
+			<rotation qw="0.701313" qx="-0.596439" qy="0.168574" qz="0.352141"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_LG_BackR_2" meshFile="Minerva_LG_BackR_PistonInner.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6198,8 +6503,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_ClosetDoor02_5" id="3209277282">
-			<position x="10790.9" y="289.364" z="39346.9"/>
-			<rotation qw="0.579193" qx="-0.316424" qy="-0.579193" qz="0.478485"/>
+			<position x="10786.6" y="289.367" z="39341.7"/>
+			<rotation qw="0.591765" qx="-0.240847" qy="-0.449772" qz="0.62411"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_ClosetDoor02_5" meshFile="Minerva_Prop_ClosetDoor02_009.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6233,8 +6538,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Door_Crew_1" id="3708418238">
-			<position x="10793.9" y="288.36" z="39347.2"/>
-			<rotation qw="0.579193" qx="-0.316424" qy="-0.579193" qz="0.478485"/>
+			<position x="10789.7" y="288.841" z="39341.1"/>
+			<rotation qw="0.591765" qx="-0.240847" qy="-0.449772" qz="0.62411"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Door_Crew_1" meshFile="Minerva_Door_Crew_R.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6244,7 +6549,7 @@
 					<property type="7" name="Id" data="3742082251"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data="Minerva_Door_Crew_R"/>
+					<property type="7" name="TagName" data="Minerva"/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
@@ -6294,8 +6599,8 @@
 			</item>
 		</node>
 		<node name="Minerva_LG_Front_3" id="1765224141">
-			<position x="10791.1" y="295.664" z="39351.3"/>
-			<rotation qw="-0.100281" qx="-0.988338" qy="-0.100549" qz="0.0549697"/>
+			<position x="10787" y="296.452" z="39344.7"/>
+			<rotation qw="-0.183376" qx="-0.9396" qy="-0.189629" qz="0.218098"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_LG_Front_3" meshFile="Minerva_LG_Front_PistonOuter2.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6331,8 +6636,8 @@
 			</item>
 		</node>
 		<node name="Minerva_LG_BackL_3" id="1948647899">
-			<position x="10805.3" y="281.563" z="39344.3"/>
-			<rotation qw="-0.0217177" qx="-0.0632347" qy="0.558517" qz="0.826794"/>
+			<position x="10800.7" y="283.069" z="39335.7"/>
+			<rotation qw="-0.186433" qx="0.0309599" qy="0.61903" qz="0.76229"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_LG_BackL_3" meshFile="Minerva_LG_BackL_PistonOuter.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6368,8 +6673,8 @@
 			</item>
 		</node>
 		<node name="Minerva_LG_BackL_0" id="1948648334">
-			<position x="10802.2" y="281.963" z="39347.7"/>
-			<rotation qw="0.322689" qx="-0.145478" qy="-0.542933" qz="-0.761533"/>
+			<position x="10798.8" y="283.81" z="39339.9"/>
+			<rotation qw="0.452387" qx="-0.255281" qy="-0.56479" qz="-0.641241"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_LG_BackL_0" meshFile="Minerva_LG_BackL_Arms.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6403,8 +6708,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_ClosetDoor02_3" id="3209274672">
-			<position x="10787.1" y="288.632" z="39347.4"/>
-			<rotation qw="0.579193" qx="-0.316424" qy="-0.579193" qz="0.478485"/>
+			<position x="10783.4" y="288.288" z="39343.6"/>
+			<rotation qw="0.591765" qx="-0.240847" qy="-0.449772" qz="0.62411"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_ClosetDoor02_3" meshFile="Minerva_Prop_ClosetDoor02_007.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6438,8 +6743,8 @@
 			</item>
 		</node>
 		<node name="Minerva_LG_Front_5" id="1765221531">
-			<position x="10791.6" y="296.912" z="39357.4"/>
-			<rotation qw="0.869206" qx="-0.480987" qy="0.0109838" qz="0.114067"/>
+			<position x="10789" y="299.061" z="39349.9"/>
+			<rotation qw="0.791709" qx="-0.53821" qy="0.125918" qz="0.260136"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_LG_Front_5" meshFile="Minerva_LG_Front_Pivot2.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6473,8 +6778,8 @@
 			</item>
 		</node>
 		<node name="Minerva_PilotSeat_0" id="2184064618">
-			<position x="10792.9" y="306.568" z="39354.6"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10787.6" y="307.953" z="39345.3"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_PilotSeat_0" meshFile="Minerva_PilotSeat_1.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6520,8 +6825,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Ramp_1" id="3480867578">
-			<position x="10792.6" y="293.229" z="39350.9"/>
-			<rotation qw="0.988186" qx="-0.101764" qy="0.0548187" qz="0.100632"/>
+			<position x="10788.6415" y="294.1938" z="39344.2525"/>
+			<rotation qw="0.825291" qx="-0.485149" qy="0.142701" qz="0.251321"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Ramp_1" meshFile="Minerva_Ramp_PistonOuter.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6533,7 +6838,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Minerva"/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -6548,6 +6853,30 @@
 					<property type="2" name="ShadowRenderingDistance" data="150"/>
 					<property type="7" name="DataBlock0" data="VA_Trimsheet_Opaque"/>
 					<property type="7" name="DataBlock1" data="VA_Trimsheet_Transparent"/>
+					<property type="7" name="ComponentPhysicsActiveKinematicComponent" data="PhysicsActiveKinematicComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="9" name="CollisionSize" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetDirection" data="0 0 0"/>
+					<property type="6" name="Mass" data="10"/>
+					<property type="9" name="MassOrigin" data="0 0 0"/>
+					<property type="6" name="LinearDamping" data="0.1"/>
+					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
+					<property type="6" name="Density" data="1"/>
+					<property type="9" name="Gravity" data="0 0 0"/>
+					<property type="7" name="GravitySourceCategory" data=""/>
+					<property type="9" name="ConstraintDirection" data="0 0 0"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="6" name="MinSpeed" data="1"/>
+					<property type="6" name="MaxSpeed" data="5"/>
+					<property type="7" name="CollisionType" data="ConvexHull"/>
+					<property type="9" name="ConstraintAxis" data="0 0 0"/>
+					<property type="12" name="EnableGyroscopicTorque" data="false"/>
+					<property type="12" name="Collidable" data="false"/>
+					<property type="7" name="OnKinematicContactFunctionName" data=""/>
 					<property type="7" name="ComponentPlanetSurfaceComponent" data="PlanetSurfaceComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -6557,8 +6886,8 @@
 			</item>
 		</node>
 		<node name="Minerva_14" id="2486167187">
-			<position x="10795.3" y="289.49" z="39348.2"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10791.1" y="290.33" z="39341.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_14" meshFile="Minerva_EngineGlow.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6592,8 +6921,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Door_Engineering_1" id="2837120798">
-			<position x="10796.3" y="281.736" z="39344.3"/>
-			<rotation qw="0" qx="-0.114594" qy="0.819102" qz="-0.562085"/>
+			<position x="10792.3" y="282.099" z="39338.7"/>
+			<rotation qw="-0.100404" qx="-0.271007" qy="0.736477" qz="-0.611617"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Door_Engineering_1" meshFile="Minerva_Door_Engineering_R.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6603,7 +6932,7 @@
 					<property type="7" name="Id" data="1798001521"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data="Minerva_Door_Engineering_R"/>
+					<property type="7" name="TagName" data="Minerva"/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
@@ -6653,8 +6982,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Door_Bathroom_1" id="3958868749">
-			<position x="10797.2" y="286.161" z="39345.7"/>
-			<rotation qw="0.579193" qx="-0.478485" qy="0.579193" qz="-0.316424"/>
+			<position x="10792.7" y="286.801" z="39339"/>
+			<rotation qw="0.449772" qx="-0.62411" qy="0.591765" qz="-0.240847"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Door_Bathroom_1" meshFile="Minerva_Door_Bathroom_R.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6664,7 +6993,7 @@
 					<property type="7" name="Id" data="1532722745"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data="Minerva_Door_Bathroom_R"/>
+					<property type="7" name="TagName" data="Minerva"/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
@@ -6714,8 +7043,8 @@
 			</item>
 		</node>
 		<node name="Minerva_12" id="2486169797">
-			<position x="10801.6" y="282.088" z="39343.6"/>
-			<rotation qw="0.579193" qx="-0.478485" qy="0.579193" qz="-0.316424"/>
+			<position x="10797" y="282.956" z="39336.2"/>
+			<rotation qw="0.449772" qx="-0.62411" qy="0.591765" qz="-0.240847"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_12" meshFile="Minerva_Drawer3.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6749,8 +7078,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_Furniture01_DoorA1_0" id="735780999">
-			<position x="10804.5" y="281.321" z="39342.5"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10799.5" y="282.339" z="39334.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_Furniture01_DoorA1_0" meshFile="Minerva_Prop_Furniture01_DoorA1_001.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6786,8 +7115,8 @@
 			</item>
 		</node>
 		<node name="Minerva_7" id="578375011">
-			<position x="10795.3" y="289.49" z="39348.2"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10791.1" y="290.33" z="39341.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_7" meshFile="Minerva_Corridor.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6800,7 +7129,7 @@
 					<property type="7" name="Id" data="4107698711"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data="MinervaShip"/>
+					<property type="7" name="TagName" data="Minerva"/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
@@ -6833,12 +7162,22 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="2" name="Target Planet Id" data="2490287205"/>
+					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="ScriptFile" data="MinervaShip.lua"/>
+					<property type="12" name="CloneScript" data="false"/>
+					<property type="12" name="HasCommonScript" data="false"/>
+					<property type="12" name="ScriptGlobal" data="false"/>
+					<property type="2" name="OrderIndex" data="5"/>
 				</userData>
 			</item>
 		</node>
 		<node name="Minerva_StallDoor02_0" id="449665449">
-			<position x="10800.3" y="287.036" z="39344.1"/>
-			<rotation qw="0.579193" qx="-0.478485" qy="0.579193" qz="-0.316424"/>
+			<position x="10795" y="287.688" z="39336.3"/>
+			<rotation qw="0.449772" qx="-0.62411" qy="0.591765" qz="-0.240847"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_StallDoor02_0" meshFile="Minerva_StallDoor02_1.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6872,8 +7211,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_CupboardDoor01_2" id="369907102">
-			<position x="10792.8" y="285.786" z="39344.3"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10788.3" y="285.575" z="39339.2"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_CupboardDoor01_2" meshFile="Minerva_Prop_CupboardDoor01_003.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6909,8 +7248,8 @@
 			</item>
 		</node>
 		<node name="Minerva_1" id="578377621">
-			<position x="10795.1" y="290.206" z="39347.7"/>
-			<rotation qw="0" qx="0.114594" qy="-0.819102" qz="0.562085"/>
+			<position x="10790.6" y="290.888" z="39340.9"/>
+			<rotation qw="0.100404" qx="0.271007" qy="-0.736477" qz="0.611617"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_1" meshFile="Minerva_BlastDoor.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -6921,7 +7260,7 @@
 					<property type="7" name="Id" data="1201368147"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data="Minerva_BlastDoor"/>
+					<property type="7" name="TagName" data="Minerva"/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
@@ -6972,8 +7311,8 @@
 			</item>
 		</node>
 		<node name="Minerva_13" id="2486169362">
-			<position x="10801.6" y="282.043" z="39343.7"/>
-			<rotation qw="0.579193" qx="-0.478485" qy="0.579193" qz="-0.316424"/>
+			<position x="10797" y="282.934" z="39336.3"/>
+			<rotation qw="0.449772" qx="-0.62411" qy="0.591765" qz="-0.240847"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_13" meshFile="Minerva_Drawer4.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7007,8 +7346,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_ClosetDoor02_1" id="3209275542">
-			<position x="10800.1" y="290.392" z="39345.4"/>
-			<rotation qw="0" qx="0.114594" qy="-0.819102" qz="0.562085"/>
+			<position x="10794.5" y="291.195" z="39337"/>
+			<rotation qw="0.100404" qx="0.271007" qy="-0.736477" qz="0.611617"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_ClosetDoor02_1" meshFile="Minerva_Prop_ClosetDoor02_002.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7042,8 +7381,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Drawer3_0" id="3621603819">
-			<position x="10803.1" y="288.617" z="39345.7"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10797.8" y="289.922" z="39336.6"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Drawer3_0" meshFile="Minerva_Drawer3_001.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7077,8 +7416,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_CupboardDoor01_001_0" id="2300256708">
-			<position x="10801.9" y="289.743" z="39343.9"/>
-			<rotation qw="0" qx="0.114594" qy="-0.819102" qz="0.562085"/>
+			<position x="10795.9" y="290.465" z="39335.1"/>
+			<rotation qw="0.100404" qx="0.271007" qy="-0.736477" qz="0.611617"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_CupboardDoor01_001_0" meshFile="Minerva_Prop_CupboardDoor01_001_2.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7114,8 +7453,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Fenris_LG_Front_0" id="2643041010">
-			<position x="10791.5" y="294.515" z="39357.3"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10789.4" y="296.708" z="39350.3"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Fenris_LG_Front_0" meshFile="Minerva_Fenris_LG_Front_Foot.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7159,8 +7498,8 @@
 			</item>
 		</node>
 		<node name="Minerva_27" id="2485572977">
-			<position x="10795.3" y="289.49" z="39348.2"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10791.1" y="290.33" z="39341.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_27" meshFile="Minerva_Storage.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7204,8 +7543,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Reactor_1" id="1714887076">
-			<position x="10797.6" y="275.971" z="39341.2"/>
-			<rotation qw="0.173695" qx="0.144132" qy="0.814424" qz="-0.534575"/>
+			<position x="10793.7" y="276.006" z="39336.4"/>
+			<rotation qw="0.093511" qx="-0.0301582" qy="0.784177" qz="-0.612709"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Reactor_1" meshFile="Minerva_Reactor_Ring2.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7239,8 +7578,8 @@
 			</item>
 		</node>
 		<node name="Minerva_15" id="2486166752">
-			<position x="10795.3" y="289.49" z="39348.2"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10791.1" y="290.33" z="39341.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_15" meshFile="Minerva_Engineering.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7290,8 +7629,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_OfficeChair01_0" id="601572717">
-			<position x="10791.1" y="295.222" z="39350.3"/>
-			<rotation qw="0.579193" qx="-0.316424" qy="-0.579193" qz="0.478485"/>
+			<position x="10786.7" y="295.805" z="39343.8"/>
+			<rotation qw="0.591765" qx="-0.240847" qy="-0.449772" qz="0.62411"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_OfficeChair01_0" meshFile="Minerva_Prop_OfficeChair01_001.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7335,8 +7674,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_ClosetDoor02_6" id="3209276847">
-			<position x="10790" y="289.196" z="39347"/>
-			<rotation qw="0.579193" qx="-0.316424" qy="-0.579193" qz="0.478485"/>
+			<position x="10785.8" y="289.113" z="39342.1"/>
+			<rotation qw="0.591765" qx="-0.240847" qy="-0.449772" qz="0.62411"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_ClosetDoor02_6" meshFile="Minerva_Prop_ClosetDoor02_010.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7370,8 +7709,8 @@
 			</item>
 		</node>
 		<node name="Minerva_3" id="578376751">
-			<position x="10795.3" y="289.49" z="39348.2"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10791.1" y="290.33" z="39341.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_3" meshFile="Minerva_CaptainsQuarters.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7423,8 +7762,8 @@
 			</item>
 		</node>
 		<node name="Minerva_9" id="578381101">
-			<position x="10795.3" y="289.49" z="39348.2"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10791.1" y="290.33" z="39341.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_9" meshFile="Minerva_DoorFrames.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7470,8 +7809,8 @@
 			</item>
 		</node>
 		<node name="Minerva_TurretBarrel_Base_L01_A_0" id="3883355623">
-			<position x="10781.5" y="282.594" z="39346.2"/>
-			<rotation qw="0.498162" qx="-0.397454" qy="0.397454" qz="0.660223"/>
+			<position x="10778.9" y="281.476" z="39345.4"/>
+			<rotation qw="0.329137" qx="-0.361482" qy="0.503475" qz="0.712399"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_TurretBarrel_Base_L01_A_0" meshFile="Minerva_TurretBarrel_Base_L01_A_2.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7507,8 +7846,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_OfficeChair01_3" id="601571412">
-			<position x="10791.4" y="293.381" z="39349.5"/>
-			<rotation qw="0.579193" qx="-0.316424" qy="-0.579193" qz="0.478485"/>
+			<position x="10787.1" y="293.887" z="39343.3"/>
+			<rotation qw="0.591765" qx="-0.240847" qy="-0.449772" qz="0.62411"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_OfficeChair01_3" meshFile="Minerva_Prop_OfficeChair01_003.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7552,8 +7891,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_Furniture01_DoorA2_0" id="973244454">
-			<position x="10805.4" y="281.509" z="39342.3"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10800.2" y="282.59" z="39333.8"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_Furniture01_DoorA2_0" meshFile="Minerva_Prop_Furniture01_DoorA2_001.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7589,8 +7928,8 @@
 			</item>
 		</node>
 		<node name="Minerva_LG_Front_1" id="1765223271">
-			<position x="10791.6" y="296.912" z="39357.4"/>
-			<rotation qw="-0.100281" qx="-0.988338" qy="-0.100549" qz="0.0549697"/>
+			<position x="10789" y="299.061" z="39349.9"/>
+			<rotation qw="-0.183376" qx="-0.9396" qy="-0.189629" qz="0.218098"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_LG_Front_1" meshFile="Minerva_LG_Front_PistonInner2.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7624,8 +7963,8 @@
 			</item>
 		</node>
 		<node name="Minerva_LG_BackL_4" id="1948650074">
-			<position x="10805.1" y="279.777" z="39348.7"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10802.3" y="282.281" z="39340.2"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_LG_BackL_4" meshFile="Minerva_LG_BackL_Pivot.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7659,8 +7998,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Door_Storage_0" id="1074916275">
-			<position x="10794.2" y="282.742" z="39345.1"/>
-			<rotation qw="0.579197" qx="-0.316427" qy="-0.579189" qz="0.478483"/>
+			<position x="10790.4" y="282.983" z="39340"/>
+			<rotation qw="0.591768" qx="-0.240851" qy="-0.449767" qz="0.624108"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Door_Storage_0" meshFile="Minerva_Door_Storage_L.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7670,7 +8009,7 @@
 					<property type="7" name="Id" data="921440508"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data="Minerva_Door_Storage_L"/>
+					<property type="7" name="TagName" data="Minerva"/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
@@ -7720,8 +8059,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_MedicalScanner01_0" id="1433802787">
-			<position x="10805.5" y="284.903" z="39342.3"/>
-			<rotation qw="0.579193" qx="-0.316424" qy="-0.579193" qz="0.478485"/>
+			<position x="10799.7" y="285.887" z="39333.3"/>
+			<rotation qw="0.591765" qx="-0.240847" qy="-0.449772" qz="0.62411"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_MedicalScanner01_0" meshFile="Minerva_Prop_MedicalScanner01_Ring1.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7755,8 +8094,8 @@
 			</item>
 		</node>
 		<node name="Minerva_StallDoor02_3" id="449664144">
-			<position x="10800.4" y="286.576" z="39343.9"/>
-			<rotation qw="0.579193" qx="-0.478485" qy="0.579193" qz="-0.316424"/>
+			<position x="10795.1" y="287.212" z="39336.2"/>
+			<rotation qw="0.449772" qx="-0.62411" qy="0.591765" qz="-0.240847"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_StallDoor02_3" meshFile="Minerva_StallDoor02_2.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7790,8 +8129,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_CupboardDoor01_002_0" id="2351130393">
-			<position x="10801" y="289.574" z="39344"/>
-			<rotation qw="0" qx="0.114594" qy="-0.819102" qz="0.562085"/>
+			<position x="10795.1" y="290.21" z="39335.6"/>
+			<rotation qw="0.100404" qx="0.271007" qy="-0.736477" qz="0.611617"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_CupboardDoor01_002_0" meshFile="Minerva_Prop_CupboardDoor01_002_2.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7827,8 +8166,8 @@
 			</item>
 		</node>
 		<node name="Minerva_5" id="578375881">
-			<position x="10796.1" y="287.309" z="39350.6"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10793" y="288.848" z="39343.7"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_5" meshFile="Minerva_CargoDoor.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7838,7 +8177,7 @@
 					<property type="7" name="Id" data="4031807822"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data="Minerva_CargoDoor"/>
+					<property type="7" name="TagName" data="Minerva"/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
@@ -7888,8 +8227,8 @@
 			</item>
 		</node>
 		<node name="Minerva_18" id="2486172407">
-			<position x="10789.4" y="290.56" z="39347.5"/>
-			<rotation qw="0.579193" qx="-0.478485" qy="0.579193" qz="-0.316424"/>
+			<position x="10785.2" y="290.466" z="39342.6"/>
+			<rotation qw="0.449772" qx="-0.62411" qy="0.591765" qz="-0.240847"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_18" meshFile="Minerva_FridgeDoor001.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7925,8 +8264,8 @@
 			</item>
 		</node>
 		<node name="Minerva_LG_BackL_2" id="1948647464">
-			<position x="10805.1" y="279.777" z="39348.7"/>
-			<rotation qw="0.826794" qx="-0.558517" qy="-0.0632347" qz="0.0217177"/>
+			<position x="10802.3" y="282.281" z="39340.2"/>
+			<rotation qw="0.76229" qx="-0.61903" qy="0.0309599" qz="0.186433"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_LG_BackL_2" meshFile="Minerva_LG_BackL_PistonInner.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7960,8 +8299,8 @@
 			</item>
 		</node>
 		<node name="Minerva_RadarSpin_0" id="526822505">
-			<position x="10792.3" y="306.546" z="39350.1"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10785.6" y="306.868" z="39341.3"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_RadarSpin_0" meshFile="Minerva_RadarSpin_1.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -7995,8 +8334,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_CupboardDoor01_003_0" id="2462625678">
-			<position x="10800" y="290.326" z="39344.5"/>
-			<rotation qw="0" qx="0.114594" qy="-0.819102" qz="0.562085"/>
+			<position x="10794.2" y="290.921" z="39336.2"/>
+			<rotation qw="0.100404" qx="0.271007" qy="-0.736477" qz="0.611617"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_CupboardDoor01_003_0" meshFile="Minerva_Prop_CupboardDoor01_003_2.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8032,8 +8371,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_OfficeChair01_1" id="601572282">
-			<position x="10791.2" y="294.302" z="39349.9"/>
-			<rotation qw="0.579193" qx="-0.316424" qy="-0.579193" qz="0.478485"/>
+			<position x="10786.9" y="294.84" z="39343.6"/>
+			<rotation qw="0.591765" qx="-0.240847" qy="-0.449772" qz="0.62411"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_OfficeChair01_1" meshFile="Minerva_Prop_OfficeChair01_002.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8077,8 +8416,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Door_Bathroom_0" id="3958868314">
-			<position x="10797.2" y="286.161" z="39345.7"/>
-			<rotation qw="0.579193" qx="-0.478485" qy="0.579193" qz="-0.316424"/>
+			<position x="10792.7" y="286.801" z="39339"/>
+			<rotation qw="0.449772" qx="-0.62411" qy="0.591765" qz="-0.240847"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Door_Bathroom_0" meshFile="Minerva_Door_Bathroom_L.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8088,7 +8427,7 @@
 					<property type="7" name="Id" data="2619443417"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data="Minerva_Door_Bathroom_L"/>
+					<property type="7" name="TagName" data="Minerva"/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
@@ -8138,8 +8477,8 @@
 			</item>
 		</node>
 		<node name="Minerva_LG_BackL_1" id="1948648769">
-			<position x="10804" y="279.628" z="39348.7"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10801.3" y="281.998" z="39340.6"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_LG_BackL_1" meshFile="Minerva_LG_BackL_Foot.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8183,8 +8522,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Ramp_0" id="3480868013">
-			<position x="10793" y="294.24" z="39355.6"/>
-			<rotation qw="0.988186" qx="-0.101764" qy="0.0548187" qz="0.100632"/>
+			<position x="10788.6187" y="296.579" z="39345.588"/>
+			<rotation qw="0.825291" qx="-0.485149" qy="0.142701" qz="0.251321"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Ramp_0" meshFile="Minerva_Ramp_PistinInner.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8195,7 +8534,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Minerva"/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -8209,6 +8548,30 @@
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="150"/>
 					<property type="7" name="DataBlock0" data="VA_Trimsheet_Opaque"/>
+					<property type="7" name="ComponentPhysicsActiveKinematicComponent" data="PhysicsActiveKinematicComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="9" name="CollisionSize" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetDirection" data="0 0 0"/>
+					<property type="6" name="Mass" data="10"/>
+					<property type="9" name="MassOrigin" data="0 0 0"/>
+					<property type="6" name="LinearDamping" data="0.1"/>
+					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
+					<property type="6" name="Density" data="1"/>
+					<property type="9" name="Gravity" data="0 0 0"/>
+					<property type="7" name="GravitySourceCategory" data=""/>
+					<property type="9" name="ConstraintDirection" data="0 0 0"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="6" name="MinSpeed" data="1"/>
+					<property type="6" name="MaxSpeed" data="5"/>
+					<property type="7" name="CollisionType" data="ConvexHull"/>
+					<property type="9" name="ConstraintAxis" data="0 0 0"/>
+					<property type="12" name="EnableGyroscopicTorque" data="false"/>
+					<property type="12" name="Collidable" data="false"/>
+					<property type="7" name="OnKinematicContactFunctionName" data=""/>
 					<property type="7" name="ComponentPlanetSurfaceComponent" data="PlanetSurfaceComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -8218,8 +8581,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_0" id="3949587400">
-			<position x="10800" y="282.537" z="39343"/>
-			<rotation qw="0.322456" qx="-0.326618" qy="0.752961" qz="-0.471585"/>
+			<position x="10795.2" y="283.056" z="39336.1"/>
+			<rotation qw="0.197632" qx="-0.4899" qy="0.716534" qz="-0.455542"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_0" meshFile="Minerva_Prop_DeskLamp01.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8253,8 +8616,8 @@
 			</item>
 		</node>
 		<node name="Minerva_LG_BackR_3" id="2772493529">
-			<position x="10788.3" y="278.296" z="39346.6"/>
-			<rotation qw="0.206016" qx="-0.0632347" qy="-0.558517" qz="-0.80101"/>
+			<position x="10786.2" y="278.265" z="39344.1"/>
+			<rotation qw="0.352141" qx="-0.168574" qy="-0.596439" qz="-0.701313"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_LG_BackR_3" meshFile="Minerva_LG_BackR_PistonOuter.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8290,8 +8653,8 @@
 			</item>
 		</node>
 		<node name="Minerva_PilotSeat_4" id="2184062878">
-			<position x="10791.6" y="304.149" z="39353.9"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10786.6" y="305.295" z="39345.5"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_PilotSeat_4" meshFile="Minerva_PilotSeat_2.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8337,8 +8700,8 @@
 			</item>
 		</node>
 		<node name="Minerva_21" id="2485573847">
-			<position x="10787.8" y="289.862" z="39348.4"/>
-			<rotation qw="0.579193" qx="-0.478485" qy="0.579193" qz="-0.316424"/>
+			<position x="10784.1" y="289.786" z="39344.1"/>
+			<rotation qw="0.449772" qx="-0.62411" qy="0.591765" qz="-0.240847"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_21" meshFile="Minerva_KitchenDrawer001.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8372,8 +8735,8 @@
 			</item>
 		</node>
 		<node name="Minerva_26" id="2485572542">
-			<position x="10795.3" y="289.49" z="39348.2"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10791.1" y="290.33" z="39341.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_26" meshFile="Minerva_RampAirlock.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8423,8 +8786,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_ClosetDoor02_2" id="3209275107">
-			<position x="10788" y="288.801" z="39347.3"/>
-			<rotation qw="0.579193" qx="-0.316424" qy="-0.579193" qz="0.478485"/>
+			<position x="10784.1" y="288.544" z="39343.1"/>
+			<rotation qw="0.591765" qx="-0.240847" qy="-0.449772" qz="0.62411"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_ClosetDoor02_2" meshFile="Minerva_Prop_ClosetDoor02_006.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8458,8 +8821,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Door_Bridge_0" id="377816297">
-			<position x="10794.1" y="297.39" z="39350.5"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10789.2" y="298.326" z="39342.6"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Door_Bridge_0" meshFile="Minerva_Door_Bridge_L.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8469,7 +8832,7 @@
 					<property type="7" name="Id" data="2141404123"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data="Minerva_Door_Bridge_L"/>
+					<property type="7" name="TagName" data="Minerva"/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
@@ -8519,8 +8882,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_CupboardDoor01_0" id="369906232">
-			<position x="10792.5" y="287.351" z="39344.9"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10787.9" y="287.183" z="39339.6"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_CupboardDoor01_0" meshFile="Minerva_Prop_CupboardDoor01_001.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8556,8 +8919,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_DeskLamp01_0" id="1547554971">
-			<position x="10802.6" y="288.906" z="39344.8"/>
-			<rotation qw="0.760435" qx="-0.564415" qy="0.304413" qz="-0.102508"/>
+			<position x="10797" y="289.941" z="39335.9"/>
+			<rotation qw="0.646413" qx="-0.668528" qy="0.366919" qz="0.0242941"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_DeskLamp01_0" meshFile="Minerva_Prop_DeskLamp01_001.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8591,8 +8954,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_4" id="3949589140">
-			<position x="10801.1" y="281.622" z="39343.3"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10796.5" y="282.376" z="39336.2"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_4" meshFile="Minerva_Prop_OfficeChair01.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8636,8 +8999,8 @@
 			</item>
 		</node>
 		<node name="Minerva_17" id="2486167622">
-			<position x="10795.3" y="289.49" z="39348.2"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10791.1" y="290.33" z="39341.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_17" meshFile="Minerva_ExteriorLights.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8673,8 +9036,8 @@
 			</item>
 		</node>
 		<node name="Minerva_LG_Front_4" id="1765221096">
-			<position x="10791.9" y="294.412" z="39356.1"/>
-			<rotation qw="0.869206" qx="-0.480987" qy="0.0109838" qz="0.114067"/>
+			<position x="10789.4" y="296.395" z="39349.1"/>
+			<rotation qw="0.791709" qx="-0.53821" qy="0.125918" qz="0.260136"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_LG_Front_4" meshFile="Minerva_LG_Front_Pivot1.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8708,8 +9071,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_Mug01_0" id="9780647">
-			<position x="10803" y="288.888" z="39344.8"/>
-			<rotation qw="0.427971" qx="-0.195974" qy="-0.698405" qz="0.539134"/>
+			<position x="10797.4" y="289.974" z="39335.7"/>
+			<rotation qw="0.47041" qx="-0.0884887" qy="-0.575495" qz="0.663091"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_Mug01_0" meshFile="Minerva_Prop_Mug01_001.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8743,8 +9106,8 @@
 			</item>
 		</node>
 		<node name="Minerva_TurretBase_L01_A_1" id="2017380441">
-			<position x="10794.9" y="286.372" z="39340.3"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10788.9" y="285.53" z="39334.7"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_TurretBase_L01_A_1" meshFile="Minerva_TurretBase_L01_A_3.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8778,8 +9141,8 @@
 			</item>
 		</node>
 		<node name="Minerva_PilotSeat_5" id="2184063313">
-			<position x="10794.7" y="304.75" z="39353.5"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10789.2" y="306.18" z="39344"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_PilotSeat_5" meshFile="Minerva_PilotSeat_3.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8825,8 +9188,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_ClosetDoor02_7" id="3209276412">
-			<position x="10789.1" y="289.026" z="39347.2"/>
-			<rotation qw="0.579193" qx="-0.316424" qy="-0.579193" qz="0.478485"/>
+			<position x="10785.1" y="288.878" z="39342.6"/>
+			<rotation qw="0.591765" qx="-0.240847" qy="-0.449772" qz="0.62411"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_ClosetDoor02_7" meshFile="Minerva_Prop_ClosetDoor02_011.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8860,8 +9223,8 @@
 			</item>
 		</node>
 		<node name="Minerva_22" id="2485574282">
-			<position x="10795.3" y="289.49" z="39348.2"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10791.1" y="290.33" z="39341.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_22" meshFile="Minerva_Medbay.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8909,8 +9272,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_5" id="3949589575">
-			<position x="10802.3" y="280.815" z="39342.7"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10797.6" y="281.615" z="39335.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_5" meshFile="Minerva_Prop_TrashCan01.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8944,8 +9307,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Door_Captain_0" id="2733746478">
-			<position x="10801.3" y="292.625" z="39347.3"/>
-			<rotation qw="0" qx="0.114594" qy="-0.819102" qz="0.562085"/>
+			<position x="10795.8" y="293.923" z="39338"/>
+			<rotation qw="0.100404" qx="0.271007" qy="-0.736477" qz="0.611617"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Door_Captain_0" meshFile="Minerva_Door_Captain_L.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -8955,7 +9318,7 @@
 					<property type="7" name="Id" data="3878424269"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data="Minerva_Door_Captain_L"/>
+					<property type="7" name="TagName" data="Minerva"/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
@@ -9005,8 +9368,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_3" id="3949588705">
-			<position x="10799.9" y="282.245" z="39342.9"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10795.2" y="282.739" z="39336.1"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_3" meshFile="Minerva_Prop_Mug01.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9040,8 +9403,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_Keyboard01_0" id="2733953581">
-			<position x="10802.9" y="289.535" z="39345"/>
-			<rotation qw="0" qx="0.114594" qy="-0.819102" qz="0.562085"/>
+			<position x="10797.2" y="290.632" z="39335.9"/>
+			<rotation qw="0.100404" qx="0.271007" qy="-0.736477" qz="0.611617"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_Keyboard01_0" meshFile="Minerva_Prop_Keyboard01_001.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9077,8 +9440,8 @@
 			</item>
 		</node>
 		<node name="Minerva_LG_Front_0" id="1765222836">
-			<position x="10791.9" y="294.412" z="39356.1"/>
-			<rotation qw="-0.0997193" qx="-0.988395" qy="-0.100518" qz="0.0550268"/>
+			<position x="10789.4" y="296.395" z="39349.1"/>
+			<rotation qw="-0.182842" qx="-0.939704" qy="-0.189505" qz="0.218206"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_LG_Front_0" meshFile="Minerva_LG_Front_PistonInner1.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9112,8 +9475,8 @@
 			</item>
 		</node>
 		<node name="Minerva_23" id="2485574717">
-			<position x="10789.1" y="290.208" z="39348.3"/>
-			<rotation qw="0.579193" qx="-0.478485" qy="0.579193" qz="-0.316424"/>
+			<position x="10785.2" y="290.263" z="39343.5"/>
+			<rotation qw="0.449772" qx="-0.62411" qy="0.591765" qz="-0.240847"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_23" meshFile="Minerva_MicrowaveDoor1.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9149,8 +9512,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_OfficeChair01_7" id="601569672">
-			<position x="10803.6" y="289.481" z="39345.7"/>
-			<rotation qw="0.579193" qx="-0.316424" qy="-0.579193" qz="0.478485"/>
+			<position x="10798.1" y="290.821" z="39336.3"/>
+			<rotation qw="0.591765" qx="-0.240847" qy="-0.449772" qz="0.62411"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_OfficeChair01_7" meshFile="Minerva_Prop_OfficeChair01_2.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9194,8 +9557,8 @@
 			</item>
 		</node>
 		<node name="Minerva_20" id="2485573412">
-			<position x="10792.3" y="307.023" z="39354.1"/>
-			<rotation qw="0.721091" qx="-0.683298" qy="-0.017926" qz="0.113184"/>
+			<position x="10786.8" y="308.207" z="39345"/>
+			<rotation qw="0.631735" qx="-0.719295" qy="0.0567745" qz="0.283378"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_20" meshFile="Minerva_Joystick.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9229,8 +9592,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_1" id="3949587835">
-			<position x="10800.9" y="282.343" z="39342.7"/>
-			<rotation qw="0.579193" qx="-0.316424" qy="-0.579193" qz="0.478485"/>
+			<position x="10796" y="282.917" z="39335.6"/>
+			<rotation qw="0.591765" qx="-0.240847" qy="-0.449772" qz="0.62411"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_1" meshFile="Minerva_Prop_Keyboard01.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9266,8 +9629,8 @@
 			</item>
 		</node>
 		<node name="Minerva_LG_BackR_1" id="2772492659">
-			<position x="10791.3" y="277.188" z="39350.4"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10790.4" y="278.406" z="39346.8"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_LG_BackR_1" meshFile="Minerva_LG_BackR_Foot.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9311,8 +9674,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_ClosetDoor02_0" id="3209275977">
-			<position x="10799.9" y="291.866" z="39346"/>
-			<rotation qw="0" qx="0.114594" qy="-0.819102" qz="0.562085"/>
+			<position x="10794.3" y="292.727" z="39337.4"/>
+			<rotation qw="0.100404" qx="0.271007" qy="-0.736477" qz="0.611617"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_ClosetDoor02_0" meshFile="Minerva_Prop_ClosetDoor02_001.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9346,8 +9709,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_OfficeChair01_4" id="601570977">
-			<position x="10789.4" y="294.884" z="39350.5"/>
-			<rotation qw="0.579193" qx="-0.478485" qy="0.579193" qz="-0.316424"/>
+			<position x="10785.3" y="295.308" z="39344.6"/>
+			<rotation qw="0.449772" qx="-0.62411" qy="0.591765" qz="-0.240847"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_OfficeChair01_4" meshFile="Minerva_Prop_OfficeChair01_010.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9391,8 +9754,8 @@
 			</item>
 		</node>
 		<node name="Minerva_25" id="2485572107">
-			<position x="10795.7" y="289.954" z="39351.8"/>
-			<rotation qw="0.904262" qx="-0.411314" qy="0.0198986" qz="0.112853"/>
+			<position x="10792.4756" y="291.589" z="39344.5159"/>
+			<rotation qw="0.674463" qx="-0.679392" qy="0.073966" qz="0.279383"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_25" meshFile="Minerva_Ramp.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9404,7 +9767,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Minerva"/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -9419,14 +9782,30 @@
 					<property type="2" name="ShadowRenderingDistance" data="150"/>
 					<property type="7" name="DataBlock0" data="VA_Trimsheet_Opaque"/>
 					<property type="7" name="DataBlock1" data="VA_Trimsheet_Transparent"/>
-					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
+					<property type="7" name="ComponentPhysicsActiveKinematicComponent" data="PhysicsActiveKinematicComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="6" name="Mass" data="10000"/>
-					<property type="12" name="Serialize" data="false"/>
-					<property type="7" name="Collidable" data="true"/>
-					<property type="7" name="CollisionType" data="Tree"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="9" name="CollisionSize" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetDirection" data="0 0 0"/>
+					<property type="6" name="Mass" data="10"/>
+					<property type="9" name="MassOrigin" data="0 0 0"/>
+					<property type="6" name="LinearDamping" data="0.1"/>
+					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
+					<property type="6" name="Density" data="1"/>
+					<property type="9" name="Gravity" data="0 0 0"/>
+					<property type="7" name="GravitySourceCategory" data=""/>
+					<property type="9" name="ConstraintDirection" data="0 0 0"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="6" name="MinSpeed" data="1"/>
+					<property type="6" name="MaxSpeed" data="5"/>
+					<property type="7" name="CollisionType" data="ConvexHull"/>
+					<property type="9" name="ConstraintAxis" data="0 0 0"/>
+					<property type="12" name="EnableGyroscopicTorque" data="false"/>
+					<property type="12" name="Collidable" data="true"/>
+					<property type="7" name="OnKinematicContactFunctionName" data=""/>
 					<property type="7" name="ComponentPlanetSurfaceComponent" data="PlanetSurfaceComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -9436,8 +9815,8 @@
 			</item>
 		</node>
 		<node name="Minerva_TurretBarrel_Base_L01_0" id="1100074211">
-			<position x="10809.7" y="288.038" z="39342.4"/>
-			<rotation qw="0.660223" qx="-0.397454" qy="-0.397454" qz="-0.498162"/>
+			<position x="10803" y="289.472" z="39331.4"/>
+			<rotation qw="0.712399" qx="-0.503475" qy="-0.361482" qz="-0.329137"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_TurretBarrel_Base_L01_0" meshFile="Minerva_TurretBarrel_Base_L01_A.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9473,8 +9852,8 @@
 			</item>
 		</node>
 		<node name="Minerva_28" id="2485569932">
-			<position x="10793.1" y="307.163" z="39354"/>
-			<rotation qw="0.721091" qx="-0.683298" qy="-0.017926" qz="0.113184"/>
+			<position x="10787.4" y="308.422" z="39344.6"/>
+			<rotation qw="0.631735" qx="-0.719295" qy="0.0567745" qz="0.283378"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_28" meshFile="Minerva_ThrottleControl.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9508,8 +9887,8 @@
 			</item>
 		</node>
 		<node name="Minerva_StallDoor01_0" id="338184084">
-			<position x="10800.2" y="288.069" z="39344.5"/>
-			<rotation qw="0.579193" qx="-0.478485" qy="0.579193" qz="-0.316424"/>
+			<position x="10794.8" y="288.763" z="39336.6"/>
+			<rotation qw="0.449772" qx="-0.62411" qy="0.591765" qz="-0.240847"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_StallDoor01_0" meshFile="Minerva_StallDoor01_1.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9543,8 +9922,8 @@
 			</item>
 		</node>
 		<node name="Minerva_LG_BackR_0" id="2772492224">
-			<position x="10791.8" y="279.973" z="39349"/>
-			<rotation qw="0.101309" qx="-0.145478" qy="0.542933" qz="0.820851"/>
+			<position x="10789.9" y="280.856" z="39344.9"/>
+			<rotation qw="-0.0711592" qx="-0.0613146" qy="0.616763" qz="0.781524"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_LG_BackR_0" meshFile="Minerva_LG_BackR_Arms.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9578,8 +9957,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Door_Medbay_1" id="1700716009">
-			<position x="10798.1" y="283.492" z="39344.6"/>
-			<rotation qw="0.579193" qx="-0.478485" qy="0.579193" qz="-0.316424"/>
+			<position x="10793.8" y="284.091" z="39338.1"/>
+			<rotation qw="0.449772" qx="-0.62411" qy="0.591765" qz="-0.240847"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Door_Medbay_1" meshFile="Minerva_Door_Medbay_R.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9589,7 +9968,7 @@
 					<property type="7" name="Id" data="2394617733"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data="Minerva_Door_Medbay_R"/>
+					<property type="7" name="TagName" data="Minerva"/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
@@ -9639,8 +10018,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_CupboardDoor01_1" id="369906667">
-			<position x="10792.7" y="286.523" z="39344.6"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10788.1" y="286.341" z="39339.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_CupboardDoor01_1" meshFile="Minerva_Prop_CupboardDoor01_002.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9676,8 +10055,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_ClosetDoor02_4" id="3209277717">
-			<position x="10786.2" y="288.463" z="39347.6"/>
-			<rotation qw="0.579193" qx="-0.316424" qy="-0.579193" qz="0.478485"/>
+			<position x="10782.6" y="288.055" z="39344.1"/>
+			<rotation qw="0.591765" qx="-0.240847" qy="-0.449772" qz="0.62411"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_ClosetDoor02_4" meshFile="Minerva_Prop_ClosetDoor02_008.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9711,8 +10090,8 @@
 			</item>
 		</node>
 		<node name="Minerva_8" id="578380666">
-			<position x="10795.3" y="289.49" z="39348.2"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10791.1" y="290.33" z="39341.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_8" meshFile="Minerva_CrewQuarters.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9758,8 +10137,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Door_Crew_0" id="3708418673">
-			<position x="10793.9" y="288.36" z="39347.2"/>
-			<rotation qw="0.579193" qx="-0.316424" qy="-0.579193" qz="0.478485"/>
+			<position x="10789.7" y="288.841" z="39341.1"/>
+			<rotation qw="0.591765" qx="-0.240847" qy="-0.449772" qz="0.62411"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Door_Crew_0" meshFile="Minerva_Door_Crew_L.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9769,7 +10148,7 @@
 					<property type="7" name="Id" data="2363188012"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data="Minerva_Door_Crew_L"/>
+					<property type="7" name="TagName" data="Minerva"/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
@@ -9819,8 +10198,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Reactor_0" id="1714887511">
-			<position x="10796.8" y="276.752" z="39340.9"/>
-			<rotation qw="0" qx="-0.114594" qy="0.819102" qz="-0.562085"/>
+			<position x="10792.7" y="276.595" z="39336.2"/>
+			<rotation qw="-0.100404" qx="-0.271007" qy="0.736477" qz="-0.611617"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Reactor_0" meshFile="Minerva_Reactor_Ring1.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9856,8 +10235,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Drawer2_0" id="3684587904">
-			<position x="10803.1" y="288.662" z="39345.6"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10797.7" y="289.944" z="39336.5"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Drawer2_0" meshFile="Minerva_Drawer2_001.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9891,8 +10270,8 @@
 			</item>
 		</node>
 		<node name="Minerva_6" id="578374576">
-			<position x="10801" y="286.128" z="39343.6"/>
-			<rotation qw="0.579193" qx="-0.478485" qy="0.579193" qz="-0.316424"/>
+			<position x="10795.7" y="286.788" z="39335.8"/>
+			<rotation qw="0.449772" qx="-0.62411" qy="0.591765" qz="-0.240847"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_6" meshFile="Minerva_ClosetDoor.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -9928,8 +10307,8 @@
 			</item>
 		</node>
 		<node name="Minerva_19" id="2486171972">
-			<position x="10796.6" y="289.039" z="39350.8"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10793.2" y="290.628" z="39343.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_19" meshFile="Minerva_GlassDoor.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="GlassInterior"/>
@@ -9940,7 +10319,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Minerva"/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -9954,6 +10333,30 @@
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="150"/>
 					<property type="7" name="DataBlock0" data="GlassInterior"/>
+					<property type="7" name="ComponentPhysicsActiveKinematicComponent" data="PhysicsActiveKinematicComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="9" name="CollisionSize" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetDirection" data="0 0 0"/>
+					<property type="6" name="Mass" data="10"/>
+					<property type="9" name="MassOrigin" data="0 0 0"/>
+					<property type="6" name="LinearDamping" data="0.1"/>
+					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
+					<property type="6" name="Density" data="1"/>
+					<property type="9" name="Gravity" data="0 0 0"/>
+					<property type="7" name="GravitySourceCategory" data=""/>
+					<property type="9" name="ConstraintDirection" data="0 0 0"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="6" name="MinSpeed" data="1"/>
+					<property type="6" name="MaxSpeed" data="5"/>
+					<property type="7" name="CollisionType" data="ConvexHull"/>
+					<property type="9" name="ConstraintAxis" data="0 0 0"/>
+					<property type="12" name="EnableGyroscopicTorque" data="false"/>
+					<property type="12" name="Collidable" data="true"/>
+					<property type="7" name="OnKinematicContactFunctionName" data=""/>
 					<property type="7" name="ComponentPlanetSurfaceComponent" data="PlanetSurfaceComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -9963,8 +10366,8 @@
 			</item>
 		</node>
 		<node name="Minerva_16" id="2486168057">
-			<position x="10795.3" y="289.49" z="39348.2"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10791.1" y="290.33" z="39341.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_16" meshFile="Minerva_Exterior.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -10011,9 +10414,267 @@
 				</userData>
 			</item>
 		</node>
+		<node name="Minerva_Flight" id="3532174397">
+			<position x="10788.7771" y="290.7971" z="39337.6332"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Minerva_Flight" meshFile="LightPoint.mesh" castShadows="false" visible="true">
+				<subitem index="0" datablockName="WhiteLine"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1185460482"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="MinervaFlight"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="2000"/>
+					<property type="6" name="LodDistance" data="2000"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="0"/>
+					<property type="7" name="DataBlock0" data="WhiteLine"/>
+					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="9" name="CollisionSize" data="28.2 10.4 44.6"/>
+					<property type="9" name="OffsetPosition" data="0 -3.425 1.395"/>
+					<property type="9" name="OffsetDirection" data="0 0 0"/>
+					<property type="6" name="Mass" data="20000"/>
+					<property type="9" name="MassOrigin" data="0 0 0"/>
+					<property type="6" name="LinearDamping" data="0.3"/>
+					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
+					<property type="6" name="Density" data="1"/>
+					<property type="9" name="Gravity" data="0 0 0"/>
+					<property type="7" name="GravitySourceCategory" data=""/>
+					<property type="9" name="ConstraintDirection" data="0 0 0"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="6" name="MinSpeed" data="1"/>
+					<property type="6" name="MaxSpeed" data="1000"/>
+					<property type="7" name="CollisionType" data="Box"/>
+					<property type="9" name="ConstraintAxis" data="0 0 0"/>
+					<property type="12" name="EnableGyroscopicTorque" data="false"/>
+					<property type="12" name="Collidable" data="true"/>
+					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="ScriptFile" data="MinervaFlight.lua"/>
+					<property type="12" name="CloneScript" data="false"/>
+					<property type="12" name="HasCommonScript" data="false"/>
+					<property type="12" name="ScriptGlobal" data="false"/>
+					<property type="2" name="OrderIndex" data="6"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="turbine1_22khz_16bit_mono_golgotha.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="true"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="false"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="10 80"/>
+					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="TemplateName" data="Nucleus_Outer"/>
+					<property type="12" name="Repeat" data="false"/>
+					<property type="6" name="PlayTime" data="0"/>
+					<property type="6" name="PlaySpeed" data="1"/>
+					<property type="9" name="OffsetPosition" data="4.6 -3.85 -20.2"/>
+					<property type="9" name="OffsetOrientation" data="0 90 0"/>
+					<property type="8" name="Scale" data="6 6"/>
+					<property type="7" name="BlendingMethod" data="Transparent Colour"/>
+					<property type="12" name="FadeIn" data="false"/>
+					<property type="6" name="FadeInTime" data="1000"/>
+					<property type="12" name="FadeOut" data="false"/>
+					<property type="6" name="FadeOutTime" data="1000"/>
+					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="TemplateName" data="Nucleus_Outer"/>
+					<property type="12" name="Repeat" data="false"/>
+					<property type="6" name="PlayTime" data="0"/>
+					<property type="6" name="PlaySpeed" data="1"/>
+					<property type="9" name="OffsetPosition" data="-4.6 -3.85 -20.2"/>
+					<property type="9" name="OffsetOrientation" data="0 90 0"/>
+					<property type="8" name="Scale" data="6 6"/>
+					<property type="7" name="BlendingMethod" data="Transparent Colour"/>
+					<property type="12" name="FadeIn" data="false"/>
+					<property type="6" name="FadeInTime" data="1000"/>
+					<property type="12" name="FadeOut" data="false"/>
+					<property type="6" name="FadeOutTime" data="1000"/>
+					<property type="7" name="ComponentInputDeviceComponent" data="InputDeviceComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="DeviceName" data="Auto"/>
+					<property type="12" name="IsExclusive" data="false"/>
+					<property type="7" name="ComponentPlayerControllerComponent" data="PlayerControllerComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="6" name="RotationSpeed" data="10"/>
+					<property type="6" name="GoalRadius" data="0.5"/>
+					<property type="6" name="AnimationSpeed" data="1"/>
+					<property type="6" name="Acceleration" data="0"/>
+					<property type="7" name="Categories" data="All"/>
+					<property type="12" name="UseStandUp" data="false"/>
+					<property type="12" name="Use Wall Separation Mode" data="false"/>
+					<property type="7" name="PushCategories" data=""/>
+					<property type="7" name="ComponentCameraBehaviorThirdPersonOcclusionComponent" data="CameraBehaviorThirdPersonOcclusionComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="6" name="CameraGameObjectId" data="0"/>
+					<property type="9" name="YOffset" data="0 14 10"/>
+					<property type="9" name="LookAtOffset" data="0 0 0"/>
+					<property type="6" name="SpringForce" data="0.8"/>
+					<property type="6" name="Friction" data="0.5"/>
+					<property type="6" name="SpringLength" data="45"/>
+					<property type="6" name="OcclusionMaxSpeed" data="100"/>
+					<property type="6" name="ProbeRadius" data="0.25"/>
+					<property type="6" name="SkinMargin" data="0.4"/>
+					<property type="6" name="MinDistance" data="0.5"/>
+					<property type="6" name="ReleaseSmoothValue" data="0.85"/>
+					<property type="6" name="PullInSmoothValue" data="20"/>
+					<property type="6" name="ProbeOriginLift" data="0"/>
+					<property type="7" name="IgnoreTagName" data="Minerva"/>
+					<property type="7" name="ComponentCompositorEffectRadialBlurComponent" data="CompositorEffectRadialBlurComponent"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="6" name="WorkspaceGameObjectId" data="1111111112"/>
+					<property type="8" name="Center" data="0.5 0.5"/>
+					<property type="6" name="Min Distance" data="0.2"/>
+					<property type="6" name="Max Distance" data="0.95"/>
+					<property type="6" name="Exponent" data="4.5"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Minerva_HeadlightL" id="611616025">
+			<position x="10790.0060" y="311.0474" z="39344.4545"/>
+			<rotation qw="-0.114450" qx="-0.265381" qy="0.767477" qz="-0.572235"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="DummyItem" meshFile="LightSpot.mesh" castShadows="false" visible="true">
+				<subitem index="0" datablockName="WhiteLine"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3504178821"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Minerva"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="300"/>
+					<property type="6" name="LodDistance" data="300"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="0"/>
+					<property type="7" name="DataBlock0" data="WhiteLine"/>
+					<property type="7" name="ComponentLightSpotComponent" data="LightSpotComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="9" name="Diffuse" data="1 1 1"/>
+					<property type="9" name="Specular" data="1 1 1"/>
+					<property type="6" name="PowerScale" data="40"/>
+					<property type="7" name="AttenuationMode" data="Radius"/>
+					<property type="6" name="AttenuationRange" data="150"/>
+					<property type="6" name="AttenuationConstant" data="0.5"/>
+					<property type="6" name="AttenuationLinear" data="0"/>
+					<property type="6" name="AttenuationQuadratic" data="0.5"/>
+					<property type="6" name="AttenuationRadius" data="30"/>
+					<property type="6" name="AttenuationLumThreshold" data="0.00192"/>
+					<property type="12" name="CastShadows" data="false"/>
+					<property type="9" name="Size" data="20 30 1"/>
+					<property type="6" name="NearClipDistance" data="0.1"/>
+					<property type="12" name="ShowDummyEntity" data="false"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Minerva_HeadlightR" id="1472175472">
+			<position x="10784.4253" y="309.1958" z="39347.6665"/>
+			<rotation qw="-0.114450" qx="-0.265381" qy="0.767477" qz="-0.572235"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="DummyItem" meshFile="LightSpot.mesh" castShadows="false" visible="true">
+				<subitem index="0" datablockName="WhiteLine"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1290437716"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Minerva"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="300"/>
+					<property type="6" name="LodDistance" data="300"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="0"/>
+					<property type="7" name="DataBlock0" data="WhiteLine"/>
+					<property type="7" name="ComponentLightSpotComponent" data="LightSpotComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="9" name="Diffuse" data="1 1 1"/>
+					<property type="9" name="Specular" data="1 1 1"/>
+					<property type="6" name="PowerScale" data="40"/>
+					<property type="7" name="AttenuationMode" data="Radius"/>
+					<property type="6" name="AttenuationRange" data="150"/>
+					<property type="6" name="AttenuationConstant" data="0.5"/>
+					<property type="6" name="AttenuationLinear" data="0"/>
+					<property type="6" name="AttenuationQuadratic" data="0.5"/>
+					<property type="6" name="AttenuationRadius" data="30"/>
+					<property type="6" name="AttenuationLumThreshold" data="0.00192"/>
+					<property type="12" name="CastShadows" data="false"/>
+					<property type="9" name="Size" data="20 30 1"/>
+					<property type="6" name="NearClipDistance" data="0.1"/>
+					<property type="12" name="ShowDummyEntity" data="false"/>
+				</userData>
+			</item>
+		</node>
 		<node name="Minerva_Door_Bridge_1" id="377815862">
-			<position x="10794.1" y="297.39" z="39350.5"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10789.2" y="298.326" z="39342.6"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Door_Bridge_1" meshFile="Minerva_Door_Bridge_R.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -10023,7 +10684,7 @@
 					<property type="7" name="Id" data="2745350731"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data="Minerva_Door_Bridge_R"/>
+					<property type="7" name="TagName" data="Minerva"/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
@@ -10073,8 +10734,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_OfficeChair01_5" id="601570542">
-			<position x="10789.5" y="293.964" z="39350.1"/>
-			<rotation qw="0.579193" qx="-0.478485" qy="0.579193" qz="-0.316424"/>
+			<position x="10785.4" y="294.342" z="39344.4"/>
+			<rotation qw="0.449772" qx="-0.62411" qy="0.591765" qz="-0.240847"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_OfficeChair01_5" meshFile="Minerva_Prop_OfficeChair01_011.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -10118,8 +10779,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_2" id="3949588270">
-			<position x="10800.5" y="282.264" z="39342.8"/>
-			<rotation qw="0.579193" qx="-0.316424" qy="-0.579193" qz="0.478485"/>
+			<position x="10795.7" y="282.812" z="39335.8"/>
+			<rotation qw="0.591765" qx="-0.240847" qy="-0.449772" qz="0.62411"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_2" meshFile="Minerva_Prop_Mouse01.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -10153,8 +10814,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Drawer1_0" id="3796083189">
-			<position x="10803" y="288.706" z="39345.5"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10797.6" y="289.952" z="39336.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Drawer1_0" meshFile="Minerva_Drawer1_001.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -10188,8 +10849,8 @@
 			</item>
 		</node>
 		<node name="Minerva_10" id="2486168927">
-			<position x="10801.5" y="282.177" z="39343.4"/>
-			<rotation qw="0.579193" qx="-0.478485" qy="0.579193" qz="-0.316424"/>
+			<position x="10796.8" y="282.985" z="39336.1"/>
+			<rotation qw="0.449772" qx="-0.62411" qy="0.591765" qz="-0.240847"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_10" meshFile="Minerva_Drawer1.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -10223,8 +10884,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Door_Storage_1" id="1074915840">
-			<position x="10794.2" y="282.742" z="39345.1"/>
-			<rotation qw="0.579197" qx="-0.316427" qy="-0.579189" qz="0.478483"/>
+			<position x="10790.4" y="282.983" z="39340"/>
+			<rotation qw="0.591768" qx="-0.240851" qy="-0.449767" qz="0.624108"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Door_Storage_1" meshFile="Minerva_Door_Storage_R.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -10234,7 +10895,7 @@
 					<property type="7" name="Id" data="3348659048"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data="Minerva_Door_Storage_R"/>
+					<property type="7" name="TagName" data="Minerva"/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
@@ -10284,8 +10945,8 @@
 			</item>
 		</node>
 		<node name="Minerva_StallDoor01_3" id="338185389">
-			<position x="10800.3" y="287.609" z="39344.3"/>
-			<rotation qw="0.579193" qx="-0.478485" qy="0.579193" qz="-0.316424"/>
+			<position x="10794.9" y="288.286" z="39336.4"/>
+			<rotation qw="0.449772" qx="-0.62411" qy="0.591765" qz="-0.240847"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_StallDoor01_3" meshFile="Minerva_StallDoor01_2.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -10319,8 +10980,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Door_Captain_1" id="2733746913">
-			<position x="10801.3" y="292.625" z="39347.3"/>
-			<rotation qw="0" qx="0.114594" qy="-0.819102" qz="0.562085"/>
+			<position x="10795.8" y="293.923" z="39338"/>
+			<rotation qw="0.100404" qx="0.271007" qy="-0.736477" qz="0.611617"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Door_Captain_1" meshFile="Minerva_Door_Captain_R.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -10330,7 +10991,7 @@
 					<property type="7" name="Id" data="64379096"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data="Minerva_Door_Captain_R"/>
+					<property type="7" name="TagName" data="Minerva"/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
@@ -10380,8 +11041,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Door_Medbay_0" id="1700715574">
-			<position x="10798.1" y="283.492" z="39344.6"/>
-			<rotation qw="0.579193" qx="-0.478485" qy="0.579193" qz="-0.316424"/>
+			<position x="10793.8" y="284.091" z="39338.1"/>
+			<rotation qw="0.449772" qx="-0.62411" qy="0.591765" qz="-0.240847"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Door_Medbay_0" meshFile="Minerva_Door_Medbay_L.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -10391,7 +11052,7 @@
 					<property type="7" name="Id" data="1597972633"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data="Minerva_Door_Medbay_L"/>
+					<property type="7" name="TagName" data="Minerva"/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
@@ -10441,8 +11102,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Prop_Mouse01_0" id="961103983">
-			<position x="10802.9" y="289.255" z="39344.9"/>
-			<rotation qw="0" qx="0.114594" qy="-0.819102" qz="0.562085"/>
+			<position x="10797.2" y="290.339" z="39335.8"/>
+			<rotation qw="0.100404" qx="0.271007" qy="-0.736477" qz="0.611617"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Prop_Mouse01_0" meshFile="Minerva_Prop_Mouse01_001.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -10476,8 +11137,8 @@
 			</item>
 		</node>
 		<node name="Minerva_Drawer4_0" id="3522274614">
-			<position x="10803.1" y="288.573" z="39345.9"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10797.8" y="289.924" z="39336.8"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_Drawer4_0" meshFile="Minerva_Drawer4_001.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -10511,8 +11172,8 @@
 			</item>
 		</node>
 		<node name="Minerva_0" id="578377186">
-			<position x="10795.3" y="289.49" z="39348.2"/>
-			<rotation qw="0.819102" qx="-0.562085" qy="0" qz="0.114594"/>
+			<position x="10791.1" y="290.33" z="39341.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_0" meshFile="Minerva_Bathroom.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
@@ -10556,8 +11217,8 @@
 			</item>
 		</node>
 		<node name="Minerva_TurretBarrel_Base_L01_A_5" id="3883353448">
-			<position x="10793.5" y="304.151" z="39356"/>
-			<rotation qw="0.114594" qx="0" qy="-0.562085" qz="-0.819102"/>
+			<position x="10789" y="305.997" z="39346.8"/>
+			<rotation qw="0.271007" qx="-0.100404" qy="-0.611617" qz="-0.736477"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Minerva_TurretBarrel_Base_L01_A_5" meshFile="Minerva_TurretBarrel_Base_L01_A_4.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>

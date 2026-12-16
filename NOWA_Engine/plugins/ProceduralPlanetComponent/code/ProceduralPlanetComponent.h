@@ -161,10 +161,71 @@ namespace NOWA
         {
             return "LayerSlopeRock";
         }
+        static Ogre::String AttrDayLength()
+        {
+            return "DayLength";
+        }
+        static Ogre::String AttrAtmosphere()
+        {
+            return "Atmosphere";
+        }
+        static Ogre::String AttrAtmosphereHeight()
+        {
+            return "AtmosphereHeight";
+        }
+        static Ogre::String AttrAtmosphereColor()
+        {
+            return "AtmosphereColor";
+        }
+        static Ogre::String AttrSunsetColor()
+        {
+            return "SunsetColor";
+        }
+        static Ogre::String AttrAtmosphereDensity()
+        {
+            return "AtmosphereDensity";
+        }
+        static Ogre::String AttrAtmosphereBrightness()
+        {
+            return "AtmosphereBrightness";
+        }
+        static Ogre::String AttrNightBrightness()
+        {
+            return "NightBrightness";
+        }
+        static Ogre::String AttrAtmosphereHaze()
+        {
+            return "AtmosphereHaze";
+        }
+        static Ogre::String AttrClouds()
+        {
+            return "Clouds";
+        }
+        static Ogre::String AttrCloudCoverage()
+        {
+            return "CloudCoverage";
+        }
+        static Ogre::String AttrCloudBottom()
+        {
+            return "CloudBottom";
+        }
+        static Ogre::String AttrCloudTop()
+        {
+            return "CloudTop";
+        }
+        static Ogre::String AttrRandomizeAtmosphere()
+        {
+            return "RandomizeAtmosphere";
+        }
 
         static Ogre::String ActionGenerate()
         {
             return "ProceduralPlanetComponent.Generate";
+        }
+
+        static Ogre::String ActionRandomizeAtmosphere()
+        {
+            return "ProceduralPlanetComponent.RandomizeAtmosphere";
         }
 
         static unsigned int getStaticClassId(void)
@@ -323,6 +384,63 @@ namespace NOWA
         void setLayerSopeRock(Ogre::Real v);
         Ogre::Real getLayerSlopeRock(void) const;
 
+        // ---- Day/night and atmosphere (read by UniversumComponent while the player is on this planet) ----
+
+        /** @brief Length of one planet day in minutes (the sun goes round once while standing on the planet). */
+        void setDayLength(Ogre::Real minutes);
+        Ogre::Real getDayLength(void) const;
+
+        /** @brief Whether the planet has an atmosphere (sky colour, dusk, rim from space). */
+        void setAtmosphereEnabled(bool enabled);
+        bool getAtmosphereEnabled(void) const;
+
+        /** @brief Thickness of the atmosphere above the base radius in metres. */
+        void setAtmosphereHeight(Ogre::Real height);
+        Ogre::Real getAtmosphereHeight(void) const;
+
+        /** @brief Scattering colour of the day sky (Earth: blue). */
+        void setAtmosphereColor(const Ogre::Vector3& color);
+        Ogre::Vector3 getAtmosphereColor(void) const;
+
+        /** @brief Tint of the sun light and the sky near the sun at sunrise and sunset. */
+        void setSunsetColor(const Ogre::Vector3& color);
+        Ogre::Vector3 getSunsetColor(void) const;
+
+        /** @brief Density of the atmosphere: higher = deeper sky colour and redder, darker horizon. */
+        void setAtmosphereDensity(Ogre::Real density);
+        Ogre::Real getAtmosphereDensity(void) const;
+
+        /** @brief Brightness of the sky light (HDR scale of the scattered light). */
+        void setAtmosphereBrightness(Ogre::Real brightness);
+        Ogre::Real getAtmosphereBrightness(void) const;
+
+        /** @brief Ambient brightness at night, 0 = black, 1 = like a dull day. */
+        void setNightBrightness(Ogre::Real brightness);
+        Ogre::Real getNightBrightness(void) const;
+
+        /** @brief Strength of the haze on objects (distant mountains fade into the sky colour), 0 = none, 1 = default. */
+        void setAtmosphereHaze(Ogre::Real haze);
+        Ogre::Real getAtmosphereHaze(void) const;
+
+        /** @brief Whether this planet has clouds (drawn by a CloudsComponent in the scene as a shell around the planet). */
+        void setCloudsEnabled(bool enabled);
+        bool getCloudsEnabled(void) const;
+
+        /** @brief Cloud coverage of this planet, 0 = clear sky, 1 = overcast. */
+        void setCloudCoverage(Ogre::Real coverage);
+        Ogre::Real getCloudCoverage(void) const;
+
+        /** @brief Height of the cloud base above the base radius of the planet in metres. */
+        void setCloudBottom(Ogre::Real height);
+        Ogre::Real getCloudBottom(void) const;
+
+        /** @brief Height of the cloud tops above the base radius of the planet in metres. */
+        void setCloudTop(Ogre::Real height);
+        Ogre::Real getCloudTop(void) const;
+
+        /** @brief Rolls new random day length and atmosphere values (seed + game object id, so every planet differs). */
+        void randomizeAtmosphere(void);
+
         static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
 
         static Ogre::String getStaticInfoText(void)
@@ -387,6 +505,7 @@ namespace NOWA
         // Paints RGBA blend using bilinear grid interpolation + corrected slope.
         // amplitude is passed so depth clamping is available without a member.
         void autoRPaintLayers(const std::vector<float>& heights, const std::vector<Ogre::Vector2>& uvCoords, int vertexCount, float radius, float amplitude, uint32_t blendSize, unsigned char* blendOut) const;
+
     private:
         Ogre::String name;
 
@@ -424,6 +543,20 @@ namespace NOWA
         Variant* layerGrassThresh = nullptr;
         Variant* layerRockThresh = nullptr;
         Variant* layerSlopeRock = nullptr;
+        Variant* dayLength = nullptr;
+        Variant* atmosphere = nullptr;
+        Variant* atmosphereHeight = nullptr;
+        Variant* atmosphereColor = nullptr;
+        Variant* sunsetColor = nullptr;
+        Variant* atmosphereDensity = nullptr;
+        Variant* atmosphereBrightness = nullptr;
+        Variant* nightBrightness = nullptr;
+        Variant* atmosphereHaze = nullptr;
+        Variant* clouds = nullptr;
+        Variant* cloudCoverage = nullptr;
+        Variant* cloudBottom = nullptr;
+        Variant* cloudTop = nullptr;
+        Variant* randomizeAtmosphereButton = nullptr;
 
         mutable float currentRadius;
         mutable float currentRadiusScale;

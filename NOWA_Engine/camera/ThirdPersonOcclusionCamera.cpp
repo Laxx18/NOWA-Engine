@@ -59,6 +59,38 @@ namespace
     }
 
     /**
+     * @brief True if body's owning GameObject carries the given tag name. Used to let a
+     *        camera look through a whole group of objects, e.g. the walkable rooms and
+     *        hull of a big spaceship whose flight body is the camera target: the probe
+     *        origin lies inside the ship, so every ray hit the hull from inside and
+     *        pulled the camera into the ship. Empty tag name = nothing ignored.
+     */
+    bool isIgnoredTagBody(OgreNewt::Body* body, const Ogre::String& ignoreTagName)
+    {
+        if (nullptr == body || true == ignoreTagName.empty())
+        {
+            return false;
+        }
+        try
+        {
+            NOWA::PhysicsComponent* hitPhysicsComponent = OgreNewt::any_cast<NOWA::PhysicsComponent*>(body->getUserData());
+            if (nullptr != hitPhysicsComponent)
+            {
+                NOWA::GameObjectPtr hitGameObjectPtr = hitPhysicsComponent->getOwner();
+                if (nullptr != hitGameObjectPtr && hitGameObjectPtr->getTagName() == ignoreTagName)
+                {
+                    return true;
+                }
+            }
+        }
+        catch (...)
+        {
+            // getUserData() did not hold a PhysicsComponent* - no tag, not an error.
+        }
+        return false;
+    }
+
+    /**
      * @brief Sphere sweep that excludes the player's own body AND Terra specifically.
      *        Sweeping against Terra crashes inside Newton Dynamics 4's own continuous
      *        collision code (ndShapeConvexPolygon::GenerateConvexCap reading past the
@@ -76,9 +108,10 @@ namespace
     {
     public:
         OcclusionConvexcast(const OgreNewt::World* world, const OgreNewt::CollisionPtr& shape, const Ogre::Vector3& startpt, const Ogre::Quaternion& orientation, const Ogre::Vector3& endpt, int maxContactsCount, int threadIndex,
-            OgreNewt::Body* ignoreBody, unsigned long ignoreGameObjectId, bool debugLog) :
+            OgreNewt::Body* ignoreBody, unsigned long ignoreGameObjectId, const Ogre::String& ignoreTagName, bool debugLog) :
             OgreNewt::BasicConvexcast(),
             mIgnoreGameObjectId(ignoreGameObjectId),
+            mIgnoreTagName(ignoreTagName),
             bDebugLog(debugLog)
         {
             this->setIgnoreBody(ignoreBody);
@@ -104,6 +137,12 @@ namespace
             // length, hitBody consistently the player's
             // own character name, every single probe).
             if (true == isPlayerBody(body, this->mIgnoreGameObjectId))
+            {
+                return false;
+            }
+
+            // Objects with the ignore tag name (e.g. the rooms and hull of a big ship around the camera target)
+            if (true == isIgnoredTagBody(body, this->mIgnoreTagName))
             {
                 return false;
             }
@@ -149,6 +188,7 @@ namespace
 
     private:
         unsigned long mIgnoreGameObjectId;
+        const Ogre::String& mIgnoreTagName;
         bool bDebugLog;
     };
 
@@ -163,9 +203,10 @@ namespace
     class OcclusionRaycast : public OgreNewt::BasicRaycast
     {
     public:
-        OcclusionRaycast(const OgreNewt::World* world, const Ogre::Vector3& startpt, const Ogre::Vector3& endpt, bool sorted, OgreNewt::Body* ignoreBody, unsigned long ignoreGameObjectId, bool debugLog) :
+        OcclusionRaycast(const OgreNewt::World* world, const Ogre::Vector3& startpt, const Ogre::Vector3& endpt, bool sorted, OgreNewt::Body* ignoreBody, unsigned long ignoreGameObjectId, const Ogre::String& ignoreTagName, bool debugLog) :
             mIgnoreBody(ignoreBody),
             mIgnoreGameObjectId(ignoreGameObjectId),
+            mIgnoreTagName(ignoreTagName),
             bDebugLog(debugLog)
         {
             this->go(world, startpt, endpt, sorted);
@@ -183,7 +224,7 @@ namespace
             // Lexy_0 and it STILL ends up as the final hitBody, the bug is not in this
             // comparison logic at all, it is in whether the underlying Newton/OgreNewt
             // raycast actually honors userPreFilterCallback's return value.
-             if (true == this->bDebugLog)
+            if (true == this->bDebugLog)
             {
                 Ogre::String nodeName = "<no node>";
                 if (nullptr != body && nullptr != body->getOgreNode())
@@ -204,6 +245,11 @@ namespace
             {
                 return false;
             }
+            // Objects with the ignore tag name (e.g. the rooms and hull of a big ship around the camera target)
+            if (true == isIgnoredTagBody(body, this->mIgnoreTagName))
+            {
+                return false;
+            }
             return true;
         }
 
@@ -211,6 +257,7 @@ namespace
         bool bDebugLog;
         OgreNewt::Body* mIgnoreBody;
         unsigned long mIgnoreGameObjectId;
+        const Ogre::String& mIgnoreTagName;
     };
 }
 
@@ -352,6 +399,18 @@ namespace NOWA
     void ThirdPersonOcclusionCamera::setIgnoreGameObjectId(unsigned long ignoreGameObjectId)
     {
         this->ignoreGameObjectId = ignoreGameObjectId;
+    }
+
+    void ThirdPersonOcclusionCamera::setIgnoreTagName(const Ogre::String& ignoreTagName)
+    {
+        this->ignoreTagName = ignoreTagName;
+        // Cached probe result may have been taken with the old filter
+        this->hasProbedOnce = false;
+    }
+
+    const Ogre::String& ThirdPersonOcclusionCamera::getIgnoreTagName(void) const
+    {
+        return this->ignoreTagName;
     }
 
     void ThirdPersonOcclusionCamera::setProbeRadius(Ogre::Real probeRadius)
@@ -642,7 +701,44 @@ namespace NOWA
             }
         }
 
-        Ogre::Quaternion resultOrientation = MathHelper::getInstance()->computeLookAtQuaternion(finalPositionVector, playerPosition, localUp);
+        // Pitch limit: when occlusion pulls the camera in (player with the back to a wall,
+        // low ceiling), the camera ends up close above the player and looking at the
+        // player position made it tilt steeply down onto the head. The look pitch is
+        // therefore never steeper than the pitch of the unoccluded ideal position; the
+        // look target is raised instead, so the view stays usable (over the shoulder).
+        Ogre::Vector3 lookAtTarget = playerPosition;
+        {
+            const Ogre::Vector3 idealDelta = idealPositionVector - playerPosition;
+            const Ogre::Real idealHeight = idealDelta.dotProduct(localUp);
+            const Ogre::Real idealHorizontal = (idealDelta - idealHeight * localUp).length();
+
+            const Ogre::Vector3 cameraDelta = finalPositionVector - playerPosition;
+            const Ogre::Real cameraHeight = cameraDelta.dotProduct(localUp);
+            const Ogre::Vector3 cameraHorizontal = cameraDelta - cameraHeight * localUp;
+            const Ogre::Real cameraHorizontalLength = cameraHorizontal.length();
+
+            if (idealHorizontal > 1e-3f && cameraHeight > 0.0f)
+            {
+                const Ogre::Real maxPitchTangent = std::max(0.0f, idealHeight / idealHorizontal);
+
+                // Steeper than the ideal view (or directly above the player)?
+                if (cameraHeight > maxPitchTangent * cameraHorizontalLength)
+                {
+                    // Horizontal look direction: away from the camera towards the player; blended with the
+                    // player forward direction, so it stays continuous when the camera is directly above.
+                    Ogre::Vector3 lookForward = -cameraHorizontal + camForward * 0.25f;
+                    if (lookForward.squaredLength() < 1e-6f)
+                    {
+                        lookForward = camForward;
+                    }
+                    lookForward.normalise();
+
+                    lookAtTarget = finalPositionVector + lookForward - localUp * maxPitchTangent;
+                }
+            }
+        }
+
+        Ogre::Quaternion resultOrientation = MathHelper::getInstance()->computeLookAtQuaternion(finalPositionVector, lookAtTarget, localUp);
 
         this->camera->setFixedYawAxis(true, localUp);
         NOWA::GraphicsModule::getInstance()->updateCameraOrientation(this->camera, resultOrientation);
@@ -670,7 +766,7 @@ namespace NOWA
         // Sphere sweep against everything EXCEPT the player's own body and Terra - see
         // OcclusionConvexcast above for why Terra is excluded (a crash inside Newton's
         // own continuous-collision code, not a bug in this calling code).
-        OcclusionConvexcast convex(this->ogreNewt, this->probeShape, origin, Ogre::Quaternion::IDENTITY, target, 1, 0, this->physicsBody, this->ignoreGameObjectId, this->bShowDebugData);
+        OcclusionConvexcast convex(this->ogreNewt, this->probeShape, origin, Ogre::Quaternion::IDENTITY, target, 1, 0, this->physicsBody, this->ignoreGameObjectId, this->ignoreTagName, this->bShowDebugData);
 
         if (convex.getContactsCount() > 0)
         {
@@ -723,7 +819,7 @@ namespace NOWA
 
             for (int i = 0; i < 5; ++i)
             {
-                OcclusionRaycast ray(this->ogreNewt, origin + offsets[i], target + offsets[i], true, this->physicsBody, this->ignoreGameObjectId, this->bShowDebugData);
+                OcclusionRaycast ray(this->ogreNewt, origin + offsets[i], target + offsets[i], true, this->physicsBody, this->ignoreGameObjectId, this->ignoreTagName, this->bShowDebugData);
                 OgreNewt::BasicRaycast::BasicRaycastInfo rayInfo = ray.getFirstHit();
 
                 if (nullptr != rayInfo.getBody())

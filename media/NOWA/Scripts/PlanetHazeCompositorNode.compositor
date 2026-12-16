@@ -1,0 +1,51 @@
+// Planet haze on objects (phase 3 of the planet atmosphere), see PlanetHaze.material and UniversumComponent.
+//
+// Two nodes: PlanetHaze (workspace without MSAA) and PlanetHazeMsaa (workspace with MSAA, the depth buffer is multisampled).
+// UniversumComponent enables the one that matches the workspace (WorkspaceBaseComponent::setPostprocessNodeEnabled) near a planet
+// with atmosphere. Both declare "in 2 depthTexture", reconnectAllNodes() wires the depth channel automatically.
+
+compositor_node PlanetHaze
+{
+    in 0 rt_input
+    in 1 rt_output
+    in 2 depthTexture
+
+    custom_id Ogre/Postprocess
+
+    target rt_output
+    {
+        pass render_quad
+        {
+            load { all dont_care }
+            material Postprocess/PlanetHaze
+            input 0 rt_input      // scene colour  -> texture unit 0
+            input 1 depthTexture  // depth buffer  -> texture unit 1
+        }
+    }
+
+    out 0 rt_output
+    out 1 rt_input
+}
+
+compositor_node PlanetHazeMsaa
+{
+    in 0 rt_input
+    in 1 rt_output
+    in 2 depthTexture
+
+    custom_id Ogre/Postprocess
+
+    target rt_output
+    {
+        pass render_quad
+        {
+            load { all dont_care }
+            material Postprocess/PlanetHazeMsaa
+            input 0 rt_input      // scene colour  -> texture unit 0
+            input 1 depthTexture  // depth buffer  -> texture unit 1
+        }
+    }
+
+    out 0 rt_output
+    out 1 rt_input
+}
