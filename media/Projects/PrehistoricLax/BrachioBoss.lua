@@ -1320,13 +1320,9 @@ BrachioBoss["onEnemyDead"] = function(eventData)
 
     AppStateManager:getGameObjectController():deleteDelayedGameObject(head.id, head.profile.deathDeleteDelay);
 
-    -- The last head: the gates go up, the way to the strong club under the waterfall and back (see BossAreaMechanics.lua).
+    -- The last head: victory jingle and pose of the player, then the gates go up, the way to the strong club under the waterfall and back
+    -- (BOSS_VICTORY and VictoryState in PrehistoricLax.lua).
     if (0 == arena.aliveHeads) then
-        local areaDoors = AppStateManager:getGameObjectController():getGameObjectsFromCategory("BossAreaDoor");
-        for key, areaDoor in pairs(areaDoors) do
-            local areaDoorGameObject = AppStateManager:getGameObjectController():castGameObject(areaDoor);
-            areaDoorGameObject:getJointSliderActuatorComponent():setLinearRate(2);
-            areaDoorGameObject:getJointSliderActuatorComponent():setTargetPosition(5);
-        end
+        sendBossDefeated("BrachioBoss");
     end
 end

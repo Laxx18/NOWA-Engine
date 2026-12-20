@@ -283,6 +283,9 @@ namespace NOWA
 
     bool AppState::pause(void)
     {
+        // The state on top loads its own scene, which sets the scene path in Core, see resume
+        this->scenePathBeforePause = Core::getSingletonPtr()->getCurrentScenePath();
+
         if (nullptr != this->gameObjectController)
         {
             this->gameObjectController->pause();
@@ -339,6 +342,15 @@ namespace NOWA
         // switched back on. The other way round a frame could slip in where the workspace already
         // renders while MyGUI still holds the scene manager of the state that just went away.
         Core::getSingletonPtr()->setSceneManagerForMyGuiPlatform(this->sceneManager);
+
+        // This scene is the current one again. Else Core::getSceneName() stays the scene of the state, that was on top (e.g. "Menu"),
+        // and everything keyed by the scene name misses it (Lua: LEVEL_MUSIC_SPEED, the boss music played at 100 % after the menu).
+        if (false == this->scenePathBeforePause.empty())
+        {
+            Core::getSingletonPtr()->setCurrentScenePath(this->scenePathBeforePause);
+            this->scenePathBeforePause.clear();
+        }
+
         OgreALModule::getInstance()->init(this->sceneManager);
 
         // Counterpart of the generic pause, see AppState::pause

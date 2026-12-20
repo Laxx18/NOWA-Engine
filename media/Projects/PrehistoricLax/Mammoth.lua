@@ -881,15 +881,10 @@ Mammoth["onEnemyDead"] = function(eventData)
 
     AppStateManager:getGameObjectController():deleteDelayedGameObject(boss.id, boss.profile.deathDeleteDelay);
 
-    -- The gates open: the way to the pedestal with the yellow key and back. Only the new target, see BossAreaMechanics.lua.
-    -- Only the boss: a normal mammoth (MammothWild) has no gates.
+    -- The fight is won: victory jingle and pose of the player, then the gates open (the way to the pedestal with the yellow key and back),
+    -- see BOSS_VICTORY and VictoryState in PrehistoricLax.lua. Only the boss: a normal mammoth (MammothWild) has no gates.
     if (true == boss.profile.isBoss) then
-        local areaDoors = AppStateManager:getGameObjectController():getGameObjectsFromCategory("BossAreaDoor");
-        for key, areaDoor in pairs(areaDoors) do
-            local areaDoorGameObject = AppStateManager:getGameObjectController():castGameObject(areaDoor);
-            areaDoorGameObject:getJointSliderActuatorComponent():setLinearRate(2);
-            areaDoorGameObject:getJointSliderActuatorComponent():setTargetPosition(5);
-        end
+        sendBossDefeated("Mammoth");
     end
 end
 

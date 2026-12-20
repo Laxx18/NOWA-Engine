@@ -35,6 +35,8 @@ Only assets that are actually contained in this build are listed. The software l
 | AJ_FoxRock_DrivingEnergeticRock.ogg ("Driving Energetic Rock", area 3) | Fox-Rock | Envato Market Music Standard License | https://audiojungle.net/item/driving-energetic-rock/20895592 |
 | AJ_FoxRock_InspirationalDubstep.ogg ("Inspirational Dubstep", area 4) | Fox-Rock | Envato Market Music Standard License | https://audiojungle.net/item/inspirational-dubstep/23919350 |
 | AJ_ShinyBirds_GothicHalloweenRock.ogg ("Gothic Halloween Rock", boss levels) | ShinyBirds | Envato Market Music Standard License | https://audiojungle.net/item/gothic-halloween-rock/34180570 |
+| GDM_FicusProsound_ThiefCatLoop.ogg ("Thief Cat" loop from "Classical Comedy Music Pack", Level38 village with Emma's shop) | FicusProsound | GameDev Market Pro Licence | https://www.gamedevmarket.net/asset/classical-comedy-music-pack |
+| AJ_FoxRock_HardRockLogo.ogg ("Hard Rock Logo", victory jingle after every boss fight, SimpleSound "Victory" on the player) | Fox-Rock | Envato Market Music Standard License | https://audiojungle.net/item/hard-rock-logo/24133714 |
 
 ---
 

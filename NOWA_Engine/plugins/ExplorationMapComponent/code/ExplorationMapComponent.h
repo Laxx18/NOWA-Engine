@@ -844,6 +844,10 @@ namespace NOWA
         // Render thread data
         MapMode builtMode;
         MyGUI::Widget* viewRoot;
+        // Full map only: a second top level widget in the layer "Popup" for the buttons and the marker editor. MyGUI batches the widgets of one
+        // top level widget by texture and draws all texts of it after all images, so inside viewRoot the room labels, the cursor and the map
+        // background were drawn over the editor and the buttons. A top level widget of its own gets its own layer node, drawn after the map.
+        MyGUI::Widget* viewUiRoot;
         MyGUI::Widget* viewContent;
         MyGUI::TextBox* completionTextBox;
         MyGUI::TextBox* cursorTextBox;

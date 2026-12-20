@@ -1,21 +1,21 @@
 /* Copyright (c) <2003-2022> <Julio Jerez, Newton Game Dynamics>
-* 
+*
 * This software is provided 'as-is', without any express or implied
 * warranty. In no event will the authors be held liable for any damages
 * arising from the use of this software.
-* 
+*
 * Permission is granted to anyone to use this software for any purpose,
 * including commercial applications, and to alter it and redistribute it
 * freely, subject to the following restrictions:
-* 
+*
 * 1. The origin of this software must not be misrepresented; you must not
 * claim that you wrote the original software. If you use this software
 * in a product, an acknowledgment in the product documentation would be
 * appreciated but is not required.
-* 
+*
 * 2. Altered source versions must be plainly marked as such, and must not be
 * misrepresented as being the original software.
-* 
+*
 * 3. This notice may not be removed or altered from any source distribution.
 */
 
@@ -30,12 +30,12 @@ class ndContactSolver;
 class ndShapeInstance;
 
 D_MSV_NEWTON_CLASS_ALIGN_32
-class ndShapeConvexPolygon: public ndShapeConvex
+class ndShapeConvexPolygon : public ndShapeConvex
 {
-	public:
+public:
 	class dgClippedFaceEdge
 	{
-		public:
+	public:
 		dgClippedFaceEdge* m_next;
 		dgClippedFaceEdge* m_twin;
 		ndInt32 m_incidentNormal;
@@ -44,7 +44,7 @@ class ndShapeConvexPolygon: public ndShapeConvex
 
 	class ndEdge
 	{
-		public:
+	public:
 		union
 		{
 			struct
@@ -57,8 +57,8 @@ class ndShapeConvexPolygon: public ndShapeConvex
 		ndInt32 m_faceStart;
 	};
 
-	ndShapeConvexPolygon ();
-	~ndShapeConvexPolygon () override;
+	ndShapeConvexPolygon();
+	~ndShapeConvexPolygon() override;
 
 	virtual ndShapeConvexPolygon* GetAsShapeConvexPolygon() override;
 
@@ -77,7 +77,9 @@ class ndShapeConvexPolygon: public ndShapeConvex
 	virtual ndFloat32 RayCast(ndRayCastNotify& callback, const ndVector& localP0, const ndVector& localP1, ndFloat32 maxT, const ndBody* const body, ndContactPoint& contactOut, ndShapeInstance* const owner) const override;
 
 	ndVector m_normal;
-	ndFixSizeArray<ndVector, D_CONVEX_POLYGON_MAX_VERTEX_COUNT> m_localPoly;
+	// 4x (Julio, 2026-12-20): GenerateConvexCap pushes 2 skirt vertices per edge with an adjacent face, n vertices need up to 3n slots.
+	// D_CONVEX_POLYGON_MAX_VERTEX_COUNT itself must stay, a lot of code uses it as a modulo.
+	ndFixSizeArray<ndVector, 4 * D_CONVEX_POLYGON_MAX_VERTEX_COUNT> m_localPoly;
 	ndFixSizeArray<ndInt32, 4 * D_CONVEX_POLYGON_MAX_VERTEX_COUNT> m_convexCapFace;
 	ndFixSizeArray<ndInt32, 8 * D_CONVEX_POLYGON_MAX_VERTEX_COUNT> m_convexCapFaceIndex;
 	ndFixSizeArray<ndEdge, 64> m_adjancentEdge;
@@ -93,7 +95,7 @@ class ndShapeConvexPolygon: public ndShapeConvex
 
 inline ndShapeConvexPolygon* ndShapeConvexPolygon::GetAsShapeConvexPolygon()
 {
-	return this; 
+	return this;
 }
 
 inline ndFloat32 ndShapeConvexPolygon::RayCast(ndRayCastNotify&, const ndVector&, const ndVector&, ndFloat32, const ndBody* const, ndContactPoint&, ndShapeInstance* const) const

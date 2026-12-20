@@ -280,13 +280,17 @@ namespace NOWA
 
         // Root widgets of this state that have been hidden in pause(), shown again in resume(). Only accessed on the render thread.
         std::vector<MyGUI::Widget*> widgetsHiddenOnPause;
+
+        // Loading the scene of the state on top (e.g. the menu) sets the scene path in Core to that scene, and nothing set it back on resume:
+        // Core::getSceneName() (Lua: Core:getSceneName()) still returned "Menu" in the game afterwards. Remembered in pause(), restored in resume().
+        Ogre::String scenePathBeforePause;
     };
 
 }; // namespace end
 
 //|||||||||||||||||||||||||||||||||||||||||||||||
 // Makro zum Erstellen von Zustaenden
-// pAppState bsp. Gamestate oder Menustate werden �ber das Makro erstellt
+// pAppState bsp. Gamestate oder Menustate werden ueber das Makro erstellt
 // T steht z.B. fuer Menustate, die Klasse wird verknuepft mit dem AppstateListner und somit mit dem AppStateManager, welcher alle States verwaltet
 // parent ist der AppStateManager, d.h. der AppStateManager ist der Vater vom aktuellen Zustand (MenuState, PauseState, GameState)
 

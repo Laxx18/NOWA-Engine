@@ -3935,7 +3935,19 @@ namespace NOWA
             this->setDucked(false == this->duckedOnce);
             this->duckToggleCooldown = 0.25f;
         }
-        this->duckKeyWasDown = duckKeyDown;
+        // Ducking in a jump: the press in the air can not start the duck yet (see mayStartDucking), and it used to be consumed there anyway -
+        // duckKeyWasDown became true, so holding the key until the landing never produced a new edge and the player stayed standing (a
+        // friend of Lax found it). Now, as long as the player is really in the air and not ducked, a held key does not count as 'was down',
+        // so the very first frame on the ground sees the edge and ducks. reallyInAir instead of inAir: on a block edge 'inAir' flickers
+        // while standing, which would turn a held key into new edges and toggle the duck on and off.
+        if (true == reallyInAir && false == this->duckedOnce)
+        {
+            this->duckKeyWasDown = false;
+        }
+        else
+        {
+            this->duckKeyWasDown = duckKeyDown;
+        }
 
         // Walking away ends the duck: the up key, or a sideways key, which then simply walks on normally.
         // Attention: deliberately NOT 'inAir'. Shrinking the collision hull lifts the body off the ground for a moment, so the state

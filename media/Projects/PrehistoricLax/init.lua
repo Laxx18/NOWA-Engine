@@ -34,6 +34,10 @@ AppStateManager:getScriptEventManager():registerEvent("EnemyVulnerableEvent");
 -- (enemyId, sourcePosition, strengthFactor, knockbackHorizontal, knockbackUp, onlyGrounded). The player's script
 -- deals the damage, see onBossStrike in PrehistoricLax.lua.
 AppStateManager:getScriptEventManager():registerEvent("BossStrikeEvent");
+-- Sent by a boss script, when the boss fight is won (the last cat, the last brachio head ...), instead of opening the gates itself
+-- (bossName). The player's script plays the victory jingle and pose and opens the gates afterwards, see BOSS_VICTORY and VictoryState
+-- in PrehistoricLax.lua.
+AppStateManager:getScriptEventManager():registerEvent("BossDefeatedEvent");
 -- Sent by the player's script when a thrown object (a crate, see CARRY) hits an enemy (enemyId, hitDirection, damageFactor,
 -- knockbackFactor, hitPosition). WeaponStick.lua deals the damage, so the energy of the enemies is kept in one place.
 AppStateManager:getScriptEventManager():registerEvent("ThrownObjectHitEvent");
@@ -2676,6 +2680,10 @@ LEVEL_MUSIC_SPEED =
 {
     ["AJ_ShinyBirds_GothicHalloweenRock.ogg"] = 0.75
 };
+-- A slower level music (LEVEL_MUSIC_SPEED below 1, e.g. the boss music) plays at normal speed (1), while the player has only this part
+-- of his max energy left or less (0.1 = 10 %). Back to its own speed, when he heals, or when he is broken (energy 0) and respawns.
+-- Lax 2026-12-20.
+LEVEL_MUSIC_LOW_ENERGY_FRACTION = 0.1;
 -- Attention: the menu music is NOT here, it is set in C++ (MenuStateMyGui.cpp, "Lines Of Code.ogg"). A cutscene state plays its own music.
 
 -- Cutscenes that run once, before the first talk to an NPC ('Talk' verb, talkToNpc in PrehistoricLax.lua).
@@ -3315,6 +3323,50 @@ function setBossDefeated(bossName)
     setWorldFlag("Boss_" .. bossName);
     -- A boss can be part of the mysteries of its level (e.g. Level11: the mammoth and the yellow key).
     updateLevelMysteries();
+end
+
+-- The boss fight is won (BossDefeatedEvent, see VictoryState in PrehistoricLax.lua): first the jingle, Lax can not move and cheers in the
+-- air with his arms up (the jump pose, like in the antigravity), then the gates of the arena (Category BossAreaDoor) go up.
+-- Lax 2026-12-20.
+BOSS_VICTORY =
+{
+    -- SimpleSoundComponent on the player in global.scene (AudioJungle "Hard Rock Logo" by Fox-Rock, see THIRD_PARTY_LICENSES.md)
+    soundName = "Victory",
+    -- How long Lax cheers and can not move; the gates open afterwards (the jingle is about 5 s long)
+    time = 5.0,
+    -- His little jump at the start (m/s up), 0 = he stays on the ground
+    hopVelocity = 7.0,
+    -- The pose: an AnimationBlender id (the antigravity pose = ANIM_JUMP_START, "Boy 1 Jump Up1")
+    animation = "ANIM_JUMP_START",
+    -- The level music (the boss music) pauses while the jingle plays and goes on afterwards
+    pauseLevelMusic = true,
+    -- The gates: only the new target into the living slider joint, see BossAreaMechanics.lua
+    doorRate = 2,
+    doorTarget = 5,
+    -- What he says when the gates go up (nothing if empty)
+    lines = { "Yeah! Who is next?", "That's how we do it in the stone age!", "Ha! The way is free." }
+};
+
+-- Opens every gate of the arena (Category BossAreaDoor). Attention: NO setActivated(true) here, the joint is alive since the door closed,
+-- activating would create a new joint that measures from where the door stands now (see BossAreaMechanics.lua). The rate is positive,
+-- the direction comes from the difference between the current position and the target.
+function openBossAreaDoors()
+    local areaDoors = AppStateManager:getGameObjectController():getGameObjectsFromCategory("BossAreaDoor");
+    for key, areaDoor in pairs(areaDoors) do
+        local areaDoorGameObject = AppStateManager:getGameObjectController():castGameObject(areaDoor);
+        local slider = areaDoorGameObject:getJointSliderActuatorComponent();
+        if (nil ~= slider) then
+            slider:setLinearRate(BOSS_VICTORY.doorRate);
+            slider:setTargetPosition(BOSS_VICTORY.doorTarget);
+        end
+    end
+end
+
+-- Called by a boss script when the fight is won: the player's script does the rest (victory, then the gates).
+function sendBossDefeated(bossName)
+    local eventData = {};
+    eventData["bossName"] = bossName or "";
+    AppStateManager:getScriptEventManager():queueEvent(EventType.BossDefeatedEvent, eventData);
 end
 
 -- Pickups that come back every time the level is loaded (TagName). Everything else the player takes is

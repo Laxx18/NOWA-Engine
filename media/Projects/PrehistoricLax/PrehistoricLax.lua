@@ -2657,6 +2657,7 @@ PrehistoricLax["connect"] = function(gameObject)
     playerController:registerLuaState("DialState", DialState);
     playerController:registerLuaState("ShopState", ShopState);
     playerController:registerLuaState("SpinState", SpinState);
+    playerController:registerLuaState("VictoryState", VictoryState);
     playerController:registerLuaState("WheelState", WheelState);
     playerController:registerLuaState("BoredState", BoredState);
 
@@ -2862,6 +2863,8 @@ PrehistoricLax["connect"] = function(gameObject)
     bossStrikeListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.BossStrikeEvent, PrehistoricLax["onBossStrike"]);
     -- Every landed blow on an enemy: hit-stop, poise and anti-air (enemy balance), see onEnemyHitForBalance.
     enemyBalance.hitListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyHitEvent, PrehistoricLax["onEnemyHitForBalance"]);
+    -- A boss fight is won: victory jingle and pose, then the gates, see VictoryState.
+    connectBossVictory();
     enemyBalance.poise = {};
     enemyBalance.attackCounts = {};
     passiveEnemies = {};
@@ -2928,6 +2931,7 @@ PrehistoricLax["disconnect"] = function()
     resetTeleport();
     resetShop();
     resetLuckyStar();
+    resetBossVictory();
     resetHelmetLamp();
     resetBomb();
     resetWeapons();
@@ -6741,6 +6745,22 @@ function getLevelMusicBaseSpeed()
     return speed or 1.0;
 end
 
+-- The speed the level music plays at right now, without the lucky star: getLevelMusicBaseSpeed, but a slower music (boss) plays at
+-- normal speed, while the player has LEVEL_MUSIC_LOW_ENERGY_FRACTION (init.lua) of his max energy left or less. Not while he is broken
+-- (energy 0): the music goes back to its own speed until he respawns with full energy.
+function getLevelMusicSpeed()
+    local baseSpeed = getLevelMusicBaseSpeed();
+    if (baseSpeed >= 1.0 or nil == LEVEL_MUSIC_LOW_ENERGY_FRACTION or nil == energy or nil == level) then
+        return baseSpeed;
+    end
+    local currentEnergy = getEnergy();
+    local maxEnergy = getMaxEnergy(getLevel());
+    if (currentEnergy > 0 and maxEnergy > 0 and currentEnergy <= maxEnergy * LEVEL_MUSIC_LOW_ENERGY_FRACTION) then
+        return 1.0;
+    end
+    return baseSpeed;
+end
+
 -- performAction "useLuckyStar": nothing hurts him for LUCKY_STAR.seconds, he blinks (updateHitReaction) and the music plays faster.
 function useLuckyStar()
     if (true == isLuckyStarActive()) then
@@ -6752,7 +6772,7 @@ function useLuckyStar()
     -- The i-frames of a hit do the rest: canPlayerBeHit and applyDamage skip, the player blinks.
     invulnerableTimer = LUCKY_STAR.seconds;
     blinkTimer = LUCKY_STAR.blinkInterval;
-    setLevelMusicPitch(getLevelMusicBaseSpeed() * LUCKY_STAR.musicPitch);
+    setLevelMusicPitch(getLevelMusicSpeed() * LUCKY_STAR.musicPitch);
     playPlayerMagic(true);
     say(randomLine(LUCKY_STAR.usedLines));
     log("[PrehistoricLax] Lucky star for " .. toString(LUCKY_STAR.seconds) .. " s");
@@ -6761,14 +6781,15 @@ end
 -- Also called in disconnect: setLevelMusicPitch only touches the music, if its pitch differs.
 function endLuckyStar()
     LuckyStar.seconds = 0;
-    setLevelMusicPitch(getLevelMusicBaseSpeed());
+    setLevelMusicPitch(getLevelMusicSpeed());
 end
 
 -- Called every frame in update. Without the star the music plays at its speed from LEVEL_MUSIC_SPEED (every frame, so a piece the
 -- GameState starts after the scene load or as the next of a list gets it too).
+-- getLevelMusicSpeed: also the low energy rule (boss music at normal speed with 10 % energy or less).
 function updateLuckyStar(dt)
     if (LuckyStar.seconds <= 0) then
-        setLevelMusicPitch(getLevelMusicBaseSpeed());
+        setLevelMusicPitch(getLevelMusicSpeed());
         do return end;
     end
     LuckyStar.seconds = LuckyStar.seconds - dt;
@@ -6777,7 +6798,7 @@ function updateLuckyStar(dt)
         endLuckyStar();
         do return end;
     end
-    setLevelMusicPitch(getLevelMusicBaseSpeed() * LUCKY_STAR.musicPitch);
+    setLevelMusicPitch(getLevelMusicSpeed() * LUCKY_STAR.musicPitch);
 end
 
 -- Called in disconnect: the star does not go through a door, the music of the next scene plays normally.
@@ -7104,4 +7125,155 @@ SpinState["exit"] = function(gameObject)
     if (true == animationBlender:isOverlayAnimationActive()) then
         animationBlender:clearOverlayAnimation(ATTACK_BLEND_IN);
     end
+end
+
+---------------------------------------------------------------------------------------------------
+-- Boss victory (BOSS_VICTORY in init.lua, Lax 2026-12-20)
+--
+-- A boss script sends the BossDefeatedEvent when the fight is won (sendBossDefeated in init.lua), instead of opening the gates itself.
+-- First the jingle: Lax can not move and cheers in the air with his arms up (the jump pose, like in the antigravity). Then the gates
+-- go up and he says a line. A state of its own, so nothing hits him meanwhile (canPlayerBeHit only in the walking state).
+-- If he can not cheer right now (broken, talking, knocked back ...), the gates open at once.
+---------------------------------------------------------------------------------------------------
+local BossVictory =
+{
+    listenerId = nil,
+    timer = 0,
+    doorsOpen = true,
+    musicPaused = false
+};
+
+local function pauseLevelMusicForVictory()
+    if (true ~= BOSS_VICTORY.pauseLevelMusic or nil == getLevelMusic) then
+        do return end;
+    end
+    local music = getLevelMusic();
+    if (nil ~= music and true == music:isPlaying()) then
+        music:pause();
+        BossVictory.musicPaused = true;
+    end
+end
+
+local function resumeLevelMusicAfterVictory()
+    if (false == BossVictory.musicPaused) then
+        do return end;
+    end
+    BossVictory.musicPaused = false;
+    if (nil == getLevelMusic) then
+        do return end;
+    end
+    local music = getLevelMusic();
+    if (nil ~= music and true == music:isPaused()) then
+        music:play();
+    end
+end
+
+local function playVictorySound(activated)
+    if (nil == prehistoricLax) then
+        do return end;
+    end
+    local sound = prehistoricLax:getSimpleSoundComponentFromName(BOSS_VICTORY.soundName);
+    if (nil == sound) then
+        log("[PrehistoricLax] Boss victory: no SimpleSound '" .. BOSS_VICTORY.soundName .. "' on the player (global.scene)");
+        do return end;
+    end
+    -- Off first, so the jingle starts again from the beginning at the next boss (the component stays activated after a one-shot).
+    sound:setActivated(false);
+    if (true == activated) then
+        sound:setActivated(true);
+    end
+end
+
+-- The end of the victory: the gates go up, the music goes on. Only once per won fight.
+local function finishBossVictory(sayLine)
+    if (true == BossVictory.doorsOpen) then
+        do return end;
+    end
+    BossVictory.doorsOpen = true;
+    openBossAreaDoors();
+    resumeLevelMusicAfterVictory();
+    if (true == sayLine and nil ~= BOSS_VICTORY.lines and #BOSS_VICTORY.lines > 0) then
+        say(randomLine(BOSS_VICTORY.lines));
+    end
+end
+
+PrehistoricLax["onBossDefeated"] = function(eventData)
+    log("[PrehistoricLax] Boss defeated: " .. toString(eventData["bossName"]));
+    BossVictory.doorsOpen = false;
+    BossVictory.timer = 0;
+
+    if (nil ~= playerController and getEnergy() > 0 and true == playerController:isInState("WalkingStateJumpNRun")) then
+        playerController:requestState("VictoryState");
+        do return end;
+    end
+
+    -- He can not cheer now: at least the jingle, and the gates at once.
+    pauseLevelMusicForVictory();
+    playVictorySound(true);
+    finishBossVictory(false);
+end
+
+-- Called in connect.
+function connectBossVictory()
+    BossVictory.timer = 0;
+    BossVictory.doorsOpen = true;
+    BossVictory.musicPaused = false;
+    BossVictory.listenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.BossDefeatedEvent, PrehistoricLax["onBossDefeated"]);
+end
+
+-- Called in disconnect: a fight won right before a scene change still opens nothing anymore, the music of the next scene is not held.
+function resetBossVictory()
+    if (nil ~= BossVictory.listenerId) then
+        AppStateManager:getScriptEventManager():removeEventListener(BossVictory.listenerId);
+        BossVictory.listenerId = nil;
+    end
+    BossVictory.doorsOpen = true;
+    resumeLevelMusicAfterVictory();
+end
+
+VictoryState = { };
+
+VictoryState["enter"] = function(gameObject)
+    stopAttack();
+    playerController:lockMovement("victory", true);
+    BossVictory.timer = 0;
+
+    pauseLevelMusicForVictory();
+    playVictorySound(true);
+
+    local animationId = AnimationBlender[BOSS_VICTORY.animation] or AnimationBlender.ANIM_JUMP_START;
+    animationBlender:blend5(animationId, AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, false);
+
+    -- The little jump of joy: ONE impulse up, the horizontal velocity is held at 0 (holdPlayerInPlace keeps the vertical part).
+    local physicsComponent = playerController:getPhysicsComponent();
+    if (BOSS_VICTORY.hopVelocity > 0) then
+        physicsComponent:applyRequiredForceForJumpVelocity(Vector3(0, BOSS_VICTORY.hopVelocity, 0));
+    else
+        holdPlayerInPlace();
+    end
+end
+
+VictoryState["execute"] = function(gameObject, dt)
+    -- The first frame: the jump impulse must not be overwritten by the latched velocity of the walking state.
+    if (BossVictory.timer > 0) then
+        holdPlayerInPlace();
+    end
+    -- Plays the pose once and holds its last frame (arms up).
+    if (false == animationBlender:isComplete()) then
+        animationBlender:addTime(dt * playerController:getAnimationSpeed() / animationBlender:getLength(), "PlayerControllerJumpNRunComponent");
+    end
+
+    BossVictory.timer = BossVictory.timer + dt;
+    if (BossVictory.timer >= BOSS_VICTORY.time) then
+        playerController:requestState("WalkingStateJumpNRun");
+    end
+end
+
+VictoryState["exit"] = function(gameObject)
+    -- On a scene change the state is left from the C++ disconnect, after the disconnect of this script, see TeleportState.
+    if (nil == playerController) then
+        do return end;
+    end
+    playerController:lockMovement("victory", false);
+    finishBossVictory(true);
 end

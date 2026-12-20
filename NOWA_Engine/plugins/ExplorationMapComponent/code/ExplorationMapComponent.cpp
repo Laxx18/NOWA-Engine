@@ -345,6 +345,7 @@ namespace NOWA
         cancelCaption("Cancel"),
         builtMode(MapMode::HIDDEN),
         viewRoot(nullptr),
+        viewUiRoot(nullptr),
         viewContent(nullptr),
         completionTextBox(nullptr),
         cursorTextBox(nullptr),
@@ -1513,12 +1514,18 @@ namespace NOWA
 
     void ExplorationMapComponent::destroyView(void)
     {
+        if (nullptr != this->viewUiRoot)
+        {
+            // Buttons and marker editor of the full map, destroys all children as well.
+            MyGUI::Gui::getInstancePtr()->destroyWidget(this->viewUiRoot);
+        }
         if (nullptr != this->viewRoot)
         {
             // Destroys all children as well.
             MyGUI::Gui::getInstancePtr()->destroyWidget(this->viewRoot);
         }
 
+        this->viewUiRoot = nullptr;
         this->viewRoot = nullptr;
         this->viewContent = nullptr;
         this->completionTextBox = nullptr;
@@ -1595,7 +1602,8 @@ namespace NOWA
         }
         else
         {
-            rootCoord = MyGUI::IntCoord(static_cast<int>(0.05f * viewWidth), static_cast<int>(0.07f * viewHeight), static_cast<int>(0.9f * viewWidth), static_cast<int>(0.86f * viewHeight));
+            // Ends at 90 % of the height: the HUD at the bottom (energy, inventory) must not lie under the buttons of the map.
+            rootCoord = MyGUI::IntCoord(static_cast<int>(0.05f * viewWidth), static_cast<int>(0.07f * viewHeight), static_cast<int>(0.9f * viewWidth), static_cast<int>(0.83f * viewHeight));
             this->viewCellPixels = std::max(4, static_cast<int>(static_cast<Ogre::Real>(this->fullMapCellPixels->getUInt()) * this->fullMapZoom));
         }
 
@@ -1862,13 +1870,21 @@ namespace NOWA
                 button->eventMouseButtonClick += MyGUI::newDelegate(this, &ExplorationMapComponent::onEditButtonClicked);
                 return button;
             };
-            createButton(root, MyGUI::IntCoord(rootCoord.width - 14 - 130, rootCoord.height - 42, 130, 32), this->removeMarkerCaption, "remove");
-            createButton(root, MyGUI::IntCoord(rootCoord.width - 14 - 270, rootCoord.height - 42, 130, 32), this->setMarkerCaption, "set");
+            // Buttons and editor in a top level widget of their own (layer "Popup", same rectangle as the map), see viewUiRoot in the header:
+            // as children of the map root they were drawn under the map background (faint buttons) and under its texts and icons (room name and
+            // cursor over the editor). Without mouse focus but with inherits pick, so only its children take the clicks, the map below the rest.
+            MyGUI::ImageBox* uiRoot = MyGUI::Gui::getInstancePtr()->createWidget<MyGUI::ImageBox>("ImageBox", rootCoord, MyGUI::Align::Default, "Popup");
+            uiRoot->setNeedMouseFocus(false);
+            uiRoot->setInheritsPick(true);
+            this->viewUiRoot = uiRoot;
 
-            // Marker editor in the middle, hidden until a marker is set. Created last, so it lies on top of everything.
+            createButton(uiRoot, MyGUI::IntCoord(rootCoord.width - 14 - 130, rootCoord.height - 42, 130, 32), this->removeMarkerCaption, "remove");
+            createButton(uiRoot, MyGUI::IntCoord(rootCoord.width - 14 - 270, rootCoord.height - 42, 130, 32), this->setMarkerCaption, "set");
+
+            // Marker editor in the middle, hidden until a marker is set.
             const int panelWidth = 460;
             const int panelHeight = 170;
-            MyGUI::ImageBox* panel = root->createWidget<MyGUI::ImageBox>("ImageBox", MyGUI::IntCoord((rootCoord.width - panelWidth) / 2, (rootCoord.height - panelHeight) / 2, panelWidth, panelHeight), MyGUI::Align::Default);
+            MyGUI::ImageBox* panel = uiRoot->createWidget<MyGUI::ImageBox>("ImageBox", MyGUI::IntCoord((rootCoord.width - panelWidth) / 2, (rootCoord.height - panelHeight) / 2, panelWidth, panelHeight), MyGUI::Align::Default);
             // Takes the clicks on its background, so they do not move the cursor below it.
             panel->setNeedMouseFocus(true);
             this->markerEditPanel = panel;

@@ -1174,14 +1174,10 @@ Sabertooth["onEnemyDead"] = function(eventData)
 
     AppStateManager:getGameObjectController():deleteDelayedGameObject(cat.id, cat.profile.deathDeleteDelay);
 
-    -- The last cat: the gates go up, the way to the pedestal with the red key and back (see BossAreaMechanics.lua).
+    -- The last cat: victory jingle and pose of the player, then the gates go up, the way to the pedestal with the red key and back
+    -- (BOSS_VICTORY and VictoryState in PrehistoricLax.lua). Only once, after both cats.
     if (0 == getAliveCount()) then
-        local areaDoors = AppStateManager:getGameObjectController():getGameObjectsFromCategory("BossAreaDoor");
-        for key, areaDoor in pairs(areaDoors) do
-            local areaDoorGameObject = AppStateManager:getGameObjectController():castGameObject(areaDoor);
-            areaDoorGameObject:getJointSliderActuatorComponent():setLinearRate(2);
-            areaDoorGameObject:getJointSliderActuatorComponent():setTargetPosition(5);
-        end
+        sendBossDefeated("Sabertooth");
     end
 end
 
