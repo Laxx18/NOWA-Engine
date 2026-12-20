@@ -95,8 +95,15 @@ Elephant["onEnemyHit"] = function(eventData)
         do return end;
     end
 	
-    -- Restarted on every hit, so a second blow extends the reaction instead of cutting it off.
-    damageTimer = startEnemyDamageAnimation(animationBlender, profile, elephant);
+    -- Hit from the front (profile.frontCounter): no flinch, it strikes back at once (onEnemyHitForBalance in PrehistoricLax.lua). The flinch
+    -- would blend its locomotion over the counter blow when it ends. Only the hurt sound.
+    local hitFromFront = nil ~= profile.frontCounter and nil ~= isEnemyFacingPlayer and true == isEnemyFacingPlayer(elephant);
+    -- Only the first hit flinches it (Lax 2026-12-20: every hit restarted the flinch, three free hits in a row).
+    if (damageTimer <= 0 and false == hitFromFront) then
+        damageTimer = startEnemyDamageAnimation(animationBlender, profile, elephant);
+    else
+        playEnemyHurtSound(elephant);
+    end
 
     showEnergyBar(eventData["remainingEnergy"]);
 end

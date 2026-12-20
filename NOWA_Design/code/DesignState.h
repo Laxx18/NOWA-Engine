@@ -103,16 +103,22 @@ private:
     void stepCameraSpeed(int steps);
 
     /**
-     * @brief Planet camera on/off (button 'Planet' or Ctrl + Shift + G). On: the center of the selected game object (or of the game object in the middle of the screen)
-     *        is baked as planet center. Up is then always the direction from that center to the camera: the camera is levelled to it at once, keeps level while flying
-     *        around the planet and rotates around that up, so navigating on the side or below the planet feels like on flat ground.
+     * @brief Planet camera on/off (button 'Planet' or Ctrl + Shift + G). On: the current camera orientation is baked as the editor coordinate system,
+     *        as if the camera rotation were 0 0 0 now. The up axis of the camera at that moment is the up axis for rotating, until the mode is switched off.
+     *        So e.g. on the side or below a planet everything can be placed and navigated like on flat ground. The camera is not turned when switching on.
      */
     void togglePlanetCamera(void);
 
     /**
-     * @brief Per render frame in planet camera mode: carries the camera orientation along with the changing local up (parallel transport), so the horizon stays level.
+     * @brief Per render frame in planet camera mode: keeps the baked up axis on the active camera behavior (a new behavior, e.g. after a scene change, starts with world up).
      */
     void updatePlanetCamera(void);
+
+    /**
+     * @brief Applies the camera speed again, if the active camera behavior has changed (new scene, simulation stopped, camera re-created).
+     *        A new behavior starts with its default speed, so the speed buttons seemed to do nothing.
+     */
+    void updateCameraSpeedTarget(void);
 
 private:
     // Event delegates
@@ -218,11 +224,13 @@ private:
     // Camera rotation around the up axis of the selected game object (e.g. planets). Toggled with Ctrl + Shift + G only, never by Alt
     // (Alt is grid snapping and switched this mode on unnoticed).
     bool targetCoordinateSystemModeActive = false;
-    // Planet center baked when the planet camera was switched on (it does not follow the selection, which changes while placing objects)
+    // Not used anymore since the planet camera bakes the camera orientation (kept, so that nothing else changes)
     Ogre::Vector3 planetCenter = Ogre::Vector3::ZERO;
-    // Local up of the last frame, for the parallel transport of the camera orientation
+    // Up axis baked when the planet camera was switched on (the camera up at that moment)
     Ogre::Vector3 planetLastUp = Ogre::Vector3::UNIT_Y;
     bool planetLastUpValid = false;
+    // Camera behavior, that got the camera speed last time (see updateCameraSpeedTarget)
+    NOWA::BaseCamera* cameraSpeedBehavior = nullptr;
     bool statusBarVisible = true;
 
     // Sorted ids of the selection right after the last left mouse press. The properties panel is only rebuilt, if the selection changed.

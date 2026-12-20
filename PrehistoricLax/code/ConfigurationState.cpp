@@ -653,7 +653,7 @@ void ConfigurationState::createBackgroundMusic(void)
     AppState* menuState = AppStateManager::getSingletonPtr()->findByName("MenuState");
     Ogre::SceneManager* menuSceneManager = menuState->getSceneManager();
     // this->menuMusic = OgreALModule::getInstance()->getSound(menuSceneManager, "MainGameObject_Menu - Mossgate Sanctuary.ogg");
-    this->menuMusic = OgreALModule::getInstance()->getSound(menuSceneManager, "MainGameObject_Menu - The Great Paper Airplane.ogg");
+    this->menuMusic = OgreALModule::getInstance()->getSound(menuSceneManager, "MainGameObject_AJ_HotLoops_CartoonFunnyComedy.ogg");
     this->soundMusic = OgreALModule::getInstance()->createSound(this->sceneManager, "Click", "Click.wav");
 }
 

@@ -37,6 +37,7 @@
 #define _OGREAL_SOUND_MANAGER_H_
 
 #include <algorithm>
+#include <functional>
 #include <map>
 #include <vector>
 
@@ -110,6 +111,24 @@ namespace OgreAL
 		SoundManager(Ogre::SceneManager* sceneMgr, const Ogre::String& deviceName = "", int maxNumSources = 100);
 		/** Standard Destructor. */
 		virtual ~SoundManager();
+		/**
+		 * Filter for every opened sound file stream.
+		 * Gets the stream as opened from the resource system and returns the stream that is used to decode the sound:
+		 * either the same stream (rewound to the start), or a new one, e.g. a decrypted Ogre::MemoryDataStream for encrypted files of a deployed game.
+		 */
+		typedef std::function<Ogre::DataStreamPtr(const Ogre::DataStreamPtr&)> SoundStreamFilter;
+		/**
+		 * Sets the filter for every opened sound file stream, see SoundStreamFilter. Set it once before any sound is created.
+		 * @param filter The filter, or an empty function to disable filtering.
+		 */
+		static void setSoundStreamFilter(const SoundStreamFilter& filter);
+		/**
+		 * Opens the sound file from the Ogre resource system and passes it through the sound stream filter, if one is set.
+		 * All sound files (also the spectrum analysis streams) must be opened via this function.
+		 * @param fileName The file name of the sound resource.
+		 * @return The stream to decode the sound from.
+		 */
+		static Ogre::DataStreamPtr openSoundStream(const Ogre::String& fileName);
 		/** Returns the SoundManager singleton object */
 		static SoundManager& getSingleton();
 		/** Returns a pointer to the SoundManager singleton object */

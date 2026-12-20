@@ -35,6 +35,7 @@
 
 #include "OgreALException.h"
 #include "OgreALWavSound.h"
+#include "OgreALSoundManager.h"
 
 namespace OgreAL
 {
@@ -292,9 +293,8 @@ namespace OgreAL
 
 			if (nullptr == mSpectrumParameter)
 			{
-				Ogre::ResourceGroupManager* groupManager = Ogre::ResourceGroupManager::getSingletonPtr();
-				Ogre::String group = groupManager->findGroupContainingResource(mSoundStream->getName());
-				mSpectrumSoundStream = groupManager->openResource(mSoundStream->getName(), group);
+				// Opened via the sound manager, so that e.g. encrypted files of a deployed game are decrypted
+				mSpectrumSoundStream = SoundManager::openSoundStream(mSoundStream->getName());
 
 				// mBufferSize * 4 = samples per second
 				mAudioProcessor = new AudioProcessor(static_cast<int>(arraySize), mFreq, mSpectrumNumberOfBands,

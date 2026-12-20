@@ -661,6 +661,38 @@ namespace OgreAL
 		}
 	}
 
+	namespace
+	{
+		SoundManager::SoundStreamFilter& soundStreamFilterInstance()
+		{
+			static SoundManager::SoundStreamFilter filter;
+			return filter;
+		}
+	}
+
+	void SoundManager::setSoundStreamFilter(const SoundStreamFilter& filter)
+	{
+		soundStreamFilterInstance() = filter;
+	}
+
+	Ogre::DataStreamPtr SoundManager::openSoundStream(const Ogre::String& fileName)
+	{
+		Ogre::ResourceGroupManager* groupManager = Ogre::ResourceGroupManager::getSingletonPtr();
+		const Ogre::String group = groupManager->findGroupContainingResource(fileName);
+		Ogre::DataStreamPtr soundStream = groupManager->openResource(fileName, group);
+
+		const SoundStreamFilter& filter = soundStreamFilterInstance();
+		if (filter && soundStream)
+		{
+			Ogre::DataStreamPtr filteredStream = filter(soundStream);
+			if (filteredStream)
+			{
+				return filteredStream;
+			}
+		}
+		return soundStream;
+	}
+
 	Ogre::StringVector SoundManager::getDeviceList()
 	{
 		const ALCchar* deviceList = alcGetString(NULL, ALC_DEVICE_SPECIFIER);

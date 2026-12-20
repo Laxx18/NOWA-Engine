@@ -102,8 +102,9 @@ Coyote["disconnect"] = function()
     recentHitTimer = 0;
 end
 
--- A non lethal hit: the coyote flinches. Only the retreatAfterHits-th hit in a row (within ENEMY_COMBAT.poiseWindow) makes it turn around
--- and run to the waypoint it is coming from (enemy balance 2026-12-07, formerly on every hit).
+-- A non lethal hit: the coyote flinches. The retreatAfterHits-th hit in a row (within ENEMY_COMBAT.poiseWindow) makes it turn around
+-- and run to the waypoint it is coming from. Only ONCE per series (Lax 2026-12-20): further hits of the same series do not turn it back
+-- to the player again. The series ends after ENEMY_COMBAT.poiseWindow without a hit (update).
 Coyote["onEnemyHit"] = function(eventData)
     if (eventData["enemyId"] ~= coyoteId) then
         do return end;
@@ -112,8 +113,7 @@ Coyote["onEnemyHit"] = function(eventData)
     showEnergyBar(eventData["remainingEnergy"]);
     recentHits = recentHits + 1;
     recentHitTimer = ENEMY_COMBAT.poiseWindow;
-    if (recentHits >= (profile.retreatAfterHits or 1)) then
-        recentHits = 0;
+    if (recentHits == (profile.retreatAfterHits or 1)) then
         coyote:getAiPathFollowComponent():turnAround();
     end
 

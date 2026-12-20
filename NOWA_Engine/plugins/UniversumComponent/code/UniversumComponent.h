@@ -1026,6 +1026,9 @@ namespace NOWA
         bool shadowsConfiguredForSurface;
         bool landingContactActive;
         float landingContactTimer;
+        // Blocked landing: position where the ship last moved, and how long it has not moved since (see LANDING in updateLanding)
+        Ogre::Vector3 landingStallPosition = Ogre::Vector3::ZERO;
+        float landingStallTimer = 0.0f;
         Ogre::Real surfaceBlend;
 
         Ogre::Vector3 currentAmbientUpper;

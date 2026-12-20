@@ -588,8 +588,9 @@ void DesignState::setupMyGUIWidgets(void)
         {
             this->planetCameraButton->setStateSelected(false);
             this->planetCameraButton->setNeedToolTip(true);
-            this->planetCameraButton->setUserString("tooltip", "Planet camera (Ctrl + Shift + G): select the planet (or look at it) and switch on. Up is then always away from the planet center, "
-                                                               "so the camera stays level on every side of the planet. Use place mode 'Stack orientated' to align objects to the surface.");
+            this->planetCameraButton->setUserString("tooltip", "Planet camera (Ctrl + Shift + G): bakes the current camera orientation as the coordinate system, as if the rotation were 0 0 0 now. "
+                                                               "Move and rotate like on flat ground, e.g. on the side of a planet. Switch off and on again to bake a new orientation. "
+                                                               "Use place mode 'Stack orientated' to align objects to the surface.");
             this->planetCameraButton->eventToolTip += MyGUI::newDelegate(MyGUIHelper::getInstance(), &MyGUIHelper::notifyToolTip);
             this->planetCameraButton->eventMouseButtonClick += MyGUI::newDelegate(this, &DesignState::buttonHit);
         }
@@ -2157,6 +2158,9 @@ void DesignState::renderUpdate(Ogre::Real dt)
 
     auto* cameraManager = NOWA::AppStateManager::getSingletonPtr()->getCameraManager();
 
+    // The camera speed belongs to the camera behavior: re-apply it, when the behavior has changed (new scene, camera re-created)
+    this->updateCameraSpeedTarget();
+
     bool isSimulating = this->gameObjectController->getIsSimulating();
 
     if (false == isSimulating && nullptr != focusWidget && false == ms.buttonDown(OIS::MB_Right))
@@ -2189,17 +2193,9 @@ void DesignState::renderUpdate(Ogre::Real dt)
             auto* cameraManager = NOWA::AppStateManager::getSingletonPtr()->getCameraManager();
             auto* behavior = cameraManager->getActiveCameraBehavior(cameraManager->getActiveCamera());
 
-            if (true == this->targetCoordinateSystemModeActive)
+            if (true == this->targetCoordinateSystemModeActive && true == this->planetLastUpValid)
             {
-                // Planet camera: up is the direction from the baked planet center to the camera. Before, the up axis of the SELECTED game object was used:
-                // wrong on the side of a sphere, and it changed with every newly placed (selected) object.
-                Ogre::Vector3 localUp = this->camera->getPositionForViewUpdate() - this->planetCenter;
-                if (localUp.squaredLength() > 1e-8f)
-                {
-                    localUp.normalise();
-                    this->planetLastUp = localUp;
-                    this->planetLastUpValid = true;
-                }
+                // Planet camera: rotate around the baked up axis (the camera up when the mode was switched on), like around world up at 0 0 0
                 behavior->setGravityDirection(-this->planetLastUp);
             }
             else
@@ -2226,11 +2222,15 @@ void DesignState::setCameraSpeedPercent(Ogre::Real percent)
     this->cameraSpeedPercent = percent;
     this->cameraMoveSpeed = this->cameraBaseSpeed * percent / 100.0f;
 
-    auto cameraBehavior = NOWA::AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCameraBehavior(this->camera);
+    // Attention: the active camera, not this->camera. this->camera is only updated on a project manipulation; after e.g. a stopped simulation or a scene loaded
+    // via the GameProgressModule it can be an old camera, then the speed went to a behavior that is not used anymore.
+    auto* cameraManager = NOWA::AppStateManager::getSingletonPtr()->getCameraManager();
+    auto cameraBehavior = cameraManager->getActiveCameraBehavior(cameraManager->getActiveCamera());
     if (nullptr != cameraBehavior)
     {
         cameraBehavior->setMoveSpeed(this->cameraMoveSpeed);
     }
+    this->cameraSpeedBehavior = cameraBehavior;
 
     Ogre::String caption;
     if (percent < 10.0f)
@@ -2310,7 +2310,8 @@ void DesignState::stepCameraSpeed(int steps)
 void DesignState::togglePlanetCamera(void)
 {
     auto* cameraManager = NOWA::AppStateManager::getSingletonPtr()->getCameraManager();
-    auto* behavior = cameraManager->getActiveCameraBehavior(this->camera);
+    Ogre::Camera* activeCamera = cameraManager->getActiveCamera();
+    auto* behavior = cameraManager->getActiveCameraBehavior(activeCamera);
 
     MyGUI::Button* planetCameraButton = this->planetCameraButton;
 
@@ -2336,83 +2337,24 @@ void DesignState::togglePlanetCamera(void)
         return;
     }
 
-    // Bake the planet center: the selected game object, else the game object in the middle of the screen
-    bool centerFound = false;
-    Ogre::Vector3 center = Ogre::Vector3::ZERO;
-    Ogre::String centerName;
-
-    if (nullptr != this->editorManager)
+    if (nullptr == activeCamera)
     {
-        const auto& selectedGameObjects = this->editorManager->getSelectionManager()->getSelectedGameObjects();
-        if (false == selectedGameObjects.empty() && nullptr != selectedGameObjects.cbegin()->second.gameObject)
-        {
-            center = selectedGameObjects.cbegin()->second.gameObject->getPosition();
-            centerName = selectedGameObjects.cbegin()->second.gameObject->getName();
-            centerFound = true;
-        }
-    }
-
-    if (false == centerFound && nullptr != this->selectQuery)
-    {
-        Ogre::Window* renderWindow = NOWA::Core::getSingletonPtr()->getOgreRenderWindow();
-        const int mX = static_cast<int>(renderWindow->getWidth() / 2);
-        const int mY = static_cast<int>(renderWindow->getHeight() / 2);
-
-        Ogre::MovableObject* movableObject = nullptr;
-        Ogre::Vector3 result = Ogre::Vector3::ZERO;
-        Ogre::Real closestDistance = 0.0f;
-        Ogre::Vector3 normal = Ogre::Vector3::ZERO;
-
-        if (true == NOWA::MathHelper::getInstance()->getRaycastFromPoint(mX, mY, this->camera, renderWindow, this->selectQuery, result, (size_t&)movableObject, closestDistance, normal, nullptr, false))
-        {
-            if (nullptr != movableObject && nullptr != movableObject->getParentNode())
-            {
-                center = movableObject->getParentNode()->_getDerivedPositionUpdated();
-                centerName = movableObject->getName();
-                centerFound = true;
-            }
-        }
-    }
-
-    if (false == centerFound)
-    {
-        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DesignState] Planet camera: no planet found. Select the planet or look at it, then switch the planet camera on.");
         return;
     }
 
-    Ogre::Vector3 up = this->camera->getPositionForViewUpdate() - center;
+    // Bake the coordinate system: the camera as it is now counts as rotation 0 0 0. Its up axis is the up axis for rotating from now on.
+    // Attention: the camera is NOT turned here. Before, it was levelled to the direction from a planet center to the camera: on the side of a planet,
+    // looking at it, that turned the camera by 90 degrees at once, and rotating around that axis felt like a roll.
+    Ogre::Vector3 up = activeCamera->getOrientationForViewUpdate() * Ogre::Vector3::UNIT_Y;
     if (up.squaredLength() < 1e-8f)
     {
-        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DesignState] Planet camera: the camera is in the planet center, move it out first.");
         return;
     }
     up.normalise();
 
-    this->planetCenter = center;
     this->planetLastUp = up;
     this->planetLastUpValid = true;
     this->targetCoordinateSystemModeActive = true;
-
-    // Level the camera to the local up once (remove the roll), keeping the view direction.
-    const Ogre::Quaternion orientation = this->camera->getOrientationForViewUpdate();
-    const Ogre::Vector3 forward = (orientation * Ogre::Vector3::NEGATIVE_UNIT_Z).normalisedCopy();
-    Ogre::Vector3 right = forward.crossProduct(up);
-    if (right.squaredLength() < 1e-4f)
-    {
-        // Looking straight down (top down) or up: keep the current right vector, only flattened onto the local horizon
-        right = orientation * Ogre::Vector3::UNIT_X;
-        right = right - up * up.dotProduct(right);
-    }
-    if (right.squaredLength() > 1e-8f)
-    {
-        right.normalise();
-        Ogre::Vector3 cameraUp = right.crossProduct(forward);
-        cameraUp.normalise();
-        Ogre::Quaternion levelled;
-        levelled.FromAxes(right, cameraUp, -forward);
-        levelled.normalise();
-        NOWA::GraphicsModule::getInstance()->updateCameraOrientation(this->camera, levelled);
-    }
 
     if (nullptr != behavior)
     {
@@ -2428,7 +2370,7 @@ void DesignState::togglePlanetCamera(void)
     };
     NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "DesignState::togglePlanetCamera on");
 
-    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[DesignState] Planet camera: on, center: " + Ogre::StringConverter::toString(center) + " (" + centerName + ")");
+    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[DesignState] Planet camera: on, baked up axis: " + Ogre::StringConverter::toString(up));
 }
 
 void DesignState::updatePlanetCamera(void)
@@ -2438,29 +2380,22 @@ void DesignState::updatePlanetCamera(void)
         return;
     }
 
-    Ogre::Vector3 up = this->camera->getPositionForViewUpdate() - this->planetCenter;
-    if (up.squaredLength() < 1e-8f)
-    {
-        return;
-    }
-    up.normalise();
-
-    // Parallel transport: rotate the camera by the same rotation, that turned the local up since the last frame. So looking down stays looking down,
-    // looking at the horizon stays at the horizon, wherever the camera flies around the planet - like navigating over a flat level.
-    const Ogre::Quaternion delta = this->planetLastUp.getRotationTo(up);
-    if (Ogre::Math::Abs(delta.w) < 0.9999999f)
-    {
-        Ogre::Quaternion newOrientation = delta * this->camera->getOrientationForViewUpdate();
-        newOrientation.normalise();
-        NOWA::GraphicsModule::getInstance()->updateCameraOrientation(this->camera, newOrientation);
-    }
-
-    this->planetLastUp = up;
-
-    auto* behavior = NOWA::AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCameraBehavior(this->camera);
+    // The baked up axis stays fixed (no parallel transport anymore, the camera is never turned by the planet mode itself)
+    auto* cameraManager = NOWA::AppStateManager::getSingletonPtr()->getCameraManager();
+    auto* behavior = cameraManager->getActiveCameraBehavior(cameraManager->getActiveCamera());
     if (nullptr != behavior)
     {
-        behavior->setGravityDirection(-up);
+        behavior->setGravityDirection(-this->planetLastUp);
+    }
+}
+
+void DesignState::updateCameraSpeedTarget(void)
+{
+    auto* cameraManager = NOWA::AppStateManager::getSingletonPtr()->getCameraManager();
+    auto* behavior = cameraManager->getActiveCameraBehavior(cameraManager->getActiveCamera());
+    if (nullptr != behavior && behavior != this->cameraSpeedBehavior)
+    {
+        this->setCameraSpeedPercent(this->cameraSpeedPercent);
     }
 }
 

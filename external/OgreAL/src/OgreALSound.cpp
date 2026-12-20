@@ -1662,9 +1662,8 @@ namespace OgreAL
 
 		// By this stage we are either streaming and need to load a new copy of the file or
 		// we are not streaming but do not have the buffer. Open the file.
-		Ogre::ResourceGroupManager* groupManager = Ogre::ResourceGroupManager::getSingletonPtr();
-		Ogre::String group = groupManager->findGroupContainingResource(fileName);
-		Ogre::DataStreamPtr soundData = groupManager->openResource(fileName, group);
+		// Opened via the sound manager, so that e.g. encrypted files of a deployed game are decrypted
+		Ogre::DataStreamPtr soundData = SoundManager::openSoundStream(fileName);
 
 		// If we identify the file as an OGG sound, create an OGG instance.
 		if (fileName.find(".ogg") != std::string::npos || fileName.find(".OGG") != std::string::npos)

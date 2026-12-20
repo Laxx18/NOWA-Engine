@@ -27,11 +27,11 @@ void MenuState::start(const NOWA::SceneParameter& sceneParameter)
 	this->camera = sceneParameter.mainCamera;
 
 	// this->menuMusic = NOWA::OgreALModule::getInstance()->getSound(this->sceneManager, "MainGameObject_Menu - Mossgate Sanctuary.ogg");
-	this->menuMusic = NOWA::OgreALModule::getInstance()->getSound(this->sceneManager, "MainGameObject_Menu - The Great Paper Airplane.ogg");
+	this->menuMusic = NOWA::OgreALModule::getInstance()->getSound(this->sceneManager, "MainGameObject_AJ_HotLoops_CartoonFunnyComedy.ogg");
 	if (nullptr == this->menuMusic)
 	{
 		// this->menuMusic = NOWA::OgreALModule::getInstance()->createSound(this->sceneManager, "MainGameObject_Menu - Mossgate Sanctuary.ogg", "Menu - Mossgate Sanctuary.ogg", true, true);
-		this->menuMusic = NOWA::OgreALModule::getInstance()->createSound(this->sceneManager, "MainGameObject_Menu - The Great Paper Airplane.ogg", "Menu - The Great Paper Airplane.ogg", true, true);
+		this->menuMusic = NOWA::OgreALModule::getInstance()->createSound(this->sceneManager, "MainGameObject_AJ_HotLoops_CartoonFunnyComedy.ogg", "AJ_HotLoops_CartoonFunnyComedy.ogg", true, true);
 		this->menuMusic->play();
 	}
 }

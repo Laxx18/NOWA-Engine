@@ -1,3 +1,10 @@
 # Additional files and folders for the deploy (one per line, folders relative to the media root are copied completely)
 # The translations are only read by C++ (TranslationModule), so the deploy cannot find them in scenes or Lua
 Projects/PrehistoricLax/Translations
+
+# Additional files and folders for the deploy (one per line, folders relative to the media root are copied completely)
+# The translations are only read by C++ (TranslationModule), so the deploy cannot find them in scenes or Lua
+Projects/PrehistoricLax/Translations
+# The menu music is only used by C++ (MenuState, ConfigurationState), the deploy cannot find it in scenes or Lua
+AJ_HotLoops_CartoonFunnyComedy.ogg
+

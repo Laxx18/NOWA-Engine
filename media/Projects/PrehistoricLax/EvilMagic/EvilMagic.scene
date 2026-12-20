@@ -625,7 +625,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="SoundName" data="Level 0 - Blood Chapel Run.ogg"/>
+					<property type="7" name="SoundName" data="AJ_Thesieryj_PowerfulHeroicSportRock.ogg"/>
 					<property type="6" name="Volume" data="100"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="12" name="Loop" data="true"/>

@@ -1292,6 +1292,70 @@ namespace
         return encryptedFiles;
     }
 
+    // Encrypts all music files (.ogg, .wav in a folder named "music", case insensitive) of the deploy, so that licensed music cannot simply be copied out of the game folder
+    // (required by most music licenses, e.g. AudioJungle: the end user must not be able to extract the music). OgreALModule decrypts them when opened.
+    // Sound effects stay plain. The files grow by about one third (base64).
+    size_t encryptDeployedMusicFiles(const fs::path& deployMediaRoot)
+    {
+        size_t encryptedFiles = 0;
+        std::error_code errorCode;
+        for (fs::recursive_directory_iterator it(deployMediaRoot, errorCode), end; it != end; it.increment(errorCode))
+        {
+            if (errorCode)
+            {
+                break;
+            }
+            if (false == it->is_regular_file())
+            {
+                continue;
+            }
+
+            const Ogre::String extension = toLower(it->path().extension().string());
+            if (".ogg" != extension && ".wav" != extension)
+            {
+                continue;
+            }
+
+            bool insideMusicFolder = false;
+            for (const fs::path& part : it->path().parent_path().lexically_relative(deployMediaRoot))
+            {
+                if ("music" == toLower(part.string()))
+                {
+                    insideMusicFolder = true;
+                    break;
+                }
+            }
+            if (false == insideMusicFolder)
+            {
+                continue;
+            }
+
+            Ogre::String content;
+            if (false == readTextFile(it->path(), content) || true == content.empty())
+            {
+                continue;
+            }
+
+            // Already encrypted (e.g. a former deploy into the same folder)
+            if (true == NOWA::Core::getSingletonPtr()->isEncryptedContent(content))
+            {
+                continue;
+            }
+
+            const Ogre::String encryptedContent = NOWA::Core::getSingletonPtr()->encryptContent(content);
+            std::ofstream outFile(it->path(), std::ios::out | std::ios::binary | std::ios::trunc);
+            if (false == outFile.is_open())
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DeployResourceModule] Warning: Could not write encrypted music file: '" + it->path().string() + "'");
+                continue;
+            }
+            outFile.write(encryptedContent.data(), static_cast<std::streamsize>(encryptedContent.size()));
+            outFile.close();
+            encryptedFiles++;
+        }
+        return encryptedFiles;
+    }
+
     bool writePrunedMaterialJson(DeployContext& context, const fs::path& jsonPath, const std::set<Ogre::String>& usedDatablocks, const fs::path& destinationPath)
     {
         // Parse a fresh document to prune (the cached one stays untouched). Note: no Document::CopyFrom, the rapidjson version bundled with Ogre may not have it.
@@ -2439,6 +2503,9 @@ namespace NOWA
             }
         }
 
+        // Music must not be extractable from the deployed game (music licenses), so it is encrypted after everything has been copied
+        const size_t encryptedMusicFiles = encryptDeployedMusicFiles(context.deployMediaRoot);
+
         // 6) Binaries, resources cfg and license files
         copyBinaries(context, projectName, copiedBytes, copiedFiles);
         this->writeDeployedResourcesConfig(projectName, context.deployRoot.string());
@@ -2457,7 +2524,7 @@ namespace NOWA
             "[DeployResourceModule] Deploy finished: " + Ogre::StringConverter::toString(copiedFiles) + " files, " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(copiedBytes / (1024.0 * 1024.0))) + " MB, " +
                 Ogre::StringConverter::toString(context.usedDatablocks.size()) + " datablocks in " + Ogre::StringConverter::toString(prunedJsonFiles) + " material files, " + Ogre::StringConverter::toString(context.meshCount) +
                 " meshes analyzed. Indexed files: " + Ogre::StringConverter::toString(context.fileIndex.size()) + ", script definitions: " + Ogre::StringConverter::toString(context.scriptDefinitionToFile.size()) +
-                ", encrypted Lua/scene files: " + Ogre::StringConverter::toString(encryptedFiles));
+                ", encrypted Lua/scene files: " + Ogre::StringConverter::toString(encryptedFiles) + ", encrypted music files: " + Ogre::StringConverter::toString(encryptedMusicFiles));
 
         size_t listed = 0;
         for (const Ogre::String& missingReference : context.missingFileReferences)

@@ -35,6 +35,7 @@
 
 #include "OgreALException.h"
 #include "OgreALOggSound.h"
+#include "OgreALSoundManager.h"
 
 /*
 ** These next four methods are custom accessor functions to allow the Ogg Vorbis
@@ -240,9 +241,8 @@ namespace OgreAL
 
 			if (nullptr == mSpectrumParameter)
 			{
-				Ogre::ResourceGroupManager* groupManager = Ogre::ResourceGroupManager::getSingletonPtr();
-				Ogre::String group = groupManager->findGroupContainingResource(mSoundStream->getName());
-				mSpectrumSoundStream = groupManager->openResource(mSoundStream->getName(), group);
+				// Opened via the sound manager, so that e.g. encrypted files of a deployed game are decrypted
+				mSpectrumSoundStream = SoundManager::openSoundStream(mSoundStream->getName());
 
 				/*auto locations = groupManager->listResourceFileInfo(group);
 				Ogre::String filePathName;

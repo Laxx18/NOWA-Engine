@@ -351,9 +351,9 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="SoundName" data="Intro maybe - Neon Castle Run.ogg"/>
+					<property type="7" name="SoundName" data="AJ_FoxRock_IndiePopRock.ogg"/>
 					<property type="6" name="Volume" data="100"/>
-					<property type="6" name="Speed" data="0.75"/>
+					<property type="6" name="Speed" data="1"/>
 					<property type="12" name="Loop" data="false"/>
 					<property type="8" name="FadeInFadeOut" data="4 4"/>
 					<property type="12" name="Stream" data="true"/>
@@ -1341,7 +1341,7 @@
 					<property type="6" name="SpeechDuration0" data="3"/>
 					<property type="7" name="Caption1" data="Oh no, the crystal has been stolen. Only Luizius could have done this. I'm going after him."/>
 					<property type="6" name="SpeechDuration1" data="5"/>
-					<property type="12" name="RunSpeech" data="false"/>
+					<property type="12" name="RunSpeech" data="true"/>
 					<property type="6" name="SpeechDuration" data="3"/>
 					<property type="12" name="RunSpeechSound" data="true"/>
 					<property type="12" name="KeepCaption" data="false"/>
@@ -3171,7 +3171,7 @@
 					<property type="6" name="Density" data="1"/>
 					<property type="9" name="Gravity" data="0 -29.9 0"/>
 					<property type="7" name="GravitySourceCategory" data=""/>
-					<property type="9" name="ConstraintDirection" data="0 0 0"/>
+					<property type="9" name="ConstraintDirection" data="0 1 0"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="6" name="MinSpeed" data="1"/>
 					<property type="6" name="MaxSpeed" data="5"/>

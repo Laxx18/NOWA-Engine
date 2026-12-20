@@ -147,9 +147,9 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="SoundName" data="Intro maybe - Neon Castle Run.ogg"/>
+					<property type="7" name="SoundName" data="AJ_FoxRock_IndiePopRock.ogg"/>
 					<property type="6" name="Volume" data="70"/>
-					<property type="6" name="Speed" data="0.75"/>
+					<property type="6" name="Speed" data="1"/>
 					<property type="12" name="Loop" data="false"/>
 					<property type="8" name="FadeInFadeOut" data="4 4"/>
 					<property type="12" name="Stream" data="true"/>

@@ -3,6 +3,7 @@
 #include "OgreResourceGroupManager.h"
 #include "DeployResourceModule.h"
 #include "main/AppStateManager.h"
+#include "main/Core.h"
 #include "main/Events.h"
 #include "modules/GraphicsModule.h"
 
@@ -44,6 +45,8 @@ namespace NOWA
             Ogre::LogManager::getSingletonPtr()->logMessage("*** Initializing OgreAL ***");
             this->sceneManager = sceneManager;
             this->soundManager = new OgreAL::SoundManager(sceneManager);
+            // Music files of a deployed game are encrypted (see DeployResourceModule), they are decrypted when opened
+            OgreAL::SoundManager::setSoundStreamFilter(&OgreALModule::decryptSoundStream);
             Ogre::LogManager::getSingletonPtr()->logMessage("*** Finished: Initializing OgreAL ***");
         }
         else
@@ -51,6 +54,40 @@ namespace NOWA
             this->sceneManager = sceneManager;
             this->soundManager->init(sceneManager);
         }
+    }
+
+    Ogre::DataStreamPtr OgreALModule::decryptSoundStream(const Ogre::DataStreamPtr& soundStream)
+    {
+        if (nullptr == soundStream)
+        {
+            return soundStream;
+        }
+
+        // Only the header is checked, so plain sound files (development, sound effects) cost nothing extra
+        const char* const encryptedMagic = "NOWAENC1";
+        const size_t encryptedMagicLength = 8;
+        char header[encryptedMagicLength] = {0};
+        const size_t readBytes = soundStream->read(header, encryptedMagicLength);
+        soundStream->seek(0);
+
+        if (readBytes < encryptedMagicLength || 0 != std::memcmp(header, encryptedMagic, encryptedMagicLength))
+        {
+            return soundStream;
+        }
+
+        const Ogre::String plainContent = NOWA::Core::getSingletonPtr()->decryptContent(soundStream->getAsString());
+        if (true == plainContent.empty())
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[OgreALModule] Error: Could not decrypt sound file: '" + soundStream->getName() + "'");
+            soundStream->seek(0);
+            return soundStream;
+        }
+
+        // Same name as the file, because OgreAL re-opens e.g. the spectrum stream by the stream name
+        Ogre::MemoryDataStream* memoryStream = OGRE_NEW Ogre::MemoryDataStream(soundStream->getName(), plainContent.size(), true);
+        std::memcpy(memoryStream->getPtr(), plainContent.data(), plainContent.size());
+        soundStream->close();
+        return Ogre::DataStreamPtr(memoryStream);
     }
 
     void OgreALModule::destroySounds(Ogre::SceneManager* sceneManager)

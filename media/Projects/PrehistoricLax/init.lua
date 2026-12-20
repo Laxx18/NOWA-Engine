@@ -2577,81 +2577,104 @@ START_SCENE_NAME = "Level1";
 -- list of the new scene goes on from there. Otherwise the old music fades out and the first piece of the new list fades
 -- in. A scene without an entry is silent (the music fades out).
 -- Lua scripts get the playing music via getLevelMusic() (may be nil), e.g. for the spectrum analysis in SavePoint.lua.
+-- Area 1 (every scene that had "Level 1 - ..." music, without the bosses): three pieces in turn (Lax 2026-12-20, AudioJungle, see THIRD_PARTY_LICENSES.md).
+AREA1_MUSIC = { "AJ_FoxRock_IndiePunk.ogg", "AJ_FoxRock_PopRock.ogg", "AJ_ebunny_RockStar.ogg" };
+-- Area 2 (every scene that had "Level 2 - ..." music, without the bosses): two pieces in turn (Lax 2026-12-20, GameDev Market +
+-- AudioJungle, see THIRD_PARTY_LICENSES.md).
+AREA2_MUSIC = { "GDM_OISSMusic_RomanticSkaterPunkRock.ogg", "AJ_FoxRock_UpbeatPositiveRock.ogg" };
+-- Area 3 (every scene that had "Level 3 - ..." music, the canyon, without the bosses): three pieces in turn (Lax 2026-12-20, GameDev Market +
+-- AudioJungle, see THIRD_PARTY_LICENSES.md).
+AREA3_MUSIC = { "GDM_OISSMusic_EmotionalPunkRock.ogg", "AJ_theMime_CinematicRock.ogg", "AJ_FoxRock_DrivingEnergeticRock.ogg" };
+-- Area 4 (every scene that had "Level 4 - ..." music, the jungle and the ocean): for now one piece, looped (Lax 2026-12-20, AudioJungle,
+-- see THIRD_PARTY_LICENSES.md).
+AREA4_MUSIC = { "AJ_FoxRock_InspirationalDubstep.ogg" };
+-- Every boss level: one piece, looped, played at 75 % (LEVEL_MUSIC_SPEED) (Lax 2026-12-20, AudioJungle, see THIRD_PARTY_LICENSES.md).
+BOSS_MUSIC = { "AJ_ShinyBirds_GothicHalloweenRock.ogg" };
+
 LEVEL_MUSIC =
 {
-    Level1 = { "Level 1 - Awakening Moon Overworld.ogg" },
-    Level2 = { "Level 1 - Awakening Moon Overworld.ogg" },
-    Level3 = { "Level 1 - Awakening Moon Overworld.ogg" },
-    Level4 = { "Level 1 - Awakening Moon Overworld.ogg" },
-    Level6 = { "Level 1 - Awakening Moon Overworld.ogg" },
-    Level7 = { "Level 1 - Awakening Moon Overworld.ogg" },
-    Level8 = { "Level 1 - Awakening Moon Overworld.ogg" },
-    Level9 = { "Level 1 - Awakening Moon Overworld.ogg" },
-    Level10 = { "Level 1 - Awakening Moon Overworld.ogg" },
-    Level5 = { "Boss Battle 1 - Midnight Siege.ogg" },
-    Level11 = { "Boss Battle 1 - Midnight Siege.ogg" },
-    Level12 = { "Level 1 - Awakening Moon Overworld.ogg" },
+    Level1 = AREA1_MUSIC,
+    Level2 = AREA1_MUSIC,
+    Level3 = AREA1_MUSIC,
+    Level4 = AREA1_MUSIC,
+    Level6 = AREA1_MUSIC,
+    Level7 = AREA1_MUSIC,
+    Level8 = AREA1_MUSIC,
+    Level9 = AREA1_MUSIC,
+    Level10 = AREA1_MUSIC,
+    Level5 = BOSS_MUSIC,
+    Level11 = BOSS_MUSIC,
+    Level12 = AREA1_MUSIC,
     -- The desert: the two variants of the Moonlit Castle Run, in turn.
-    Level13 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
-    Level14 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    Level13 = AREA2_MUSIC,
+    Level14 = AREA2_MUSIC,
     -- Right of Level7, back in the jungle: the first music again.
-    Level15 = { "Level 1 - Awakening Moon Overworld.ogg" },
+    Level15 = AREA1_MUSIC,
     -- Left of Level14, still the desert.
-    Level17 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    Level17 = AREA2_MUSIC,
     -- Right of Level14, still the desert.
-    Level16 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    Level16 = AREA2_MUSIC,
     -- Right of Level16, still the desert.
-    Level18 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    Level18 = AREA2_MUSIC,
     -- Below Level18.
-    Level19 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    Level19 = AREA2_MUSIC,
     -- Right of Level19, still the desert.
-    Level20 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    Level20 = AREA2_MUSIC,
     -- Secret level below Level20 (treasure room), still the desert.
-    Level21 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    Level21 = AREA2_MUSIC,
     -- Tower above Level21 (spike sliders, long stairs), still the desert.
-    Level22 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    Level22 = AREA2_MUSIC,
     -- Below Level22 (ride sliders over the spikes, conveyors, stairs), still the desert.
-    Level23 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    Level23 = AREA2_MUSIC,
     -- Waterfall hall between Level23 and the secret LevelS2, still the desert.
-    Level24 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    Level24 = AREA2_MUSIC,
     -- The secret level behind the crumble wall of Level3, same music.
-    LevelS1 = { "Level 1 - Awakening Moon Overworld.ogg" },
+    LevelS1 = AREA1_MUSIC,
     -- The secret level behind the crumble wall of Level24 (the diving goggles), same music as Level24.
-    LevelS2 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    LevelS2 = AREA2_MUSIC,
     -- Below Level24 (the deep pool, the spear throwing deer), still the desert.
-    Level25 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    Level25 = AREA2_MUSIC,
     -- Above Level25 behind the red trapdoor (the pyramid with the teleporter, the wild mammoth), still the desert.
-    Level26 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    Level26 = AREA2_MUSIC,
     -- The giant tree in the jungle.
-    Level27 ={ "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    Level27 = AREA2_MUSIC,
     -- The arena of the two sabertooth cats (third boss).
-    Level28 = { "Boss Battle 1 - Midnight Siege.ogg" },
+    Level28 = BOSS_MUSIC,
     -- The flooded shaft behind the red door of Level28 (connects Level15, Level28, Level30 and Level39), same music as Level27.
-    Level29 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    Level29 = AREA2_MUSIC,
     -- Area 3, the canyon (from Level30 on).
-    Level30 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
+    Level30 = AREA3_MUSIC,
     -- The canyon with the water maze (between Level30, Level33 and Level38), same music as Level30.
-    Level31 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
+    Level31 = AREA3_MUSIC,
     -- The labyrinth in the fog with the lions (between Level31, Level34 and Level37), same music as Level30.
-    Level33 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
+    Level33 = AREA3_MUSIC,
     -- The long corridors with the ride sliders (between Level33 and Level35), same music as Level30.
-    Level34 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
+    Level34 = AREA3_MUSIC,
     -- The boss of the canyon (brachiosaurs in the pits), same music as Level30 until there is a boss track.
-    Level35 = { "Boss Battle 1 - Midnight Siege.ogg" },
+    Level35 = BOSS_MUSIC,
     -- The long canyon with the rope bridges, the ride sliders and the fog (between Level35 and Level37), same music as Level30.
-    Level36 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
+    Level36 = AREA3_MUSIC,
     -- The cave above Level36 (the blind passage, the conveyor with the frogs, Agathe's flowers), between Level33 and Level36, same music as Level30.
-    Level37 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
+    Level37 = AREA3_MUSIC,
     -- Above Level31 (up the shaft out of the water maze): the portal, later the village with Emma and the shop. Same music as Level30 until it gets its own.
-    Level38 = { "Level 0 - Beneath the Iron Vault.ogg" },
+    Level38 = { "GDM_FicusProsound_ThiefCatLoop.ogg" },
     -- Area 4, the jungle (from Level39 on): Luizius' day/night machine, the ankylosaurs. Same music as Level27 until it gets its own.
-    Level39 = { "Level 4_3 - Stalker of the Primeval Jungle.ogg", "Level 4_2 - Dinosaur Stalker Quest.ogg", "Level 4 - Moonlit Castle Trail.ogg" },
+    Level39 = AREA4_MUSIC,
     -- The ocean below Level39 (the boat ride over the poisoned sea, the island). Same music as Level39 until it gets its own.
-    Level40 = { "Level 4_3 - Stalker of the Primeval Jungle.ogg", "Level 4_2 - Dinosaur Stalker Quest.ogg", "Level 4 - Moonlit Castle Trail.ogg" },
+    Level40 = AREA4_MUSIC,
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },
     -- Level12 = { "<My Own Track>.ogg", "<My Own Track>_2.ogg" },
+};
+
+-- Speed of a piece of LEVEL_MUSIC (OpenAL pitch: faster/slower AND higher/deeper), keyed by its file name. Missing = 1 (normal).
+-- Applied every frame by updateLuckyStar in PrehistoricLax.lua, together with the lucky star (LUCKY_STAR.musicPitch on top).
+-- A scene with several pieces gets the speed only if all its pieces have the same one (Lua does not know which piece plays).
+-- Lax 2026-12-20: the boss music at 75 %.
+LEVEL_MUSIC_SPEED =
+{
+    ["AJ_ShinyBirds_GothicHalloweenRock.ogg"] = 0.75
 };
 -- Attention: the menu music is NOT here, it is set in C++ (MenuStateMyGui.cpp, "Lines Of Code.ogg"). A cutscene state plays its own music.
 
@@ -5373,8 +5396,11 @@ ENEMY_COMBAT =
 --   feintEvery                 optional. Every so many attacks the wind-up ends without a blow (feint), without the "Telegraph" sound.
 --   comboCount                 optional. So many blows in a row per attack (default 1).
 --   openAnimation, openTime    optional. AnimationBlender constant it plays for openTime after the last blow: it stands open, no attack.
+--   frontCounter               optional. A hit from the front (it looks at the player) makes it strike back at once, with this wind-up in
+--                              seconds, instead of flinching (onEnemyHitForBalance in PrehistoricLax.lua, Elephant.lua). From behind it only
+--                              flinches: hitting it from behind is the way to beat it.
 --   backoffTime                optional, Rhino.lua. After a hit it turns away for so long.
---   retreatAfterHits           optional, Coyote.lua. Only this many hits in a row make it run away.
+--   retreatAfterHits           optional, Coyote.lua. The hit in a row with this number makes it run away (once per series of hits).
 --   canSleep                   optional. true = the enemy sleeps while the player is far away (no AI, no animation),
 --                              see ENEMY_SLEEP and updateEnemySleep. Missing or false = always awake, e.g. for
 --                              enemies that have to walk a long way to the player on their own.
@@ -5405,7 +5431,9 @@ EnemyProfiles =
         attackImpactDelay = 0.05, attackDuration = 0.9, attackCooldown = 0.8, damageDuration = 0.6,
         attackReach = 1.2, attackReachVertical = 1,
         -- Enemy balance 2026-12-07: keep away during the wind-up. Two hits in a row out of a jump: it strikes upwards.
-        telegraphTime = 0.5, activeTime = 0.15, antiAirAfter = 2,
+        -- Lax 2026-12-20: far too easy (3 free hits while it flinched). The strategy is: attack it from BEHIND. A hit from the front makes it
+        -- strike back at once (frontCounter = its wind-up): the player has to jump away right after the blow. From behind only the flinch.
+        telegraphTime = 0.15, activeTime = 0.15, antiAirAfter = 2, frontCounter = 0.3,
         playerKnockbackHorizontal = 8.0, playerKnockbackUp = 6.0, playerKnockbackTime = 0.3,
         -- Formerly 50 / 40: the knockback goes as one velocity jump to the root rag bone only, the heavy limbs (mass 500) hang on it
         -- with joints, the solver tore the fresh ragdoll apart (Level31, Level2: PhysicsGuard caught bones with ~1e6 m/s).
@@ -5421,8 +5449,9 @@ EnemyProfiles =
         level = 3, energy = 50, strength = 25, experience = 20,
         attackImpactDelay = 0.1, attackDuration = 1, attackCooldown = 0.5, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1,
-        -- Enemy balance 2026-12-07: only the second hit in a row (within ENEMY_COMBAT.poiseWindow) makes it run away (Coyote.lua).
-        telegraphTime = 0.35, activeTime = 0.15, retreatAfterHits = 2,
+        -- Enemy balance 2026-12-07: the retreatAfterHits-th hit in a row (within ENEMY_COMBAT.poiseWindow) makes it run away (Coyote.lua).
+        -- Lax 2026-12-20: already after the first hit.
+        telegraphTime = 0.35, activeTime = 0.15, retreatAfterHits = 1,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 30.0, deathKnockbackUp = 35.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_RUN",

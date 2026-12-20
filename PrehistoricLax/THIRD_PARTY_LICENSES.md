@@ -16,8 +16,25 @@ Only assets that are actually contained in this build are listed. The software l
 
 <!-- The music is being replaced by licensed tracks. Add one row per track (file, title, composer, license, source) when they are in. -->
 
-| Track (media/Audio/PrehistoricLax) | Composer | License | Source |
+<!-- File names: <source>_<author>_<title>.ogg (AJ = AudioJungle, GDM = GameDevMarket), so every file leads straight to its license certificate.
+     AudioJungle Music Standard License: one end product (Prehistoric Lax), up to 10,000 copies, the music must not be extractable
+     (the deploy encrypts every file in media/Audio/PrehistoricLax/Music). License certificates with purchase codes are kept outside the repository. -->
+
+| Track (media/Audio/PrehistoricLax/Music) | Composer | License | Source |
 |---|---|---|---|
+| AJ_HotLoops_CartoonFunnyComedy.ogg ("Cartoon Funny Comedy", main menu) | HotLoops | Envato Market Music Standard License | https://audiojungle.net/item/cartoon-funny-comedy/59542692 |
+| AJ_FoxRock_IndiePopRock.ogg ("Indie Pop Rock", intro Prehistory + behind the scenes cutscenes) | Fox-Rock | Envato Market Music Standard License | https://audiojungle.net/item/indie-pop-rock/25032522 |
+| AJ_Thesieryj_PowerfulHeroicSportRock.ogg ("Powerful Heroic Sport Rock", Luizius scene EvilMagic) | Thesieryj | Envato Market Music Standard License | https://audiojungle.net/item/powerful-heroic-sport-rock/44042502 |
+| AJ_FoxRock_IndiePunk.ogg ("Indie Punk", area 1) | Fox-Rock | Envato Market Music Standard License | https://audiojungle.net/item/indie-punk/25827864 |
+| AJ_FoxRock_PopRock.ogg ("Pop Rock", area 1) | Fox-Rock | Envato Market Music Standard License | https://audiojungle.net/item/pop-rock/24971133 |
+| AJ_ebunny_RockStar.ogg ("Rock Star", area 1) | ebunny | Envato Market Music Standard License | https://audiojungle.net/item/rock-star/10379653 |
+| GDM_OISSMusic_RomanticSkaterPunkRock.ogg ("Romantic Skater Punk Rock" from "Punk Rock Bundle 3", area 2) | OISSMusic | GameDev Market Pro Licence | https://www.gamedevmarket.net/asset/punk-rock-bundle-3 |
+| AJ_FoxRock_UpbeatPositiveRock.ogg ("Upbeat Positive Rock", area 2) | Fox-Rock | Envato Market Music Standard License | https://audiojungle.net/item/upbeat-positive-rock/23347705 |
+| GDM_OISSMusic_EmotionalPunkRock.ogg ("Emotional Punk Rock" from "Punk Rock Bundle 3", area 3) | OISSMusic | GameDev Market Pro Licence | https://www.gamedevmarket.net/asset/punk-rock-bundle-3 |
+| AJ_theMime_CinematicRock.ogg ("Cinematic Rock", area 3) | theMime | Envato Market Music Standard License | https://audiojungle.net/item/cinematic-rock/18478961 |
+| AJ_FoxRock_DrivingEnergeticRock.ogg ("Driving Energetic Rock", area 3) | Fox-Rock | Envato Market Music Standard License | https://audiojungle.net/item/driving-energetic-rock/20895592 |
+| AJ_FoxRock_InspirationalDubstep.ogg ("Inspirational Dubstep", area 4) | Fox-Rock | Envato Market Music Standard License | https://audiojungle.net/item/inspirational-dubstep/23919350 |
+| AJ_ShinyBirds_GothicHalloweenRock.ogg ("Gothic Halloween Rock", boss levels) | ShinyBirds | Envato Market Music Standard License | https://audiojungle.net/item/gothic-halloween-rock/34180570 |
 
 ---
 

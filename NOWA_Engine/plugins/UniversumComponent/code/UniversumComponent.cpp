@@ -1333,6 +1333,10 @@ namespace NOWA
                 this->resolvedLandingTarget = this->landingBodyCentre + surfaceNormal * (surfaceHeight + settleHeight);
                 this->resolvedLandingTargetValid = true;
 
+                // Start of the descent: nothing blocked yet
+                this->landingStallPosition = shipPos;
+                this->landingStallTimer = 0.0f;
+
                 Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[UniversumComponent] LANDING resolvedTarget=" + Ogre::StringConverter::toString(this->resolvedLandingTarget) +
                                                                                        " surfaceHeight=" + Ogre::StringConverter::toString(surfaceHeight) + " shipHalfHeight=" + Ogre::StringConverter::toString(shipHalfHeight) +
                                                                                        " settleHeight=" + Ogre::StringConverter::toString(settleHeight) + " actualDistToSurface=" + Ogre::StringConverter::toString(actualDistToSurface));
@@ -1373,7 +1377,23 @@ namespace NOWA
             // Raycast distance from ship centre to terrain <= ship half-height + small margin.
             const bool raycastLanded = (actualDistToSurface <= settleHeight + 0.5f);
 
-            if (contactLanded || distTargetLanded || raycastLanded)
+            // Blocked descent: a wide ship (e.g. the walkable Minerva, 28 x 44 m) touches a hill, rocks or trees with the edge of its hull,
+            // while the ground straight below its centre (where the ray goes) is still lower than the landing height. The autopilot always
+            // commands at least 15 m/s towards the target, so a ship that has not moved for a while is standing on something.
+            // Only near the ground, so that e.g. a contact with a coarse collision hull far above the terrain is no landing.
+            if (shipPos.squaredDistance(this->landingStallPosition) > 0.25f * 0.25f)
+            {
+                this->landingStallPosition = shipPos;
+                this->landingStallTimer = 0.0f;
+            }
+            else
+            {
+                this->landingStallTimer += dt;
+            }
+            const float blockedLandingMaxHeight = settleHeight + std::max(20.0f, shipHalfHeight * 2.0f);
+            const bool blockedLanded = this->landingStallTimer >= 0.75f && actualDistToSurface <= blockedLandingMaxHeight;
+
+            if (contactLanded || distTargetLanded || raycastLanded || blockedLanded)
             {
                 this->applyShipMovement(shipGo, Ogre::Vector3::ZERO, targetOrient, 0.0f);
                 this->landingState = LandingState::LANDED;
@@ -1386,8 +1406,9 @@ namespace NOWA
                 Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[UniversumComponent] LANDED:"
                                                                                    " contact=" +
                                                                                        Ogre::StringConverter::toString(contactLanded) + " distTarget=" + Ogre::StringConverter::toString(distTargetLanded) +
-                                                                                       " raycast=" + Ogre::StringConverter::toString(raycastLanded) + " actualDistToSurface=" + Ogre::StringConverter::toString(actualDistToSurface) +
-                                                                                       " settleHeight=" + Ogre::StringConverter::toString(settleHeight) + " distToTarget=" + Ogre::StringConverter::toString(distToTarget));
+                                                                                       " raycast=" + Ogre::StringConverter::toString(raycastLanded) + " blocked=" + Ogre::StringConverter::toString(blockedLanded) +
+                                                                                       " actualDistToSurface=" + Ogre::StringConverter::toString(actualDistToSurface) + " settleHeight=" + Ogre::StringConverter::toString(settleHeight) +
+                                                                                       " distToTarget=" + Ogre::StringConverter::toString(distToTarget));
                 return;
             }
 

@@ -928,6 +928,10 @@ function startEnemyAttack(enemyGameObject, profile, isCounter, options)
     state.byContact = nil ~= options and true == options.byContact;
     state.antiAir = nil ~= options and true == options.antiAir;
     state.telegraphTimer = getEnemyTelegraphTime(profile, isCounter);
+    -- The counter of a hit from the front (profile.frontCounter) has its own wind-up.
+    if (nil ~= options and nil ~= options.telegraphTime) then
+        state.telegraphTimer = options.telegraphTime;
+    end
     state.activeTimer = 0;
     state.slowed = false;
     -- The cooldown is measured from the attack start, the wind-up comes on top.
@@ -3886,6 +3890,21 @@ PrehistoricLax["onEnemyHitForBalance"] = function(eventData)
         end
     end
 
+    -- Front counter (Lax 2026-12-20, the elephant): a hit from the front makes it strike back at once, with the wind-up frontCounter. From
+    -- behind it only flinches (its own script). An attack that is only recovering is ended for it, like in fireEnemyPoiseCounter.
+    if (nil ~= profile.frontCounter and true == isEnemyFacingPlayer(enemyGameObject)) then
+        local frontState = enemyCombat[enemyId];
+        if (nil ~= frontState and frontState.telegraphTimer <= 0 and frontState.impactTimer < 0 and frontState.activeTimer <= 0) then
+            enemyCombat[enemyId] = nil;
+        end
+        local frontOptions = {};
+        frontOptions.telegraphTime = profile.frontCounter;
+        -- Hit out of a jump: the blow reaches up (anti-air).
+        frontOptions.antiAir = true == isPlayerAirborne();
+        tryStartEnemyAttack(enemyGameObject, true, frontOptions);
+        do return end;
+    end
+
     if (nil == profile.poise and nil == profile.antiAirAfter) then
         do return end;
     end
@@ -6697,6 +6716,31 @@ local function setLevelMusicPitch(pitch)
     end
 end
 
+-- The speed of the level music of this scene from LEVEL_MUSIC_SPEED in init.lua (1 = normal). Only if every piece of the scene's
+-- LEVEL_MUSIC list has the same speed, Lua does not know which piece of a list plays.
+function getLevelMusicBaseSpeed()
+    if (nil == LEVEL_MUSIC or nil == LEVEL_MUSIC_SPEED) then
+        return 1.0;
+    end
+    local entry = LEVEL_MUSIC[Core:getSceneName()];
+    if (nil == entry) then
+        return 1.0;
+    end
+    if ("string" == type(entry)) then
+        entry = { entry };
+    end
+    local speed = nil;
+    for i = 1, #entry do
+        local pieceSpeed = LEVEL_MUSIC_SPEED[entry[i]] or 1.0;
+        if (nil == speed) then
+            speed = pieceSpeed;
+        elseif (math.abs(speed - pieceSpeed) > 0.001) then
+            return 1.0;
+        end
+    end
+    return speed or 1.0;
+end
+
 -- performAction "useLuckyStar": nothing hurts him for LUCKY_STAR.seconds, he blinks (updateHitReaction) and the music plays faster.
 function useLuckyStar()
     if (true == isLuckyStarActive()) then
@@ -6708,21 +6752,23 @@ function useLuckyStar()
     -- The i-frames of a hit do the rest: canPlayerBeHit and applyDamage skip, the player blinks.
     invulnerableTimer = LUCKY_STAR.seconds;
     blinkTimer = LUCKY_STAR.blinkInterval;
-    setLevelMusicPitch(LUCKY_STAR.musicPitch);
+    setLevelMusicPitch(getLevelMusicBaseSpeed() * LUCKY_STAR.musicPitch);
     playPlayerMagic(true);
     say(randomLine(LUCKY_STAR.usedLines));
     log("[PrehistoricLax] Lucky star for " .. toString(LUCKY_STAR.seconds) .. " s");
 end
 
--- Also called in disconnect: setLevelMusicPitch only touches the music, if its pitch is not 1 already.
+-- Also called in disconnect: setLevelMusicPitch only touches the music, if its pitch differs.
 function endLuckyStar()
     LuckyStar.seconds = 0;
-    setLevelMusicPitch(1.0);
+    setLevelMusicPitch(getLevelMusicBaseSpeed());
 end
 
--- Called every frame in update.
+-- Called every frame in update. Without the star the music plays at its speed from LEVEL_MUSIC_SPEED (every frame, so a piece the
+-- GameState starts after the scene load or as the next of a list gets it too).
 function updateLuckyStar(dt)
     if (LuckyStar.seconds <= 0) then
+        setLevelMusicPitch(getLevelMusicBaseSpeed());
         do return end;
     end
     LuckyStar.seconds = LuckyStar.seconds - dt;
@@ -6731,7 +6777,7 @@ function updateLuckyStar(dt)
         endLuckyStar();
         do return end;
     end
-    setLevelMusicPitch(LUCKY_STAR.musicPitch);
+    setLevelMusicPitch(getLevelMusicBaseSpeed() * LUCKY_STAR.musicPitch);
 end
 
 -- Called in disconnect: the star does not go through a door, the music of the next scene plays normally.
