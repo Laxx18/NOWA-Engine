@@ -1510,6 +1510,9 @@ namespace NOWA
         canSlide(new Variant(PlayerControllerJumpNRunComponent::AttrCanSlide(), false, this->attributes)),
         useSonic(new Variant(PlayerControllerJumpNRunComponent::AttrUseSonic(), false, this->attributes)),
         slipperyCategories(new Variant(PlayerControllerJumpNRunComponent::AttrSlipperyCategories(), Ogre::String(""), this->attributes)),
+        duckWalkSpeed(new Variant(PlayerControllerJumpNRunComponent::AttrDuckWalkSpeed(), 1.5f, this->attributes)),
+        duckWalkBone(new Variant(PlayerControllerJumpNRunComponent::AttrDuckWalkBone(), Ogre::String(""), this->attributes)),
+        duckWalkWeight(new Variant(PlayerControllerJumpNRunComponent::AttrDuckWalkWeight(), 0.35f, this->attributes)),
         externallyDriven(false),
         accelerationRampResetRequested(false),
         hasStateRequest(false),
@@ -1560,6 +1563,13 @@ namespace NOWA
                                        "If set to false (default), the speed along a slope is the walking speed and an uphill slope makes him slower the steeper it is. Can be switched on at runtime.");
         this->slipperyCategories->setDescription("Categories of slippery ground (ice), separated by spaces, e.g. 'Ice'. On such a slope the player can not walk uphill and slides down, "
                                                  "standing or ducked (ducked faster). Works without 'Can Slide'. Empty switches it off.");
+        this->duckWalkSpeed->setConstraints(0.0f, 10.0f);
+        this->duckWalkSpeed->setDescription("Speed in m/s of the crouched walk: ducked plus left or right keeps the player ducked (small collision hull) and he walks slowly. "
+                                            "The up key or a jump stand him up again. 0 switches it off, then a sideways key ends the duck. Only for 2D.");
+        this->duckWalkBone->setDescription("First bone of the chain that mixes the walk clip into the held duck pose during the crouched walk, e.g. the pelvis 'Boy 1 Pelvis' (that bone and all its children). "
+                                           "Empty: the walk clip takes all its bones, the player walks upright. Not used, when 'Anim Sneak' is set: that clip is played instead.");
+        this->duckWalkWeight->setConstraints(0.0f, 1.0f);
+        this->duckWalkWeight->setDescription("How much of the walk clip is mixed into the duck pose during the crouched walk. 0 = only the duck pose, 1 = only the walk. Around 0.35 the knees stay bent and the legs step.");
         this->fallSaltoTime->setDescription("Seconds a flight must last at least (time in the air so far plus the predicted rest), so that the player does a salto. 0 switches the salto off. "
                                             "Only for flights the player did not start with his own jump (spring, being thrown, falling off an edge). The salto starts shortly before the highest point and only with as many whole flips "
                                             "as fit into the rest of the flight, so it is never cut off before the landing. The second jump of 'Double Jump' does a salto when the player is high enough above the ground, "
@@ -1645,6 +1655,22 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SlipperyCategories")
         {
             this->setSlipperyCategories(XMLConverter::getAttrib(propertyElement, "data", ""));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        // Optional: scenes from before the crouched walk do not have these three.
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "DuckWalkSpeed")
+        {
+            this->setDuckWalkSpeed(XMLConverter::getAttribReal(propertyElement, "data", 1.5f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "DuckWalkBone")
+        {
+            this->setDuckWalkBone(XMLConverter::getAttrib(propertyElement, "data", ""));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "DuckWalkWeight")
+        {
+            this->setDuckWalkWeight(XMLConverter::getAttribReal(propertyElement, "data", 0.35f));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "AnimIdle1")
@@ -1749,6 +1775,9 @@ namespace NOWA
         clonedCompPtr->setCanSlide(this->canSlide->getBool());
         clonedCompPtr->setUseSonic(this->useSonic->getBool());
         clonedCompPtr->setSlipperyCategories(this->slipperyCategories->getString());
+        clonedCompPtr->setDuckWalkSpeed(this->duckWalkSpeed->getReal());
+        clonedCompPtr->setDuckWalkBone(this->duckWalkBone->getString());
+        clonedCompPtr->setDuckWalkWeight(this->duckWalkWeight->getReal());
         clonedCompPtr->setAnimationSpeed(this->animationSpeed->getReal());
         clonedCompPtr->setAcceleration(this->acceleration->getReal());
         clonedCompPtr->setCategories(this->categories->getString());
@@ -2005,6 +2034,18 @@ namespace NOWA
         {
             this->setSlipperyCategories(attribute->getString());
         }
+        else if (PlayerControllerJumpNRunComponent::AttrDuckWalkSpeed() == attribute->getName())
+        {
+            this->setDuckWalkSpeed(attribute->getReal());
+        }
+        else if (PlayerControllerJumpNRunComponent::AttrDuckWalkBone() == attribute->getName())
+        {
+            this->setDuckWalkBone(attribute->getString());
+        }
+        else if (PlayerControllerJumpNRunComponent::AttrDuckWalkWeight() == attribute->getName())
+        {
+            this->setDuckWalkWeight(attribute->getReal());
+        }
     }
 
     void PlayerControllerJumpNRunComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -2077,6 +2118,24 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "SlipperyCategories"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->slipperyCategories->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "DuckWalkSpeed"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->duckWalkSpeed->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "DuckWalkBone"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->duckWalkBone->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "DuckWalkWeight"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->duckWalkWeight->getReal())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -2361,6 +2420,40 @@ namespace NOWA
     Ogre::String PlayerControllerJumpNRunComponent::getSlipperyCategories(void) const
     {
         return this->slipperyCategories->getString();
+    }
+
+    void PlayerControllerJumpNRunComponent::setDuckWalkSpeed(Ogre::Real duckWalkSpeed)
+    {
+        if (duckWalkSpeed < 0.0f)
+        {
+            duckWalkSpeed = 0.0f;
+        }
+        this->duckWalkSpeed->setValue(duckWalkSpeed);
+    }
+
+    Ogre::Real PlayerControllerJumpNRunComponent::getDuckWalkSpeed(void) const
+    {
+        return this->duckWalkSpeed->getReal();
+    }
+
+    void PlayerControllerJumpNRunComponent::setDuckWalkBone(const Ogre::String& duckWalkBone)
+    {
+        this->duckWalkBone->setValue(duckWalkBone);
+    }
+
+    Ogre::String PlayerControllerJumpNRunComponent::getDuckWalkBone(void) const
+    {
+        return this->duckWalkBone->getString();
+    }
+
+    void PlayerControllerJumpNRunComponent::setDuckWalkWeight(Ogre::Real duckWalkWeight)
+    {
+        this->duckWalkWeight->setValue(Ogre::Math::Clamp(duckWalkWeight, 0.0f, 1.0f));
+    }
+
+    Ogre::Real PlayerControllerJumpNRunComponent::getDuckWalkWeight(void) const
+    {
+        return this->duckWalkWeight->getReal();
     }
 
     bool PlayerControllerJumpNRunComponent::isSlipperyGround(GameObject* gameObject) const
@@ -3539,6 +3632,11 @@ namespace NOWA
         isOnRope(false),
         groundedOnce(false),
         duckedOnce(false),
+        duckWalkOverlayOwned(false),
+        duckWalkOverlayLength(0.0f),
+        duckWalkSavedChainInfluence(1.0f),
+        duckWalkSavedOutsideInfluence(0.0f),
+        duckWalkSavedOverlaySpeed(1.0f),
         hasPhysicsPlayerControllerComponent(false),
         acceleration(0.5f),
         accelerationTimer(0.0f),
@@ -3669,6 +3767,7 @@ namespace NOWA
         this->duckSlideDirection = Ogre::Vector3::ZERO;
         this->groundedOnce = false;
         this->duckedOnce = false;
+        this->stopDuckWalkOverlay();
         this->isAttacking = false;
         this->isOnRope = false;
         // acquire the jump force from attributes
@@ -3719,6 +3818,12 @@ namespace NOWA
 
     void WalkingStateJumpNRun::setDucked(bool ducked)
     {
+        // Standing up (up key, jump, drop through) always ends the crouched walk, see updateDuckWalkOverlay.
+        if (false == ducked)
+        {
+            this->stopDuckWalkOverlay();
+        }
+
         if (ducked == this->duckedOnce)
         {
             return;
@@ -3998,9 +4103,12 @@ namespace NOWA
         }
 
         // Walking away ends the duck: the up key, or a sideways key, which then simply walks on normally.
+        // With 'Duck Walk Speed' > 0 (2D only) a sideways key does NOT end it: the player walks on crouched, see the duck block after the chain.
+        // Then only the up key (and a jump, see below) stands him up.
         // Attention: deliberately NOT 'inAir'. Shrinking the collision hull lifts the body off the ground for a moment, so the state
         // briefly believes the player is airborne - that is what made the duck flicker and let the jump animation cut in.
-        if (true == this->duckedOnce && (true == movingUp || true == movingLeft || true == movingRight))
+        const bool duckWalkEnabled = this->playerController->getDuckWalkSpeed() > 0.0f && true == this->playerController->getIsFor2D();
+        if (true == this->duckedOnce && (true == movingUp || (false == duckWalkEnabled && (true == movingLeft || true == movingRight))))
         {
             this->setDucked(false);
         }
@@ -4454,19 +4562,66 @@ namespace NOWA
         {
             this->boringTimer = 0.0f;
 
-            // The player stands still while ducking: a sideways key ends the duck above and the normal walk takes over from there.
-            if (true == this->shouldBlendAnimation(NOWA::AnimationBlenderV2::ANIM_DUCK))
+            // The crouched walk ('Duck Walk Speed'): ducked plus a sideways key. The movement branch above has already set the direction and the
+            // walking speed, here the speed is capped and the ramp held at its start, so standing up after it does not shoot him off at full run.
+            const bool duckWalking = true == duckWalkEnabled && true == anyMove && false == this->inAir;
+            if (true == duckWalking)
             {
-                this->blendAnimation(NOWA::AnimationBlenderV2::ANIM_DUCK, NOWA::AnimationBlenderV2::BlendWhileAnimating, 0.1f, false);
+                const Ogre::Real duckWalkSpeed = this->playerController->getDuckWalkSpeed();
+                if (tempSpeed > duckWalkSpeed)
+                {
+                    tempSpeed = duckWalkSpeed;
+                }
+                else if (tempSpeed < -duckWalkSpeed)
+                {
+                    tempSpeed = -duckWalkSpeed;
+                }
+                this->accelerationTimer = 0.0f;
+                this->walkCount = 0.0f;
             }
 
-            // Tune here: where in the clip the player stays crouched. 0.5 is the middle, i.e. the lowest point of a bend down and stand up clip.
-            const Ogre::Real duckHoldFraction = 0.5f;
-            const Ogre::Real duckHoldTime = this->playerController->getAnimationBlender()->getLength() * duckHoldFraction;
-            if (this->playerController->getAnimationBlender()->getTimePosition() >= duckHoldTime)
+            // With a real sneak clip ('Anim Sneak') that one is played. Attention: hasAnimation alone is not enough, "None" is registered as well.
+            const Ogre::String sneakAnimationName = this->playerController->getAnimationName(12);
+            const bool hasSneakClip = false == sneakAnimationName.empty() && "None" != sneakAnimationName;
+
+            if (true == duckWalking && true == hasSneakClip)
             {
-                this->playerController->getAnimationBlender()->setTimePosition(duckHoldTime);
+                this->stopDuckWalkOverlay();
+                if (true == this->shouldBlendAnimation(NOWA::AnimationBlenderV2::ANIM_SNEAK))
+                {
+                    this->blendAnimation(NOWA::AnimationBlenderV2::ANIM_SNEAK, NOWA::AnimationBlenderV2::BlendWhileAnimating, 0.15f, true);
+                }
             }
+            else
+            {
+                // Standing still while ducked the duck pose alone, walking crouched the walk clip is mixed into it as an overlay.
+                if (true == duckWalking)
+                {
+                    this->updateDuckWalkOverlay();
+                }
+                else
+                {
+                    this->stopDuckWalkOverlay();
+                }
+
+                if (true == this->shouldBlendAnimation(NOWA::AnimationBlenderV2::ANIM_DUCK))
+                {
+                    this->blendAnimation(NOWA::AnimationBlenderV2::ANIM_DUCK, NOWA::AnimationBlenderV2::BlendWhileAnimating, 0.1f, false);
+                }
+
+                // Tune here: where in the clip the player stays crouched. 0.5 is the middle, i.e. the lowest point of a bend down and stand up clip.
+                const Ogre::Real duckHoldFraction = 0.5f;
+                const Ogre::Real duckHoldTime = this->playerController->getAnimationBlender()->getLength() * duckHoldFraction;
+                if (this->playerController->getAnimationBlender()->getTimePosition() >= duckHoldTime)
+                {
+                    this->playerController->getAnimationBlender()->setTimePosition(duckHoldTime);
+                }
+            }
+        }
+        else
+        {
+            // Not ducked (or a child state owns the animation): never keep the walk overlay of the crouched walk.
+            this->stopDuckWalkOverlay();
         }
 
         // -------------------------------------------------------------------------
@@ -5477,6 +5632,113 @@ namespace NOWA
 
     void WalkingStateJumpNRun::exit(GameObject* player)
     {
+        // E.g. the knockback or the ragdoll state takes over in the middle of a crouched walk: its walk overlay must not stay.
+        this->stopDuckWalkOverlay();
+    }
+
+    void WalkingStateJumpNRun::updateDuckWalkOverlay(void)
+    {
+        NOWA::AnimationBlenderV2* animationBlender = this->playerController->getAnimationBlender();
+        if (nullptr == animationBlender || false == animationBlender->hasAnimation(NOWA::AnimationBlenderV2::ANIM_WALK_NORTH))
+        {
+            return;
+        }
+
+        if (true == this->duckWalkOverlayOwned)
+        {
+            const Ogre::Real overlayLength = animationBlender->getOverlayLength();
+
+            // The own overlay loops, so it only ends when someone cleared it. Then it is started again below.
+            if (false == animationBlender->isOverlayAnimationActive())
+            {
+                this->stopDuckWalkOverlay();
+            }
+            // The length of the own walk overlay is taken, as soon as the render thread has started it.
+            else if (this->duckWalkOverlayLength <= 0.0f)
+            {
+                this->duckWalkOverlayLength = overlayLength;
+                return;
+            }
+            // Another overlay took over, e.g. the attack swing of a script (it replaces the overlay without asking): it gets its influence and speed
+            // back and runs as it should. The crouched walk waits until it is over and starts its overlay again.
+            else if (overlayLength > 0.0f && Ogre::Math::Abs(overlayLength - this->duckWalkOverlayLength) > 0.01f)
+            {
+                animationBlender->setOverlaySpeed(this->duckWalkSavedOverlaySpeed);
+                animationBlender->setOverlayInfluence(this->duckWalkSavedChainInfluence, this->duckWalkSavedOutsideInfluence);
+                this->duckWalkOverlayOwned = false;
+                this->duckWalkOverlayLength = 0.0f;
+                return;
+            }
+            else
+            {
+                return;
+            }
+        }
+
+        // Another overlay is running (e.g. a swing): it is not cut off, the crouched walk then glides in the duck pose until it is over.
+        if (true == animationBlender->isOverlayAnimationActive())
+        {
+            return;
+        }
+
+        this->duckWalkSavedChainInfluence = animationBlender->getOverlayChainInfluence();
+        this->duckWalkSavedOutsideInfluence = animationBlender->getOverlayOutsideInfluence();
+        this->duckWalkSavedOverlaySpeed = animationBlender->getOverlaySpeed();
+
+        // The walk clip is made for the walking speed: slower steps for the slow crouched walk, else the feet slide.
+        Ogre::Real overlaySpeed = 1.0f;
+        const Ogre::Real walkSpeed = this->playerController->getPhysicsComponent()->getSpeed();
+        if (walkSpeed > 0.01f)
+        {
+            overlaySpeed = Ogre::Math::Clamp(this->playerController->getDuckWalkSpeed() / walkSpeed, 0.3f, 1.0f);
+        }
+
+        // The walk share is the overlay influence: inside the chain the walk takes 'Duck Walk Weight', the held duck pose of the main clip the rest.
+        // The same share outside the chain (root), so the whole body moves alike. Set before the overlay, so it starts with it.
+        const Ogre::Real walkWeight = this->playerController->getDuckWalkWeight();
+        animationBlender->setOverlaySpeed(overlaySpeed);
+        animationBlender->setOverlayInfluence(walkWeight, walkWeight);
+
+        const Ogre::String duckWalkBone = this->playerController->getDuckWalkBone();
+        if (true == duckWalkBone.empty())
+        {
+            animationBlender->setOverlayAnimation(NOWA::AnimationBlenderV2::ANIM_WALK_NORTH, 0.2f, true);
+        }
+        else
+        {
+            animationBlender->setOverlayAnimationForBoneChain(NOWA::AnimationBlenderV2::ANIM_WALK_NORTH, duckWalkBone, 0.2f, true);
+        }
+
+        this->duckWalkOverlayOwned = true;
+        this->duckWalkOverlayLength = 0.0f;
+    }
+
+    void WalkingStateJumpNRun::stopDuckWalkOverlay(void)
+    {
+        if (false == this->duckWalkOverlayOwned)
+        {
+            return;
+        }
+
+        this->duckWalkOverlayOwned = false;
+        this->duckWalkOverlayLength = 0.0f;
+
+        if (nullptr == this->playerController)
+        {
+            return;
+        }
+
+        NOWA::AnimationBlenderV2* animationBlender = this->playerController->getAnimationBlender();
+        if (nullptr == animationBlender)
+        {
+            return;
+        }
+
+        // Cut at once: with a fade the overlay would run out with the given back influence (a swing usually takes the chain fully), the walk
+        // would snap over the duck pose for the length of the fade.
+        animationBlender->clearOverlayAnimation(0.0f);
+        animationBlender->setOverlaySpeed(this->duckWalkSavedOverlaySpeed);
+        animationBlender->setOverlayInfluence(this->duckWalkSavedChainInfluence, this->duckWalkSavedOutsideInfluence);
     }
 
     //---------------------------PathFollowState3D-------------------

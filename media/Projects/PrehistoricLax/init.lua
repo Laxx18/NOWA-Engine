@@ -1168,6 +1168,111 @@ ANKYLOSAURUS =
 };
 
 ---------------------------------------------------------------------------------------------------
+-- Level42: the stampede (Lax 2026-12-21, like the herd scene of the first Jurassic Park). TRexChase.lua (on the T-Rex) directs it,
+-- HerdParasaurolophus.lua moves every animal of the herd itself. Both only read these values and share TRexChaseState.
+--
+--   1. From the scene start dinosteps1.wav every farStepInterval seconds, the ground shakes a little. Herd and T-Rex are hidden.
+--   2. Lax beyond triggerX: Lax says sightLines, the herd runs from the right towards him (dino2.wav calls, herdMoving.wav loop),
+--      the T-Rex right behind it. All as fast as Lax (his max speed times speedFactor). Every step of the T-Rex shakes the ground.
+--   3. A parasaurolophus in his lane hurts (EnemyProfiles.Parasaurolophus), the T-Rex kills (EnemyProfiles.TRex). Both by BossStrikeEvent,
+--      so a swing of the cudgel does not parry them. Ducked under (or right at) a game object with the TagName Obstacle he is hidden:
+--      nothing hurts him. The animals of his lane jump over every Obstacle, the height is measured with rays (HerdParasaurolophus.lua).
+--   4. The T-Rex runs into the tree (treeName, hinge joint), it falls slowly (explode2.wav, big shake), the T-Rex roars, turns and runs off
+--      behind the trees towards -z.
+--   5. T-Rex gone and the whole herd past: Lax shakes for shiverTime and says reliefLines. Only then doneFlag is set (world flag, saved
+--      with the game): the scene never comes again. Lax dies before: it comes again with the next visit.
+-- Categories: herd and T-Rex are "Herd", the obstacles "Obstacle". global.scene: Herd/Obstacle, Herd/Herd, Herd/Player, Weapon/Herd do
+-- not collide. So nothing gets stuck, the hits are done by the scripts.
+---------------------------------------------------------------------------------------------------
+TREX_CHASE =
+{
+    doneFlag = "Level42_TRexChaseDone",
+    trexName = "TRex_0",
+    treeName = "tree_jng3_0",
+    -- The animals of the herd: TagName.
+    herdTagName = "Parasaurolophus",
+    -- Animals of this TagName are broken with an impulse by the passing herd / T-Rex (PhysicsActiveDestructableComponent), e.g. the posts.
+    breakableTagNames = { "Obstacle", "Breakable" },
+    breakReachX = 1.6,
+    breakReachZ = 1.2,
+    breakImpulse = 8.0,
+
+    -- 1. Before the trigger.
+    triggerX = 436,
+    farStepInterval = 5.0,
+    farStepShake = 0.08,
+
+    -- 2. The chase. Speed = max speed of the player (PhysicsActiveComponent of Lax) * speedFactor, each animal +- speedJitter.
+    speedFactor = 1.0,
+    speedJitter = 0.03,
+    sightLines = { "Uh... they're... they're all coming this way!", "Run, Lax!" },
+    -- A step of the T-Rex: every stepInterval seconds (Run clip 0.8 s, two feet), the shake falls from stepShakeMax (next to Lax) to 0
+    -- (stepShakeDistance away). The step sound every second step.
+    stepInterval = 0.4,
+    stepShakeMax = 0.45,
+    stepShakeDistance = 40,
+    trexAnimationSpeed = 1.0,
+    herdAnimationSpeed = 1.2,
+
+    -- 3. Hits. x: from the middle of the animal, y: above the feet of the animal, z: how far the lane of the animal may be away from Lax.
+    trexReachX = 4.0,
+    trexReachY = 6.0,
+    trexReachZ = 3.0,
+    herdReachX = 1.7,
+    herdReachY = 2.4,
+    herdReachZ = 1.0,
+    -- Hidden: ducked and an Obstacle above him (ray hideRayUp m) or its middle closer than hideReachX / hideReachZ.
+    hideRayUp = 4.0,
+    hideReachX = 1.8,
+    hideReachZ = 4.0,
+
+    -- Jumps of the herd: a ray lookAhead m in front at jumpRayHeight, the top of the obstacle by rays from above, jumpMargin above it.
+    lookAhead = 12.0,
+    jumpRayHeight = 0.4,
+    jumpMargin = 0.8,
+    maxJumpSpeed = 16.0,
+    -- Calls (dino2.wav) of every animal: the first one callFirstMin..callFirstMax s after the start, then every callMin..callMax s.
+    callFirstMin = 0.2,
+    callFirstMax = 3.0,
+    callMin = 4.0,
+    callMax = 8.0,
+    -- The animal with the herd sound (herdMoving.wav, loop) is this one.
+    herdSoundName = "Parasaurolophus_6",
+    -- Hidden and stopped, when this far behind Lax, or left of despawnMinX.
+    despawnBehind = 35,
+    despawnMinX = 40,
+
+    -- 4. The tree. From treeSlowDistance (x of the T-Rex minus x of the tree) on it walks with treePushSpeed (Stomp clip), from
+    -- treeContactDistance on the tree falls: starts with treeStartOmega rad/s, then like a falling pole of treeLength m. Down at
+    -- treeFallAngle degrees.
+    treeSlowDistance = 9.0,
+    treeContactDistance = 5.5,
+    treePushSpeed = 1.5,
+    treeStartOmega = 0.25,
+    treeLength = 15.0,
+    treeFallAngle = 82,
+    crashShake = 1.0,
+    crashHitstop = 0.08,
+    -- Roar (Roar clip + trexCall.ogg), then the turn: in turnTime it turns its run from -x to -z (Turn_Left clip, then Run), with
+    -- leaveSpeed m/s. Gone behind leaveZ.
+    roarTime = 2.0,
+    turnTime = 2.0,
+    turnStrength = 4.0,
+    leaveSpeed = 7.0,
+    leaveZ = -38,
+
+    -- 5. After it. Lax shakes for shiverTime: his velocity on x flips between +-shiverSpeed shiverFrequency times a second.
+    shiverTime = 2.0,
+    shiverSpeed = 0.6,
+    shiverFrequency = 15,
+    reliefLines = { "Olek, I'm shaking like a fish! Phew, that was close." }
+};
+
+-- What TRexChase.lua and HerdParasaurolophus.lua share. Attention: 'or', init.lua runs several times per scene start, see Session.
+-- TRexChase.lua sets it up again in its connect.
+TRexChaseState = TRexChaseState or {};
+
+---------------------------------------------------------------------------------------------------
 -- Boredom (BoredState in PrehistoricLax.lua, Lax 2026-12-07, like the units in Warcraft 2): Lax stands still without input for firstDelay
 -- seconds -> he does one of the acts on his own, then again every repeatDelayMin .. repeatDelayMax seconds. Shuffled, none repeats before
 -- all were played. Any input ends it.
@@ -5943,6 +6048,36 @@ EnemyProfiles.BrachioBoss =
 };
 EnemyProfiles.BrachioBoss2 = EnemyProfiles.BrachioBoss;
 EnemyProfiles.BrachioBoss3 = EnemyProfiles.BrachioBoss;
+
+-- Level42, the stampede (TRexChase.lua, HerdParasaurolophus.lua, TREX_CHASE): the herd and the T-Rex can not be fought, they only hurt.
+-- Their blows come from their scripts as BossStrikeEvent (scriptedAttacksOnly): touching does nothing by itself, the cudgel parries nothing.
+-- Category "Herd", not "Enemy": no energy bar, no weapon hits, no first encounter comment.
+-- Lax 2026-12-21: 50 for a parasaurolophus ("Er sollte nicht getroffen werden!"), the T-Rex 500 = dead.
+EnemyProfiles.Parasaurolophus =
+{
+    scriptedAttacksOnly = true,
+    level = 1, energy = 1000, strength = 50, experience = 0,
+    attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0,
+    attackReach = 0, attackReachVertical = 0,
+    playerKnockbackHorizontal = 9.0, playerKnockbackUp = 6.0, playerKnockbackTime = 0.35,
+    deathKnockbackHorizontal = 0, deathKnockbackUp = 0, deathDeleteDelay = 0,
+    locomotionAnimation = "ANIM_RUN",
+    energyBarOffsetY = 3.0,
+    canSleep = false
+};
+
+EnemyProfiles.TRex =
+{
+    scriptedAttacksOnly = true,
+    level = 10, energy = 5000, strength = 500, experience = 0,
+    attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0,
+    attackReach = 0, attackReachVertical = 0,
+    playerKnockbackHorizontal = 12.0, playerKnockbackUp = 8.0, playerKnockbackTime = 0.4,
+    deathKnockbackHorizontal = 0, deathKnockbackUp = 0, deathDeleteDelay = 0,
+    locomotionAnimation = "ANIM_RUN",
+    energyBarOffsetY = 8.0,
+    canSleep = false
+};
 
 ---------------------------------------------------------------------------------------------------
 -- Difficulty

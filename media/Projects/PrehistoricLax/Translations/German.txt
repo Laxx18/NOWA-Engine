@@ -2333,3 +2333,12 @@ EN: Do I have to press the buttons myself now?
 DE: Muss ich jetzt selbst die Knöpfe drücken?
 EN: Standing around is hard work, too.
 DE: Rumstehen ist auch harte Arbeit.
+
+# ===== Level42: the stampede (TREX_CHASE in init.lua, TRexChase.lua) =====
+# == Lax
+EN: Uh... they're... they're all coming this way!
+DE: Äh... die... die kommen alle hierher!
+EN: Run, Lax!
+DE: Lauf, Lax!
+EN: Olek, I'm shaking like a fish! Phew, that was close.
+DE: Olek, ich zittere wie ein Fisch! Pui, das war knapp.

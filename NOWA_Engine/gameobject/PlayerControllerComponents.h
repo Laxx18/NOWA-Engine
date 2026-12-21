@@ -656,6 +656,46 @@ namespace NOWA
         bool isSlipperyGround(GameObject* gameObject) const;
 
         /**
+         * @brief   Sets the speed of the crouched walk: ducked plus left or right keeps the player ducked (small collision hull) and lets him walk slowly.
+         *          The up key or a jump stand him up again. 0 switches it off, then a sideways key ends the duck as before.
+         * @param[in] duckWalkSpeed  The speed in m/s, e.g. 1.5.
+         */
+        void setDuckWalkSpeed(Ogre::Real duckWalkSpeed);
+
+        /**
+         * @brief   Gets the speed of the crouched walk, 0 = off.
+         * @return  duckWalkSpeed  The speed in m/s.
+         */
+        Ogre::Real getDuckWalkSpeed(void) const;
+
+        /**
+         * @brief   Sets the first bone of the chain that mixes the walk clip into the duck pose during the crouched walk, e.g. the pelvis ("Boy 1 Pelvis"):
+         *          that bone and all its children. Only used when 'Anim Sneak' is not set (with a real sneak clip that clip is played instead).
+         * @note    Empty means: the walk clip takes all the bones it animates, at full weight - the player then walks upright with the small hull.
+         * @param[in] duckWalkBone  The bone name.
+         */
+        void setDuckWalkBone(const Ogre::String& duckWalkBone);
+
+        /**
+         * @brief   Gets the first bone of the chain of the crouched walk.
+         * @return  duckWalkBone  The bone name.
+         */
+        Ogre::String getDuckWalkBone(void) const;
+
+        /**
+         * @brief   Sets how much of the walk clip is mixed into the duck pose during the crouched walk. 0 = only the duck pose (he glides), 1 = only the walk
+         *          (upright). Around 0.35 the knees stay bent and the legs step.
+         * @param[in] duckWalkWeight  The share of the walk clip, 0 to 1.
+         */
+        void setDuckWalkWeight(Ogre::Real duckWalkWeight);
+
+        /**
+         * @brief   Gets how much of the walk clip is mixed into the duck pose during the crouched walk.
+         * @return  duckWalkWeight  The share of the walk clip, 0 to 1.
+         */
+        Ogre::Real getDuckWalkWeight(void) const;
+
+        /**
          * @brief   Hands the movement of the player to someone else, e.g. the SonicLoopComponent while the player runs through a looping.
          *          While set, the walking state commands neither velocity nor rotation and only keeps the current animation running.
          * @param[in] externallyDriven  Whether the player is driven from outside.
@@ -817,6 +857,18 @@ namespace NOWA
         {
             return "Slippery Categories";
         }
+        static const Ogre::String AttrDuckWalkSpeed(void)
+        {
+            return "Duck Walk Speed";
+        }
+        static const Ogre::String AttrDuckWalkBone(void)
+        {
+            return "Duck Walk Bone";
+        }
+        static const Ogre::String AttrDuckWalkWeight(void)
+        {
+            return "Duck Walk Weight";
+        }
         static const Ogre::String AttrAnimAirJump(void)
         {
             return "Anim Air Jump";
@@ -904,6 +956,9 @@ namespace NOWA
         Variant* slipperyCategories;
         // The names of 'Slippery Categories', split once in the setter, so the walking state compares strings only
         Ogre::StringVector slipperyCategoryNames;
+        Variant* duckWalkSpeed;
+        Variant* duckWalkBone;
+        Variant* duckWalkWeight;
         bool externallyDriven;
 
         luabind::object directionChangedClosureFunction;
@@ -1354,6 +1409,17 @@ namespace NOWA
          */
         bool isRunAnimationOnRamp(Ogre::Real rampFactor) const;
 
+        /**
+         * @brief   The crouched walk ('Duck Walk Speed'): mixes the walk clip as a looping overlay into the held duck pose, see update.
+         *          Started once, kept while it runs. If another overlay took over (the attack swing of a script), its influence and speed are given back.
+         */
+        void updateDuckWalkOverlay(void);
+
+        /**
+         * @brief   Ends the walk overlay of the crouched walk (if this state started it) and gives the overlay influence and speed back.
+         */
+        void stopDuckWalkOverlay(void);
+
     private:
         PlayerControllerJumpNRunComponent* playerController;
         Direction direction;
@@ -1418,6 +1484,14 @@ namespace NOWA
         Ogre::Real slopeJumpTimer;
         bool groundedOnce;
         bool duckedOnce;
+        // The crouched walk: true while the walk overlay started by this state runs, see updateDuckWalkOverlay
+        bool duckWalkOverlayOwned;
+        // Duration of the walk clip, to tell the own overlay apart from one a script started over it (e.g. the attack swing)
+        Ogre::Real duckWalkOverlayLength;
+        // Overlay influence and speed before the crouched walk, given back when it ends
+        Ogre::Real duckWalkSavedChainInfluence;
+        Ogre::Real duckWalkSavedOutsideInfluence;
+        Ogre::Real duckWalkSavedOverlaySpeed;
         OgreAL::Sound* walkSound;
         OgreAL::Sound* jumpSound;
         bool hasInputDevice;
