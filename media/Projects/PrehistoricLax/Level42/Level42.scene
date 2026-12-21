@@ -6,7 +6,7 @@
 		<ambient>
 			<ambientLightUpperHemisphere r="0.3" g="0.5" b="0.7"/>
 			<ambientLightLowerHemisphere r="0.6" g="0.45" b="0.3" a="1"/>
-			<hemisphereDir x="-5.96046e-08" y="0.707107" z="0.707107"/>
+			<hemisphereDir x="2.98023e-08" y="0.707107" z="0.707107"/>
 			<envmapScale x="1"/>
 		</ambient>
 		<shadows>
@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="213.706" y="24.1675" z="6.04132"/>
-			<rotation qw="0.999432" qx="-0.026016" qy="-0.0214222" qz="-0.000557637"/>
+			<position x="84.9244" y="30.3717" z="7.34834"/>
+			<rotation qw="0.998365" qx="-0.0494316" qy="-0.0286605" qz="-0.00141906"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="84.9244 30.3717 7.34834"/>
-					<property type="9" name="CameraOrientation" data="-5.66909 -3.28873 0"/>
+					<property type="9" name="CameraPosition" data="500.574 22.0186 9.7492"/>
+					<property type="9" name="CameraOrientation" data="4.86737 -12.833 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -111,7 +111,7 @@
 		</node>
 		<node name="SunLight" id="1479238507">
 			<position x="659" y="49" z="-6"/>
-			<rotation qw="0.915976" qx="-0.379409" qy="-0.04995" qz="-0.12059"/>
+			<rotation qw="0.915976" qx="-0.37941" qy="-0.0499499" qz="-0.12059"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -34596,9 +34596,9 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0 0 0"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
-					<property type="9" name="OffsetDirection" data="0 0 0"/>
+					<property type="9" name="CollisionSize" data="2 6.5 2"/>
+					<property type="9" name="OffsetPosition" data="0 4.2 2"/>
+					<property type="9" name="OffsetDirection" data="45 0 90"/>
 					<property type="6" name="Mass" data="10000"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
 					<property type="6" name="LinearDamping" data="1"/>
@@ -34610,7 +34610,7 @@
 					<property type="6" name="Speed" data="1"/>
 					<property type="6" name="MinSpeed" data="1"/>
 					<property type="6" name="MaxSpeed" data="5"/>
-					<property type="7" name="CollisionType" data="ConvexHull"/>
+					<property type="7" name="CollisionType" data="Capsule"/>
 					<property type="9" name="ConstraintAxis" data="0 0 1"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
 					<property type="12" name="Collidable" data="true"/>
@@ -34692,7 +34692,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Parasaurolophus_0" id="2785390952">
+		<node name="Parasaurolophus_0" id="1471354487">
 			<position x="460" y="24.294" z="-12"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -34784,7 +34784,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Parasaurolophus_1" id="1122197617">
+		<node name="Parasaurolophus_1" id="1471354052">
 			<position x="462" y="24.122" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -34876,7 +34876,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Parasaurolophus_2" id="2676170254">
+		<node name="Parasaurolophus_2" id="1471355357">
 			<position x="466" y="23.778" z="-15.5"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -34968,7 +34968,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Parasaurolophus_3" id="2378635661">
+		<node name="Parasaurolophus_3" id="1471354922">
 			<position x="468" y="23.606" z="-9"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -35060,7 +35060,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Parasaurolophus_4" id="1794183250">
+		<node name="Parasaurolophus_4" id="1471352747">
 			<position x="471" y="23.349" z="-18.5"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -35152,7 +35152,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Parasaurolophus_5" id="3120213377">
+		<node name="Parasaurolophus_5" id="1471352312">
 			<position x="474" y="23.091" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -35244,7 +35244,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Parasaurolophus_6" id="3015074883">
+		<node name="Parasaurolophus_6" id="1471353617">
 			<position x="478" y="22.747" z="-12"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -35355,7 +35355,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Parasaurolophus_7" id="1669286396">
+		<node name="Parasaurolophus_7" id="1471353182">
 			<position x="484" y="22.184" z="-9"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -35447,7 +35447,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Parasaurolophus_8" id="4277684027">
+		<node name="Parasaurolophus_8" id="1471351007">
 			<position x="488" y="21.715" z="-15.5"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -35539,8 +35539,8 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Parasaurolophus_9" id="3046250336">
-			<position x="490" y="21.480" z="-7"/>
+		<node name="Parasaurolophus_9" id="1471350572">
+			<position x="490" y="21.48" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Parasaurolophus_9" meshFile="Parasaurolophus.mesh" castShadows="true" visible="true">
@@ -35631,7 +35631,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Parasaurolophus_10" id="1115859342">
+		<node name="Parasaurolophus_10" id="88906396">
 			<position x="493" y="21.128" z="-18.5"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -35723,7 +35723,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Parasaurolophus_11" id="3172319496">
+		<node name="Parasaurolophus_11" id="88906831">
 			<position x="496" y="20.776" z="-12"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -36033,7 +36033,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Obstacle"/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -36045,7 +36045,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_wood_06"/>
 					<property type="7" name="DataBlock1" data="M_wood_detail_01"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
@@ -36060,9 +36060,9 @@
 			</item>
 		</node>
 		<node name="SM_PROP_wall_wood_post_04_0" id="889027239">
-			<position x="298.328" y="18.8721" z="-8.49662"/>
+			<position x="298.328" y="18.6268" z="-8.49662"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
-			<scale x="1" y="1" z="1"/>
+			<scale x="1" y="0.9" z="1"/>
 			<item name="SM_PROP_wall_wood_post_04_0" meshFile="SM_PROP_wall_wood_post_04.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="M_wood_06"/>
 				<subitem index="1" datablockName="M_wood_detail_01"/>
@@ -36127,9 +36127,9 @@
 			</item>
 		</node>
 		<node name="SM_PROP_wall_wood_post_04_1" id="889026804">
-			<position x="264.006" y="17.1189" z="-8.49662"/>
+			<position x="264.006" y="16.9265" z="-8.49662"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
-			<scale x="1" y="1" z="1"/>
+			<scale x="1" y="0.9" z="1"/>
 			<item name="SM_PROP_wall_wood_post_04_1" meshFile="SM_PROP_wall_wood_post_04.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="M_wood_06"/>
 				<subitem index="1" datablockName="M_wood_detail_01"/>
@@ -36207,7 +36207,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Obstacle"/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -36219,7 +36219,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_wood_07"/>
 					<property type="7" name="DataBlock1" data="M_wood_detail_01"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
@@ -36259,7 +36259,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_wood_07"/>
 					<property type="7" name="DataBlock1" data="M_wood_detail_01"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
@@ -36287,7 +36287,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Obstacle"/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -36299,7 +36299,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_wood_07"/>
 					<property type="7" name="DataBlock1" data="M_wood_detail_01"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
@@ -36327,7 +36327,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Obstacle"/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -36339,7 +36339,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_wood_07"/>
 					<property type="7" name="DataBlock1" data="M_wood_detail_01"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
@@ -36379,7 +36379,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="tree_jng_leaf"/>
 					<property type="7" name="DataBlock1" data="tree_jng_bark"/>
 					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
