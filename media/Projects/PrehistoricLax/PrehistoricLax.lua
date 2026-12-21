@@ -971,6 +971,15 @@ function startEnemyAttack(enemyGameObject, profile, isCounter, options)
     end
 end
 
+-- The attack of the enemy is over (last blow and its recovery done, or its open time): EnemyAttackEndedEvent, its script may react (the
+-- gorilla runs off, Gorilla.lua). Lax 2026-12-20.
+function sendEnemyAttackEnded(enemyId, state)
+    local eventData = {};
+    eventData["enemyId"] = enemyId;
+    eventData["isCounter"] = true == state.isCounter;
+    AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyAttackEndedEvent, eventData);
+end
+
 -- Advances one enemy's attack. Returns false if the entry can be dropped.
 function updateSingleEnemyCombat(enemyId, state, dt)
     local enemyGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(enemyId);
@@ -1042,6 +1051,7 @@ function updateSingleEnemyCombat(enemyId, state, dt)
             else
                 -- Back to walking / running after the attack.
                 animationBlender:blend5(AnimationBlender[profile.locomotionAnimation], AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+                sendEnemyAttackEnded(enemyId, state);
             end
         end
     end
@@ -1051,6 +1061,7 @@ function updateSingleEnemyCombat(enemyId, state, dt)
         if (state.openTimer <= 0) then
             state.openTimer = 0;
             enemyGameObject:getAnimationComponentV2():getAnimationBlender():blend5(AnimationBlender[profile.locomotionAnimation], AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+            sendEnemyAttackEnded(enemyId, state);
         end
     end
 
@@ -3879,8 +3890,13 @@ PrehistoricLax["onEnemyHitForBalance"] = function(eventData)
     -- Interrupt (Lax 2026-12-07: the coyote always hit on the first contact, even when he was quicker): a hit before its blow is out (in
     -- the wind-up or the impact delay) breaks the attack off. Not a counter: that one comes because he hit. The enemy's own script plays
     -- its flinch, else it goes back to its locomotion (an enemy that does not flinch while its attack clip runs would loop in it).
+    -- Lax 2026-12-20: formerly that was all, and a player who kept hitting broke every new wind-up off again: the gorilla never rolled,
+    -- he could beat it without it doing anything. Now the broken off attack is followed by a counter after interruptPause (poise counter,
+    -- see updateEnemyPoise): the trade rule and the cooldown do not hold that one back, and it can not be broken off.
     local attackState = enemyCombat[enemyId];
+    local interrupted = false;
     if (nil ~= attackState and false == attackState.isCounter and (attackState.telegraphTimer > 0 or attackState.impactTimer >= 0)) then
+        interrupted = true;
         endEnemyTelegraph(enemyGameObject, attackState);
         attackState.telegraphTimer = 0;
         attackState.impactTimer = -1;
@@ -3909,18 +3925,33 @@ PrehistoricLax["onEnemyHitForBalance"] = function(eventData)
         do return end;
     end
 
+    local poise = enemyBalance.poise[enemyId];
+    -- The break-out is coming already.
+    if (nil ~= poise and poise.counterTimer > 0) then
+        do return end;
+    end
+
+    -- The counter after an interrupt (see above).
+    if (true == interrupted) then
+        if (nil == poise) then
+            poise = { hits = 0, airHits = 0, windowTimer = 0, counterTimer = 0, counterAntiAir = false };
+            enemyBalance.poise[enemyId] = poise;
+        end
+        poise.hits = 0;
+        poise.airHits = 0;
+        poise.counterAntiAir = true == isPlayerAirborne();
+        poise.counterTimer = math.max(0.05, ENEMY_COMBAT.interruptPause);
+        poise.windowTimer = math.max(poise.windowTimer, poise.counterTimer);
+        do return end;
+    end
+
     if (nil == profile.poise and nil == profile.antiAirAfter) then
         do return end;
     end
 
-    local poise = enemyBalance.poise[enemyId];
     if (nil == poise) then
         poise = { hits = 0, airHits = 0, windowTimer = 0, counterTimer = 0, counterAntiAir = false };
         enemyBalance.poise[enemyId] = poise;
-    end
-    -- The break-out is coming already.
-    if (poise.counterTimer > 0) then
-        do return end;
     end
 
     -- A hit in its recovery (after the blow, before it walks again) or while it stands open counts more: the player is meant to hit
@@ -4777,6 +4808,16 @@ end
 function resetMapView()
     MapView.open = false;
     MapView.explorationMap = nil;
+    setMapMenuLocked(false);
+end
+
+-- The menu (Start / Escape, GameState::openMenu) is locked while the full map is open. Global, not local: the main chunk is near the local limit.
+function setMapMenuLocked(locked)
+    local value = 0;
+    if (true == locked) then
+        value = 1;
+    end
+    AppStateManager:getGameProgressModule():setGlobalNumberValue("MenuLocked", value);
 end
 
 function isMapViewOpen()
@@ -5029,6 +5070,9 @@ MapState["enter"] = function(gameObject)
     MapView.open = true;
     MapView.moving = false;
     MapView.moveTimer = 0;
+    -- Start (pad) / Escape must not open the menu over the map: after Continue the map took the Start press as a click into the marker
+    -- editor (Lax 2026-12-21). GameState::openMenu does nothing while MenuLocked is set, the map closes with B / the map key.
+    setMapMenuLocked(true);
     -- What is down right now (e.g. the map key) does not count.
     MapView.wasDown = {};
     readMapPresses();
@@ -5058,6 +5102,7 @@ end
 
 MapState["exit"] = function(gameObject)
     MapView.open = false;
+    setMapMenuLocked(false);
 
     -- On a scene change the state is left from the C++ disconnect, after the disconnect of this script, see RagDollState.
     if (nil == playerController) then
@@ -7140,7 +7185,13 @@ local BossVictory =
     listenerId = nil,
     timer = 0,
     doorsOpen = true,
-    musicPaused = false
+    musicPaused = false,
+    -- Jumps of joy done so far, time of the last one, the jump impulse of this frame must not be overwritten by holdPlayerInPlace
+    hopsDone = 0,
+    hopTimer = 0,
+    hopThisFrame = false,
+    landed = true,
+    idleAgain = true
 };
 
 local function pauseLevelMusicForVictory()
@@ -7233,37 +7284,75 @@ end
 
 VictoryState = { };
 
+-- Lax 2026-12-21: first he stands normally (idle) and turns to the camera, then 1-2 small jumps of joy (normal jump + landing), then he
+-- stands and looks into the camera until the jingle is over. Values in BOSS_VICTORY (init.lua).
+-- In the table, not as a new local: the main chunk is near the local limit.
+BossVictory.startHop = function()
+    BossVictory.hopsDone = BossVictory.hopsDone + 1;
+    BossVictory.hopTimer = 0;
+    BossVictory.hopThisFrame = true;
+    BossVictory.landed = false;
+    BossVictory.idleAgain = false;
+    animationBlender:blend5(AnimationBlender.ANIM_JUMP_START, AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, false);
+    playerController:getPhysicsComponent():applyRequiredForceForJumpVelocity(Vector3(0, BOSS_VICTORY.hopVelocity, 0));
+end
+
 VictoryState["enter"] = function(gameObject)
     stopAttack();
     playerController:lockMovement("victory", true);
     BossVictory.timer = 0;
+    BossVictory.hopsDone = 0;
+    BossVictory.hopTimer = 0;
+    BossVictory.hopThisFrame = false;
+    BossVictory.landed = true;
+    BossVictory.idleAgain = true;
 
     pauseLevelMusicForVictory();
     playVictorySound(true);
 
-    local animationId = AnimationBlender[BOSS_VICTORY.animation] or AnimationBlender.ANIM_JUMP_START;
-    animationBlender:blend5(animationId, AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, false);
-
-    -- The little jump of joy: ONE impulse up, the horizontal velocity is held at 0 (holdPlayerInPlace keeps the vertical part).
-    local physicsComponent = playerController:getPhysicsComponent();
-    if (BOSS_VICTORY.hopVelocity > 0) then
-        physicsComponent:applyRequiredForceForJumpVelocity(Vector3(0, BOSS_VICTORY.hopVelocity, 0));
-    else
-        holdPlayerInPlace();
-    end
+    holdPlayerInPlace();
+    animationBlender:blend5(AnimationBlender.ANIM_IDLE_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
 end
 
 VictoryState["execute"] = function(gameObject, dt)
-    -- The first frame: the jump impulse must not be overwritten by the latched velocity of the walking state.
-    if (BossVictory.timer > 0) then
+    -- The frame of a jump impulse: the latched velocity must not eat it (holdPlayerInPlace keeps only the vertical part).
+    if (false == BossVictory.hopThisFrame) then
         holdPlayerInPlace();
     end
-    -- Plays the pose once and holds its last frame (arms up).
+    BossVictory.hopThisFrame = false;
+
+    -- Looks into the camera (the camera looks along -Z, so he faces +Z), a bit more each frame, like ReadState.
+    playerController:getPhysicsComponent():applyOmegaForceRotateTo(Quaternion(Radian(0), Vector3(0, 1, 0)), Vector3(0, 1, 0), Reading.TURN_STRENGTH);
+
     if (false == animationBlender:isComplete()) then
         animationBlender:addTime(dt * playerController:getAnimationSpeed() / animationBlender:getLength(), "PlayerControllerJumpNRunComponent");
     end
 
     BossVictory.timer = BossVictory.timer + dt;
+    BossVictory.hopTimer = BossVictory.hopTimer + dt;
+
+    -- In the air: after the flight time the landing, then idle again.
+    if (false == BossVictory.landed and BossVictory.hopTimer >= BOSS_VICTORY.hopAirTime) then
+        BossVictory.landed = true;
+        BossVictory.hopTimer = 0;
+        animationBlender:blend5(AnimationBlender.ANIM_JUMP_END, AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, false);
+    elseif (true == BossVictory.landed) then
+        if (BossVictory.hopsDone < BOSS_VICTORY.hopCount) then
+            -- The first jump after standing for a moment, the next one after the landing
+            local waitTime = BOSS_VICTORY.hopPause;
+            if (0 == BossVictory.hopsDone) then
+                waitTime = BOSS_VICTORY.standTime;
+            end
+            if (BOSS_VICTORY.hopVelocity > 0 and BossVictory.hopTimer >= waitTime) then
+                BossVictory.startHop();
+            end
+        elseif (false == BossVictory.idleAgain and true == animationBlender:isComplete()) then
+            -- Landed for the last time: stands and looks into the camera
+            BossVictory.idleAgain = true;
+            animationBlender:blend5(AnimationBlender.ANIM_IDLE_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+        end
+    end
+
     if (BossVictory.timer >= BOSS_VICTORY.time) then
         playerController:requestState("WalkingStateJumpNRun");
     end

@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="14.9008" y="6.23796" z="6.16277"/>
-			<rotation qw="0.987849" qx="-0.147506" qy="-0.0484216" qz="-0.00723035"/>
+			<position x="20.0566" y="7.14826" z="4.10902"/>
+			<rotation qw="0.998841" qx="-0.047063" qy="0.0101096" qz="0.00047634"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="20.0566 7.14826 4.10902"/>
-					<property type="9" name="CameraOrientation" data="-5.39529 1.15978 0"/>
+					<property type="9" name="CameraPosition" data="18.7834 7.97847 8.7305"/>
+					<property type="9" name="CameraOrientation" data="-21.0655 2.33416 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -81,6 +81,7 @@
 					<property type="8" name="OrthoWindowSize" data="10 10"/>
 					<property type="12" name="FixedYawAxis" data="true"/>
 					<property type="12" name="ShowDummyEntity" data="false"/>
+					<property type="6" name="DesignAspectRatio" data="1.77778"/>
 					<property type="7" name="ComponentWorkspacePbsComponent" data="WorkspacePbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -192,6 +193,7 @@
 					<property type="8" name="OrthoWindowSize" data="10 10"/>
 					<property type="12" name="FixedYawAxis" data="true"/>
 					<property type="12" name="ShowDummyEntity" data="false"/>
+					<property type="6" name="DesignAspectRatio" data="1.77778"/>
 					<property type="7" name="ComponentWorkspaceBackgroundComponent" data="WorkspaceBackgroundComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -5027,6 +5029,72 @@
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="90"/>
 					<property type="2" name="Rows" data="4"/>
+					<property type="6" name="Depth" data="10"/>
+					<property type="7" name="Datablock" data="blockDesertStrataDark"/>
+					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="12" name="Use Gradient" data="false"/>
+					<property type="6" name="Bevel Size" data="0"/>
+					<property type="7" name="Top Datablock" data="blockDesertStrataDark"/>
+					<property type="6" name="Top Cap Height" data="0.3"/>
+					<property type="7" name="Cap Datablock" data="blockDesertStrataDark"/>
+					<property type="12" name="Bevel Left" data="false"/>
+					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Use Grass" data="false"/>
+					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
+					<property type="6" name="Grass Density" data="20"/>
+					<property type="6" name="Grass Blade Width" data="0.15"/>
+					<property type="6" name="Grass Blade Height" data="0.5"/>
+					<property type="12" name="Use Trees" data="false"/>
+					<property type="7" name="Tree Mesh" data="treeAOG-17birTall.mesh"/>
+					<property type="6" name="Tree Spacing" data="8"/>
+					<property type="6" name="Tree Z Start" data="0.5"/>
+					<property type="6" name="Tree Scale" data="1"/>
+					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Platform Block_20" id="3213536790">
+			<position x="0" y="10" z="-10"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Platform Block_20" meshFile="Procedural.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="blockJungleBasalt"/>
+				<subitem index="1" datablockName="blockJungleMoss"/>
+				<subitem index="2" datablockName="blockJungleCap"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3051192118"/>
+					<property type="7" name="Category" data="Platform"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Decor"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="true"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="blockJungleBasalt"/>
+					<property type="7" name="DataBlock1" data="blockJungleMoss"/>
+					<property type="7" name="DataBlock2" data="blockJungleCap"/>
+					<property type="7" name="ComponentProceduralBlockComponent" data="ProceduralBlockComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="2" name="Columns" data="90"/>
+					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="10"/>
 					<property type="7" name="Datablock" data="blockDesertStrataDark"/>
 					<property type="8" name="UV Tiling" data="1 1"/>

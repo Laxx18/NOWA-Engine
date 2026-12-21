@@ -6,6 +6,7 @@ GPL v3
 
 #include "NOWAPrecompiled.h"
 #include "ProceduralPlatformComponent.h"
+#include "camera/CameraManager.h"
 #include "editor/EditorManager.h"
 #include "gameobject/GameObjectController.h"
 #include "gameobject/GameObjectFactory.h"
@@ -97,6 +98,8 @@ namespace NOWA
         treeZStart(new Variant(ProceduralPlatformComponent::AttrTreeZStart(), 0.5f, this->attributes)),
         treeScale(new Variant(ProceduralPlatformComponent::AttrTreeScale(), 1.0f, this->attributes)),
         treeBranchClusterCount(new Variant(ProceduralPlatformComponent::AttrTreeBranchClusterCount(), 8, this->attributes)),
+        treeScaleVariation(new Variant(ProceduralPlatformComponent::AttrTreeScaleVariation(), 0.0f, this->attributes)),
+        streamDistance(new Variant(ProceduralPlatformComponent::AttrStreamDistance(), 0.0f, this->attributes)),
         curveSubdivisions(new Variant(ProceduralPlatformComponent::AttrCurveSubdivisions(), 10, this->attributes)),
         surfaceDatablock(new Variant(ProceduralPlatformComponent::AttrSurfaceDatablock(), "grass_clean", this->attributes)),
         groundDatablock(new Variant(ProceduralPlatformComponent::AttrGroundDatablock(), "rockClif_D", this->attributes)),
@@ -112,6 +115,8 @@ namespace NOWA
         platformItem(nullptr),
         previewItem(nullptr),
         previewNode(nullptr),
+        streamTimer(0.0f),
+        streamingActive(false),
         isShiftPressed(true),
         isShiftKeyDown(false),
         isCtrlPressed(false),
@@ -179,6 +184,17 @@ namespace NOWA
                                                      "with its own phase offset, so the canopy does not move as one rigid block. "
                                                      "Higher = finer motion, at the cost of a longer one-off mesh preparation.");
         this->treeBranchClusterCount->setConstraints(1, 64);
+        this->treeMeshName->setDescription("Tree mesh, or several separated by ';' (e.g. 'tree_jng1.mesh;tree_jng2.mesh;tree_jng2g.mesh'). "
+                                           "Each tree picks one of them at random; the choice is the same after every rebuild.");
+        this->treeScaleVariation->setDescription("Random size per tree: 0 = every tree has exactly Tree Scale, 0.3 = Tree Scale * (0.7 .. 1.3). "
+                                                 "The size per tree is the same after every rebuild.");
+        this->treeScaleVariation->setConstraints(0.0f, 0.95f);
+        this->streamDistance->setDescription("Streaming of grass and trees for big platforms, in meters. 0 = off, everything always exists. "
+                                             "Greater 0 = in the game (and while the simulation runs in the editor) only the 10 m cells "
+                                             "within this x/y distance of the camera exist; they are loaded when the camera comes closer "
+                                             "and unloaded 8 m further away. Use a bit more than half the visible width (e.g. 40), "
+                                             "then the loading happens outside the view. In the editor without simulation everything is shown.");
+        this->streamDistance->setConstraints(0.0f, 1000.0f);
         this->curveSubdivisions->setDescription("Number of segments for curved platform paths (higher = smoother).");
 
         this->surfaceDatablock->setDescription("The top walkable surface datablock to set (e.g. grass, wood plank top).");
@@ -341,6 +357,17 @@ namespace NOWA
             this->treeBranchClusterCount->setValue(Ogre::Math::Clamp(XMLConverter::getAttribInt(propertyElement, "data", 8), 1, 64));
             propertyElement = propertyElement->next_sibling("property");
         }
+        // Optional (since 2026-12-21): older scenes do not have them.
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralPlatformComponent::AttrTreeScaleVariation())
+        {
+            this->treeScaleVariation->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.0f), 0.0f, 0.95f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralPlatformComponent::AttrStreamDistance())
+        {
+            this->streamDistance->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.0f), 0.0f, 1000.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         // Backward compatibility: scenes saved before Max Gradient and Max Turn Angle were
         // removed still carry both properties, in this position, in their XML. init() walks
         // the property list strictly in order, so an unconsumed property would leave the
@@ -475,6 +502,8 @@ namespace NOWA
         clonedCompPtr->setTreeZStart(this->treeZStart->getReal());
         clonedCompPtr->setTreeScale(this->treeScale->getReal());
         clonedCompPtr->setTreeBranchClusterCount(this->treeBranchClusterCount->getInt());
+        clonedCompPtr->setTreeScaleVariation(this->treeScaleVariation->getReal());
+        clonedCompPtr->setStreamDistance(this->streamDistance->getReal());
 
         // Edit Mode is deliberately NOT cloned - it is transient editor state (see its
         // AttrActionNoUndo tag and its exclusion from writeXML), not part of the object's
@@ -736,6 +765,10 @@ namespace NOWA
 
     bool ProceduralPlatformComponent::connect(void)
     {
+        // Streaming (Stream Distance) starts with the next update; the first step unloads what is far away.
+        this->streamingActive = true;
+        this->streamTimer = 0.0f;
+
         if (this->segOverlayNode)
         {
             NOWA::GraphicsModule::RenderCommand cmd = [this]()
@@ -755,6 +788,15 @@ namespace NOWA
     {
         this->destroyPreviewMesh();
         this->buildState = BuildState::IDLE;
+
+        // Simulation stopped in the editor: streaming is over, show all grass and trees again for building.
+        const bool wasStreaming = this->isStreaming();
+        this->streamingActive = false;
+        if (true == wasStreaming && false == this->isStreaming() && false == this->surfaceFrames.empty())
+        {
+            this->regenerateGrass();
+            this->regenerateTrees();
+        }
 
         return true;
     }
@@ -813,6 +855,11 @@ namespace NOWA
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ProceduralPlatformComponent::onRemoveComponent::destroyGrassAndTrees");
         }
         this->surfaceFrames.clear();
+        this->grassCellFrames.clear();
+        this->treePlacements.clear();
+        this->cellBounds.clear();
+        this->grassLoadedKeys.clear();
+        this->treeLoadedKeys.clear();
 
         this->destroyPlatformMesh();
         this->destroyPreviewMesh();
@@ -838,6 +885,8 @@ namespace NOWA
 
     void ProceduralPlatformComponent::update(Ogre::Real dt, bool notSimulating)
     {
+        // Only called while connected (game / simulation), so this is where the grass and tree streaming runs.
+        this->updateStreaming(dt);
     }
 
     void ProceduralPlatformComponent::actualizeValue(Variant* attribute)
@@ -915,6 +964,14 @@ namespace NOWA
         else if (ProceduralPlatformComponent::AttrTreeBranchClusterCount() == attribute->getName())
         {
             this->setTreeBranchClusterCount(attribute->getInt());
+        }
+        else if (ProceduralPlatformComponent::AttrTreeScaleVariation() == attribute->getName())
+        {
+            this->setTreeScaleVariation(attribute->getReal());
+        }
+        else if (ProceduralPlatformComponent::AttrStreamDistance() == attribute->getName())
+        {
+            this->setStreamDistance(attribute->getReal());
         }
         else if (ProceduralPlatformComponent::AttrSmoothingFactor() == attribute->getName())
         {
@@ -1062,6 +1119,18 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "2"));
         propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralPlatformComponent::AttrTreeBranchClusterCount().c_str())));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->treeBranchClusterCount->getInt())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralPlatformComponent::AttrTreeScaleVariation().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->treeScaleVariation->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralPlatformComponent::AttrStreamDistance().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->streamDistance->getReal())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -3421,7 +3490,7 @@ namespace NOWA
     void ProceduralPlatformComponent::collectSurfaceFrames(const std::vector<PlatformControlPoint>& points, const std::vector<Ogre::Vector2>& topPoints, const std::vector<Ogre::Vector2>& downDirs, Ogre::Real depth)
     {
         // One frame per path SEGMENT (not per point), positioned at the segment's midpoint.
-        // createGrassItems then scatters spanAlong * spanAcross * density blades over each.
+        // createGrassCells then scatters spanAlong * spanAcross * density blades over each.
         // Sampling per segment rather than per point keeps the blade count tied to real
         // surface AREA instead of to Curve Subdivisions - otherwise raising the subdivision
         // count to smooth a curve would silently multiply the grass on it.
@@ -3461,7 +3530,7 @@ namespace NOWA
         }
     }
 
-    void ProceduralPlatformComponent::createGrassItems(void)
+    void ProceduralPlatformComponent::createGrassCells(const std::map<int, std::vector<PlatformSurfaceFrame>>& cells)
     {
         //  RUNS ON RENDER THREAD!
         //
@@ -3476,7 +3545,11 @@ namespace NOWA
         //     piece of platform happens to face.
         //   - Cells hang off the GameObject's own scene node in mesh-local space instead of
         //     the static root in world space, so grass moves with the platform.
-        if (true == this->surfaceFrames.empty())
+        //
+        // Since 2026-12-21 the cells come in as COPIES of their surface frames (key = 10 m cell along the path, see buildStreamCells): with
+        // 'Stream Distance' only the cells near the camera are built, and the streaming runs as an asynchronous render command, which must not
+        // read this->surfaceFrames while the logic thread may rebuild them.
+        if (true == cells.empty())
         {
             return;
         }
@@ -3543,24 +3616,10 @@ namespace NOWA
             memoryType = Ogre::SCENE_STATIC;
         }
 
-        // Group frames into 10m cells along the path, matching the foliage component's own
-        // cell size, so setRenderingDistance and frustum culling behave the same way.
-        const Ogre::Real cellSize = 10.0f;
-        std::map<int, std::vector<size_t>> cellMap;
+        for (const auto& cellEntry : cells)
         {
-            Ogre::Real walked = 0.0f;
-            for (size_t fi = 0; fi < this->surfaceFrames.size(); ++fi)
-            {
-                cellMap[static_cast<int>(std::floor(walked / cellSize))].push_back(fi);
-                walked += this->surfaceFrames[fi].spanAlong;
-            }
-        }
-
-        size_t cellIndex = 0u;
-
-        for (auto& cellEntry : cellMap)
-        {
-            const std::vector<size_t>& cellFrames = cellEntry.second;
+            const std::vector<PlatformSurfaceFrame>& cellFrames = cellEntry.second;
+            const int cellIndex = cellEntry.first;
 
             // Blade count per frame is area * density, so density stays in blades per square
             // meter regardless of how finely the path happens to be subdivided.
@@ -3568,7 +3627,7 @@ namespace NOWA
             size_t bladesInCell = 0u;
             for (size_t k = 0; k < cellFrames.size(); ++k)
             {
-                const PlatformSurfaceFrame& f = this->surfaceFrames[cellFrames[k]];
+                const PlatformSurfaceFrame& f = cellFrames[k];
                 const size_t count = static_cast<size_t>(std::max(0.0f, f.spanAlong * f.spanAcross * density));
                 bladesPerFrame[k] = count;
                 bladesInCell += count;
@@ -3576,7 +3635,6 @@ namespace NOWA
 
             if (0u == bladesInCell)
             {
-                ++cellIndex;
                 continue;
             }
 
@@ -3593,7 +3651,7 @@ namespace NOWA
 
             for (size_t k = 0; k < cellFrames.size(); ++k)
             {
-                const PlatformSurfaceFrame& f = this->surfaceFrames[cellFrames[k]];
+                const PlatformSurfaceFrame& f = cellFrames[k];
 
                 // Orthonormal surface frame. binormal is the depth axis: the platform's path
                 // lives entirely in the XY plane, so tangent x normal comes out along Z.
@@ -3696,7 +3754,6 @@ namespace NOWA
             {
                 OGRE_FREE_SIMD(vd, Ogre::MEMCATEGORY_GEOMETRY);
                 OGRE_FREE_SIMD(id, Ogre::MEMCATEGORY_GEOMETRY);
-                ++cellIndex;
                 continue;
             }
 
@@ -3730,7 +3787,6 @@ namespace NOWA
                 OGRE_FREE_SIMD(id, Ogre::MEMCATEGORY_GEOMETRY);
                 Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
                     "[ProceduralPlatformComponent] Grass createVertexBuffer failed for cell " + Ogre::StringConverter::toString(static_cast<unsigned int>(cellIndex)) + ": " + e.getDescription());
-                ++cellIndex;
                 continue;
             }
 
@@ -3744,7 +3800,6 @@ namespace NOWA
                 OGRE_FREE_SIMD(id, Ogre::MEMCATEGORY_GEOMETRY);
                 Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
                     "[ProceduralPlatformComponent] Grass createIndexBuffer failed for cell " + Ogre::StringConverter::toString(static_cast<unsigned int>(cellIndex)) + ": " + e.getDescription());
-                ++cellIndex;
                 continue;
             }
 
@@ -3816,11 +3871,10 @@ namespace NOWA
 
             this->grassItems.push_back(cellItem);
             this->grassNodes.push_back(cellNode);
-
-            ++cellIndex;
+            this->grassCellKeys.push_back(cellIndex);
         }
 
-        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralPlatformComponent] Grass: " + Ogre::StringConverter::toString(static_cast<unsigned int>(this->surfaceFrames.size())) + " surface frames -> " +
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralPlatformComponent] Grass: " + Ogre::StringConverter::toString(static_cast<unsigned int>(cells.size())) + " cells -> " +
                                                                                Ogre::StringConverter::toString(static_cast<unsigned int>(this->grassItems.size())) + " cell Items, material=" + this->grassMaterialName->getString());
     }
 
@@ -3864,6 +3918,54 @@ namespace NOWA
 
         this->grassItems.clear();
         this->grassNodes.clear();
+        this->grassCellKeys.clear();
+    }
+
+    void ProceduralPlatformComponent::destroyGrassCells(const std::vector<int>& cellKeys)
+    {
+        //  RUNS ON RENDER THREAD!
+        if (true == cellKeys.empty() || true == this->grassItems.empty())
+        {
+            return;
+        }
+
+        const std::set<int> keySet(cellKeys.begin(), cellKeys.end());
+        Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
+
+        // Backwards, so erasing does not shift the entries still to be visited.
+        for (size_t n = this->grassItems.size(); n > 0u; --n)
+        {
+            const size_t i = n - 1u;
+            if (keySet.end() == keySet.find(this->grassCellKeys[i]))
+            {
+                continue;
+            }
+
+            if (nullptr != this->grassNodes[i])
+            {
+                this->grassNodes[i]->detachAllObjects();
+                NOWA::GraphicsModule::getInstance()->removeTrackedNode(this->grassNodes[i]);
+                sceneManager->destroySceneNode(this->grassNodes[i]);
+            }
+
+            if (nullptr != this->grassItems[i])
+            {
+                Ogre::MeshPtr meshToRemove = this->grassItems[i]->getMesh();
+                sceneManager->destroyItem(this->grassItems[i]);
+
+                if (false == meshToRemove.isNull())
+                {
+                    if (meshToRemove->getName().find("PlatformGrassCell_") != Ogre::String::npos)
+                    {
+                        Ogre::MeshManager::getSingleton().remove(meshToRemove->getHandle());
+                    }
+                }
+            }
+
+            this->grassItems.erase(this->grassItems.begin() + i);
+            this->grassNodes.erase(this->grassNodes.begin() + i);
+            this->grassCellKeys.erase(this->grassCellKeys.begin() + i);
+        }
     }
 
     bool ProceduralPlatformComponent::isLeavesSubMesh(Ogre::HlmsDatablock* datablock) const
@@ -4002,7 +4104,7 @@ namespace NOWA
         return swayingDatablock;
     }
 
-    bool ProceduralPlatformComponent::prepareSwayingTreeMesh(void)
+    bool ProceduralPlatformComponent::prepareSwayingTreeMesh(const Ogre::String& sourceMeshName, const Ogre::String& targetMeshName)
     {
         //  RUNS ON RENDER THREAD!
         //
@@ -4018,13 +4120,8 @@ namespace NOWA
         // Only leaf submeshes are rewritten. Trunk and bark submeshes are copied through
         // unchanged and keep their original datablock, so they stay rigid - which is what a trunk
         // should do.
-        if (false == this->preparedTreeMeshName.empty())
-        {
-            // Already prepared for the current settings.
-            return true;
-        }
-
-        const Ogre::String sourceMeshName = this->treeMeshName->getString();
+        //
+        // Since 2026-12-21 called once per entry of the Tree Mesh list by prepareSwayingTreeMeshes.
         if (true == sourceMeshName.empty())
         {
             return false;
@@ -4047,8 +4144,6 @@ namespace NOWA
         }
 
         Ogre::VaoManager* vaoManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getVaoManager();
-
-        const Ogre::String targetMeshName = "PlatformTree_GO" + Ogre::StringConverter::toString(this->gameObjectPtr->getId());
 
         {
             Ogre::ResourcePtr existing = Ogre::MeshManager::getSingleton().getByName(targetMeshName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME);
@@ -4261,33 +4356,86 @@ namespace NOWA
             targetMesh->prepareForShadowMapping(true);
         }
 
-        this->preparedTreeMeshName = targetMeshName;
-
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralPlatformComponent] Prepared tree mesh '" + targetMeshName + "' from '" + sourceMeshName + "', " +
                                                                                Ogre::StringConverter::toString(static_cast<unsigned int>(leafSubMeshCount)) + " leaf submesh(es) clustered into " + Ogre::StringConverter::toString(clusterCount) +
                                                                                " branches.");
         return true;
     }
 
-    void ProceduralPlatformComponent::createTreeItems(void)
+    std::vector<Ogre::String> ProceduralPlatformComponent::getTreeMeshNames(void) const
+    {
+        // Tree Mesh may name several meshes, e.g. "tree_jng1.mesh;tree_jng2.mesh;tree_jng2g.mesh". Each tree picks one of them at random
+        // (deterministic per tree). A single name behaves exactly as before.
+        std::vector<Ogre::String> meshNames;
+        const Ogre::StringVector parts = Ogre::StringUtil::split(this->treeMeshName->getString(), ";,");
+        for (Ogre::String part : parts)
+        {
+            Ogre::StringUtil::trim(part);
+            if (false == part.empty())
+            {
+                meshNames.push_back(part);
+            }
+        }
+        return meshNames;
+    }
+
+    bool ProceduralPlatformComponent::prepareSwayingTreeMeshes(void)
     {
         //  RUNS ON RENDER THREAD!
-        if (true == this->surfaceFrames.empty())
+        //
+        // One prepared mesh per entry of the Tree Mesh list. The vector keeps the list's indices, so TreePlacement::meshIndex addresses it
+        // directly; a source that could not be prepared leaves an empty name and its trees are skipped.
+        if (false == this->preparedTreeMeshNames.empty())
+        {
+            // Already prepared for the current settings.
+            for (const Ogre::String& name : this->preparedTreeMeshNames)
+            {
+                if (false == name.empty())
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        const std::vector<Ogre::String> sourceMeshNames = this->getTreeMeshNames();
+        if (true == sourceMeshNames.empty())
+        {
+            return false;
+        }
+
+        bool anyPrepared = false;
+        for (size_t i = 0u; i < sourceMeshNames.size(); ++i)
+        {
+            const Ogre::String targetMeshName = "PlatformTree_GO" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()) + "_M" + Ogre::StringConverter::toString(static_cast<unsigned int>(i));
+            if (true == this->prepareSwayingTreeMesh(sourceMeshNames[i], targetMeshName))
+            {
+                this->preparedTreeMeshNames.push_back(targetMeshName);
+                anyPrepared = true;
+            }
+            else
+            {
+                this->preparedTreeMeshNames.push_back(Ogre::String());
+            }
+        }
+
+        return anyPrepared;
+    }
+
+    void ProceduralPlatformComponent::createTreeCells(const std::map<int, std::vector<TreePlacement>>& cells)
+    {
+        //  RUNS ON RENDER THREAD!
+        if (true == cells.empty())
         {
             return;
         }
 
-        if (false == this->prepareSwayingTreeMesh())
+        if (false == this->prepareSwayingTreeMeshes())
         {
             return;
         }
 
         Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
-
-        const Ogre::Real spacing = std::max(0.5f, this->treeSpacing->getReal());
-        const Ogre::Real scale = this->treeScale->getReal();
-        const Ogre::Real depth = this->platformDepth->getReal();
-        const Ogre::Real zStart = this->treeZStart->getReal();
 
         const bool parentIsStatic = this->gameObjectPtr->getSceneNode()->isStatic();
         Ogre::SceneMemoryMgrTypes memoryType = Ogre::SCENE_DYNAMIC;
@@ -4296,103 +4444,79 @@ namespace NOWA
             memoryType = Ogre::SCENE_STATIC;
         }
 
-        Ogre::MeshPtr treeMesh = Ogre::MeshManager::getSingleton().getByName(this->preparedTreeMeshName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME).staticCast<Ogre::Mesh>();
-        if (treeMesh.isNull())
-        {
-            return;
-        }
+        // Resolve every prepared mesh and its Swaying datablock per leaf submesh once, then apply them to every instance.
+        std::vector<Ogre::MeshPtr> treeMeshes(this->preparedTreeMeshNames.size());
+        std::vector<std::vector<Ogre::HlmsDatablock*>> subMeshDatablocks(this->preparedTreeMeshNames.size());
 
-        // Resolve the Swaying datablock per leaf submesh once, then apply it to every instance.
-        std::vector<Ogre::HlmsDatablock*> subMeshDatablocks(treeMesh->getNumSubMeshes(), nullptr);
-        for (size_t smIdx = 0u; smIdx < treeMesh->getNumSubMeshes(); ++smIdx)
+        for (size_t meshIdx = 0u; meshIdx < this->preparedTreeMeshNames.size(); ++meshIdx)
         {
-            Ogre::HlmsDatablock* originalDatablock = Ogre::Root::getSingleton().getHlmsManager()->getDatablockNoDefault(treeMesh->getSubMesh(smIdx)->mMaterialName);
-            if (nullptr == originalDatablock)
+            if (true == this->preparedTreeMeshNames[meshIdx].empty())
             {
                 continue;
             }
 
-            if (true == this->isLeavesSubMesh(originalDatablock))
+            Ogre::MeshPtr treeMesh = Ogre::MeshManager::getSingleton().getByName(this->preparedTreeMeshNames[meshIdx], Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME).staticCast<Ogre::Mesh>();
+            if (treeMesh.isNull())
             {
-                Ogre::HlmsDatablock* swayingDatablock = this->resolveSwayingLeavesDatablock(originalDatablock);
-                if (nullptr != swayingDatablock)
+                continue;
+            }
+
+            treeMeshes[meshIdx] = treeMesh;
+            subMeshDatablocks[meshIdx].resize(treeMesh->getNumSubMeshes(), nullptr);
+
+            for (size_t smIdx = 0u; smIdx < treeMesh->getNumSubMeshes(); ++smIdx)
+            {
+                Ogre::HlmsDatablock* originalDatablock = Ogre::Root::getSingleton().getHlmsManager()->getDatablockNoDefault(treeMesh->getSubMesh(smIdx)->mMaterialName);
+                if (nullptr == originalDatablock)
                 {
-                    subMeshDatablocks[smIdx] = swayingDatablock;
+                    continue;
+                }
+
+                if (true == this->isLeavesSubMesh(originalDatablock))
+                {
+                    Ogre::HlmsDatablock* swayingDatablock = this->resolveSwayingLeavesDatablock(originalDatablock);
+                    if (nullptr != swayingDatablock)
+                    {
+                        subMeshDatablocks[meshIdx][smIdx] = swayingDatablock;
+                    }
                 }
             }
         }
 
-        // Walk the path and drop a tree every 'spacing' meters. Distance-based rather than
-        // per-frame, so the tree count follows the platform's real length instead of its
-        // Curve Subdivisions setting.
-        Ogre::Real walked = 0.0f;
-        Ogre::Real nextTreeAt = spacing * 0.5f;
-        size_t treeIndex = 0u;
+        size_t createdCount = 0u;
 
-        for (const PlatformSurfaceFrame& frame : this->surfaceFrames)
+        for (const auto& cellEntry : cells)
         {
-            const Ogre::Real frameStart = walked;
-            walked += frame.spanAlong;
-
-            while (nextTreeAt >= frameStart && nextTreeAt < walked)
+            for (const TreePlacement& placement : cellEntry.second)
             {
-                const Ogre::Real t = (nextTreeAt - frameStart) / std::max(0.001f, frame.spanAlong);
-                nextTreeAt += spacing;
-
-                // Deterministic per-tree jitter, same idea as the grass scatter: no per-instance
-                // state is stored, yet a rebuild reproduces the identical layout.
-                const Ogre::Real seed = frame.position.x * 71.3f + frame.position.y * 37.9f + static_cast<Ogre::Real>(treeIndex) * 91.7f;
-                const Ogre::Real r0 = std::fmod(std::abs(std::sin(seed) * 43758.5453f), 1.0f);
-                const Ogre::Real r1 = std::fmod(std::abs(std::sin(seed * 1.7f + 11.3f) * 24634.6345f), 1.0f);
-
-                // ── The Z window ─────────────────────────────────────────────────
-                // BUGFIX: this used to run towards +Z. The camera looks along -Z, so +Z is the
-                // side FACING the player - exactly the running lane that has to stay clear. The
-                // window now runs from the Tree Z Start line towards -Z, i.e. away from the
-                // camera, and everything between that line and the front edge is left free.
-                //
-                // The frame's own Z is the centre of the slab at that point (it carries the depth
-                // ramp from the U / SHIFT+U nudge), so the window is expressed relative to it
-                // rather than in absolute local Z.
-                const Ogre::Real zBackEdge = frame.position.z - depth * 0.5f;
-                const Ogre::Real zStartLine = frame.position.z - zStart;
-                if (zStartLine <= zBackEdge)
+                if (placement.meshIndex >= treeMeshes.size() || true == treeMeshes[placement.meshIndex].isNull())
                 {
-                    // The window is empty - Tree Z Start reaches the back edge or beyond. Nothing
-                    // to place, and nothing wrong with that; it is how the user switches trees off
-                    // for a stretch without disabling them entirely.
-                    ++treeIndex;
                     continue;
                 }
 
-                const Ogre::Real treeZ = zBackEdge + r0 * (zStartLine - zBackEdge);
+                Ogre::Item* treeItem = sceneManager->createItem(treeMeshes[placement.meshIndex], memoryType);
+                treeItem->setName("PlatformTreeItem_GO" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()) + "_T" + Ogre::StringConverter::toString(static_cast<unsigned int>(placement.treeIndex)));
 
-                // Position along the path, at the surface, then into the Z window.
-                Ogre::Vector3 position = frame.position + frame.tangent * ((t - 0.5f) * frame.spanAlong);
-                position.z = treeZ;
-
-                Ogre::Item* treeItem = sceneManager->createItem(treeMesh, memoryType);
-                treeItem->setName("PlatformTreeItem_GO" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()) + "_T" + Ogre::StringConverter::toString(static_cast<unsigned int>(treeIndex)));
-
-                for (size_t smIdx = 0u; smIdx < treeItem->getNumSubItems() && smIdx < subMeshDatablocks.size(); ++smIdx)
+                const std::vector<Ogre::HlmsDatablock*>& datablocks = subMeshDatablocks[placement.meshIndex];
+                for (size_t smIdx = 0u; smIdx < treeItem->getNumSubItems() && smIdx < datablocks.size(); ++smIdx)
                 {
-                    if (nullptr != subMeshDatablocks[smIdx])
+                    if (nullptr != datablocks[smIdx])
                     {
-                        treeItem->getSubItem(smIdx)->setDatablock(subMeshDatablocks[smIdx]);
+                        treeItem->getSubItem(smIdx)->setDatablock(datablocks[smIdx]);
                     }
                 }
 
                 treeItem->setQueryFlags(this->gameObjectPtr->getCategoryId());
 
                 Ogre::SceneNode* treeNode = this->gameObjectPtr->getSceneNode()->createChildSceneNode(memoryType);
-                treeNode->setPosition(position);
+                treeNode->setPosition(placement.position);
                 // Upright in world space, per the design decision: a tree is not oriented to the
                 // surface the way grass is. On a wall or the underside of a loop, a
                 // surface-aligned tree would grow sideways or hang downwards, which reads as
                 // broken rather than stylised. Only the spin about the trunk axis is randomised,
                 // so repeated instances of one mesh do not look copy-pasted.
-                treeNode->setOrientation(Ogre::Quaternion(Ogre::Radian(r1 * Ogre::Math::TWO_PI), Ogre::Vector3::UNIT_Y));
-                treeNode->setScale(Ogre::Vector3(scale, scale, scale));
+                treeNode->setOrientation(Ogre::Quaternion(Ogre::Radian(placement.yaw), Ogre::Vector3::UNIT_Y));
+                treeNode->setScale(Ogre::Vector3(placement.scale, placement.scale, placement.scale));
                 treeNode->attachObject(treeItem);
                 treeItem->setCastShadows(false);
 
@@ -4403,13 +4527,52 @@ namespace NOWA
 
                 this->treeItems.push_back(treeItem);
                 this->treeNodes.push_back(treeNode);
-
-                ++treeIndex;
+                this->treeCellKeys.push_back(cellEntry.first);
+                ++createdCount;
             }
         }
 
-        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
-            "[ProceduralPlatformComponent] Trees: " + Ogre::StringConverter::toString(static_cast<unsigned int>(this->treeItems.size())) + " instances of '" + this->treeMeshName->getString() + "'.");
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralPlatformComponent] Trees: " + Ogre::StringConverter::toString(static_cast<unsigned int>(createdCount)) + " created in " +
+                                                                               Ogre::StringConverter::toString(static_cast<unsigned int>(cells.size())) + " cells, " +
+                                                                               Ogre::StringConverter::toString(static_cast<unsigned int>(this->treeItems.size())) + " total, meshes '" + this->treeMeshName->getString() + "'.");
+    }
+
+    void ProceduralPlatformComponent::destroyTreeCells(const std::vector<int>& cellKeys)
+    {
+        //  RUNS ON RENDER THREAD!
+        if (true == cellKeys.empty() || true == this->treeItems.empty())
+        {
+            return;
+        }
+
+        const std::set<int> keySet(cellKeys.begin(), cellKeys.end());
+        Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
+
+        // Backwards, so erasing does not shift the entries still to be visited. The prepared meshes stay, other cells still use them.
+        for (size_t n = this->treeItems.size(); n > 0u; --n)
+        {
+            const size_t i = n - 1u;
+            if (keySet.end() == keySet.find(this->treeCellKeys[i]))
+            {
+                continue;
+            }
+
+            if (nullptr != this->treeNodes[i])
+            {
+                this->treeNodes[i]->detachAllObjects();
+                NOWA::GraphicsModule::getInstance()->removeTrackedNode(this->treeNodes[i]);
+                sceneManager->destroySceneNode(this->treeNodes[i]);
+            }
+
+            if (nullptr != this->treeItems[i])
+            {
+                sceneManager->destroyItem(this->treeItems[i]);
+            }
+
+            this->treeItems.erase(this->treeItems.begin() + i);
+            this->treeNodes.erase(this->treeNodes.begin() + i);
+            this->treeCellKeys.erase(this->treeCellKeys.begin() + i);
+        }
     }
 
     void ProceduralPlatformComponent::destroyTreeItems(void)
@@ -4436,19 +4599,280 @@ namespace NOWA
 
         this->treeItems.clear();
         this->treeNodes.clear();
+        this->treeCellKeys.clear();
 
-        // The prepared mesh is shared by every instance, so it can only go once they are all
-        // destroyed. Dropping it here rather than keeping it cached means a changed Tree Mesh or
+        // The prepared meshes are shared by every instance, so they can only go once they are all
+        // destroyed. Dropping them here rather than keeping them cached means a changed Tree Mesh or
         // Branch Clusters value takes effect on the next regenerate.
-        if (false == this->preparedTreeMeshName.empty())
+        for (const Ogre::String& preparedName : this->preparedTreeMeshNames)
         {
-            Ogre::ResourcePtr preparedMesh = Ogre::MeshManager::getSingleton().getByName(this->preparedTreeMeshName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME);
+            if (true == preparedName.empty())
+            {
+                continue;
+            }
+
+            Ogre::ResourcePtr preparedMesh = Ogre::MeshManager::getSingleton().getByName(preparedName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME);
             if (false == preparedMesh.isNull())
             {
                 Ogre::MeshManager::getSingleton().remove(preparedMesh->getHandle());
             }
-            this->preparedTreeMeshName.clear();
         }
+        this->preparedTreeMeshNames.clear();
+    }
+
+    void ProceduralPlatformComponent::buildStreamCells(void)
+    {
+        // LOGIC THREAD. Splits the surface into 10 m cells along the path (the same cells the grass always used) and computes, per cell,
+        // the grass frames, the tree placements and the x/y bounds used for the camera distance. Everything is deterministic, so a cell
+        // that is unloaded and loaded again looks exactly the same.
+        const Ogre::Real cellSize = 10.0f;
+        // Bounds are grown by this much (mesh-local), so a tree crown or blade that sticks out of its cell does not pop in at the edge.
+        const Ogre::Real boundsMargin = 5.0f;
+
+        this->grassCellFrames.clear();
+        this->treePlacements.clear();
+        this->cellBounds.clear();
+
+        auto growBounds = [this, boundsMargin](int cellKey, const Ogre::Vector3& position)
+        {
+            auto it = this->cellBounds.find(cellKey);
+            if (this->cellBounds.end() == it)
+            {
+                CellBounds bounds;
+                bounds.minimum = Ogre::Vector2(position.x - boundsMargin, position.y - boundsMargin);
+                bounds.maximum = Ogre::Vector2(position.x + boundsMargin, position.y + boundsMargin);
+                this->cellBounds.emplace(cellKey, bounds);
+            }
+            else
+            {
+                it->second.minimum.makeFloor(Ogre::Vector2(position.x - boundsMargin, position.y - boundsMargin));
+                it->second.maximum.makeCeil(Ogre::Vector2(position.x + boundsMargin, position.y + boundsMargin));
+            }
+        };
+
+        // Grass cells
+        {
+            Ogre::Real walked = 0.0f;
+            for (const PlatformSurfaceFrame& frame : this->surfaceFrames)
+            {
+                const int cellKey = static_cast<int>(std::floor(walked / cellSize));
+                this->grassCellFrames[cellKey].push_back(frame);
+                growBounds(cellKey, frame.position);
+                walked += frame.spanAlong;
+            }
+        }
+
+        // Tree placements
+        const std::vector<Ogre::String> meshNames = this->getTreeMeshNames();
+        if (true == meshNames.empty())
+        {
+            return;
+        }
+
+        const Ogre::Real spacing = std::max(0.5f, this->treeSpacing->getReal());
+        const Ogre::Real scale = this->treeScale->getReal();
+        const Ogre::Real scaleVariation = Ogre::Math::Clamp(this->treeScaleVariation->getReal(), 0.0f, 0.95f);
+        const Ogre::Real depth = this->platformDepth->getReal();
+        const Ogre::Real zStart = this->treeZStart->getReal();
+
+        // Walk the path and drop a tree every 'spacing' meters. Distance-based rather than
+        // per-frame, so the tree count follows the platform's real length instead of its
+        // Curve Subdivisions setting.
+        Ogre::Real walked = 0.0f;
+        Ogre::Real nextTreeAt = spacing * 0.5f;
+        size_t treeIndex = 0u;
+
+        for (const PlatformSurfaceFrame& frame : this->surfaceFrames)
+        {
+            const Ogre::Real frameStart = walked;
+            walked += frame.spanAlong;
+
+            while (nextTreeAt >= frameStart && nextTreeAt < walked)
+            {
+                const Ogre::Real t = (nextTreeAt - frameStart) / std::max(0.001f, frame.spanAlong);
+                const int cellKey = static_cast<int>(std::floor(nextTreeAt / cellSize));
+                nextTreeAt += spacing;
+
+                // Deterministic per-tree jitter, same idea as the grass scatter: no per-instance
+                // state is stored, yet a rebuild reproduces the identical layout.
+                const Ogre::Real seed = frame.position.x * 71.3f + frame.position.y * 37.9f + static_cast<Ogre::Real>(treeIndex) * 91.7f;
+                const Ogre::Real r0 = std::fmod(std::abs(std::sin(seed) * 43758.5453f), 1.0f);
+                const Ogre::Real r1 = std::fmod(std::abs(std::sin(seed * 1.7f + 11.3f) * 24634.6345f), 1.0f);
+                const Ogre::Real r2 = std::fmod(std::abs(std::sin(seed * 2.9f + 5.1f) * 31871.2719f), 1.0f);
+                const Ogre::Real r3 = std::fmod(std::abs(std::sin(seed * 3.7f + 2.3f) * 17293.4471f), 1.0f);
+
+                // ── The Z window ─────────────────────────────────────────────────
+                // The camera looks along -Z, so +Z is the side FACING the player - exactly the running lane that has to stay clear.
+                // The window runs from the Tree Z Start line towards -Z, i.e. away from the camera, and everything between that line
+                // and the front edge is left free. The frame's own Z is the centre of the slab at that point (it carries the depth
+                // ramp from the U / SHIFT+U nudge), so the window is expressed relative to it rather than in absolute local Z.
+                const Ogre::Real zBackEdge = frame.position.z - depth * 0.5f;
+                const Ogre::Real zStartLine = frame.position.z - zStart;
+                if (zStartLine <= zBackEdge)
+                {
+                    // The window is empty - Tree Z Start reaches the back edge or beyond. Nothing
+                    // to place, and nothing wrong with that; it is how the user switches trees off
+                    // for a stretch without disabling them entirely.
+                    ++treeIndex;
+                    continue;
+                }
+
+                TreePlacement placement;
+                placement.position = frame.position + frame.tangent * ((t - 0.5f) * frame.spanAlong);
+                placement.position.z = zBackEdge + r0 * (zStartLine - zBackEdge);
+                placement.yaw = r1 * Ogre::Math::TWO_PI;
+                placement.scale = scale * (1.0f + (r2 * 2.0f - 1.0f) * scaleVariation);
+                placement.meshIndex = std::min(static_cast<size_t>(r3 * static_cast<Ogre::Real>(meshNames.size())), meshNames.size() - 1u);
+                placement.treeIndex = treeIndex;
+
+                this->treePlacements[cellKey].push_back(placement);
+                growBounds(cellKey, placement.position);
+
+                ++treeIndex;
+            }
+        }
+    }
+
+    bool ProceduralPlatformComponent::isStreaming(void) const
+    {
+        // In the editor everything stays visible while building; streaming only runs in the game and while the simulation runs.
+        return this->streamDistance->getReal() > 0.0f && (true == this->streamingActive || true == Core::getSingletonPtr()->getIsGame());
+    }
+
+    void ProceduralPlatformComponent::collectWantedCells(std::set<int>& outWanted, Ogre::Real extraDistance) const
+    {
+        // LOGIC THREAD
+        outWanted.clear();
+
+        if (false == this->isStreaming())
+        {
+            for (const auto& entry : this->cellBounds)
+            {
+                outWanted.insert(entry.first);
+            }
+            return;
+        }
+
+        Ogre::Camera* camera = AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCamera();
+        if (nullptr == camera)
+        {
+            // No camera yet (scene still loading): nothing is wanted, updateStreaming loads the cells as soon as there is one.
+            return;
+        }
+
+        // Camera into mesh-local space. The GameObject's own transform is used (logic thread values), never the scene node's derived one.
+        const Ogre::Vector3 objectScale = this->gameObjectPtr->getScale();
+        const Ogre::Vector3 relative = this->gameObjectPtr->getOrientation().Inverse() * (camera->getPosition() - this->gameObjectPtr->getPosition());
+        const Ogre::Vector2 cameraLocal(relative.x / std::max(0.0001f, objectScale.x), relative.y / std::max(0.0001f, objectScale.y));
+
+        const Ogre::Real distance = (this->streamDistance->getReal() + extraDistance) / std::max(0.0001f, objectScale.x);
+        const Ogre::Real squaredDistance = distance * distance;
+
+        for (const auto& entry : this->cellBounds)
+        {
+            const CellBounds& bounds = entry.second;
+            const Ogre::Real dx = std::max(std::max(bounds.minimum.x - cameraLocal.x, 0.0f), cameraLocal.x - bounds.maximum.x);
+            const Ogre::Real dy = std::max(std::max(bounds.minimum.y - cameraLocal.y, 0.0f), cameraLocal.y - bounds.maximum.y);
+
+            if (dx * dx + dy * dy <= squaredDistance)
+            {
+                outWanted.insert(entry.first);
+            }
+        }
+    }
+
+    void ProceduralPlatformComponent::updateStreaming(Ogre::Real dt)
+    {
+        // LOGIC THREAD. Every 0.2 s: cells closer than Stream Distance are loaded, cells further away than Stream Distance + 8 m are unloaded
+        // (the gap stops a cell at the border from flickering in and out). The render work runs as ONE asynchronous command with copied data,
+        // so the logic thread never waits for it. The render queue is FIFO, so it always runs before a later regenerate's enqueueAndWait.
+        if (false == this->isStreaming())
+        {
+            return;
+        }
+
+        this->streamTimer -= dt;
+        if (this->streamTimer > 0.0f)
+        {
+            return;
+        }
+        this->streamTimer = 0.2f;
+
+        std::set<int> loadWanted;
+        this->collectWantedCells(loadWanted, 0.0f);
+        std::set<int> keepWanted;
+        this->collectWantedCells(keepWanted, 8.0f);
+
+        std::map<int, std::vector<PlatformSurfaceFrame>> grassToCreate;
+        std::vector<int> grassToDestroy;
+        std::map<int, std::vector<TreePlacement>> treesToCreate;
+        std::vector<int> treesToDestroy;
+
+        const bool grassEnabled = this->useGrass->getBool();
+        const bool treesEnabled = this->useTrees->getBool();
+
+        for (int cellKey : loadWanted)
+        {
+            if (true == grassEnabled && this->grassLoadedKeys.end() == this->grassLoadedKeys.find(cellKey))
+            {
+                auto it = this->grassCellFrames.find(cellKey);
+                if (this->grassCellFrames.end() != it)
+                {
+                    grassToCreate.emplace(cellKey, it->second);
+                    this->grassLoadedKeys.insert(cellKey);
+                }
+            }
+
+            if (true == treesEnabled && this->treeLoadedKeys.end() == this->treeLoadedKeys.find(cellKey))
+            {
+                auto it = this->treePlacements.find(cellKey);
+                if (this->treePlacements.end() != it)
+                {
+                    treesToCreate.emplace(cellKey, it->second);
+                    this->treeLoadedKeys.insert(cellKey);
+                }
+            }
+        }
+
+        for (auto it = this->grassLoadedKeys.begin(); it != this->grassLoadedKeys.end();)
+        {
+            if (keepWanted.end() == keepWanted.find(*it))
+            {
+                grassToDestroy.push_back(*it);
+                it = this->grassLoadedKeys.erase(it);
+            }
+            else
+            {
+                ++it;
+            }
+        }
+
+        for (auto it = this->treeLoadedKeys.begin(); it != this->treeLoadedKeys.end();)
+        {
+            if (keepWanted.end() == keepWanted.find(*it))
+            {
+                treesToDestroy.push_back(*it);
+                it = this->treeLoadedKeys.erase(it);
+            }
+            else
+            {
+                ++it;
+            }
+        }
+
+        if (true == grassToCreate.empty() && true == grassToDestroy.empty() && true == treesToCreate.empty() && true == treesToDestroy.empty())
+        {
+            return;
+        }
+
+        GraphicsModule::RenderCommand renderCommand = [this, grassToCreate, grassToDestroy, treesToCreate, treesToDestroy]()
+        {
+            this->destroyGrassCells(grassToDestroy);
+            this->destroyTreeCells(treesToDestroy);
+            this->createGrassCells(grassToCreate);
+            this->createTreeCells(treesToCreate);
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ProceduralPlatformComponent::updateStreaming");
     }
 
     void ProceduralPlatformComponent::regenerateTrees(void)
@@ -4456,13 +4880,35 @@ namespace NOWA
         // Same scheduling rule as regenerateGrass: deliberately NOT called from rebuildMesh,
         // which runs on every preview frame while dragging. Rebuilding every tree instance per
         // mouse-move would be far worse than for grass, since each one is its own Item and node.
-        GraphicsModule::RenderCommand renderCommand = [this]()
+        //
+        // With Stream Distance only the cells near the camera are created here, the rest follows in updateStreaming.
+        this->buildStreamCells();
+
+        std::map<int, std::vector<TreePlacement>> cells;
+        if (true == this->useTrees->getBool())
+        {
+            std::set<int> wanted;
+            this->collectWantedCells(wanted, 0.0f);
+            for (int cellKey : wanted)
+            {
+                auto it = this->treePlacements.find(cellKey);
+                if (this->treePlacements.end() != it)
+                {
+                    cells.emplace(cellKey, it->second);
+                }
+            }
+        }
+
+        this->treeLoadedKeys.clear();
+        for (const auto& entry : cells)
+        {
+            this->treeLoadedKeys.insert(entry.first);
+        }
+
+        GraphicsModule::RenderCommand renderCommand = [this, cells]()
         {
             this->destroyTreeItems();
-            if (true == this->useTrees->getBool())
-            {
-                this->createTreeItems();
-            }
+            this->createTreeCells(cells);
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ProceduralPlatformComponent::regenerateTrees");
     }
@@ -4476,13 +4922,35 @@ namespace NOWA
         // generatePlatformBox -> collectSurfaceFrames); this turns them into Items, and is
         // called from the points where the platform has actually settled: a confirmed
         // segment, a delete, a depth nudge, an attribute change.
-        GraphicsModule::RenderCommand renderCommand = [this]()
+        //
+        // With Stream Distance only the cells near the camera are created here, the rest follows in updateStreaming.
+        this->buildStreamCells();
+
+        std::map<int, std::vector<PlatformSurfaceFrame>> cells;
+        if (true == this->useGrass->getBool())
+        {
+            std::set<int> wanted;
+            this->collectWantedCells(wanted, 0.0f);
+            for (int cellKey : wanted)
+            {
+                auto it = this->grassCellFrames.find(cellKey);
+                if (this->grassCellFrames.end() != it)
+                {
+                    cells.emplace(cellKey, it->second);
+                }
+            }
+        }
+
+        this->grassLoadedKeys.clear();
+        for (const auto& entry : cells)
+        {
+            this->grassLoadedKeys.insert(entry.first);
+        }
+
+        GraphicsModule::RenderCommand renderCommand = [this, cells]()
         {
             this->destroyGrassItems();
-            if (true == this->useGrass->getBool())
-            {
-                this->createGrassItems();
-            }
+            this->createGrassCells(cells);
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ProceduralPlatformComponent::regenerateGrass");
     }
@@ -6283,6 +6751,30 @@ namespace NOWA
     int ProceduralPlatformComponent::getTreeBranchClusterCount(void) const
     {
         return this->treeBranchClusterCount->getInt();
+    }
+
+    void ProceduralPlatformComponent::setTreeScaleVariation(Ogre::Real scaleVariation)
+    {
+        this->treeScaleVariation->setValue(Ogre::Math::Clamp(scaleVariation, 0.0f, 0.95f));
+        this->regenerateTrees();
+    }
+
+    Ogre::Real ProceduralPlatformComponent::getTreeScaleVariation(void) const
+    {
+        return this->treeScaleVariation->getReal();
+    }
+
+    void ProceduralPlatformComponent::setStreamDistance(Ogre::Real streamDistance)
+    {
+        this->streamDistance->setValue(Ogre::Math::Clamp(streamDistance, 0.0f, 1000.0f));
+        this->streamTimer = 0.0f;
+        this->regenerateGrass();
+        this->regenerateTrees();
+    }
+
+    Ogre::Real ProceduralPlatformComponent::getStreamDistance(void) const
+    {
+        return this->streamDistance->getReal();
     }
 
     void ProceduralPlatformComponent::setCurveSubdivisions(int subdivisions)

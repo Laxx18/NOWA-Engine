@@ -1064,6 +1064,9 @@ namespace NOWA
         this->currentAmbientLower = Ogre::Vector3(0.03f, 0.03f, 0.04f);
         this->elapsedTime = 0.0f;
         this->resolvedLandingTargetValid = false;
+        this->landingFitValid = false;
+        this->landingPassThrough = false;
+        this->shipLandedPoseValid = false;
         this->currentLandingPlanetGradient = 90.0f;
         this->surfaceBlend = 0.0f;
 
@@ -1332,6 +1335,23 @@ namespace NOWA
                 // Settle point: actual terrain surface + ship half-height.
                 this->resolvedLandingTarget = this->landingBodyCentre + surfaceNormal * (surfaceHeight + settleHeight);
                 this->resolvedLandingTargetValid = true;
+                this->landingFitValid = false;
+                this->shipLandedPoseValid = false;
+
+                // Walkable ship with landing gear footprint: the ray below the centre may hit a tree, a rock or the character and the ship would
+                // stay hanging in the air; on a slope the wide ship upright along the radial direction touches the hill with its hull edge first.
+                // So the landing pose comes from the terrain under the 4 feet: tilted onto that ground, lowered until the highest foot stands on it.
+                if (true == useShipLandingHeight)
+                {
+                    Ogre::Vector3 fitPosition = Ogre::Vector3::ZERO;
+                    Ogre::Quaternion fitOrientation = Ogre::Quaternion::IDENTITY;
+                    if (true == this->computeShipGroundPose(shipPos, targetOrient, surfaceNormal, settleHeight, fitPosition, fitOrientation))
+                    {
+                        this->resolvedLandingTarget = fitPosition;
+                        this->landingFitOrientation = fitOrientation;
+                        this->landingFitValid = true;
+                    }
+                }
 
                 // Start of the descent: nothing blocked yet
                 this->landingStallPosition = shipPos;
@@ -1339,11 +1359,31 @@ namespace NOWA
 
                 Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[UniversumComponent] LANDING resolvedTarget=" + Ogre::StringConverter::toString(this->resolvedLandingTarget) +
                                                                                        " surfaceHeight=" + Ogre::StringConverter::toString(surfaceHeight) + " shipHalfHeight=" + Ogre::StringConverter::toString(shipHalfHeight) +
-                                                                                       " settleHeight=" + Ogre::StringConverter::toString(settleHeight) + " actualDistToSurface=" + Ogre::StringConverter::toString(actualDistToSurface));
+                                                                                       " settleHeight=" + Ogre::StringConverter::toString(settleHeight) + " actualDistToSurface=" + Ogre::StringConverter::toString(actualDistToSurface) +
+                                                                                       " groundFit=" + Ogre::StringConverter::toString(this->landingFitValid));
+            }
+
+            // Ground fitted landing: the ship turns onto the slope while it comes down (its flat hull bottom stays parallel to the ground)
+            if (true == this->landingFitValid)
+            {
+                targetOrient = this->landingFitOrientation;
             }
 
             Ogre::Vector3 toTarget = this->resolvedLandingTarget - shipPos;
             float distToTarget = toTarget.length();
+
+            // Last metres of a ground fitted landing: the flight body (one big box around the ship) goes through trees, rocks and small ground bumps
+            // that the landing gear stands between. Else it gets stuck on them and the ship stays hanging in the air.
+            if (true == this->landingFitValid && false == this->landingPassThrough && distToTarget <= std::max(20.0f, settleHeight * 2.0f))
+            {
+                auto passThroughPhysicsComp = NOWA::makeStrongPtr(shipGo->getComponent<PhysicsComponent>());
+                if (nullptr != passThroughPhysicsComp)
+                {
+                    passThroughPhysicsComp->setCollidable(false);
+                    this->landingPassThrough = true;
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[UniversumComponent] LANDING pass through (flight body not collidable), distToTarget=" + Ogre::StringConverter::toString(distToTarget));
+                }
+            }
 
             this->landingDebugTimer += dt;
             if (this->landingDebugTimer >= 1.0f)
@@ -1393,8 +1433,34 @@ namespace NOWA
             const float blockedLandingMaxHeight = settleHeight + std::max(20.0f, shipHalfHeight * 2.0f);
             const bool blockedLanded = this->landingStallTimer >= 0.75f && actualDistToSurface <= blockedLandingMaxHeight;
 
-            if (contactLanded || distTargetLanded || raycastLanded || blockedLanded)
+            // Ground fitted landing: a contact or the centre ray (tree, rock, character below the ship) is no landing, only reaching the fitted pose
+            // (or being stuck near it) is. The ship is then set exactly onto the fitted pose.
+            const bool landedNow = true == this->landingFitValid ? (distTargetLanded || blockedLanded) : (contactLanded || distTargetLanded || raycastLanded || blockedLanded);
+
+            if (true == landedNow)
             {
+                if (true == this->landingFitValid)
+                {
+                    auto fitPhysicsComp = NOWA::makeStrongPtr(shipGo->getComponent<PhysicsActiveComponent>());
+                    if (nullptr != fitPhysicsComp)
+                    {
+                        fitPhysicsComp->setVelocity(Ogre::Vector3::ZERO);
+                        fitPhysicsComp->setOmegaVelocity(Ogre::Vector3::ZERO);
+                        // Once at landing (no per frame placement)
+                        fitPhysicsComp->setPositionOrientation(this->resolvedLandingTarget, this->landingFitOrientation);
+                    }
+                    // The parts are released at exactly this pose (the body may still move a bit in the next physics step)
+                    this->shipLandedPosition = this->resolvedLandingTarget;
+                    this->shipLandedOrientation = this->landingFitOrientation;
+                    this->shipLandedPoseValid = true;
+                    targetOrient = this->landingFitOrientation;
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[UniversumComponent] LANDED on ground fitted pose: position=" + Ogre::StringConverter::toString(this->resolvedLandingTarget) +
+                                                                                           " tilt=" + Ogre::StringConverter::toString(Ogre::Degree((this->landingFitOrientation * Ogre::Vector3::UNIT_Y).angleBetween(surfaceNormal)).valueDegrees()) +
+                                                                                           " deg, set down from distToTarget=" + Ogre::StringConverter::toString(distToTarget));
+                }
+                this->landingFitValid = false;
+                this->endLandingPassThrough();
+
                 this->applyShipMovement(shipGo, Ogre::Vector3::ZERO, targetOrient, 0.0f);
                 this->landingState = LandingState::LANDED;
                 this->landingDebugTimer = 0.0f;
@@ -1621,6 +1687,9 @@ namespace NOWA
             this->landingContactTimer = 0.0f;
             this->resolvedLandingTargetValid = false;
         }
+        this->landingFitValid = false;
+        this->shipLandedPoseValid = false;
+        this->endLandingPassThrough();
 
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[UniversumComponent] Takeoff requested on body id=" + Ogre::StringConverter::toString(this->landedOnBodyId));
     }
@@ -2486,6 +2555,9 @@ namespace NOWA
         this->landedOnBodyId = 0ul;
         this->landingBodyRadius = 0.0f;
         this->landingFired = false;
+        this->landingFitValid = false;
+        this->shipLandedPoseValid = false;
+        this->endLandingPassThrough();
         this->fakeLightElapsed = 0.0f;
         this->currentAmbientUpper = Ogre::Vector3(0.03f, 0.03f, 0.04f);
         this->currentAmbientLower = Ogre::Vector3(0.03f, 0.03f, 0.04f);
@@ -6819,6 +6891,137 @@ namespace NOWA
         return this->shipLandingHeight;
     }
 
+    void UniversumComponent::setShipLandingFootprint(Ogre::Real halfWidth, Ogre::Real halfLength)
+    {
+        this->shipLandingHalfWidth = std::max(0.0f, halfWidth);
+        this->shipLandingHalfLength = std::max(0.0f, halfLength);
+    }
+
+    Ogre::Vector2 UniversumComponent::getShipLandingFootprint(void) const
+    {
+        return Ogre::Vector2(this->shipLandingHalfWidth, this->shipLandingHalfLength);
+    }
+
+    bool UniversumComponent::computeShipGroundPose(const Ogre::Vector3& shipPosition, const Ogre::Quaternion& uprightOrientation, const Ogre::Vector3& radialUp, Ogre::Real settleHeight, Ogre::Vector3& outPosition, Ogre::Quaternion& outOrientation)
+    {
+        if (this->shipLandingHalfWidth <= 0.0f || this->shipLandingHalfLength <= 0.0f)
+        {
+            return false;
+        }
+
+        GameObjectPtr bodyGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->landedOnBodyId);
+        if (nullptr == bodyGo)
+        {
+            return false;
+        }
+        auto terraComp = NOWA::makeStrongPtr(bodyGo->getComponent<PlanetTerraComponent>());
+        if (nullptr == terraComp)
+        {
+            return false;
+        }
+
+        // Steepest ground the ship is tilted onto. On steeper ground it stays at this tilt, standing on the highest foot.
+        const Ogre::Radian maxTilt = Ogre::Degree(25.0f);
+
+        // Feet in the ship frame (flight body origin, y up, z forward): front right, front left, back right, back left, centre (belly)
+        const Ogre::Real w = this->shipLandingHalfWidth;
+        const Ogre::Real l = this->shipLandingHalfLength;
+        const Ogre::Vector3 feet[5] = {Ogre::Vector3(w, 0.0f, l), Ogre::Vector3(-w, 0.0f, l), Ogre::Vector3(w, 0.0f, -l), Ogre::Vector3(-w, 0.0f, -l), Ogre::Vector3::ZERO};
+
+        Ogre::Quaternion orientation = uprightOrientation;
+        Ogre::Vector3 up = radialUp;
+        Ogre::Vector3 ground[5];
+
+        // Pass 0 and 1: ground under the feet -> ground normal -> tilt. Pass 2: ground under the feet at the final tilt (for the height).
+        for (int pass = 0; pass < 3; ++pass)
+        {
+            for (int i = 0; i < 5; ++i)
+            {
+                const Ogre::Vector3 footWorld = shipPosition + orientation * feet[i];
+                const Ogre::Vector3 direction = footWorld - this->landingBodyCentre;
+                Ogre::Vector3 groundNormal = Ogre::Vector3::UNIT_Y;
+                if (direction.squaredLength() < 1e-6f || false == terraComp->sampleHeightAndNormalAtDirection(direction.normalisedCopy(), ground[i], groundNormal))
+                {
+                    return false;
+                }
+            }
+
+            if (2 == pass)
+            {
+                break;
+            }
+
+            // Ground normal from the two diagonals of the footprint (front left - back right) x (front right - back left)
+            Ogre::Vector3 normal = (ground[1] - ground[2]).crossProduct(ground[0] - ground[3]);
+            if (normal.squaredLength() < 1e-8f)
+            {
+                normal = radialUp;
+            }
+            normal.normalise();
+            if (normal.dotProduct(radialUp) < 0.0f)
+            {
+                normal = -normal;
+            }
+
+            const Ogre::Radian tilt = radialUp.angleBetween(normal);
+            if (tilt > maxTilt)
+            {
+                Ogre::Vector3 axis = radialUp.crossProduct(normal);
+                if (axis.squaredLength() > 1e-8f)
+                {
+                    axis.normalise();
+                    normal = Ogre::Quaternion(maxTilt, axis) * radialUp;
+                }
+                else
+                {
+                    normal = radialUp;
+                }
+            }
+
+            up = normal;
+            orientation = radialUp.getRotationTo(up) * uprightOrientation;
+        }
+
+        // Lower along the radial direction (the ship keeps its place over the ground) until the highest foot stands on the ground:
+        // foot i at ship position p = shipPosition + radialUp * t is above its ground when dot(p + orientation * foot - up * settleHeight - ground, up) >= 0.
+        const Ogre::Real radialDotUp = std::max(0.2f, radialUp.dotProduct(up));
+        Ogre::Real t = -std::numeric_limits<Ogre::Real>::max();
+        for (int i = 0; i < 5; ++i)
+        {
+            const Ogre::Vector3 footAtStart = shipPosition + orientation * feet[i] - up * settleHeight;
+            const Ogre::Real needed = -(footAtStart - ground[i]).dotProduct(up) / radialDotUp;
+            t = std::max(t, needed);
+        }
+
+        outPosition = shipPosition + radialUp * t;
+        outOrientation = orientation;
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[UniversumComponent] Ship ground pose: footprint " + Ogre::StringConverter::toString(w) + " x " + Ogre::StringConverter::toString(l) +
+                                                                               " tilt=" + Ogre::StringConverter::toString(Ogre::Degree(radialUp.angleBetween(up)).valueDegrees()) + " deg position=" + Ogre::StringConverter::toString(outPosition) +
+                                                                               " lowered by " + Ogre::StringConverter::toString(-t));
+        return true;
+    }
+
+    void UniversumComponent::endLandingPassThrough(void)
+    {
+        if (false == this->landingPassThrough)
+        {
+            return;
+        }
+        this->landingPassThrough = false;
+
+        GameObjectPtr flightGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->shipFlightGameObjectId);
+        if (nullptr == flightGo)
+        {
+            return;
+        }
+        auto flightPhysicsComp = NOWA::makeStrongPtr(flightGo->getComponent<PhysicsComponent>());
+        if (nullptr != flightPhysicsComp)
+        {
+            flightPhysicsComp->setCollidable(true);
+        }
+    }
+
     Ogre::String UniversumComponent::getLandingStateName(void) const
     {
         switch (this->landingState)
@@ -6921,7 +7124,17 @@ namespace NOWA
                 // The character walks with gravity along the world -Y axis in space, so the ship must stand upright in the world
                 levelled = this->levelShipForFreeFlight(flightGo, levelOrientation);
             }
-            this->releaseShipParts(flightGo, levelled, levelOrientation);
+            // Landed on the ground fitted pose (see LANDING): the parts stand exactly there, not where the body drifted in the last physics step
+            bool landedPose = false;
+            Ogre::Vector3 landedPosition = Ogre::Vector3::ZERO;
+            if (false == levelled && LandingState::LANDED == this->landingState && true == this->shipLandedPoseValid)
+            {
+                levelled = true;
+                levelOrientation = this->shipLandedOrientation;
+                landedPose = true;
+                landedPosition = this->shipLandedPosition;
+            }
+            this->releaseShipParts(flightGo, levelled, levelOrientation, landedPose, landedPosition);
             if (LandingState::LANDED == this->landingState && 0ul != this->landedOnBodyId)
             {
                 this->registerShipPartsOnBody(this->landedOnBodyId);
@@ -7045,10 +7258,15 @@ namespace NOWA
         return true;
     }
 
-    void UniversumComponent::releaseShipParts(GameObjectPtr flightGo, bool overrideOrientation, const Ogre::Quaternion& orientation)
+    void UniversumComponent::releaseShipParts(GameObjectPtr flightGo, bool overrideOrientation, const Ogre::Quaternion& orientation, bool overridePosition, const Ogre::Vector3& position)
     {
         // 1. Flight body out of the Newton world before the parts come back into it (its convex hull holds them)
         auto flightPhysicsComp = NOWA::makeStrongPtr(flightGo->getComponent<PhysicsComponent>());
+        if (true == overridePosition && nullptr != flightPhysicsComp && nullptr != flightPhysicsComp->getBody())
+        {
+            // Once: the flight body stands where the ship was set down (the hull pose is taken from it again at the next takeoff)
+            flightPhysicsComp->setPositionOrientation(position, true == overrideOrientation ? orientation : flightPhysicsComp->getOrientation());
+        }
         this->setShipFlightBodyInWorld(flightGo.get(), false);
 
         // 2. Flight body node exactly to its body pose (the interpolated node may lag a frame behind), so the parts land exactly where the body is
@@ -7058,7 +7276,7 @@ namespace NOWA
         const bool hasFlightBody = nullptr != flightPhysicsComp && nullptr != flightPhysicsComp->getBody();
         if (true == hasFlightBody)
         {
-            flightPosition = flightPhysicsComp->getPosition();
+            flightPosition = true == overridePosition ? position : flightPhysicsComp->getPosition();
             flightOrientation = true == overrideOrientation ? orientation : flightPhysicsComp->getOrientation();
             NOWA::GraphicsModule::getInstance()->teleportNodePosition(flightNode, flightPosition, false);
             NOWA::GraphicsModule::getInstance()->teleportNodeOrientation(flightNode, flightOrientation);
@@ -7224,6 +7442,12 @@ namespace NOWA
                 flightPosition = flightPhysicsComp->getPosition();
                 flightOrientation = flightPhysicsComp->getOrientation();
             }
+            // Landed on the ground fitted pose: exactly that pose (as the released parts)
+            if (LandingState::LANDED == this->landingState && true == this->shipLandedPoseValid)
+            {
+                flightPosition = this->shipLandedPosition;
+                flightOrientation = this->shipLandedOrientation;
+            }
             addSurfaceObject(flightGo, flightPosition, flightOrientation, this->shipFlightSavedPosition, this->shipFlightSavedOrientation);
         }
 
@@ -7323,6 +7547,11 @@ namespace NOWA
         this->shipPartsAttached = false;
         this->shipPartsRegisteredBodyId = 0ul;
         this->shipLandingHeight = 0.0f;
+        this->shipLandingHalfWidth = 0.0f;
+        this->shipLandingHalfLength = 0.0f;
+        this->landingFitValid = false;
+        this->landingPassThrough = false;
+        this->shipLandedPoseValid = false;
     }
 
     void UniversumComponent::restoreBodyStartPoses(void)
@@ -7779,6 +8008,8 @@ namespace NOWA
                 .def("areShipPartsAttached", &UniversumComponent::areShipPartsAttached)
                 .def("setShipLandingHeight", &UniversumComponent::setShipLandingHeight)
                 .def("getShipLandingHeight", &UniversumComponent::getShipLandingHeight)
+                .def("setShipLandingFootprint", &UniversumComponent::setShipLandingFootprint)
+                .def("getShipLandingFootprint", &UniversumComponent::getShipLandingFootprint)
                 .def("getLandingStateName", &UniversumComponent::getLandingStateName)
                 .def("setLandingCategories", &UniversumComponent::setLandingCategories)
                 .def("getLandingCategories", &UniversumComponent::getLandingCategories)
@@ -7835,6 +8066,10 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "void setShipLandingHeight(number landingHeight)",
             "Sets the height of the flight body origin above the ground when landed (e.g. landing gear length). 0 = half the height of the flight body + 0.5.");
         LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "number getShipLandingHeight()", "Gets the landing height of the walkable ship.");
+        LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "void setShipLandingFootprint(number halfWidth, number halfLength)",
+            "Sets the landing gear footprint of the walkable ship (half width along ship x, half length along ship z, around the flight body origin). The ship is then set down on "
+            "the PlanetTerra ground under its feet: tilted onto the slope (max 25 degree), trees, rocks and characters below the belly are ignored. 0 0 = landing as before.");
+        LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "Vector2 getShipLandingFootprint()", "Gets the landing gear footprint of the walkable ship (x = half width, y = half length).");
         LuaScriptApi::getInstance()->addClassToCollection("UniversumComponent", "String getLandingStateName()",
             "Gets the landing state: \"None\" (open space), \"Approaching\" (near a planet or moon, flying), \"Landing\" (landing autopilot), \"Landed\" or \"TakingOff\" (takeoff autopilot).");
 

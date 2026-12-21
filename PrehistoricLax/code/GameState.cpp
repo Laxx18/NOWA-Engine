@@ -2,31 +2,6 @@
 #include "GameState.h"
 
 #include <fstream>
-#include <random>
-
-namespace
-{
-	// A random piece of a LEVEL_MUSIC list. With 'except' (the piece that just ended) another one than that, so no piece plays twice in a row.
-	size_t randomPlaylistIndex(size_t count, size_t except)
-	{
-		static std::mt19937 generator(std::random_device{}());
-		if (count <= 1)
-		{
-			return 0;
-		}
-		if (except >= count)
-		{
-			return std::uniform_int_distribution<size_t>(0, count - 1)(generator);
-		}
-		// One of the other count - 1 pieces
-		size_t index = std::uniform_int_distribution<size_t>(0, count - 2)(generator);
-		if (index >= except)
-		{
-			index++;
-		}
-		return index;
-	}
-}
 
 namespace
 {
@@ -478,11 +453,11 @@ bool GameState::resolveLevelMusic(void)
 		}
 	}
 
-	// Several pieces: a random one starts, see updateLevelMusic for the next one
-	const size_t startIndex = randomPlaylistIndex(playlist.size(), playlist.size());
+	// Several pieces: always the first one starts, then they play in turn (see updateLevelMusic)
+	const size_t startIndex = 0;
 
 	Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[GameState] Level music: Scene '" + sceneName + "' changes music to '" + playlist[startIndex] + "'"
-		+ (playlist.size() > 1 ? " (random out of a list of " + Ogre::StringConverter::toString(playlist.size()) + " pieces)." : "."));
+		+ (playlist.size() > 1 ? " (first of a list of " + Ogre::StringConverter::toString(playlist.size()) + " pieces, played in turn)." : "."));
 
 	this->levelMusicPlaylist = playlist;
 	this->levelMusicPlaylistIndex = startIndex;
@@ -507,13 +482,13 @@ void GameState::updateLevelMusic(Ogre::Real dt)
 		}
 	}
 
-	// A list of music (LEVEL_MUSIC): when a piece has ended, a random other one of the list follows. Not while the menu has paused it.
+	// A list of music (LEVEL_MUSIC): when a piece has ended, the next one of the list follows (1, 2, 3, 1, ...). Not while the menu has paused it.
 	if (nullptr != this->levelMusic && this->levelMusicPlaylist.size() > 1 && false == this->levelMusicPausedByMenu)
 	{
 		this->levelMusicPlayTime += dt;
 		if (this->levelMusicPlayTime > LEVEL_MUSIC_MIN_PLAY_TIME && false == this->levelMusic->isPlaying() && false == this->levelMusic->isPaused())
 		{
-			this->levelMusicPlaylistIndex = randomPlaylistIndex(this->levelMusicPlaylist.size(), this->levelMusicPlaylistIndex);
+			this->levelMusicPlaylistIndex = (this->levelMusicPlaylistIndex + 1) % this->levelMusicPlaylist.size();
 			const Ogre::String& nextFileName = this->levelMusicPlaylist[this->levelMusicPlaylistIndex];
 			Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[GameState] Level music: '" + this->levelMusicFileName + "' has ended, next: '" + nextFileName + "'.");
 

@@ -45,6 +45,10 @@ local SHIP_PARTS_TAG = "Minerva";
 -- Height of the flight body above the ground when landed: the feet of the landing gear are 6.06 m below the ship origin and the flight body
 -- sits 4.45 m above the ship origin (FLIGHT_BODY_LOCAL).
 local LANDING_HEIGHT = 10.65;
+-- Landing gear footprint around the flight body origin (Minerva_Parts.json): back feet x +-6.51 z -10.0, front feet z +8.5 .. +10.7.
+-- The ship is set down on the ground under these feet (tilted onto a slope, trees/rocks below the belly are ignored).
+local LANDING_HALF_WIDTH = 6.5;
+local LANDING_HALF_LENGTH = 10.0;
 
 -- Pilot seat (Minerva_PilotSeat_1) in the ship (Ogre axes, ship origin, from Minerva_Parts.json) and where the character stands after getting up.
 local PILOT_SEAT_LOCAL = Vector3(0.0, 0.4, 18.4);
@@ -194,6 +198,7 @@ local function initialise()
     -- All Minerva parts follow this hull while it flies near a planet (see UniversumComponent setShipParts)
     universumComp:setShipParts(go, SHIP_PARTS_TAG);
     universumComp:setShipLandingHeight(LANDING_HEIGHT);
+    universumComp:setShipLandingFootprint(LANDING_HALF_WIDTH, LANDING_HALF_LENGTH);
 
     physComp:setGravitySourceCategory("");
     physComp:setGravity(Vector3(0.0, 0.0, 0.0));

@@ -356,6 +356,13 @@ namespace NOWA
         return Ogre::StringConverter::toString(val);
     }
 
+    // A string stays as it is: toString may be called with any value in a log line (e.g. a name from event data), without a string
+    // overload luabind found no match and the whole calling Lua function was aborted.
+    Ogre::String toString(const Ogre::String& val)
+    {
+        return val;
+    }
+
     bool matches(const Ogre::String& name, const Ogre::String& pattern)
     {
         return Ogre::StringUtil::match(name, pattern, false);
@@ -392,6 +399,9 @@ namespace NOWA
         luabind::module(lua)[luabind::def("toStringDegree", (Ogre::String (*)(const Degree&))&toString)];
 
         luabind::module(lua)[luabind::def("toString", (Ogre::String (*)(bool))&toString)];
+
+        // Strings (luabind only takes a Lua string for it, a number still goes to the double overload)
+        luabind::module(lua)[luabind::def("toString", (Ogre::String (*)(const Ogre::String&))&toString)];
 
         luabind::module(lua)[luabind::def("matches", &matches)];
 

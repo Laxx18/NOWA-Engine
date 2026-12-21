@@ -1,6 +1,832 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <scene formatVersion="1.1.0" generator="NOWA-Engine">
 	<nodes>
+		<node name="DivingGogglesWorn" id="1462282418">
+			<position x="22.4848" y="13.1957" z="-7"/>
+			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
+			<scale x="1.3" y="1.3" z="1.3"/>
+			<item name="DivingGogglesWorn" meshFile="DivingGoggles.mesh" castShadows="false" visible="false">
+				<subitem index="0" datablockName="DivingGoggles"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3503016987"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="false"/>
+					<property type="12" name="HideOnConnect" data="true"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="true"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="DivingGoggles"/>
+				</userData>
+			</item>
+		</node>
+		<node name="PrehistoricLax" id="3286738008">
+			<position x="2" y="45.994" z="-7"/>
+			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="NOWA_RuntimeClone__PrehistoricLaxBoy__go_3173747901__sub_0"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3173747901"/>
+					<property type="7" name="Category" data="Player"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="true"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="NOWA_RuntimeClone__PrehistoricLaxBoy__go_3173747901__sub_0"/>
+					<property type="7" name="ComponentPhysicsRagDollComponentV2" data="PhysicsRagDollComponentV2"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="9" name="CollisionSize" data="0.2 0.9 0.3"/>
+					<property type="9" name="OffsetPosition" data="0 0.67 0"/>
+					<property type="9" name="OffsetDirection" data="0 0 90"/>
+					<property type="6" name="Mass" data="50"/>
+					<property type="9" name="MassOrigin" data="0 0 0"/>
+					<property type="6" name="LinearDamping" data="0.1"/>
+					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
+					<property type="6" name="Density" data="2"/>
+					<property type="9" name="Gravity" data="0 -29.9 0"/>
+					<property type="7" name="GravitySourceCategory" data=""/>
+					<property type="9" name="ConstraintDirection" data="0 1 0"/>
+					<property type="6" name="Speed" data="5"/>
+					<property type="6" name="MinSpeed" data="1"/>
+					<property type="6" name="MaxSpeed" data="5"/>
+					<property type="7" name="CollisionType" data="Capsule"/>
+					<property type="9" name="ConstraintAxis" data="0 0 1"/>
+					<property type="12" name="EnableGyroscopicTorque" data="false"/>
+					<property type="12" name="Collidable" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="BoneConfigFile" data="PrehistoricLaxBoyWeights.rag"/>
+					<property type="7" name="State" data="Inactive"/>
+					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="2" name="SubItemIndex" data="0"/>
+					<property type="7" name="Workflow" data="SpecularWorkflow"/>
+					<property type="6" name="Metalness" data="0.01"/>
+					<property type="6" name="Roughness" data="0.4"/>
+					<property type="10" name="Fresnel" data="0.01 0.818 0.818 0"/>
+					<property type="10" name="IndexOfRefraction" data="0.9 0.9 0.9 0"/>
+					<property type="6" name="RefractionStrength" data="0.075"/>
+					<property type="7" name="Brdf" data="Default"/>
+					<property type="12" name="TwoSidedLighting" data="false"/>
+					<property type="7" name="OneSidedShadowCastCullingMode" data="CULL_ANTICLOCKWISE"/>
+					<property type="7" name="AlphaTest" data="CMPF_ALWAYS_PASS"/>
+					<property type="6" name="AlphaTestThreshold" data="0.5"/>
+					<property type="12" name="ReceiveShadows" data="true"/>
+					<property type="9" name="DiffuseColor" data="1 1 1"/>
+					<property type="10" name="BackgroundColor" data="1 1 1 1"/>
+					<property type="9" name="SpecularColor" data="0.58824 0.58824 0.58824"/>
+					<property type="9" name="EmissiveColor" data="0 0 0"/>
+					<property type="7" name="DiffuseTextureName" data="PrehistoricLaxBoy2_d.png"/>
+					<property type="7" name="NormalTextureName" data="PrehistoricLaxBoy_n.png"/>
+					<property type="6" name="NormalMapWeight" data="1"/>
+					<property type="6" name="ClearCoat" data="0"/>
+					<property type="6" name="ClearCoatRoughness" data="0"/>
+					<property type="7" name="SpecularTextureName" data=""/>
+					<property type="7" name="MetallicTextureName" data=""/>
+					<property type="7" name="RoughnessTextureName" data=""/>
+					<property type="7" name="DetailWeightTextureName" data=""/>
+					<property type="7" name="Detail0TextureName" data=""/>
+					<property type="7" name="BlendMode0" data="PBSM_BLEND_NORMAL_NON_PREMUL"/>
+					<property type="7" name="Detail1TextureName" data=""/>
+					<property type="7" name="BlendMode1" data="PBSM_BLEND_NORMAL_NON_PREMUL"/>
+					<property type="7" name="Detail2TextureName" data=""/>
+					<property type="7" name="BlendMode2" data="PBSM_BLEND_NORMAL_NON_PREMUL"/>
+					<property type="7" name="Detail3TextureName" data=""/>
+					<property type="7" name="BlendMode3" data="PBSM_BLEND_NORMAL_NON_PREMUL"/>
+					<property type="7" name="Detail0NMTextureName" data=""/>
+					<property type="7" name="Detail1NMTextureName" data=""/>
+					<property type="7" name="Detail2NMTextureName" data=""/>
+					<property type="7" name="Detail3NMTextureName" data=""/>
+					<property type="7" name="ReflectionTextureName" data=""/>
+					<property type="7" name="EmissiveTextureName" data=""/>
+					<property type="7" name="TransparencyMode" data="None"/>
+					<property type="7" name="Transparency" data="1"/>
+					<property type="12" name="UseAlphaFromTextures" data="true"/>
+					<property type="2" name="UVScale" data="1"/>
+					<property type="12" name="UseEmissiveAsLightMap" data="false"/>
+					<property type="7" name="ShadowConstBias" data="0.001"/>
+					<property type="12" name="BringToFront" data="false"/>
+					<property type="12" name="CutOff" data="false"/>
+					<property type="7" name="ComponentCameraBehaviorFollow2DComponent" data="CameraBehaviorFollow2DComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="6" name="CameraGameObjectId" data="1255209972"/>
+					<property type="6" name="SmoothValue" data="0.6"/>
+					<property type="9" name="OffsetPosition" data="0 1 11"/>
+					<property type="9" name="BorderOffset" data="0 1 0"/>
+					<property type="8" name="LookaheadFactor" data="0.35 0.2"/>
+					<property type="8" name="LookaheadMax" data="2 1"/>
+					<property type="6" name="LookaheadSmooth" data="0.6"/>
+					<property type="6" name="ZoomBlendTime" data="0"/>
+					<property type="8" name="ShakeMaxOffset" data="0.6 0.45"/>
+					<property type="6" name="ShakeFrequency" data="22"/>
+					<property type="6" name="ShakeDecay" data="1.6"/>
+					<property type="12" name="EdgeOrthographic" data="true"/>
+					<property type="6" name="EdgeOrthoBlendTime" data="0.8"/>
+					<property type="6" name="BottomHudMargin" data="0"/>
+					<property type="7" name="ComponentInputDeviceComponent" data="InputDeviceComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="DeviceName" data="Auto"/>
+					<property type="12" name="IsExclusive" data="false"/>
+					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="ScriptFile" data="PrehistoricLax.lua"/>
+					<property type="12" name="CloneScript" data="false"/>
+					<property type="12" name="HasCommonScript" data="false"/>
+					<property type="12" name="ScriptGlobal" data="true"/>
+					<property type="2" name="OrderIndex" data="1"/>
+					<property type="7" name="ComponentPlayerControllerJumpNRunComponent" data="PlayerControllerJumpNRunComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="6" name="RotationSpeed" data="10"/>
+					<property type="6" name="GoalRadius" data="0.5"/>
+					<property type="6" name="AnimationSpeed" data="1"/>
+					<property type="6" name="Acceleration" data="1"/>
+					<property type="7" name="Categories" data="All-Weapon-Fellow"/>
+					<property type="12" name="UseStandUp" data="true"/>
+					<property type="12" name="Use Wall Separation Mode" data="true"/>
+					<property type="7" name="PushCategories" data="Object+Spring+Cart"/>
+					<property type="6" name="JumpForce" data="15"/>
+					<property type="12" name="DoubleJump" data="false"/>
+					<property type="6" name="RunAfterWalkTime" data="0"/>
+					<property type="12" name="For2D" data="true"/>
+					<property type="12" name="XJump" data="false"/>
+					<property type="12" name="UseAcceleration" data="false"/>
+					<property type="6" name="AccelerationDuration" data="10"/>
+					<property type="6" name="FallSaltoTime" data="0.4"/>
+					<property type="12" name="CanSlide" data="false"/>
+					<property type="12" name="UseSonic" data="false"/>
+					<property type="7" name="SlipperyCategories" data="Ice"/>
+					<property type="7" name="AnimIdle1" data="Boy 1 Idle"/>
+					<property type="7" name="AnimIdle2" data="Boy 1 Idle Turn Right"/>
+					<property type="7" name="AnimIdle3" data="Boy 1 Idle Turn Left"/>
+					<property type="7" name="AnimWalkNorth" data="Boy 1 Walk In Place"/>
+					<property type="7" name="AnimWalkSouth" data="Boy 1 Walk Backwards"/>
+					<property type="7" name="AnimWalkWest" data="Boy 1 Walk Turn Right"/>
+					<property type="7" name="AnimWalkEast" data="Boy 1 Walk Turn Left"/>
+					<property type="7" name="AnimJumpStart" data="Boy 1 Jump Up"/>
+					<property type="7" name="AnimJumpWalk" data="Boy 1 Fall"/>
+					<property type="7" name="AnimHighJumpEnd" data="Boy 1 Get Up"/>
+					<property type="7" name="AnimJumpEnd" data="Boy 1 Idle"/>
+					<property type="7" name="AnimRun" data="Boy 1 Run"/>
+					<property type="7" name="AnimSneak" data="None"/>
+					<property type="7" name="AnimDuck" data="Boy 1 Land"/>
+					<property type="7" name="AnimSalto" data="Boy 1 Air Flip"/>
+					<property type="7" name="AnimPush" data="Boy 1 Push"/>
+					<property type="7" name="ComponentWindInteractionComponent" data="WindInteractionComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="6" name="Radius" data="3"/>
+					<property type="6" name="Strength" data="0.8"/>
+					<property type="7" name="Offset Position" data="0 0 0"/>
+					<property type="7" name="Offset Orientation" data="0 0 0"/>
+					<property type="7" name="ComponentAreaOfInterestComponent" data="AreaOfInterestComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="12" name="ShortTimeActivation" data="false"/>
+					<property type="6" name="UpdateThreshold" data="0.1"/>
+					<property type="12" name="TriggerPermanentely" data="false"/>
+					<property type="2" name="AreaCount" data="2"/>
+					<property type="6" name="Radius0" data="1.2"/>
+					<property type="7" name="Categories0" data="Item"/>
+					<property type="7" name="TagName0" data=""/>
+					<property type="6" name="Radius1" data="8"/>
+					<property type="7" name="Categories1" data="Enemy"/>
+					<property type="7" name="TagName1" data=""/>
+					<property type="7" name="ComponentTagPointComponent" data="TagPointComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="TagPointName" data="Boy 1 R Hand"/>
+					<property type="6" name="SourceId" data="1141940358"/>
+					<property type="9" name="OffsetPosition" data="0.21661 0.15528 0.21608"/>
+					<property type="9" name="OffsetOrientation" data="-38.2873 14.0774 69.2765"/>
+					<property type="12" name="UseBakedOffset" data="true"/>
+					<property type="7" name="ComponentTagPointComponent" data="TagPointComponent"/>
+					<property type="7" name="Name" data="SwordInHand"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="TagPointName" data="Boy 1 R Hand"/>
+					<property type="6" name="SourceId" data="1812374488"/>
+					<property type="9" name="OffsetPosition" data="0.21661 0.15528 0.21608"/>
+					<property type="9" name="OffsetOrientation" data="-38.2873 14.0774 69.2765"/>
+					<property type="12" name="UseBakedOffset" data="true"/>
+					<property type="7" name="ComponentTagPointComponent" data="TagPointComponent"/>
+					<property type="7" name="Name" data="CarryInHand"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="TagPointName" data="Boy 1 L Hand"/>
+					<property type="6" name="SourceId" data="0"/>
+					<property type="9" name="OffsetPosition" data="0.25 0.1 -0.45"/>
+					<property type="9" name="OffsetOrientation" data="0 0 0"/>
+					<property type="12" name="UseBakedOffset" data="true"/>
+					<property type="7" name="ComponentTagPointComponent" data="TagPointComponent"/>
+					<property type="7" name="Name" data="DivingGogglesOnHead"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="TagPointName" data="Boy 1 Head"/>
+					<property type="6" name="SourceId" data="3503016987"/>
+					<property type="9" name="OffsetPosition" data="0.14729 0.035 -0"/>
+					<property type="9" name="OffsetOrientation" data="-89.9604 -50.0636 -30.9638"/>
+					<property type="12" name="UseBakedOffset" data="true"/>
+					<property type="7" name="ComponentTagPointComponent" data="TagPointComponent"/>
+					<property type="7" name="Name" data="HelmetLampOnHead"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="TagPointName" data="Boy 1 Head"/>
+					<property type="6" name="SourceId" data="1791101151"/>
+					<property type="9" name="OffsetPosition" data="0.2 0 0"/>
+					<property type="9" name="OffsetOrientation" data="-89.9604 -50.0636 -30.9638"/>
+					<property type="12" name="UseBakedOffset" data="true"/>
+					<property type="7" name="ComponentPhysicsMaterialComponent" data="PhysicsMaterialComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="Category1" data="Player"/>
+					<property type="7" name="Category2" data="Danger"/>
+					<property type="8" name="Friction" data="0.8 0.4"/>
+					<property type="6" name="Softness" data="0.01"/>
+					<property type="6" name="Elasticity" data="0"/>
+					<property type="6" name="SurfaceThickness" data="0.125"/>
+					<property type="12" name="Collideable" data="true"/>
+					<property type="7" name="ContactBehavior" data="None"/>
+					<property type="6" name="ContactSpeed" data="10"/>
+					<property type="9" name="ContactDirection" data="0 0 -1"/>
+					<property type="7" name="OneWayAxis" data="Y"/>
+					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
+					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
+					<property type="7" name="OverlapFunctionName" data=""/>
+					<property type="7" name="ContactFunctionName" data="onPlayerDangerContact"/>
+					<property type="7" name="ContactOnceFunctionName" data=""/>
+					<property type="7" name="ContactScratchFunctionName" data=""/>
+					<property type="7" name="ComponentPhysicsMaterialComponent" data="PhysicsMaterialComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="Category1" data="Player"/>
+					<property type="7" name="Category2" data="Enemy"/>
+					<property type="8" name="Friction" data="0.8 0.4"/>
+					<property type="6" name="Softness" data="0.01"/>
+					<property type="6" name="Elasticity" data="0.01"/>
+					<property type="6" name="SurfaceThickness" data="0.125"/>
+					<property type="12" name="Collideable" data="true"/>
+					<property type="7" name="ContactBehavior" data="None"/>
+					<property type="6" name="ContactSpeed" data="10"/>
+					<property type="9" name="ContactDirection" data="0 0 -1"/>
+					<property type="7" name="OneWayAxis" data="Y"/>
+					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
+					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
+					<property type="7" name="OverlapFunctionName" data=""/>
+					<property type="7" name="ContactFunctionName" data=""/>
+					<property type="7" name="ContactOnceFunctionName" data="onPlayerEnemyContactOnce"/>
+					<property type="7" name="ContactScratchFunctionName" data=""/>
+					<property type="7" name="ComponentPhysicsMaterialComponent" data="PhysicsMaterialComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="Category1" data="Player"/>
+					<property type="7" name="Category2" data="Ice"/>
+					<property type="8" name="Friction" data="0 0"/>
+					<property type="6" name="Softness" data="0.1"/>
+					<property type="6" name="Elasticity" data="0"/>
+					<property type="6" name="SurfaceThickness" data="0.082"/>
+					<property type="12" name="Collideable" data="true"/>
+					<property type="7" name="ContactBehavior" data="WallSlide"/>
+					<property type="6" name="ContactSpeed" data="10"/>
+					<property type="9" name="ContactDirection" data="0 0 -1"/>
+					<property type="7" name="OneWayAxis" data="Y"/>
+					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
+					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
+					<property type="7" name="OverlapFunctionName" data=""/>
+					<property type="7" name="ContactFunctionName" data=""/>
+					<property type="7" name="ContactOnceFunctionName" data=""/>
+					<property type="7" name="ContactScratchFunctionName" data=""/>
+					<property type="7" name="ComponentPhysicsMaterialComponent" data="PhysicsMaterialComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="Category1" data="Enemy"/>
+					<property type="7" name="Category2" data="Ice"/>
+					<property type="8" name="Friction" data="0.8 0.4"/>
+					<property type="6" name="Softness" data="0.1"/>
+					<property type="6" name="Elasticity" data="0"/>
+					<property type="6" name="SurfaceThickness" data="0"/>
+					<property type="12" name="Collideable" data="true"/>
+					<property type="7" name="ContactBehavior" data="None"/>
+					<property type="6" name="ContactSpeed" data="10"/>
+					<property type="9" name="ContactDirection" data="0 0 -1"/>
+					<property type="7" name="OneWayAxis" data="Y"/>
+					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
+					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
+					<property type="7" name="OverlapFunctionName" data=""/>
+					<property type="7" name="ContactFunctionName" data=""/>
+					<property type="7" name="ContactOnceFunctionName" data=""/>
+					<property type="7" name="ContactScratchFunctionName" data=""/>
+					<property type="7" name="ComponentPhysicsMaterialComponent" data="PhysicsMaterialComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="Category1" data="Ice"/>
+					<property type="7" name="Category2" data="Object"/>
+					<property type="8" name="Friction" data="0.8 0.4"/>
+					<property type="6" name="Softness" data="0.25"/>
+					<property type="6" name="Elasticity" data="0"/>
+					<property type="6" name="SurfaceThickness" data="0"/>
+					<property type="12" name="Collideable" data="true"/>
+					<property type="7" name="ContactBehavior" data="None"/>
+					<property type="6" name="ContactSpeed" data="10"/>
+					<property type="9" name="ContactDirection" data="0 0 -1"/>
+					<property type="7" name="OneWayAxis" data="Y"/>
+					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
+					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
+					<property type="7" name="OverlapFunctionName" data=""/>
+					<property type="7" name="ContactFunctionName" data=""/>
+					<property type="7" name="ContactOnceFunctionName" data=""/>
+					<property type="7" name="ContactScratchFunctionName" data=""/>
+					<property type="7" name="ComponentPhysicsMaterialComponent" data="PhysicsMaterialComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="Category1" data="Slider"/>
+					<property type="7" name="Category2" data="Ice"/>
+					<property type="8" name="Friction" data="0.8 0.4"/>
+					<property type="6" name="Softness" data="0.25"/>
+					<property type="6" name="Elasticity" data="0"/>
+					<property type="6" name="SurfaceThickness" data="0"/>
+					<property type="12" name="Collideable" data="false"/>
+					<property type="7" name="ContactBehavior" data="None"/>
+					<property type="6" name="ContactSpeed" data="10"/>
+					<property type="9" name="ContactDirection" data="0 0 -1"/>
+					<property type="7" name="OneWayAxis" data="Y"/>
+					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
+					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
+					<property type="7" name="OverlapFunctionName" data=""/>
+					<property type="7" name="ContactFunctionName" data=""/>
+					<property type="7" name="ContactOnceFunctionName" data=""/>
+					<property type="7" name="ContactScratchFunctionName" data=""/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Money"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="Money.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Drag"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="Drag1.wav"/>
+					<property type="6" name="Volume" data="70"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="true"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Hurt"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="Hurt2.ogg"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="LevelUp"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="Levelup.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Victory"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="AJ_FoxRock_HardRockLogo.ogg"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Energy"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="Energy.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
+					<property type="7" name="Name" data="DustLand"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="TemplateName" data="DustLand"/>
+					<property type="12" name="Repeat" data="false"/>
+					<property type="6" name="PlayTime" data="100"/>
+					<property type="6" name="PlaySpeed" data="1"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetOrientation" data="0 0 0"/>
+					<property type="8" name="Scale" data="1 1"/>
+					<property type="7" name="BlendingMethod" data="From Material"/>
+					<property type="12" name="FadeIn" data="true"/>
+					<property type="6" name="FadeInTime" data="50"/>
+					<property type="12" name="FadeOut" data="true"/>
+					<property type="6" name="FadeOutTime" data="50"/>
+					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
+					<property type="7" name="Name" data="DustStep"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="TemplateName" data="DustStep"/>
+					<property type="12" name="Repeat" data="false"/>
+					<property type="6" name="PlayTime" data="100"/>
+					<property type="6" name="PlaySpeed" data="1"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetOrientation" data="0 0 0"/>
+					<property type="8" name="Scale" data="1 1"/>
+					<property type="7" name="BlendingMethod" data="From Material"/>
+					<property type="12" name="FadeIn" data="true"/>
+					<property type="6" name="FadeInTime" data="50"/>
+					<property type="12" name="FadeOut" data="true"/>
+					<property type="6" name="FadeOutTime" data="50"/>
+					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
+					<property type="7" name="Name" data="HitParticle"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="TemplateName" data="HitDamagePlayer"/>
+					<property type="12" name="Repeat" data="false"/>
+					<property type="6" name="PlayTime" data="100"/>
+					<property type="6" name="PlaySpeed" data="1"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetOrientation" data="0 0 0"/>
+					<property type="8" name="Scale" data="1 1"/>
+					<property type="7" name="BlendingMethod" data="From Material"/>
+					<property type="12" name="FadeIn" data="true"/>
+					<property type="6" name="FadeInTime" data="20"/>
+					<property type="12" name="FadeOut" data="true"/>
+					<property type="6" name="FadeOutTime" data="20"/>
+					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
+					<property type="7" name="Name" data="WaterParticle"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="TemplateName" data="WaterSplashMist"/>
+					<property type="12" name="Repeat" data="false"/>
+					<property type="6" name="PlayTime" data="500"/>
+					<property type="6" name="PlaySpeed" data="2"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetOrientation" data="90 0 0"/>
+					<property type="8" name="Scale" data="0.5 0.5"/>
+					<property type="7" name="BlendingMethod" data="From Material"/>
+					<property type="12" name="FadeIn" data="true"/>
+					<property type="6" name="FadeInTime" data="20"/>
+					<property type="12" name="FadeOut" data="true"/>
+					<property type="6" name="FadeOutTime" data="20"/>
+					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
+					<property type="7" name="Name" data="SpeedWind"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="TemplateName" data="SpeedWind"/>
+					<property type="12" name="Repeat" data="true"/>
+					<property type="6" name="PlayTime" data="0"/>
+					<property type="6" name="PlaySpeed" data="1"/>
+					<property type="9" name="OffsetPosition" data="0 0.8 0"/>
+					<property type="9" name="OffsetOrientation" data="0 0 0"/>
+					<property type="8" name="Scale" data="1 1"/>
+					<property type="7" name="BlendingMethod" data="From Material"/>
+					<property type="12" name="FadeIn" data="true"/>
+					<property type="6" name="FadeInTime" data="150"/>
+					<property type="12" name="FadeOut" data="true"/>
+					<property type="6" name="FadeOutTime" data="150"/>
+					<property type="7" name="ComponentSpeechBubbleComponent" data="SpeechBubbleComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="Caption" data="What are this for funny creatures? What is going on here?"/>
+					<property type="2" name="CaptionCount" data="1"/>
+					<property type="7" name="Caption0" data="What are this for funny creatures? What is going on here?"/>
+					<property type="6" name="SpeechDuration0" data="4"/>
+					<property type="12" name="RunSpeech" data="true"/>
+					<property type="6" name="SpeechDuration" data="4"/>
+					<property type="12" name="RunSpeechSound" data="true"/>
+					<property type="12" name="KeepCaption" data="false"/>
+					<property type="6" name="XOffsetStart" data="-0.5"/>
+					<property type="7" name="FontName" data="BlueHighway"/>
+					<property type="6" name="CharHeight" data="0.5"/>
+					<property type="10" name="TextColor" data="0.169 0.078 0.063 1"/>
+					<property type="10" name="BubbleColor" data="1 1 1 1"/>
+					<property type="9" name="OffsetPosition" data="0 1.4 0"/>
+					<property type="6" name="MaxTextWidth" data="6"/>
+					<property type="2" name="OrientationTargetId" data="1255209972"/>
+					<property type="9" name="OffsetOrientation" data="0 0 0"/>
+					<property type="6" name="Padding" data="0.35"/>
+					<property type="6" name="CornerRadius" data="0.35"/>
+					<property type="12" name="AlwaysPresent" data="true"/>
+					<property type="10" name="OutlineColor" data="0.169 0.078 0.063 1"/>
+					<property type="6" name="OutlineThickness" data="0.07"/>
+					<property type="10" name="BubbleColorBottom" data="0.957 0.886 0.745 1"/>
+					<property type="12" name="Highlight" data="true"/>
+					<property type="12" name="Shadow" data="true"/>
+					<property type="12" name="PopIn" data="true"/>
+					<property type="12" name="SurfaceLabel" data="false"/>
+					<property type="6" name="SurfaceTargetId" data="0"/>
+					<property type="6" name="SurfaceRadius" data="0"/>
+					<property type="6" name="LabelScreenSize" data="0.03"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Speech"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="SpeechLax.wav"/>
+					<property type="6" name="Volume" data="60"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Magic"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="Magic4.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
+					<property type="7" name="Name" data="MagicGlitter"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="TemplateName" data="TreasureGlitter"/>
+					<property type="12" name="Repeat" data="false"/>
+					<property type="6" name="PlayTime" data="2500"/>
+					<property type="6" name="PlaySpeed" data="1"/>
+					<property type="9" name="OffsetPosition" data="0 0.8 0"/>
+					<property type="9" name="OffsetOrientation" data="0 0 0"/>
+					<property type="8" name="Scale" data="1 1"/>
+					<property type="7" name="BlendingMethod" data="From Material"/>
+					<property type="12" name="FadeIn" data="true"/>
+					<property type="6" name="FadeInTime" data="300"/>
+					<property type="12" name="FadeOut" data="true"/>
+					<property type="6" name="FadeOutTime" data="800"/>
+					<property type="7" name="ComponentAiPathFollowComponent" data="AiPathFollowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="6" name="RotationSpeed" data="10"/>
+					<property type="12" name="FlyMode" data="false"/>
+					<property type="6" name="StuckTime" data="0"/>
+					<property type="12" name="AutoOrientation" data="true"/>
+					<property type="12" name="AutoAnimation" data="false"/>
+					<property type="6" name="AgentId" data="3173747901"/>
+					<property type="2" name="WaypointsCount" data="0"/>
+					<property type="12" name="Repeat" data="false"/>
+					<property type="12" name="DirectionChange" data="false"/>
+					<property type="12" name="InvertDirection" data="false"/>
+					<property type="6" name="GoalRadius" data="0.25"/>
+					<property type="7" name="ComponentSpeechDecisionComponent" data="SpeechDecisionComponent"/>
+					<property type="7" name="Name" data="Teleport"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="Options" data="Stay here"/>
+					<property type="2" name="DefaultOption" data="0"/>
+					<property type="2" name="CancelOption" data="0"/>
+					<property type="8" name="RelativePosition" data="0.3 0.8"/>
+					<property type="8" name="RelativeSize" data="0.4 0.05"/>
+					<property type="7" name="WindowSkin" data="WoodWindow"/>
+					<property type="7" name="OptionSkin" data="TextBox"/>
+					<property type="9" name="TextColour" data="0.82 0.8 0.75"/>
+					<property type="9" name="SelectedColour" data="1 0.78 0.25"/>
+					<property type="2" name="FontHeight" data="0"/>
+					<property type="6" name="NavigationDelay" data="0.2"/>
+					<property type="12" name="SuspendPadFocus" data="true"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Vomit"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="Vomit.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Stargate"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="Stargate.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
+					<property type="7" name="Name" data="Vomit"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="TemplateName" data="Vomit"/>
+					<property type="12" name="Repeat" data="false"/>
+					<property type="6" name="PlayTime" data="1600"/>
+					<property type="6" name="PlaySpeed" data="1"/>
+					<property type="9" name="OffsetPosition" data="0 0.85 0.3"/>
+					<property type="9" name="OffsetOrientation" data="0 0 0"/>
+					<property type="8" name="Scale" data="1 1"/>
+					<property type="7" name="BlendingMethod" data="From Material"/>
+					<property type="12" name="FadeIn" data="false"/>
+					<property type="6" name="FadeInTime" data="100"/>
+					<property type="12" name="FadeOut" data="true"/>
+					<property type="6" name="FadeOutTime" data="500"/>
+					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
+					<property type="7" name="Name" data="MonkPlusOne"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="TemplateName" data="MonkPlusOne"/>
+					<property type="12" name="Repeat" data="false"/>
+					<property type="6" name="PlayTime" data="950"/>
+					<property type="6" name="PlaySpeed" data="1"/>
+					<property type="9" name="OffsetPosition" data="0 1.8 0"/>
+					<property type="9" name="OffsetOrientation" data="0 0 0"/>
+					<property type="8" name="Scale" data="1 1"/>
+					<property type="7" name="BlendingMethod" data="From Material"/>
+					<property type="12" name="FadeIn" data="false"/>
+					<property type="6" name="FadeInTime" data="100"/>
+					<property type="12" name="FadeOut" data="false"/>
+					<property type="6" name="FadeOutTime" data="100"/>
+				</userData>
+			</item>
+		</node>
 		<node name="MainGameObject" id="1366663313">
 			<position x="-30.6933" y="0" z="12.4857"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
@@ -2423,7 +3249,7 @@
 					<property type="7" name="ButtonSkin" data="WoodButton"/>
 					<property type="7" name="EditBoxSkin" data="WoodEditBox"/>
 					<property type="7" name="PanelSkin" data="WoodWindow"/>
-					<property type="2" name="MarkerCount" data="19"/>
+					<property type="2" name="MarkerCount" data="20"/>
 					<property type="7" name="MarkerType0" data="SavePoint"/>
 					<property type="7" name="MarkerTarget0" data="Level3:4153605686"/>
 					<property type="7" name="MarkerLabel0" data="Save Point Level3"/>
@@ -2481,54 +3307,15 @@
 					<property type="7" name="MarkerType18" data="SavePoint"/>
 					<property type="7" name="MarkerTarget18" data="Level40:1840400002"/>
 					<property type="7" name="MarkerLabel18" data="Save Point Level40 Island"/>
-				</userData>
-			</item>
-		</node>
-		<node name="HelmetLampBeam" id="1765090149">
-			<position x="-1000" y="-1000" z="-7"/>
-			<rotation qw="1" qx="0" qy="0" qz="0"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="" meshFile="Procedural.mesh" castShadows="false" visible="false">
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3451379789"/>
-					<property type="7" name="Category" data="Default"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="false"/>
-					<property type="12" name="HideOnConnect" data="true"/>
-					<property type="9" name="DefaultDirection" data="0 0 -1"/>
-					<property type="12" name="Global" data="true"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="Shape" data="Plane"/>
-					<property type="9" name="Size" data="7 1 5"/>
-					<property type="6" name="Segments H" data="1"/>
-					<property type="6" name="Segments V" data="1"/>
-					<property type="12" name="Flip Normals" data="false"/>
-					<property type="7" name="Datablock" data="HelmetLampBeam"/>
-					<property type="8" name="UV Tiling" data="1 1"/>
-					<property type="6" name="Roughness" data="0.2"/>
-					<property type="2" name="Seed" data="1"/>
+					<property type="7" name="MarkerType19" data="SavePoint"/>
+					<property type="7" name="MarkerTarget19" data="Level42:1842420001"/>
+					<property type="7" name="MarkerLabel19" data="Save Point Level42"/>
 				</userData>
 			</item>
 		</node>
 		<node name="WeaponSword" id="3742026882">
-			<position x="591.175" y="30.277" z="9.4355"/>
-			<rotation qw="0.333658" qx="0.233398" qy="-0.910991" qz="0.0655257"/>
+			<position x="2.825" y="53.277" z="-23.4355"/>
+			<rotation qw="0.910991" qx="0.0655257" qy="0.333658" qz="-0.233398"/>
 			<scale x="1.35" y="1.35" z="1.35"/>
 			<item name="WeaponSword" meshFile="monster_item_sword_02.mesh" castShadows="true" visible="false">
 				<subitem index="0" datablockName="items_mat.004"/>
@@ -2645,15 +3432,14 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Bomb" id="3357865905">
-			<position x="22.4848" y="16" z="-7"/>
+		<node name="HelmetLampBeam" id="1765090149">
+			<position x="-1000" y="-1000" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Bomb" meshFile="Bomb.mesh" castShadows="true" visible="false">
-				<subitem index="0" datablockName="Bomb"/>
+			<item name="" meshFile="Procedural.mesh" castShadows="false" visible="false">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1849089710"/>
+					<property type="7" name="Id" data="3451379789"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -2662,7 +3448,7 @@
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="false"/>
 					<property type="12" name="HideOnConnect" data="true"/>
-					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
 					<property type="12" name="Global" data="true"/>
 					<property type="12" name="ClampY" data="false"/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2671,145 +3457,26 @@
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="Bomb"/>
-					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
+					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0 0 0"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
-					<property type="9" name="OffsetDirection" data="0 0 0"/>
-					<property type="6" name="Mass" data="5"/>
-					<property type="9" name="MassOrigin" data="0 0 0"/>
-					<property type="6" name="LinearDamping" data="1"/>
-					<property type="9" name="AngularDamping" data="1 1 1"/>
-					<property type="6" name="Density" data="1"/>
-					<property type="9" name="Gravity" data="0 0 0"/>
-					<property type="7" name="GravitySourceCategory" data=""/>
-					<property type="9" name="ConstraintDirection" data="0 0 0"/>
-					<property type="6" name="Speed" data="1"/>
-					<property type="6" name="MinSpeed" data="1"/>
-					<property type="6" name="MaxSpeed" data="5"/>
-					<property type="7" name="CollisionType" data="ConvexHull"/>
-					<property type="9" name="ConstraintAxis" data="0 0 1"/>
-					<property type="12" name="EnableGyroscopicTorque" data="false"/>
-					<property type="12" name="Collidable" data="false"/>
-					<property type="7" name="ComponentPhysicsExplosionComponent" data="PhysicsExplosionComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ExplosionActivate" data="false"/>
-					<property type="7" name="ExplosionAffectedCategories" data="Object"/>
-					<property type="6" name="ExplosionCountDown" data="2"/>
-					<property type="6" name="ExplosionRadius" data="3"/>
-					<property type="6" name="ExplosionStrength" data="3"/>
-					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
-					<property type="7" name="Name" data="BombFuse"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="TemplateName" data="FireballTrail"/>
-					<property type="12" name="Repeat" data="true"/>
-					<property type="6" name="PlayTime" data="100000"/>
-					<property type="6" name="PlaySpeed" data="1"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
-					<property type="9" name="OffsetOrientation" data="0 0 0"/>
-					<property type="8" name="Scale" data="0.3 0.3"/>
-					<property type="7" name="BlendingMethod" data="From Material"/>
-					<property type="12" name="FadeIn" data="false"/>
-					<property type="6" name="FadeInTime" data="0"/>
-					<property type="12" name="FadeOut" data="true"/>
-					<property type="6" name="FadeOutTime" data="200"/>
-					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
-					<property type="7" name="Name" data="BombBlast"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="TemplateName" data="Explosion_Fire"/>
-					<property type="12" name="Repeat" data="false"/>
-					<property type="6" name="PlayTime" data="1000"/>
-					<property type="6" name="PlaySpeed" data="1"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
-					<property type="9" name="OffsetOrientation" data="0 0 0"/>
-					<property type="8" name="Scale" data="1.5 1.5"/>
-					<property type="7" name="BlendingMethod" data="From Material"/>
-					<property type="12" name="FadeIn" data="false"/>
-					<property type="6" name="FadeInTime" data="0"/>
-					<property type="12" name="FadeOut" data="true"/>
-					<property type="6" name="FadeOutTime" data="200"/>
-					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
-					<property type="7" name="Name" data="BombSmoke"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="TemplateName" data="DirtExplosion_Smoke"/>
-					<property type="12" name="Repeat" data="false"/>
-					<property type="6" name="PlayTime" data="1500"/>
-					<property type="6" name="PlaySpeed" data="1"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
-					<property type="9" name="OffsetOrientation" data="0 0 0"/>
-					<property type="8" name="Scale" data="1 1"/>
-					<property type="7" name="BlendingMethod" data="From Material"/>
-					<property type="12" name="FadeIn" data="false"/>
-					<property type="6" name="FadeInTime" data="0"/>
-					<property type="12" name="FadeOut" data="true"/>
-					<property type="6" name="FadeOutTime" data="200"/>
-					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
-					<property type="7" name="Name" data="BombBlast"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="explosion.wav"/>
-					<property type="6" name="Volume" data="100"/>
-					<property type="6" name="Speed" data="1"/>
-					<property type="12" name="Loop" data="false"/>
-					<property type="8" name="FadeInFadeOut" data="0 0"/>
-					<property type="12" name="Stream" data="false"/>
-					<property type="12" name="RelativeToListener" data="true"/>
-					<property type="12" name="PlayWhenInMotion" data="false"/>
-					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
-					<property type="12" name="UseLoopRegion" data="false"/>
-					<property type="8" name="LoopRegion" data="250 500"/>
-					<property type="12" name="DistanceVolume" data="false"/>
-					<property type="2" name="DistanceTargetId" data="0"/>
-					<property type="8" name="DistanceRange" data="5 30"/>
-				</userData>
-			</item>
-		</node>
-		<node name="DivingGogglesWorn" id="1462282418">
-			<position x="22.4848" y="13.1957" z="-7"/>
-			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
-			<scale x="1.3" y="1.3" z="1.3"/>
-			<item name="DivingGogglesWorn" meshFile="DivingGoggles.mesh" castShadows="false" visible="false">
-				<subitem index="0" datablockName="DivingGoggles"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3503016987"/>
-					<property type="7" name="Category" data="Default"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="false"/>
-					<property type="12" name="HideOnConnect" data="true"/>
-					<property type="9" name="DefaultDirection" data="0 0 1"/>
-					<property type="12" name="Global" data="true"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="DivingGoggles"/>
+					<property type="7" name="Shape" data="Plane"/>
+					<property type="9" name="Size" data="7 1 5"/>
+					<property type="6" name="Segments H" data="1"/>
+					<property type="6" name="Segments V" data="1"/>
+					<property type="12" name="Flip Normals" data="false"/>
+					<property type="7" name="Datablock" data="HelmetLampBeam"/>
+					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="6" name="Roughness" data="0.2"/>
+					<property type="2" name="Seed" data="1"/>
 				</userData>
 			</item>
 		</node>
 		<node name="WeaponStick" id="3232914531">
-			<position x="591.73" y="24.537" z="-7.38276"/>
-			<rotation qw="0.890299" qx="0.208251" qy="-0.385486" qz="-0.124096"/>
+			<position x="2.27" y="46.431" z="-6.61724"/>
+			<rotation qw="0.385486" qx="-0.124096" qy="0.890299" qz="-0.208251"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="items_mat.004"/>
@@ -2958,23 +3625,23 @@
 				</userData>
 			</item>
 		</node>
-		<node name="PrehistoricLax" id="3286738008">
-			<position x="592" y="24.1" z="-7"/>
-			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
+		<node name="Bomb" id="3357865905">
+			<position x="22.4848" y="16" z="-7"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="NOWA_RuntimeClone__PrehistoricLaxBoy__go_3173747901__sub_0"/>
+			<item name="Bomb" meshFile="Bomb.mesh" castShadows="true" visible="false">
+				<subitem index="0" datablockName="Bomb"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3173747901"/>
-					<property type="7" name="Category" data="Player"/>
+					<property type="7" name="Id" data="1849089710"/>
+					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="12" name="Visible" data="false"/>
+					<property type="12" name="HideOnConnect" data="true"/>
 					<property type="9" name="DefaultDirection" data="0 0 1"/>
 					<property type="12" name="Global" data="true"/>
 					<property type="12" name="ClampY" data="false"/>
@@ -2984,668 +3651,109 @@
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="NOWA_RuntimeClone__PrehistoricLaxBoy__go_3173747901__sub_0"/>
-					<property type="7" name="ComponentPhysicsRagDollComponentV2" data="PhysicsRagDollComponentV2"/>
+					<property type="7" name="DataBlock0" data="Bomb"/>
+					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0.2 0.9 0.3"/>
-					<property type="9" name="OffsetPosition" data="0 0.67 0"/>
-					<property type="9" name="OffsetDirection" data="0 0 90"/>
-					<property type="6" name="Mass" data="50"/>
+					<property type="9" name="CollisionSize" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetDirection" data="0 0 0"/>
+					<property type="6" name="Mass" data="5"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
-					<property type="6" name="LinearDamping" data="0.1"/>
-					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
-					<property type="6" name="Density" data="2"/>
-					<property type="9" name="Gravity" data="0 -29.9 0"/>
+					<property type="6" name="LinearDamping" data="1"/>
+					<property type="9" name="AngularDamping" data="1 1 1"/>
+					<property type="6" name="Density" data="1"/>
+					<property type="9" name="Gravity" data="0 0 0"/>
 					<property type="7" name="GravitySourceCategory" data=""/>
-					<property type="9" name="ConstraintDirection" data="0 1 0"/>
-					<property type="6" name="Speed" data="5"/>
+					<property type="9" name="ConstraintDirection" data="0 0 0"/>
+					<property type="6" name="Speed" data="1"/>
 					<property type="6" name="MinSpeed" data="1"/>
 					<property type="6" name="MaxSpeed" data="5"/>
-					<property type="7" name="CollisionType" data="Capsule"/>
+					<property type="7" name="CollisionType" data="ConvexHull"/>
 					<property type="9" name="ConstraintAxis" data="0 0 1"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
-					<property type="12" name="Collidable" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="BoneConfigFile" data="PrehistoricLaxBoyWeights.rag"/>
-					<property type="7" name="State" data="Inactive"/>
-					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
+					<property type="12" name="Collidable" data="false"/>
+					<property type="7" name="ComponentPhysicsExplosionComponent" data="PhysicsExplosionComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="2" name="SubItemIndex" data="0"/>
-					<property type="7" name="Workflow" data="SpecularWorkflow"/>
-					<property type="6" name="Metalness" data="0.01"/>
-					<property type="6" name="Roughness" data="0.4"/>
-					<property type="10" name="Fresnel" data="0.01 0.818 0.818 0"/>
-					<property type="10" name="IndexOfRefraction" data="0.9 0.9 0.9 0"/>
-					<property type="6" name="RefractionStrength" data="0.075"/>
-					<property type="7" name="Brdf" data="Default"/>
-					<property type="12" name="TwoSidedLighting" data="false"/>
-					<property type="7" name="OneSidedShadowCastCullingMode" data="CULL_ANTICLOCKWISE"/>
-					<property type="7" name="AlphaTest" data="CMPF_ALWAYS_PASS"/>
-					<property type="6" name="AlphaTestThreshold" data="0.5"/>
-					<property type="12" name="ReceiveShadows" data="true"/>
-					<property type="9" name="DiffuseColor" data="1 1 1"/>
-					<property type="10" name="BackgroundColor" data="1 1 1 1"/>
-					<property type="9" name="SpecularColor" data="0.58824 0.58824 0.58824"/>
-					<property type="9" name="EmissiveColor" data="0 0 0"/>
-					<property type="7" name="DiffuseTextureName" data="PrehistoricLaxBoy2_d.png"/>
-					<property type="7" name="NormalTextureName" data="PrehistoricLaxBoy_n.png"/>
-					<property type="6" name="NormalMapWeight" data="1"/>
-					<property type="6" name="ClearCoat" data="0"/>
-					<property type="6" name="ClearCoatRoughness" data="0"/>
-					<property type="7" name="SpecularTextureName" data=""/>
-					<property type="7" name="MetallicTextureName" data=""/>
-					<property type="7" name="RoughnessTextureName" data=""/>
-					<property type="7" name="DetailWeightTextureName" data=""/>
-					<property type="7" name="Detail0TextureName" data=""/>
-					<property type="7" name="BlendMode0" data="PBSM_BLEND_NORMAL_NON_PREMUL"/>
-					<property type="7" name="Detail1TextureName" data=""/>
-					<property type="7" name="BlendMode1" data="PBSM_BLEND_NORMAL_NON_PREMUL"/>
-					<property type="7" name="Detail2TextureName" data=""/>
-					<property type="7" name="BlendMode2" data="PBSM_BLEND_NORMAL_NON_PREMUL"/>
-					<property type="7" name="Detail3TextureName" data=""/>
-					<property type="7" name="BlendMode3" data="PBSM_BLEND_NORMAL_NON_PREMUL"/>
-					<property type="7" name="Detail0NMTextureName" data=""/>
-					<property type="7" name="Detail1NMTextureName" data=""/>
-					<property type="7" name="Detail2NMTextureName" data=""/>
-					<property type="7" name="Detail3NMTextureName" data=""/>
-					<property type="7" name="ReflectionTextureName" data=""/>
-					<property type="7" name="EmissiveTextureName" data=""/>
-					<property type="7" name="TransparencyMode" data="None"/>
-					<property type="7" name="Transparency" data="1"/>
-					<property type="12" name="UseAlphaFromTextures" data="true"/>
-					<property type="2" name="UVScale" data="1"/>
-					<property type="12" name="UseEmissiveAsLightMap" data="false"/>
-					<property type="7" name="ShadowConstBias" data="0.001"/>
-					<property type="12" name="BringToFront" data="false"/>
-					<property type="12" name="CutOff" data="false"/>
-					<property type="7" name="ComponentCameraBehaviorFollow2DComponent" data="CameraBehaviorFollow2DComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="6" name="CameraGameObjectId" data="1255209972"/>
-					<property type="6" name="SmoothValue" data="0.6"/>
-					<property type="9" name="OffsetPosition" data="0 1 11"/>
-					<property type="9" name="BorderOffset" data="0 1 0"/>
-					<property type="8" name="LookaheadFactor" data="0.35 0.2"/>
-					<property type="8" name="LookaheadMax" data="2 1"/>
-					<property type="6" name="LookaheadSmooth" data="0.6"/>
-					<property type="6" name="ZoomBlendTime" data="0"/>
-					<property type="8" name="ShakeMaxOffset" data="0.6 0.45"/>
-					<property type="6" name="ShakeFrequency" data="22"/>
-					<property type="6" name="ShakeDecay" data="1.6"/>
-					<property type="12" name="EdgeOrthographic" data="true"/>
-					<property type="6" name="EdgeOrthoBlendTime" data="0.8"/>
-					<property type="6" name="BottomHudMargin" data="0"/>
-					<property type="7" name="ComponentInputDeviceComponent" data="InputDeviceComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="DeviceName" data="Auto"/>
-					<property type="12" name="IsExclusive" data="false"/>
-					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="ScriptFile" data="PrehistoricLax.lua"/>
-					<property type="12" name="CloneScript" data="false"/>
-					<property type="12" name="HasCommonScript" data="false"/>
-					<property type="12" name="ScriptGlobal" data="true"/>
-					<property type="2" name="OrderIndex" data="1"/>
-					<property type="7" name="ComponentPlayerControllerJumpNRunComponent" data="PlayerControllerJumpNRunComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="6" name="RotationSpeed" data="10"/>
-					<property type="6" name="GoalRadius" data="0.5"/>
-					<property type="6" name="AnimationSpeed" data="1"/>
-					<property type="6" name="Acceleration" data="1"/>
-					<property type="7" name="Categories" data="All-Weapon-Fellow"/>
-					<property type="12" name="UseStandUp" data="true"/>
-					<property type="12" name="Use Wall Separation Mode" data="true"/>
-					<property type="7" name="PushCategories" data="Object+Spring+Cart"/>
-					<property type="6" name="JumpForce" data="15"/>
-					<property type="12" name="DoubleJump" data="false"/>
-					<property type="6" name="RunAfterWalkTime" data="0"/>
-					<property type="12" name="For2D" data="true"/>
-					<property type="12" name="XJump" data="false"/>
-					<property type="12" name="UseAcceleration" data="false"/>
-					<property type="6" name="AccelerationDuration" data="10"/>
-					<property type="6" name="FallSaltoTime" data="0.4"/>
-					<property type="12" name="CanSlide" data="false"/>
-					<property type="12" name="UseSonic" data="false"/>
-					<property type="7" name="AnimIdle1" data="Boy 1 Idle"/>
-					<property type="7" name="AnimIdle2" data="Boy 1 Idle Turn Right"/>
-					<property type="7" name="AnimIdle3" data="Boy 1 Idle Turn Left"/>
-					<property type="7" name="AnimWalkNorth" data="Boy 1 Walk In Place"/>
-					<property type="7" name="AnimWalkSouth" data="Boy 1 Walk Backwards"/>
-					<property type="7" name="AnimWalkWest" data="Boy 1 Walk Turn Right"/>
-					<property type="7" name="AnimWalkEast" data="Boy 1 Walk Turn Left"/>
-					<property type="7" name="AnimJumpStart" data="Boy 1 Jump Up"/>
-					<property type="7" name="AnimJumpWalk" data="Boy 1 Fall"/>
-					<property type="7" name="AnimHighJumpEnd" data="Boy 1 Get Up"/>
-					<property type="7" name="AnimJumpEnd" data="Boy 1 Idle"/>
-					<property type="7" name="AnimRun" data="Boy 1 Run"/>
-					<property type="7" name="AnimSneak" data="None"/>
-					<property type="7" name="AnimDuck" data="Boy 1 Land"/>
-					<property type="7" name="AnimSalto" data="Boy 1 Air Flip"/>
-					<property type="7" name="AnimPush" data="Boy 1 Push"/>
-					<property type="7" name="ComponentWindInteractionComponent" data="WindInteractionComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="6" name="Radius" data="3"/>
-					<property type="6" name="Strength" data="0.8"/>
-					<property type="7" name="Offset Position" data="0 0 0"/>
-					<property type="7" name="Offset Orientation" data="0 0 0"/>
-					<property type="7" name="ComponentAreaOfInterestComponent" data="AreaOfInterestComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="12" name="ShortTimeActivation" data="false"/>
-					<property type="6" name="UpdateThreshold" data="0.1"/>
-					<property type="12" name="TriggerPermanentely" data="false"/>
-					<property type="2" name="AreaCount" data="2"/>
-					<property type="6" name="Radius0" data="1.2"/>
-					<property type="7" name="Categories0" data="Item"/>
-					<property type="7" name="TagName0" data=""/>
-					<property type="6" name="Radius1" data="8"/>
-					<property type="7" name="Categories1" data="Enemy"/>
-					<property type="7" name="TagName1" data=""/>
-					<property type="7" name="ComponentTagPointComponent" data="TagPointComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="7" name="TagPointName" data="Boy 1 R Hand"/>
-					<property type="6" name="SourceId" data="1141940358"/>
-					<property type="9" name="OffsetPosition" data="0.21661 0.15528 0.21608"/>
-					<property type="9" name="OffsetOrientation" data="-38.2873 14.0774 69.2765"/>
-					<property type="12" name="UseBakedOffset" data="true"/>
-					<property type="7" name="ComponentTagPointComponent" data="TagPointComponent"/>
-					<property type="7" name="Name" data="SwordInHand"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="7" name="TagPointName" data="Boy 1 R Hand"/>
-					<property type="6" name="SourceId" data="1812374488"/>
-					<property type="9" name="OffsetPosition" data="0.21661 0.15528 0.21608"/>
-					<property type="9" name="OffsetOrientation" data="-38.2873 14.0774 69.2765"/>
-					<property type="12" name="UseBakedOffset" data="true"/>
-					<property type="7" name="ComponentTagPointComponent" data="TagPointComponent"/>
-					<property type="7" name="Name" data="CarryInHand"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="7" name="TagPointName" data="Boy 1 L Hand"/>
-					<property type="6" name="SourceId" data="0"/>
-					<property type="9" name="OffsetPosition" data="0.25 0.1 -0.45"/>
-					<property type="9" name="OffsetOrientation" data="0 0 0"/>
-					<property type="12" name="UseBakedOffset" data="true"/>
-					<property type="7" name="ComponentTagPointComponent" data="TagPointComponent"/>
-					<property type="7" name="Name" data="DivingGogglesOnHead"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="7" name="TagPointName" data="Boy 1 Head"/>
-					<property type="6" name="SourceId" data="3503016987"/>
-					<property type="9" name="OffsetPosition" data="0.14729 0.035 -0"/>
-					<property type="9" name="OffsetOrientation" data="-89.9604 -50.0636 -30.9638"/>
-					<property type="12" name="UseBakedOffset" data="true"/>
-					<property type="7" name="ComponentTagPointComponent" data="TagPointComponent"/>
-					<property type="7" name="Name" data="HelmetLampOnHead"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="7" name="TagPointName" data="Boy 1 Head"/>
-					<property type="6" name="SourceId" data="1791101151"/>
-					<property type="9" name="OffsetPosition" data="0.2 0 0"/>
-					<property type="9" name="OffsetOrientation" data="-89.9604 -50.0636 -30.9638"/>
-					<property type="12" name="UseBakedOffset" data="true"/>
-					<property type="7" name="ComponentPhysicsMaterialComponent" data="PhysicsMaterialComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="7" name="Category1" data="Player"/>
-					<property type="7" name="Category2" data="Danger"/>
-					<property type="8" name="Friction" data="0.8 0.4"/>
-					<property type="6" name="Softness" data="0.01"/>
-					<property type="6" name="Elasticity" data="0"/>
-					<property type="6" name="SurfaceThickness" data="0.125"/>
-					<property type="12" name="Collideable" data="true"/>
-					<property type="7" name="ContactBehavior" data="None"/>
-					<property type="6" name="ContactSpeed" data="10"/>
-					<property type="9" name="ContactDirection" data="0 0 -1"/>
-					<property type="7" name="OneWayAxis" data="Y"/>
-					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
-					<property type="6" name="WallSlideAngle" data="68"/>
-					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
-					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
-					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
-					<property type="6" name="SpringMinDepth" data="0.05"/>
-					<property type="7" name="OverlapFunctionName" data=""/>
-					<property type="7" name="ContactFunctionName" data="onPlayerDangerContact"/>
-					<property type="7" name="ContactOnceFunctionName" data=""/>
-					<property type="7" name="ContactScratchFunctionName" data=""/>
-					<property type="7" name="ComponentPhysicsMaterialComponent" data="PhysicsMaterialComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="7" name="Category1" data="Player"/>
-					<property type="7" name="Category2" data="Enemy"/>
-					<property type="8" name="Friction" data="0.8 0.4"/>
-					<property type="6" name="Softness" data="0.01"/>
-					<property type="6" name="Elasticity" data="0.01"/>
-					<property type="6" name="SurfaceThickness" data="0.125"/>
-					<property type="12" name="Collideable" data="true"/>
-					<property type="7" name="ContactBehavior" data="None"/>
-					<property type="6" name="ContactSpeed" data="10"/>
-					<property type="9" name="ContactDirection" data="0 0 -1"/>
-					<property type="7" name="OneWayAxis" data="Y"/>
-					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
-					<property type="6" name="WallSlideAngle" data="68"/>
-					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
-					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
-					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
-					<property type="6" name="SpringMinDepth" data="0.05"/>
-					<property type="7" name="OverlapFunctionName" data=""/>
-					<property type="7" name="ContactFunctionName" data=""/>
-					<property type="7" name="ContactOnceFunctionName" data="onPlayerEnemyContactOnce"/>
-					<property type="7" name="ContactScratchFunctionName" data=""/>
-					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
-					<property type="7" name="Name" data="Money"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="Money.wav"/>
-					<property type="6" name="Volume" data="100"/>
-					<property type="6" name="Speed" data="1"/>
-					<property type="12" name="Loop" data="false"/>
-					<property type="8" name="FadeInFadeOut" data="0 0"/>
-					<property type="12" name="Stream" data="false"/>
-					<property type="12" name="RelativeToListener" data="true"/>
-					<property type="12" name="PlayWhenInMotion" data="false"/>
-					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
-					<property type="12" name="UseLoopRegion" data="false"/>
-					<property type="8" name="LoopRegion" data="250 500"/>
-					<property type="12" name="DistanceVolume" data="true"/>
-					<property type="2" name="DistanceTargetId" data="0"/>
-					<property type="8" name="DistanceRange" data="5 30"/>
-					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
-					<property type="7" name="Name" data="Drag"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="Drag1.wav"/>
-					<property type="6" name="Volume" data="70"/>
-					<property type="6" name="Speed" data="1"/>
-					<property type="12" name="Loop" data="true"/>
-					<property type="8" name="FadeInFadeOut" data="0 0"/>
-					<property type="12" name="Stream" data="false"/>
-					<property type="12" name="RelativeToListener" data="true"/>
-					<property type="12" name="PlayWhenInMotion" data="false"/>
-					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
-					<property type="12" name="UseLoopRegion" data="false"/>
-					<property type="8" name="LoopRegion" data="250 500"/>
-					<property type="12" name="DistanceVolume" data="true"/>
-					<property type="2" name="DistanceTargetId" data="0"/>
-					<property type="8" name="DistanceRange" data="5 30"/>
-					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
-					<property type="7" name="Name" data="Hurt"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="Hurt2.ogg"/>
-					<property type="6" name="Volume" data="100"/>
-					<property type="6" name="Speed" data="1"/>
-					<property type="12" name="Loop" data="false"/>
-					<property type="8" name="FadeInFadeOut" data="0 0"/>
-					<property type="12" name="Stream" data="false"/>
-					<property type="12" name="RelativeToListener" data="true"/>
-					<property type="12" name="PlayWhenInMotion" data="false"/>
-					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
-					<property type="12" name="UseLoopRegion" data="false"/>
-					<property type="8" name="LoopRegion" data="250 500"/>
-					<property type="12" name="DistanceVolume" data="true"/>
-					<property type="2" name="DistanceTargetId" data="0"/>
-					<property type="8" name="DistanceRange" data="5 30"/>
-					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
-					<property type="7" name="Name" data="LevelUp"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="Levelup.wav"/>
-					<property type="6" name="Volume" data="100"/>
-					<property type="6" name="Speed" data="1"/>
-					<property type="12" name="Loop" data="false"/>
-					<property type="8" name="FadeInFadeOut" data="0 0"/>
-					<property type="12" name="Stream" data="false"/>
-					<property type="12" name="RelativeToListener" data="true"/>
-					<property type="12" name="PlayWhenInMotion" data="false"/>
-					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
-					<property type="12" name="UseLoopRegion" data="false"/>
-					<property type="8" name="LoopRegion" data="250 500"/>
-					<property type="12" name="DistanceVolume" data="true"/>
-					<property type="2" name="DistanceTargetId" data="0"/>
-					<property type="8" name="DistanceRange" data="5 30"/>
-					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
-					<property type="7" name="Name" data="Victory"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="AJ_FoxRock_HardRockLogo.ogg"/>
-					<property type="6" name="Volume" data="100"/>
-					<property type="6" name="Speed" data="1"/>
-					<property type="12" name="Loop" data="false"/>
-					<property type="8" name="FadeInFadeOut" data="0 0"/>
-					<property type="12" name="Stream" data="false"/>
-					<property type="12" name="RelativeToListener" data="true"/>
-					<property type="12" name="PlayWhenInMotion" data="false"/>
-					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
-					<property type="12" name="UseLoopRegion" data="false"/>
-					<property type="8" name="LoopRegion" data="250 500"/>
-					<property type="12" name="DistanceVolume" data="true"/>
-					<property type="2" name="DistanceTargetId" data="0"/>
-					<property type="8" name="DistanceRange" data="5 30"/>
-					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
-					<property type="7" name="Name" data="Energy"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="Energy.wav"/>
-					<property type="6" name="Volume" data="100"/>
-					<property type="6" name="Speed" data="1"/>
-					<property type="12" name="Loop" data="false"/>
-					<property type="8" name="FadeInFadeOut" data="0 0"/>
-					<property type="12" name="Stream" data="false"/>
-					<property type="12" name="RelativeToListener" data="true"/>
-					<property type="12" name="PlayWhenInMotion" data="false"/>
-					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
-					<property type="12" name="UseLoopRegion" data="false"/>
-					<property type="8" name="LoopRegion" data="250 500"/>
-					<property type="12" name="DistanceVolume" data="true"/>
-					<property type="2" name="DistanceTargetId" data="0"/>
-					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="12" name="ExplosionActivate" data="false"/>
+					<property type="7" name="ExplosionAffectedCategories" data="Object"/>
+					<property type="6" name="ExplosionCountDown" data="2"/>
+					<property type="6" name="ExplosionRadius" data="3"/>
+					<property type="6" name="ExplosionStrength" data="3"/>
 					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
-					<property type="7" name="Name" data="DustLand"/>
+					<property type="7" name="Name" data="BombFuse"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="TemplateName" data="DustLand"/>
-					<property type="12" name="Repeat" data="false"/>
-					<property type="6" name="PlayTime" data="100"/>
-					<property type="6" name="PlaySpeed" data="1"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
-					<property type="9" name="OffsetOrientation" data="0 0 0"/>
-					<property type="8" name="Scale" data="1 1"/>
-					<property type="7" name="BlendingMethod" data="From Material"/>
-					<property type="12" name="FadeIn" data="true"/>
-					<property type="6" name="FadeInTime" data="50"/>
-					<property type="12" name="FadeOut" data="true"/>
-					<property type="6" name="FadeOutTime" data="50"/>
-					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
-					<property type="7" name="Name" data="DustStep"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="TemplateName" data="DustStep"/>
-					<property type="12" name="Repeat" data="false"/>
-					<property type="6" name="PlayTime" data="100"/>
-					<property type="6" name="PlaySpeed" data="1"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
-					<property type="9" name="OffsetOrientation" data="0 0 0"/>
-					<property type="8" name="Scale" data="1 1"/>
-					<property type="7" name="BlendingMethod" data="From Material"/>
-					<property type="12" name="FadeIn" data="true"/>
-					<property type="6" name="FadeInTime" data="50"/>
-					<property type="12" name="FadeOut" data="true"/>
-					<property type="6" name="FadeOutTime" data="50"/>
-					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
-					<property type="7" name="Name" data="HitParticle"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="TemplateName" data="HitDamagePlayer"/>
-					<property type="12" name="Repeat" data="false"/>
-					<property type="6" name="PlayTime" data="100"/>
-					<property type="6" name="PlaySpeed" data="1"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
-					<property type="9" name="OffsetOrientation" data="0 0 0"/>
-					<property type="8" name="Scale" data="1 1"/>
-					<property type="7" name="BlendingMethod" data="From Material"/>
-					<property type="12" name="FadeIn" data="true"/>
-					<property type="6" name="FadeInTime" data="20"/>
-					<property type="12" name="FadeOut" data="true"/>
-					<property type="6" name="FadeOutTime" data="20"/>
-					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
-					<property type="7" name="Name" data="WaterParticle"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="TemplateName" data="WaterSplashMist"/>
-					<property type="12" name="Repeat" data="false"/>
-					<property type="6" name="PlayTime" data="500"/>
-					<property type="6" name="PlaySpeed" data="2"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
-					<property type="9" name="OffsetOrientation" data="90 0 0"/>
-					<property type="8" name="Scale" data="0.5 0.5"/>
-					<property type="7" name="BlendingMethod" data="From Material"/>
-					<property type="12" name="FadeIn" data="true"/>
-					<property type="6" name="FadeInTime" data="20"/>
-					<property type="12" name="FadeOut" data="true"/>
-					<property type="6" name="FadeOutTime" data="20"/>
-					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
-					<property type="7" name="Name" data="SpeedWind"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="TemplateName" data="SpeedWind"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="TemplateName" data="FireballTrail"/>
 					<property type="12" name="Repeat" data="true"/>
-					<property type="6" name="PlayTime" data="0"/>
+					<property type="6" name="PlayTime" data="100000"/>
 					<property type="6" name="PlaySpeed" data="1"/>
-					<property type="9" name="OffsetPosition" data="0 0.8 0"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
 					<property type="9" name="OffsetOrientation" data="0 0 0"/>
-					<property type="8" name="Scale" data="1 1"/>
+					<property type="8" name="Scale" data="0.3 0.3"/>
 					<property type="7" name="BlendingMethod" data="From Material"/>
-					<property type="12" name="FadeIn" data="true"/>
-					<property type="6" name="FadeInTime" data="150"/>
+					<property type="12" name="FadeIn" data="false"/>
+					<property type="6" name="FadeInTime" data="0"/>
 					<property type="12" name="FadeOut" data="true"/>
-					<property type="6" name="FadeOutTime" data="150"/>
-					<property type="7" name="ComponentSpeechBubbleComponent" data="SpeechBubbleComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="Caption" data="What are this for funny creatures? What is going on here?"/>
-					<property type="2" name="CaptionCount" data="1"/>
-					<property type="7" name="Caption0" data="What are this for funny creatures? What is going on here?"/>
-					<property type="6" name="SpeechDuration0" data="4"/>
-					<property type="12" name="RunSpeech" data="true"/>
-					<property type="6" name="SpeechDuration" data="4"/>
-					<property type="12" name="RunSpeechSound" data="true"/>
-					<property type="12" name="KeepCaption" data="false"/>
-					<property type="6" name="XOffsetStart" data="-0.5"/>
-					<property type="7" name="FontName" data="BlueHighway"/>
-					<property type="6" name="CharHeight" data="0.5"/>
-					<property type="10" name="TextColor" data="0.169 0.078 0.063 1"/>
-					<property type="10" name="BubbleColor" data="1 1 1 1"/>
-					<property type="9" name="OffsetPosition" data="0 1.4 0"/>
-					<property type="6" name="MaxTextWidth" data="6"/>
-					<property type="2" name="OrientationTargetId" data="1255209972"/>
-					<property type="9" name="OffsetOrientation" data="0 0 0"/>
-					<property type="6" name="Padding" data="0.35"/>
-					<property type="6" name="CornerRadius" data="0.35"/>
-					<property type="12" name="AlwaysPresent" data="true"/>
-					<property type="10" name="OutlineColor" data="0.169 0.078 0.063 1"/>
-					<property type="6" name="OutlineThickness" data="0.07"/>
-					<property type="10" name="BubbleColorBottom" data="0.957 0.886 0.745 1"/>
-					<property type="12" name="Highlight" data="true"/>
-					<property type="12" name="Shadow" data="true"/>
-					<property type="12" name="PopIn" data="true"/>
-					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
-					<property type="7" name="Name" data="Speech"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="SpeechLax.wav"/>
-					<property type="6" name="Volume" data="60"/>
-					<property type="6" name="Speed" data="1"/>
-					<property type="12" name="Loop" data="false"/>
-					<property type="8" name="FadeInFadeOut" data="0 0"/>
-					<property type="12" name="Stream" data="false"/>
-					<property type="12" name="RelativeToListener" data="true"/>
-					<property type="12" name="PlayWhenInMotion" data="false"/>
-					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
-					<property type="12" name="UseLoopRegion" data="false"/>
-					<property type="8" name="LoopRegion" data="250 500"/>
-					<property type="12" name="DistanceVolume" data="true"/>
-					<property type="2" name="DistanceTargetId" data="0"/>
-					<property type="8" name="DistanceRange" data="5 30"/>
-					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
-					<property type="7" name="Name" data="Magic"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="Magic4.wav"/>
-					<property type="6" name="Volume" data="100"/>
-					<property type="6" name="Speed" data="1"/>
-					<property type="12" name="Loop" data="false"/>
-					<property type="8" name="FadeInFadeOut" data="0 0"/>
-					<property type="12" name="Stream" data="false"/>
-					<property type="12" name="RelativeToListener" data="true"/>
-					<property type="12" name="PlayWhenInMotion" data="false"/>
-					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
-					<property type="12" name="UseLoopRegion" data="false"/>
-					<property type="8" name="LoopRegion" data="250 500"/>
-					<property type="12" name="DistanceVolume" data="true"/>
-					<property type="2" name="DistanceTargetId" data="0"/>
-					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="6" name="FadeOutTime" data="200"/>
 					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
-					<property type="7" name="Name" data="MagicGlitter"/>
+					<property type="7" name="Name" data="BombBlast"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="TemplateName" data="TreasureGlitter"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="TemplateName" data="Explosion_Fire"/>
 					<property type="12" name="Repeat" data="false"/>
-					<property type="6" name="PlayTime" data="2500"/>
+					<property type="6" name="PlayTime" data="1000"/>
 					<property type="6" name="PlaySpeed" data="1"/>
-					<property type="9" name="OffsetPosition" data="0 0.8 0"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
 					<property type="9" name="OffsetOrientation" data="0 0 0"/>
-					<property type="8" name="Scale" data="1 1"/>
+					<property type="8" name="Scale" data="1.5 1.5"/>
 					<property type="7" name="BlendingMethod" data="From Material"/>
-					<property type="12" name="FadeIn" data="true"/>
-					<property type="6" name="FadeInTime" data="300"/>
+					<property type="12" name="FadeIn" data="false"/>
+					<property type="6" name="FadeInTime" data="0"/>
 					<property type="12" name="FadeOut" data="true"/>
-					<property type="6" name="FadeOutTime" data="800"/>
-					<property type="7" name="ComponentAiPathFollowComponent" data="AiPathFollowComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="6" name="RotationSpeed" data="10"/>
-					<property type="12" name="FlyMode" data="false"/>
-					<property type="6" name="StuckTime" data="0"/>
-					<property type="12" name="AutoOrientation" data="true"/>
-					<property type="12" name="AutoAnimation" data="false"/>
-					<property type="6" name="AgentId" data="3173747901"/>
-					<property type="2" name="WaypointsCount" data="0"/>
-					<property type="12" name="Repeat" data="false"/>
-					<property type="12" name="DirectionChange" data="false"/>
-					<property type="12" name="InvertDirection" data="false"/>
-					<property type="6" name="GoalRadius" data="0.25"/>
-					<property type="7" name="ComponentSpeechDecisionComponent" data="SpeechDecisionComponent"/>
-					<property type="7" name="Name" data="Teleport"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="Options" data="Stay here"/>
-					<property type="2" name="DefaultOption" data="0"/>
-					<property type="2" name="CancelOption" data="0"/>
-					<property type="8" name="RelativePosition" data="0.3 0.8"/>
-					<property type="8" name="RelativeSize" data="0.4 0.05"/>
-					<property type="7" name="WindowSkin" data="WoodWindow"/>
-					<property type="7" name="OptionSkin" data="TextBox"/>
-					<property type="9" name="TextColour" data="0.82 0.8 0.75"/>
-					<property type="9" name="SelectedColour" data="1 0.78 0.25"/>
-					<property type="2" name="FontHeight" data="0"/>
-					<property type="6" name="NavigationDelay" data="0.2"/>
-					<property type="12" name="SuspendPadFocus" data="true"/>
-					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
-					<property type="7" name="Name" data="Vomit"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="Vomit.wav"/>
-					<property type="6" name="Volume" data="100"/>
-					<property type="6" name="Speed" data="1"/>
-					<property type="12" name="Loop" data="false"/>
-					<property type="8" name="FadeInFadeOut" data="0 0"/>
-					<property type="12" name="Stream" data="false"/>
-					<property type="12" name="RelativeToListener" data="true"/>
-					<property type="12" name="PlayWhenInMotion" data="false"/>
-					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
-					<property type="12" name="UseLoopRegion" data="false"/>
-					<property type="8" name="LoopRegion" data="250 500"/>
-					<property type="12" name="DistanceVolume" data="true"/>
-					<property type="2" name="DistanceTargetId" data="0"/>
-					<property type="8" name="DistanceRange" data="5 30"/>
-					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
-					<property type="7" name="Name" data="Stargate"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="Stargate.wav"/>
-					<property type="6" name="Volume" data="100"/>
-					<property type="6" name="Speed" data="1"/>
-					<property type="12" name="Loop" data="false"/>
-					<property type="8" name="FadeInFadeOut" data="0 0"/>
-					<property type="12" name="Stream" data="false"/>
-					<property type="12" name="RelativeToListener" data="true"/>
-					<property type="12" name="PlayWhenInMotion" data="false"/>
-					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
-					<property type="12" name="UseLoopRegion" data="false"/>
-					<property type="8" name="LoopRegion" data="250 500"/>
-					<property type="12" name="DistanceVolume" data="true"/>
-					<property type="2" name="DistanceTargetId" data="0"/>
-					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="6" name="FadeOutTime" data="200"/>
 					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
-					<property type="7" name="Name" data="Vomit"/>
+					<property type="7" name="Name" data="BombSmoke"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="TemplateName" data="Vomit"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="TemplateName" data="DirtExplosion_Smoke"/>
 					<property type="12" name="Repeat" data="false"/>
-					<property type="6" name="PlayTime" data="1600"/>
+					<property type="6" name="PlayTime" data="1500"/>
 					<property type="6" name="PlaySpeed" data="1"/>
-					<property type="9" name="OffsetPosition" data="0 0.85 0.3"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
 					<property type="9" name="OffsetOrientation" data="0 0 0"/>
 					<property type="8" name="Scale" data="1 1"/>
 					<property type="7" name="BlendingMethod" data="From Material"/>
 					<property type="12" name="FadeIn" data="false"/>
-					<property type="6" name="FadeInTime" data="100"/>
+					<property type="6" name="FadeInTime" data="0"/>
 					<property type="12" name="FadeOut" data="true"/>
-					<property type="6" name="FadeOutTime" data="500"/>
-					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
-					<property type="7" name="Name" data="MonkPlusOne"/>
+					<property type="6" name="FadeOutTime" data="200"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="BombBlast"/>
 					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="TemplateName" data="MonkPlusOne"/>
-					<property type="12" name="Repeat" data="false"/>
-					<property type="6" name="PlayTime" data="950"/>
-					<property type="6" name="PlaySpeed" data="1"/>
-					<property type="9" name="OffsetPosition" data="0 1.8 0"/>
-					<property type="9" name="OffsetOrientation" data="0 0 0"/>
-					<property type="8" name="Scale" data="1 1"/>
-					<property type="7" name="BlendingMethod" data="From Material"/>
-					<property type="12" name="FadeIn" data="false"/>
-					<property type="6" name="FadeInTime" data="100"/>
-					<property type="12" name="FadeOut" data="false"/>
-					<property type="6" name="FadeOutTime" data="100"/>
+					<property type="7" name="SoundName" data="explosion.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="false"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
 				</userData>
 			</item>
 		</node>

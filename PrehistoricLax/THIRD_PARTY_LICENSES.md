@@ -118,6 +118,12 @@ Blankened
 | SqueakyWheel.wav | aunrea | CC0 | https://freesound.org/people/aunrea/sounds/485956/ |
 | dino2.wav | raptorshreak | CC0 | https://freesound.org/people/Nerdwizard78/sounds/643850/ |
 | kakadu.wav | Bidone | CC0 | https://freesound.org/people/Bidone/sounds/69574/ |
+| trexCall.wav | CaveboyTup | CC0 | https://freesound.org/people/CaveboyTup/sounds/529462/ |
+| herdMoving.wav | craigsmith | CC0 | https://freesound.org/people/craigsmith/sounds/675450/ |
+
+
+
+
 
 ---
 

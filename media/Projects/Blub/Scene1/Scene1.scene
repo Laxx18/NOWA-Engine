@@ -33,7 +33,7 @@
 			<renderDistance distance="100"/>
 		</mainParameter>
 		<fog mode="none" start="0" end="0" density="0"/>
-		<bounds mostLeftNearPosition="-52.3935 -0.34074 -68.9261" mostRightFarPosition="49.6065 17.0666 33.0739"/>
+		<bounds mostLeftNearPosition="-52.3935 -0.34074 -68.9261" mostRightFarPosition="64.0931 28.7346 33.0739"/>
 	</environment>
 	<OgreNewt solverModel="4" threadCount="1" desiredFps="120" defaultLinearDamping="0.1">
 		<defaultAngularDamping x="0.1" y="0.1" z="0.1"/>
@@ -579,8 +579,8 @@
 			</item>
 		</node>
 		<node name="MainCamera" id="4010617415">
-			<position x="2.04042" y="10.3864" z="-46.6359"/>
-			<rotation qw="0.485191" qx="-0.0931692" qy="0.853831" qz="0.163958"/>
+			<position x="5.41762" y="2.4076" z="23.8236"/>
+			<rotation qw="0.557614" qx="-0.228796" qy="0.738221" qz="0.302901"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteNoLightingBackground"/>
@@ -610,8 +610,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="5.41762 2.4076 23.8236"/>
-					<property type="9" name="CameraOrientation" data="-44.6179 105.869 -2.39889e-06"/>
+					<property type="9" name="CameraPosition" data="22.8588 5.29147 -7.10722"/>
+					<property type="9" name="CameraOrientation" data="1.10106 -23.773 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -3888,6 +3888,142 @@
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="HelmetLamp"/>
 					<property type="7" name="DataBlock1" data="HelmetLampGlow"/>
+				</userData>
+			</item>
+		</node>
+		<node name="TRex_0" id="3315833849">
+			<position x="-1.37874" y="0.0346351" z="-11.3402"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="2" y="2" z="2"/>
+			<item name="TRex_0" meshFile="TRex.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="TRex"/>
+				<subitem index="1" datablockName="TRex_Eye"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3611739036"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="DataBlock0" data="TRex"/>
+					<property type="7" name="DataBlock1" data="TRex_Eye"/>
+					<property type="7" name="ComponentAnimationComponentV2" data="AnimationComponentV2"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="AnimationActivated" data="true"/>
+					<property type="7" name="AnimationName" data="Bite"/>
+					<property type="6" name="AnimationSpeed" data="1"/>
+					<property type="12" name="AnimationRepeat" data="true"/>
+				</userData>
+			</item>
+		</node>
+		<node name="tree_jng1_0" id="1463702945">
+			<position x="19.2421" y="0.219784" z="-30.9408"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="tree_jng1_0" meshFile="tree_jng1.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="tree_jng_leaf"/>
+				<subitem index="1" datablockName="tree_jng_bark"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="68471820"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="DataBlock0" data="tree_jng_leaf"/>
+					<property type="7" name="DataBlock1" data="tree_jng_bark"/>
+				</userData>
+			</item>
+		</node>
+		<node name="tree_jng2_0" id="1388594540">
+			<position x="36.4738" y="0.371826" z="-28.3741"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="tree_jng2_0" meshFile="tree_jng2.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="tree_jng_leaf"/>
+				<subitem index="1" datablockName="tree_jng_bark"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1470161418"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="DataBlock0" data="tree_jng_leaf"/>
+					<property type="7" name="DataBlock1" data="tree_jng_bark"/>
+				</userData>
+			</item>
+		</node>
+		<node name="tree_jng2g_0" id="3387886075">
+			<position x="47.3505" y="0.371827" z="-21.8639"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="tree_jng2g_0" meshFile="tree_jng2g.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="tree_jng_leaf_g"/>
+				<subitem index="1" datablockName="tree_jng_bark"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="993224054"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="DataBlock0" data="tree_jng_leaf_g"/>
+					<property type="7" name="DataBlock1" data="tree_jng_bark"/>
 				</userData>
 			</item>
 		</node>

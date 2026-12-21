@@ -634,6 +634,28 @@ namespace NOWA
         bool getUseSonic(void) const;
 
         /**
+         * @brief   Sets the categories of slippery ground (ice), separated by spaces, e.g. "Ice". Empty switches it off.
+         * @note    On a slippery slope the player can not walk uphill and slides down, standing or ducked (ducked faster). On flat slippery ground a slide
+         *          runs out much later. Works without 'Can Slide'. The category names are compared, not the category ids, because the player is a global
+         *          game object and the ids of a category may differ from scene to scene.
+         * @param[in] slipperyCategories  The category names, e.g. "Ice".
+         */
+        void setSlipperyCategories(const Ogre::String& slipperyCategories);
+
+        /**
+         * @brief   Gets the categories of slippery ground (ice).
+         * @return  slipperyCategories  The category names separated by spaces.
+         */
+        Ogre::String getSlipperyCategories(void) const;
+
+        /**
+         * @brief   Gets whether the given game object is slippery ground, i.e. its category is one of the 'Slippery Categories'.
+         * @param[in] gameObject  The game object to check, e.g. the hit game object below the player. May be null.
+         * @return  true, if the game object is slippery ground.
+         */
+        bool isSlipperyGround(GameObject* gameObject) const;
+
+        /**
          * @brief   Hands the movement of the player to someone else, e.g. the SonicLoopComponent while the player runs through a looping.
          *          While set, the walking state commands neither velocity nor rotation and only keeps the current animation running.
          * @param[in] externallyDriven  Whether the player is driven from outside.
@@ -791,6 +813,10 @@ namespace NOWA
         {
             return "Use Sonic";
         }
+        static const Ogre::String AttrSlipperyCategories(void)
+        {
+            return "Slippery Categories";
+        }
         static const Ogre::String AttrAnimAirJump(void)
         {
             return "Anim Air Jump";
@@ -875,6 +901,9 @@ namespace NOWA
         Variant* fallSaltoTime;
         Variant* canSlide;
         Variant* useSonic;
+        Variant* slipperyCategories;
+        // The names of 'Slippery Categories', split once in the setter, so the walking state compares strings only
+        Ogre::StringVector slipperyCategoryNames;
         bool externallyDriven;
 
         luabind::object directionChangedClosureFunction;

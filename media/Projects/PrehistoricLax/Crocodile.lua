@@ -13,8 +13,10 @@ require("init");
 
 -- Counter: the crocodile only flinches briefly when hit and then kicks back (EnemyNearPlayerEvent with counter = true,
 -- see Enemy combat in PrehistoricLax.lua). The player hits once or twice and has to step away, else he takes the kick.
--- Length of the flinch. Further hits during it do not extend it, so hammering on does not keep it stunned.
-local COUNTER_FLINCH_TIME = 0.3;
+-- Lax 2026-12-21: hit from the FRONT it does not flinch at all, it kicks back at once (profile.frontCounter, onEnemyHitForBalance in
+-- PrehistoricLax.lua): the player hits and has to get away right after. The flinch below is only for hits from behind.
+-- Length of the flinch. Further hits during it do not extend it, so hammering on does not keep it stunned. Formerly 0.3.
+local COUNTER_FLINCH_TIME = 0.15;
 -- How long after the flinch it still tries to counter, while the player is within its reach.
 local COUNTER_WINDOW = 0.8;
 
@@ -44,6 +46,8 @@ local isDead = false;
 local attackPaused = false;
 -- > 0: the crocodile wants to strike back (after the flinch).
 local counterTimer = 0;
+-- x of the last frame, for the speed on its path (idle or walk while it does not hunt).
+local lastPositionX = nil;
 
 Crocodile = {}
 
@@ -66,6 +70,7 @@ Crocodile["connect"] = function(gameObject)
 
     damageTimer = 0;
     counterTimer = 0;
+    lastPositionX = nil;
     isAwake = true;
     isDead = false;
 
@@ -118,6 +123,7 @@ Crocodile["disconnect"] = function()
     isDead = false;
     attackPaused = false;
     counterTimer = 0;
+    lastPositionX = nil;
 end
 
 -- A non lethal hit: unlike the coyote it does not run away, it turns to the attacker and hunts him.
@@ -133,6 +139,12 @@ Crocodile["onEnemyHit"] = function(eventData)
     -- Already flinching, kicking or about to counter: it takes the damage, but does not stagger again (only the hurt sound).
     -- Formerly every hit restarted the 1 s damage animation and the crocodile never got to attack.
     if (damageTimer > 0 or counterTimer > 0 or true == animationBlender:isAnimationActive(AnimationBlender.ANIM_ATTACK_1)) then
+        playEnemyHurtSound(crocodile);
+        do return end;
+    end
+
+    -- Hit from the front: no flinch, PrehistoricLax.lua starts the counter kick (frontCounter). A flinch here would cut that kick off.
+    if (nil ~= profile.frontCounter and nil ~= isEnemyFacingPlayer and true == isEnemyFacingPlayer(crocodile)) then
         playEnemyHurtSound(crocodile);
         do return end;
     end
@@ -219,6 +231,25 @@ Crocodile["update"] = function(dt)
         attackPaused = attacking;
         huntComponent:setPaused(attacking);
     end
+
+    -- Not hunting (it has not seen the player): idle when it stands, walk on its path. Formerly the run clip stayed after a kick or a hit
+    -- (the attack and the flinch end with profile.locomotionAnimation = ANIM_RUN) and it walked or stood with running legs.
+    local positionX = crocodile:getPosition().x;
+    if (false == huntComponent:isHunting() and false == attacking and damageTimer <= 0
+        and false == animationBlender:isAnimationActive(AnimationBlender.ANIM_TAKE_DAMAGE)) then
+        local speedX = 0;
+        if (nil ~= lastPositionX and dt > 0) then
+            speedX = math.abs(positionX - lastPositionX) / dt;
+        end
+        local wanted = AnimationBlender.ANIM_IDLE_1;
+        if (speedX > 0.3) then
+            wanted = AnimationBlender.ANIM_WALK_NORTH;
+        end
+        if (false == animationBlender:isAnimationActive(wanted)) then
+            animationBlender:blend5(wanted, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+        end
+    end
+    lastPositionX = positionX;
 
     -- Tells the player's script every frame while the player is within the attack reach. The player's script decides
     -- whether the attack may start (cooldown, i-frames, trade rule).

@@ -42143,6 +42143,22 @@ return {
 				returns = "(number)",
 				valuetype = "number"
 			},
+			setShipLandingFootprint =
+			{
+				type = "method",
+				description = "Sets the landing gear footprint of the walkable ship (half width along ship x, half length along ship z, around the flight body origin). The ship is then set down on the PlanetTerra ground under its feet: tilted onto the slope (max 25 degree), trees, rocks and characters below the belly are ignored. 0 0 = landing as before.",
+				args = "(number halfWidth, number halfLength)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getShipLandingFootprint =
+			{
+				type = "function",
+				description = "Gets the landing gear footprint of the walkable ship (x = half width, y = half length).",
+				args = "()",
+				returns = "(Vector2)",
+				valuetype = "Vector2"
+			},
 			getLandingStateName =
 			{
 				type = "function",

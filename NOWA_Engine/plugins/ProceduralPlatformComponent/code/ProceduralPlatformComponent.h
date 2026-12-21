@@ -11,6 +11,9 @@ GPL v3
 #include "gameobject/PlatformComponentBase.h"
 #include "main/Events.h"
 
+#include <map>
+#include <set>
+
 namespace NOWA
 {
     class PhysicsArtifactComponent;
@@ -527,6 +530,24 @@ namespace NOWA
 
         int getTreeBranchClusterCount(void) const;
 
+        /**
+         * @brief Sets the random size variation of the trees. 0 = every tree has exactly Tree Scale, 0.3 = each tree gets Tree Scale * (0.7 .. 1.3).
+         *        The value per tree is deterministic, so a rebuild or a streamed reload shows the identical tree again.
+         */
+        void setTreeScaleVariation(Ogre::Real scaleVariation);
+
+        Ogre::Real getTreeScaleVariation(void) const;
+
+        /**
+         * @brief Sets the stream distance in meters. 0 = off, every grass cell and tree always exists.
+         *        Greater 0 = while the game runs (or the simulation in the editor), only the 10 m cells whose bounds are within this distance (x/y) of the active camera exist.
+         *        Cells are loaded when the camera comes closer than the distance and unloaded only when it is 8 m further away, so set it a bit larger
+         *        than half the visible width, then loading happens outside the view.
+         */
+        void setStreamDistance(Ogre::Real streamDistance);
+
+        Ogre::Real getStreamDistance(void) const;
+
         void setCurveSubdivisions(int subdivisions);
 
         int getCurveSubdivisions(void) const;
@@ -658,6 +679,14 @@ namespace NOWA
         static Ogre::String AttrTreeBranchClusterCount(void)
         {
             return "Tree Branch Clusters";
+        }
+        static Ogre::String AttrTreeScaleVariation(void)
+        {
+            return "Tree Scale Variation";
+        }
+        static Ogre::String AttrStreamDistance(void)
+        {
+            return "Stream Distance";
         }
         static Ogre::String AttrCurveSubdivisions(void)
         {
@@ -958,6 +987,8 @@ namespace NOWA
         Variant* treeZStart;
         Variant* treeScale;
         Variant* treeBranchClusterCount;
+        Variant* treeScaleVariation;
+        Variant* streamDistance;
         Variant* curveSubdivisions;
         Variant* surfaceDatablock;
         Variant* groundDatablock;
@@ -1018,6 +1049,8 @@ namespace NOWA
         std::vector<PlatformSurfaceFrame> surfaceFrames;
         std::vector<Ogre::Item*> grassItems;
         std::vector<Ogre::SceneNode*> grassNodes;
+        // Parallel to grassItems: the 10 m cell (along the path) each grass Item belongs to. Render thread only.
+        std::vector<int> grassCellKeys;
 
         // No WindComponent pointer is kept here, deliberately. Your own note in
         // ProceduralFoliageVolumeComponent::createGrassItems says it: the Wind HLMS datablock
@@ -1028,7 +1061,11 @@ namespace NOWA
 
         void collectSurfaceFrames(const std::vector<PlatformControlPoint>& points, const std::vector<Ogre::Vector2>& topPoints, const std::vector<Ogre::Vector2>& downDirs, Ogre::Real depth);
 
-        void createGrassItems(void);
+        // RENDER THREAD: builds one grass Item per given cell (frames are copies, see buildStreamCells).
+        void createGrassCells(const std::map<int, std::vector<PlatformSurfaceFrame>>& cells);
+
+        // RENDER THREAD: destroys the grass Items of the given cells.
+        void destroyGrassCells(const std::vector<int>& cellKeys);
 
         void destroyGrassItems(void);
 
@@ -1047,7 +1084,48 @@ namespace NOWA
         // tree individually cullable, and avoids duplicating the entire merge machinery.
         std::vector<Ogre::Item*> treeItems;
         std::vector<Ogre::SceneNode*> treeNodes;
-        Ogre::String preparedTreeMeshName;
+        // Parallel to treeItems: the 10 m cell each tree belongs to. Render thread only.
+        std::vector<int> treeCellKeys;
+        // One prepared (swaying) mesh per entry of the Tree Mesh list ("a.mesh;b.mesh"). An empty name = that source could not be prepared.
+        std::vector<Ogre::String> preparedTreeMeshNames;
+
+        // ── Streaming (Stream Distance) ────────────────────────────────────────────────
+        // The logic thread decides which 10 m cells must exist and hands COPIES of their data to an asynchronous render command,
+        // so the render thread never reads surfaceFrames while the logic thread may rebuild them.
+        struct TreePlacement
+        {
+            Ogre::Vector3 position; // Mesh-local
+            Ogre::Real yaw = 0.0f;  // Radians about Y
+            Ogre::Real scale = 1.0f;
+            size_t meshIndex = 0u; // Index into the Tree Mesh list
+            size_t treeIndex = 0u; // Stable index, used for the Item name
+        };
+
+        struct CellBounds
+        {
+            Ogre::Vector2 minimum; // Mesh-local x/y
+            Ogre::Vector2 maximum;
+        };
+
+        // Logic thread data, rebuilt by buildStreamCells
+        std::map<int, std::vector<PlatformSurfaceFrame>> grassCellFrames;
+        std::map<int, std::vector<TreePlacement>> treePlacements;
+        std::map<int, CellBounds> cellBounds;
+        // Logic thread bookkeeping of what has been handed to the render thread
+        std::set<int> grassLoadedKeys;
+        std::set<int> treeLoadedKeys;
+        Ogre::Real streamTimer;
+        bool streamingActive;
+
+        std::vector<Ogre::String> getTreeMeshNames(void) const;
+
+        void buildStreamCells(void);
+
+        bool isStreaming(void) const;
+
+        void collectWantedCells(std::set<int>& outWanted, Ogre::Real extraDistance) const;
+
+        void updateStreaming(Ogre::Real dt);
 
         bool isLeavesSubMesh(Ogre::HlmsDatablock* datablock) const;
 
@@ -1055,10 +1133,17 @@ namespace NOWA
 
         Ogre::HlmsDatablock* resolveSwayingLeavesDatablock(Ogre::HlmsDatablock* originalDatablock) const;
 
-        bool prepareSwayingTreeMesh(void);
+        bool prepareSwayingTreeMesh(const Ogre::String& sourceMeshName, const Ogre::String& targetMeshName);
 
-        void createTreeItems(void);
+        bool prepareSwayingTreeMeshes(void);
 
+        // RENDER THREAD: creates the trees of the given cells.
+        void createTreeCells(const std::map<int, std::vector<TreePlacement>>& cells);
+
+        // RENDER THREAD: destroys the trees of the given cells (prepared meshes stay).
+        void destroyTreeCells(const std::vector<int>& cellKeys);
+
+        // RENDER THREAD: destroys all trees and the prepared meshes.
         void destroyTreeItems(void);
 
         void regenerateTrees(void);

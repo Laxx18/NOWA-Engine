@@ -30,10 +30,6 @@ local isAwake = true;
 -- Set by onEnemyDead: a dead enemy is never put to sleep or woken up again.
 local isDead = false;
 
--- Hits in a row, forgotten after ENEMY_COMBAT.poiseWindow without a hit, see onEnemyHit.
-local recentHits = 0;
-local recentHitTimer = 0;
-
 Coyote = {}
 
 local function showEnergyBar(value)
@@ -98,24 +94,17 @@ Coyote["disconnect"] = function()
     damageTimer = 0;
     isAwake = true;
     isDead = false;
-    recentHits = 0;
-    recentHitTimer = 0;
 end
 
--- A non lethal hit: the coyote flinches. The retreatAfterHits-th hit in a row (within ENEMY_COMBAT.poiseWindow) makes it turn around
--- and run to the waypoint it is coming from. Only ONCE per series (Lax 2026-12-20): further hits of the same series do not turn it back
--- to the player again. The series ends after ENEMY_COMBAT.poiseWindow without a hit (update).
+-- A non lethal hit: the coyote flinches and turns around on EVERY hit (Lax 2026-12-21), it runs to the waypoint it is coming from.
+-- Attention: formerly only the retreatAfterHits-th hit of a series turned it, so the second blow of a series left it running on.
 Coyote["onEnemyHit"] = function(eventData)
     if (eventData["enemyId"] ~= coyoteId) then
         do return end;
     end
 
     showEnergyBar(eventData["remainingEnergy"]);
-    recentHits = recentHits + 1;
-    recentHitTimer = ENEMY_COMBAT.poiseWindow;
-    if (recentHits == (profile.retreatAfterHits or 1)) then
-        coyote:getAiPathFollowComponent():turnAround();
-    end
+    coyote:getAiPathFollowComponent():turnAround();
 
     -- Restarted on every hit, so a second blow extends the reaction instead of cutting it off. Afterwards the
     -- coyote runs (profile.locomotionAnimation), see update.
@@ -169,13 +158,6 @@ Coyote["update"] = function(dt)
     isAwake = updateEnemySleep(coyote, player, isAwake, isDead, profile);
     if (false == isAwake) then
         do return end;
-    end
-
-    if (recentHitTimer > 0) then
-        recentHitTimer = recentHitTimer - dt;
-        if (recentHitTimer <= 0) then
-            recentHits = 0;
-        end
     end
 
     if (damageTimer > 0) then

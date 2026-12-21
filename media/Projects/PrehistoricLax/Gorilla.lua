@@ -9,10 +9,13 @@ require("init");
 --   Sleep  Sleep animation, zzz particle and snoring ("Sleep" sound). No AI.
 --   Roar   Woken up: Success animation and the "Cry" sound, standing still. Then it hunts.
 --   Hunt   The AiHuntComponent2D runs to the player and stands in front of him. The attack is started by the player's
---          script as for every enemy (EnemyNearPlayerEvent -> ANIM_ATTACK_1 = Roll_In_Place). The roll stays in place, and
---          the long attack cooldown in the profile is the window in which the player hits back.
+--          script as for every enemy (EnemyNearPlayerEvent -> ANIM_ATTACK_1 = Roll_In_Place), without a wind-up: standing next
+--          to it, the player gets the roll at once.
 --          Steps the player back a bit, the gorilla follows him. Is he too far away for too long (Lose Distance, Give Up
 --          Time of the hunt component), the gorilla lies down where it is and sleeps again.
+--   Retreat Hit and run (Lax 2026-12-20): after every roll (EnemyAttackEndedEvent of the player's script) it runs away from the
+--          player for profile.retreatTime, then it turns and hunts him again. Stops early at a wall or an edge. A hit ends the
+--          retreat: it stands briefly (flinch), then it chases him.
 --
 -- A hit wakes a sleeping gorilla at once, without the roar, and it strikes back right away (counter).
 -- Counter: when hit it only flinches briefly and then rolls at the player (EnemyNearPlayerEvent with counter = true, see Enemy combat
@@ -33,10 +36,18 @@ local COUNTER_FLINCH_TIME = 0.25;
 local COUNTER_WINDOW = 0.8;
 -- Speed of the hunt. The Run_In_Place clip fits up to about this speed.
 local CHASE_SPEED = 4.0;
+-- Speed of the retreat after a roll (the same clip, Run_In_Place).
+local RETREAT_SPEED = 4.0;
+-- Strength of the turn away from the player at the start of the retreat (applyOmegaForceRotateTo, like the Turn Strength of the hunt).
+local RETREAT_TURN_STRENGTH = 10.0;
+-- The retreat stops at a wall or an edge: rays this far in front of its middle. Categories like the Ground Categories of the hunt.
+local RETREAT_LOOK_AHEAD_X = 0.9;
+local RETREAT_BLOCK_CATEGORIES = "Default+Platform+Conveyor+Door+BossAreaDoor+Object+Slider";
 
 local STATE_SLEEP = "Sleep";
 local STATE_ROAR = "Roar";
 local STATE_HUNT = "Hunt";
+local STATE_RETREAT = "Retreat";
 
 local gorilla = nil;
 local player = nil;
@@ -51,6 +62,11 @@ local crySound = nil;
 local sleepParticle = nil;
 local enemyHitListenerId = nil;
 local enemyDeadListenerId = nil;
+local attackEndedListenerId = nil;
+local physicsComponent = nil;
+-- Runs while it runs away after a roll, and the side it runs to (+1 / -1).
+local retreatTimer = 0;
+local retreatSign = 1;
 
 -- Shown for ENEMY_ENERGY_BAR_TIME seconds after every hit.
 local energyBar = nil;
@@ -133,6 +149,70 @@ local function enterRoar()
     end
 end
 
+-- A ray of its physics from 'from' to 'to' hits something of RETREAT_BLOCK_CATEGORIES (like isSegmentFree in Ankylosaurus.lua).
+local function isSegmentBlocked(from, to)
+    local contactData = physicsComponent:getContactOnLine(from, to, RETREAT_BLOCK_CATEGORIES);
+    if (nil ~= contactData:getHitGameObject()) then
+        return true;
+    end
+    -- A hit without game object still reports a height below 500, nothing hit reports 500.
+    return contactData:getHeight() < 500.0;
+end
+
+-- May it run on to 'sign': ground in front of it and no wall.
+local function canRetreatTo(sign)
+    local position = gorilla:getPosition();
+    local groundFrom = position + Vector3(sign * RETREAT_LOOK_AHEAD_X, 0.5, 0);
+    local groundTo = position + Vector3(sign * RETREAT_LOOK_AHEAD_X, -1.5, 0);
+    if (false == isSegmentBlocked(groundFrom, groundTo)) then
+        return false;
+    end
+    local wallFrom = position + Vector3(0, 0.6, 0);
+    local wallTo = position + Vector3(sign * RETREAT_LOOK_AHEAD_X, 0.6, 0);
+    return false == isSegmentBlocked(wallFrom, wallTo);
+end
+
+-- The horizontal velocity is latched by the physics, the vertical one is left to gravity (see drive in Ankylosaurus.lua).
+local function drive(velocityX)
+    physicsComponent:applyRequiredForceForVelocity(Vector3(velocityX, math.min(physicsComponent:getVelocity().y, 0), 0));
+    if (physicsComponent:getVelocity().y < -0.1) then
+        physicsComponent:setVerticalLatchFree();
+    end
+end
+
+-- Turned towards +x (sign 1) or -x around the up axis, from the 'Default Direction' of the game object. A force, no setOrientation.
+local function faceDirection(sign)
+    local defaultDirection = gorilla:getDefaultDirection();
+    local yaw = math.atan2(sign, 0) - math.atan2(defaultDirection.x, defaultDirection.z);
+    physicsComponent:applyOmegaForceRotateTo(Quaternion(Radian(yaw), Vector3(0, 1, 0)), Vector3(0, 1, 0), RETREAT_TURN_STRENGTH);
+end
+
+-- Hit and run: away from the player for profile.retreatTime. The hunt component is off meanwhile, it would steer back to him.
+local function enterRetreat()
+    retreatSign = 1;
+    if (player:getPosition().x > gorilla:getPosition().x) then
+        retreatSign = -1;
+    end
+    counterTimer = 0;
+    -- No way out (wall or edge right behind it): it stays and fights on.
+    if (nil == physicsComponent or (profile.retreatTime or 0) <= 0 or false == canRetreatTo(retreatSign)) then
+        do return end;
+    end
+
+    state = STATE_RETREAT;
+    retreatTimer = profile.retreatTime;
+    huntComponent:setPaused(false);
+    huntComponent:setActivated(false);
+    animationBlender:blend5(AnimationBlender.ANIM_RUN, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+end
+
+-- Back to the hunt: it stops, the hunt component turns it to the player and runs at him.
+local function endRetreat()
+    retreatTimer = 0;
+    drive(0);
+    enterHunt();
+end
+
 local function isPlayerNear(distanceX, distanceY)
     local delta = player:getPosition() - gorilla:getPosition();
     return math.abs(delta.x) <= distanceX and math.abs(delta.y) <= distanceY;
@@ -182,6 +262,10 @@ Gorilla["connect"] = function(gameObject)
     animationBlender:registerAnimation(AnimationBlender.ANIM_NO_IDEA, "Talk");
 
     -- The player is the prey. It stands still a bit inside its attack reach, so it rolls at him instead of pushing him away.
+    physicsComponent = gorilla:getPhysicsActiveComponent();
+    retreatTimer = 0;
+    retreatSign = 1;
+
     huntComponent = gorilla:getAiHuntComponent2D();
     huntComponent:setTargetId(player:getId());
     huntComponent:setStopDistance(profile.attackReach * 0.8);
@@ -198,14 +282,17 @@ Gorilla["connect"] = function(gameObject)
 
     enemyHitListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyHitEvent, Gorilla["onEnemyHit"]);
     enemyDeadListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyDeadEvent, Gorilla["onEnemyDead"]);
+    attackEndedListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyAttackEndedEvent, Gorilla["onEnemyAttackEnded"]);
 end
 
 Gorilla["disconnect"] = function()
     -- Called at simulation stop AND when the gorilla is deleted while the simulation runs (killed).
     AppStateManager:getScriptEventManager():removeEventListener(enemyHitListenerId);
     AppStateManager:getScriptEventManager():removeEventListener(enemyDeadListenerId);
+    AppStateManager:getScriptEventManager():removeEventListener(attackEndedListenerId);
     enemyHitListenerId = nil;
     enemyDeadListenerId = nil;
+    attackEndedListenerId = nil;
 
     if (nil ~= sleepSound) then
         sleepSound:setActivated(false);
@@ -230,6 +317,9 @@ Gorilla["disconnect"] = function()
     needsBehaviorStop = true;
     isDead = false;
     counterTimer = 0;
+    physicsComponent = nil;
+    retreatTimer = 0;
+    retreatSign = 1;
 end
 
 -- A non lethal hit. Asleep or roaring, it attacks at once.
@@ -239,6 +329,11 @@ Gorilla["onEnemyHit"] = function(eventData)
     end
 
     showEnergyBar(eventData["remainingEnergy"]);
+
+    -- Hit while running off: it stops, flinches (below) and chases him.
+    if (STATE_RETREAT == state) then
+        endRetreat();
+    end
 
     if (STATE_HUNT ~= state) then
         setSleepEffects(false);
@@ -257,6 +352,14 @@ Gorilla["onEnemyHit"] = function(eventData)
     counterTimer = COUNTER_WINDOW;
 end
 
+-- Its roll is over (sent by the player's script, also after a counter): it runs off. Lax 2026-12-20: hit and run.
+Gorilla["onEnemyAttackEnded"] = function(eventData)
+    if (eventData["enemyId"] ~= gorillaId or true == isDead or STATE_HUNT ~= state or damageTimer > 0) then
+        do return end;
+    end
+    enterRetreat();
+end
+
 Gorilla["onEnemyDead"] = function(eventData)
     if (eventData["enemyId"] ~= gorillaId) then
         do return end;
@@ -270,6 +373,7 @@ Gorilla["onEnemyDead"] = function(eventData)
     -- The hunt stops steering. Its velocity is latched by the physics though, and WeaponStick switched the path follow off
     -- before this event arrived - setBehavior(NONE) once more releases the latch, else it brakes the death knockback.
     isDead = true;
+    retreatTimer = 0;
     setSleepEffects(false);
     huntComponent:setActivated(false);
     stopPathFollow();
@@ -331,6 +435,18 @@ Gorilla["update"] = function(dt)
         if (roarTimer <= 0) then
             enterHunt();
         end
+        do return end;
+    end
+
+    -- Runs away from the player, then it comes back (hunt). An edge or a wall ends it early.
+    if (STATE_RETREAT == state) then
+        retreatTimer = retreatTimer - dt;
+        if (retreatTimer <= 0 or false == canRetreatTo(retreatSign)) then
+            endRetreat();
+            do return end;
+        end
+        faceDirection(retreatSign);
+        drive(retreatSign * RETREAT_SPEED);
         do return end;
     end
 

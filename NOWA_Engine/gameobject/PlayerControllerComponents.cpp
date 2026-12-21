@@ -1509,6 +1509,7 @@ namespace NOWA
         fallSaltoTime(new Variant(PlayerControllerJumpNRunComponent::AttrFallSaltoTime(), 0.0f, this->attributes)),
         canSlide(new Variant(PlayerControllerJumpNRunComponent::AttrCanSlide(), false, this->attributes)),
         useSonic(new Variant(PlayerControllerJumpNRunComponent::AttrUseSonic(), false, this->attributes)),
+        slipperyCategories(new Variant(PlayerControllerJumpNRunComponent::AttrSlipperyCategories(), Ogre::String(""), this->attributes)),
         externallyDriven(false),
         accelerationRampResetRequested(false),
         hasStateRequest(false),
@@ -1557,6 +1558,8 @@ namespace NOWA
         this->canSlide->setDescription("If set to true, the player slides down a slope while ducking. Can be switched on at runtime, e.g. when the ability has been unlocked.");
         this->useSonic->setDescription("If set to true, the player keeps his full walking speed on slopes and can be carried up steep slopes very fast. "
                                        "If set to false (default), the speed along a slope is the walking speed and an uphill slope makes him slower the steeper it is. Can be switched on at runtime.");
+        this->slipperyCategories->setDescription("Categories of slippery ground (ice), separated by spaces, e.g. 'Ice'. On such a slope the player can not walk uphill and slides down, "
+                                                 "standing or ducked (ducked faster). Works without 'Can Slide'. Empty switches it off.");
         this->fallSaltoTime->setDescription("Seconds a flight must last at least (time in the air so far plus the predicted rest), so that the player does a salto. 0 switches the salto off. "
                                             "Only for flights the player did not start with his own jump (spring, being thrown, falling off an edge). The salto starts shortly before the highest point and only with as many whole flips "
                                             "as fit into the rest of the flight, so it is never cut off before the landing. The second jump of 'Double Jump' does a salto when the player is high enough above the ground, "
@@ -1637,6 +1640,11 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "UseSonic")
         {
             this->useSonic->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SlipperyCategories")
+        {
+            this->setSlipperyCategories(XMLConverter::getAttrib(propertyElement, "data", ""));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "AnimIdle1")
@@ -1740,6 +1748,7 @@ namespace NOWA
         clonedCompPtr->setFallSaltoTime(this->fallSaltoTime->getReal());
         clonedCompPtr->setCanSlide(this->canSlide->getBool());
         clonedCompPtr->setUseSonic(this->useSonic->getBool());
+        clonedCompPtr->setSlipperyCategories(this->slipperyCategories->getString());
         clonedCompPtr->setAnimationSpeed(this->animationSpeed->getReal());
         clonedCompPtr->setAcceleration(this->acceleration->getReal());
         clonedCompPtr->setCategories(this->categories->getString());
@@ -1992,6 +2001,10 @@ namespace NOWA
         {
             this->setUseSonic(attribute->getBool());
         }
+        else if (PlayerControllerJumpNRunComponent::AttrSlipperyCategories() == attribute->getName())
+        {
+            this->setSlipperyCategories(attribute->getString());
+        }
     }
 
     void PlayerControllerJumpNRunComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -2058,6 +2071,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "UseSonic"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->useSonic->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "SlipperyCategories"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->slipperyCategories->getString())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -2331,6 +2350,35 @@ namespace NOWA
     bool PlayerControllerJumpNRunComponent::getUseSonic(void) const
     {
         return this->useSonic->getBool();
+    }
+
+    void PlayerControllerJumpNRunComponent::setSlipperyCategories(const Ogre::String& slipperyCategories)
+    {
+        this->slipperyCategories->setValue(slipperyCategories);
+        this->slipperyCategoryNames = Ogre::StringUtil::split(slipperyCategories, " ,;");
+    }
+
+    Ogre::String PlayerControllerJumpNRunComponent::getSlipperyCategories(void) const
+    {
+        return this->slipperyCategories->getString();
+    }
+
+    bool PlayerControllerJumpNRunComponent::isSlipperyGround(GameObject* gameObject) const
+    {
+        if (nullptr == gameObject || true == this->slipperyCategoryNames.empty())
+        {
+            return false;
+        }
+
+        const Ogre::String category = gameObject->getCategory();
+        for (const Ogre::String& slipperyCategory : this->slipperyCategoryNames)
+        {
+            if (slipperyCategory == category)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     void PlayerControllerJumpNRunComponent::setExternallyDriven(bool externallyDriven)
@@ -5114,6 +5162,51 @@ namespace NOWA
         }
 
         // -------------------------------------------------------------------------
+        // Slippery ground (ice, 'Slippery Categories')
+        //
+        // On a slippery slope the feet find no grip: the uphill part of the walk is dropped, so the player can not walk up, and the slide below
+        // carries him down - standing or ducked, with or without 'Can Slide'. Ducked he slides like with the slide ability, standing a bit slower.
+        // On flat slippery ground a running slide runs out much later than on normal ground.
+        // -------------------------------------------------------------------------
+
+        // Tune here.
+        // 'iceMinSteepness' is the COSINE of the slope angle like 'duckSlideMinSteepness' below: 0.996 is about 5 degrees, flatter slippery
+        // ground does not pull the player down.
+        // 'iceStandFeel' and 'iceStandMaxSpeed' are the slide while standing, ducked the duck slide values below apply (on ice without friction).
+        // 'iceDeceleration' is how fast a slide runs out on flat slippery ground (normal ground: 'duckSlideDeceleration').
+        const Ogre::Real iceMinSteepness = 0.996f;
+        const Ogre::Real iceStandFeel = 2.0f;
+        const Ogre::Real iceStandMaxSpeed = 12.0f;
+        const Ogre::Real iceDeceleration = 3.0f;
+
+        GameObject* groundBelow = this->playerController->getHitGameObjectBelow();
+        const bool onSlipperyGround = true == slideGrounded && true == this->playerController->isSlipperyGround(groundBelow);
+
+        // Attention: a jump from the ice must keep its vertical speed. The slide below sets the vertical velocity to zero while it carries the
+        // player down, which would swallow the jump right after the take off.
+        bool onSlipperySlope = false;
+        if (true == onSlipperyGround && this->slopeJumpTimer <= 0.0f)
+        {
+            Ogre::Vector3 iceNormal = this->playerController->getNormal();
+            if (iceNormal.squaredLength() > 0.0001f)
+            {
+                iceNormal.normalise();
+                const Ogre::Real iceNormalDotUp = iceNormal.dotProduct(upDir);
+                if (iceNormalDotUp > 0.5f && iceNormalDotUp < iceMinSteepness)
+                {
+                    onSlipperySlope = true;
+
+                    // The horizontal part of the ground normal points downhill. A walk against it is a walk uphill and gets no grip.
+                    const Ogre::Vector3 downhillFlat = iceNormal - upDir * iceNormalDotUp;
+                    if (downhillFlat.squaredLength() > 0.0001f && directionMove.dotProduct(downhillFlat) < 0.0f)
+                    {
+                        directionMove = Ogre::Vector3::ZERO;
+                    }
+                }
+            }
+        }
+
+        // -------------------------------------------------------------------------
         // Sliding downhill while ducked
         //
         // Runs AFTER the slope handling above, which has already rebuilt the vertical speed from the surface. The slide is then simply added
@@ -5161,7 +5254,12 @@ namespace NOWA
 
         bool isSlidingDownhill = false;
 
-        if (true == this->playerController->getCanSlide() && true == this->duckedOnce && true == slideGrounded && nullptr != this->playerController->getHitGameObjectBelow())
+        // The duck slide needs the ability, the slide on a slippery slope does not (ducked or standing)
+        const bool duckSliding = true == this->playerController->getCanSlide() && true == this->duckedOnce;
+        // Standing on the ice the player slides slower than ducked
+        const bool iceStandSlide = true == onSlipperySlope && false == this->duckedOnce;
+
+        if ((true == duckSliding || true == onSlipperySlope) && true == slideGrounded && nullptr != groundBelow)
         {
             Ogre::Vector3 groundNormal = this->playerController->getNormal();
             if (groundNormal.squaredLength() > 0.0001f)
@@ -5181,8 +5279,9 @@ namespace NOWA
                     }
                 }
 
-                // Walkable ground only, and only from the minimum steepness on
-                if (normalDotUp > 0.5f && normalDotUp < duckSlideMinSteepness)
+                // Walkable ground only, and only from the minimum steepness on (slippery ground from a much flatter angle)
+                const Ogre::Real minSteepness = (true == onSlipperySlope) ? iceMinSteepness : duckSlideMinSteepness;
+                if (normalDotUp > 0.5f && normalDotUp < minSteepness)
                 {
                     // Downhill is gravity projected onto the ground plane
                     Ogre::Vector3 downhillDirection = gravityDir - groundNormal * gravityDir.dotProduct(groundNormal);
@@ -5201,7 +5300,11 @@ namespace NOWA
                             gravityMagnitude = 19.8f;
                         }
 
-                        Ogre::Real slideAcceleration = gravityMagnitude * (sinSlope - duckSlideFriction * cosSlope) * duckSlideFeel;
+                        // Ice has no friction, standing on it has its own feel
+                        const Ogre::Real slideFriction = (true == onSlipperySlope) ? 0.0f : duckSlideFriction;
+                        const Ogre::Real slideFeel = (true == iceStandSlide) ? iceStandFeel : duckSlideFeel;
+
+                        Ogre::Real slideAcceleration = gravityMagnitude * (sinSlope - slideFriction * cosSlope) * slideFeel;
                         if (slideAcceleration < 0.0f)
                         {
                             slideAcceleration = 0.0f;
@@ -5219,9 +5322,10 @@ namespace NOWA
                         }
 
                         this->duckSlideSpeed += slideAcceleration * dt;
-                        if (this->duckSlideSpeed > duckSlideMaxSpeed)
+                        const Ogre::Real slideMaxSpeed = (true == iceStandSlide) ? iceStandMaxSpeed : duckSlideMaxSpeed;
+                        if (this->duckSlideSpeed > slideMaxSpeed)
                         {
-                            this->duckSlideSpeed = duckSlideMaxSpeed;
+                            this->duckSlideSpeed = slideMaxSpeed;
                         }
 
                         this->duckSlideDirection = downhillDirection;
@@ -5261,8 +5365,8 @@ namespace NOWA
         }
         else if (false == isSlidingDownhill)
         {
-            // Not steep enough anymore or standing up: the slide runs out instead of stopping dead
-            this->duckSlideSpeed -= duckSlideDeceleration * dt;
+            // Not steep enough anymore or standing up: the slide runs out instead of stopping dead. On flat ice it glides on much longer.
+            this->duckSlideSpeed -= ((true == onSlipperyGround) ? iceDeceleration : duckSlideDeceleration) * dt;
             if (this->duckSlideSpeed < 0.1f)
             {
                 this->duckSlideSpeed = 0.0f;

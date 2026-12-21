@@ -38,6 +38,9 @@ AppStateManager:getScriptEventManager():registerEvent("BossStrikeEvent");
 -- (bossName). The player's script plays the victory jingle and pose and opens the gates afterwards, see BOSS_VICTORY and VictoryState
 -- in PrehistoricLax.lua.
 AppStateManager:getScriptEventManager():registerEvent("BossDefeatedEvent");
+-- Sent by the player's script when the attack of an enemy is over (enemyId, isCounter): the last blow and its recovery are done. Not sent
+-- when a hit broke the attack off before its blow. The gorilla runs off on it (hit and run, Gorilla.lua). Lax 2026-12-20.
+AppStateManager:getScriptEventManager():registerEvent("EnemyAttackEndedEvent");
 -- Sent by the player's script when a thrown object (a crate, see CARRY) hits an enemy (enemyId, hitDirection, damageFactor,
 -- knockbackFactor, hitPosition). WeaponStick.lua deals the damage, so the energy of the enemies is kept in one place.
 AppStateManager:getScriptEventManager():registerEvent("ThrownObjectHitEvent");
@@ -2666,6 +2669,10 @@ LEVEL_MUSIC =
     Level39 = AREA4_MUSIC,
     -- The ocean below Level39 (the boat ride over the poisoned sea, the island). Same music as Level39 until it gets its own.
     Level40 = AREA4_MUSIC,
+    -- The ice shaft below Level40 (ice ramps, conveyors, the way on to Level42). Same music as Level39 until it gets its own.
+    Level41 = AREA4_MUSIC,
+    -- The jungle corridor below Level40 (ice slide from Level41, big jungle platform, log pillars, save point far right).
+    Level42 = AREA4_MUSIC,
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },
@@ -2855,6 +2862,8 @@ SAVEPOINTS =
     -- Level40, the ocean: on the land before the first boat (right) and on the island in the middle of the sea.
     { name = "Savepoint_Level40", scene = "Level40" },
     { name = "Savepoint_Level40_2", scene = "Level40" },
+    -- Level42, far right on the small pedestal below the ice ramp.
+    { name = "Savepoint_Level42", scene = "Level42" },
     -- TODO (Content): save points of the next levels (Level6, Level7, Level8, Level9 have none yet). Always append at the END, never
     -- reorder or remove an entry (index 7 would be the next one). The game object NAME in the scene must be exactly the name here.
     -- For the exploration map also add a SavePoint marker in global.scene (ExplorationMapComponent). Pattern:
@@ -3325,19 +3334,25 @@ function setBossDefeated(bossName)
     updateLevelMysteries();
 end
 
--- The boss fight is won (BossDefeatedEvent, see VictoryState in PrehistoricLax.lua): first the jingle, Lax can not move and cheers in the
--- air with his arms up (the jump pose, like in the antigravity), then the gates of the arena (Category BossAreaDoor) go up.
--- Lax 2026-12-20.
+-- The boss fight is won (BossDefeatedEvent, see VictoryState in PrehistoricLax.lua): first the jingle, Lax can not move, stands normally,
+-- turns to the camera and makes 1-2 small jumps of joy, then he looks into the camera; then the gates of the arena (Category BossAreaDoor) go up.
+-- Lax 2026-12-20, jumps instead of the stiff arms-up pose 2026-12-21.
 BOSS_VICTORY =
 {
     -- SimpleSoundComponent on the player in global.scene (AudioJungle "Hard Rock Logo" by Fox-Rock, see THIRD_PARTY_LICENSES.md)
     soundName = "Victory",
     -- How long Lax cheers and can not move; the gates open afterwards (the jingle is about 5 s long)
     time = 5.0,
-    -- His little jump at the start (m/s up), 0 = he stays on the ground
-    hopVelocity = 7.0,
-    -- The pose: an AnimationBlender id (the antigravity pose = ANIM_JUMP_START, "Boy 1 Jump Up1")
-    animation = "ANIM_JUMP_START",
+    -- He first stands normally (idle) this long and turns to the camera
+    standTime = 0.6,
+    -- Small jumps of joy (normal jump + landing), 0 = he only stands and looks into the camera
+    hopCount = 2,
+    -- Speed of a jump (m/s up, gravity 29.9: 6 m/s = about 0.6 m high), 0 = no jumps
+    hopVelocity = 6.0,
+    -- Time in the air of one jump (2 * hopVelocity / gravity), then the landing animation
+    hopAirTime = 0.4,
+    -- Time on the ground between the landing and the next jump
+    hopPause = 0.35,
     -- The level music (the boss music) pauses while the jingle plays and goes on afterwards
     pauseLevelMusic = true,
     -- The gates: only the new target into the living slider joint, see BossAreaMechanics.lua
@@ -4064,6 +4079,8 @@ LEVEL_MYSTERIES =
     Level37 = { "Item_Level37_Flowers" },
     -- The jungle: the chicken leg on the small platform at the left wall and the light brought back at Luizius' machine.
     Level39 = { "Item_Level39_Item_Level39_Meat1_0", "Level39_LightRestored" },
+    -- The ice shaft: the chicken leg at the bottom left (end of the ice slides).
+    Level41 = { "Item_Level41_Item_Level41_Meat1_0" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
     -- entry is never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
@@ -5390,7 +5407,8 @@ ENEMY_COMBAT =
     -- Speed of the attack clip during the wind-up (telegraphTime). 0.3 = the first part of the swing plays slowly: the warning.
     telegraphClipSpeed = 0.3,
     -- A counter (it was hit, or its poise broke) gets this part of the wind-up.
-    counterTelegraphFactor = 0.5,
+    -- Lax 2026-12-20: enemies were far too passive, formerly 0.5.
+    counterTelegraphFactor = 0.25,
     -- Hits are forgotten after so many seconds without a hit (poise, anti-air).
     poiseWindow = 2.5,
     -- A hit while it recovers after its own blow counts this many times for the poise.
@@ -5401,8 +5419,10 @@ ENEMY_COMBAT =
     hitStop = 0.06,
     -- After a feint (feintEvery) it attacks for real after this pause.
     feintPause = 0.5,
-    -- A hit before its blow is out breaks the attack off (onEnemyHitForBalance), the next one comes after this pause at the earliest.
-    interruptPause = 0.4
+    -- A hit before its blow is out breaks the attack off (onEnemyHitForBalance). After this pause it strikes back with a counter (the trade
+    -- rule does not hold it back). Lax 2026-12-20: formerly 0.4 and only a pause: a player who kept hitting broke every wind-up off, the
+    -- next wind-up came, he broke it off again ... the gorilla never got its roll out.
+    interruptPause = 0.25
 };
 
 -- Enemies, keyed by the enemy's TagName. Static data only - the runtime energy of each enemy is
@@ -5451,6 +5471,7 @@ ENEMY_COMBAT =
 --   frontCounter               optional. A hit from the front (it looks at the player) makes it strike back at once, with this wind-up in
 --                              seconds, instead of flinching (onEnemyHitForBalance in PrehistoricLax.lua, Elephant.lua). From behind it only
 --                              flinches: hitting it from behind is the way to beat it.
+--   retreatTime                optional, Gorilla.lua. After every attack it runs away from the player for so long, then it comes back.
 --   backoffTime                optional, Rhino.lua. After a hit it turns away for so long.
 --   retreatAfterHits           optional, Coyote.lua. The hit in a row with this number makes it run away (once per series of hits).
 --   canSleep                   optional. true = the enemy sleeps while the player is far away (no AI, no animation),
@@ -5502,8 +5523,8 @@ EnemyProfiles =
         attackImpactDelay = 0.1, attackDuration = 1, attackCooldown = 0.5, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1,
         -- Enemy balance 2026-12-07: the retreatAfterHits-th hit in a row (within ENEMY_COMBAT.poiseWindow) makes it run away (Coyote.lua).
-        -- Lax 2026-12-20: already after the first hit.
-        telegraphTime = 0.35, activeTime = 0.15, retreatAfterHits = 1,
+        -- Lax 2026-12-20: already after the first hit. Wind-up formerly 0.35 (too passive).
+        telegraphTime = 0.2, activeTime = 0.15, retreatAfterHits = 1,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 30.0, deathKnockbackUp = 35.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_RUN",
@@ -5515,28 +5536,32 @@ EnemyProfiles =
     Crocodile = 
     {
         level = 3, energy = 70, strength = 20, experience = 40,
-        attackImpactDelay = 0.2, attackDuration = 1.1, attackCooldown = 1.2, damageDuration = 1.0,
+        -- Lax 2026-12-21: kicked far too late, the player had beaten it before. Formerly impact delay 0.2, cooldown 1.2.
+        attackImpactDelay = 0.15, attackDuration = 1.1, attackCooldown = 0.8, damageDuration = 1.0,
         attackReach = 1.3, attackReachVertical = 1,
-        -- Enemy balance 2026-12-07: short snap, its counter after a hit stays (Crocodile.lua).
-        telegraphTime = 0.3, activeTime = 0.1,
+        -- Enemy balance 2026-12-07: short snap, its counter after a hit stays (Crocodile.lua). Lax 2026-12-20: wind-up formerly 0.3.
+        -- Lax 2026-12-21: hit from the front it kicks back at once with the wind-up frontCounter (like the elephant): hit and get away.
+        telegraphTime = 0.15, activeTime = 0.1, frontCounter = 0.1,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 30.0, deathKnockbackUp = 25.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_RUN",
         energyBarOffsetY = 2,
         canSleep = true
     },
-    -- Sleeps until the player comes close, roars (Success) and attacks with Roll_In_Place (1 s), see Gorilla.lua. The roll stays in
-    -- place and the long cooldown after it is the window in which the player hits back. There is no damage clip, the beginning of
-    -- Failure is the hit reaction. canSleep is false: Gorilla.lua has its own sleep (Sleep animation, zzz, snoring).
+    -- Sleeps until the player comes close, roars (Success) and attacks with Roll_In_Place (1 s), see Gorilla.lua. There is no damage
+    -- clip, the beginning of Failure is the hit reaction. canSleep is false: Gorilla.lua has its own sleep (Sleep animation, zzz, snoring).
+    -- Lax 2026-12-20: hit and run. It rolls at once when the player stands next to it (no wind-up), then runs off for retreatTime and comes
+    -- back for the next roll. A hit makes it stand briefly (flinch), then it chases him and strikes back. Formerly (enemy balance 2026-12-07)
+    -- wind-up 0.5, two rolls (comboCount 2), chest beat 1.0 s (openAnimation) and impactReach 1.4: every hit broke the wind-up off and the
+    -- player could beat it without it doing anything.
     Gorilla = 
     {
         level = 3, energy = 100, strength = 30, experience = 50,
-        attackImpactDelay = 0.45, attackDuration = 1.0, attackCooldown = 1.8, damageDuration = 0.6,
+        attackImpactDelay = 0.45, attackDuration = 1.0, attackCooldown = 1.0, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1.2,
-        -- Enemy balance 2026-12-07: long wind-up, then two rolls in a row (comboCount), then it beats its chest (Success) for openTime: the
-        -- window. The roll reaches 1.4 in front of its middle. Two hits in a row out of a jump: it strikes upwards.
-        telegraphTime = 0.5, activeTime = 0.15, impactReach = 1.4, antiAirAfter = 2,
-        comboCount = 2, openAnimation = "ANIM_ACTION_1", openTime = 1.0,
+        -- Two hits in a row out of a jump: it strikes upwards.
+        activeTime = 0.15, antiAirAfter = 2,
+        retreatTime = 1.0,
         playerKnockbackHorizontal = 9.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 30.0, deathKnockbackUp = 20.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_IDLE_1",
@@ -5553,7 +5578,8 @@ EnemyProfiles =
         attackImpactDelay = 0.3, attackDuration = 1.0, attackCooldown = 1.2, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1.2,
         -- Enemy balance 2026-12-07: three hits in a row and it strikes back. Every third attack is a feint (wind-up without blow).
-        telegraphTime = 0.35, activeTime = 0.15, poise = 3, feintEvery = 3,
+        -- Lax 2026-12-20: wind-up formerly 0.35.
+        telegraphTime = 0.2, activeTime = 0.15, poise = 3, feintEvery = 3,
         playerKnockbackHorizontal = 9.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 30.0, deathKnockbackUp = 20.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_IDLE_1",
@@ -5569,8 +5595,8 @@ EnemyProfiles =
         level = 3, energy = 240, strength = 10, experience = 70,
         attackImpactDelay = 0.3, attackDuration = 1.0, attackCooldown = 1.1, damageDuration = 0.7,
         attackReach = 1.5, attackReachVertical = 1.2,
-        -- Enemy balance 2026-12-07: hit-and-run stays, three hits in a row and it strikes back.
-        telegraphTime = 0.4, activeTime = 0.15, poise = 3,
+        -- Enemy balance 2026-12-07: hit-and-run stays, three hits in a row and it strikes back. Lax 2026-12-20: wind-up formerly 0.4.
+        telegraphTime = 0.2, activeTime = 0.15, poise = 3,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 25.0, deathKnockbackUp = 22.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_IDLE_1",
@@ -5584,7 +5610,8 @@ EnemyProfiles =
         attackImpactDelay = 0.35, attackDuration = 1.33, attackCooldown = 1.0, damageDuration = 0.8,
         attackReach = 1, attackReachVertical = 1,
         -- Enemy balance 2026-12-07: the tail slap is a wave along the ground, 2 m in front of it: jump over it (onlyGrounded).
-        telegraphTime = 0.45, activeTime = 0.2, impactReach = 2.0, onlyGrounded = true,
+        -- Lax 2026-12-20: wind-up formerly 0.45.
+        telegraphTime = 0.3, activeTime = 0.2, impactReach = 2.0, onlyGrounded = true,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 30.0, deathKnockbackUp = 25.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_IDLE_1",

@@ -498,6 +498,18 @@ namespace NOWA
         Ogre::Real getShipLandingHeight(void) const;
 
         /**
+         * @brief Sets the footprint of the landing gear of the walkable ship (half width along the ship x axis, half length along the ship z axis,
+         *        relative to the flight body origin). With a footprint the ship is landed on the terrain under its feet: the ground below the 4 feet
+         *        is sampled from PlanetTerra (trees, rocks and characters are ignored), the ship is tilted to that ground (at most 25 degree) and
+         *        set down so that no foot is under the ground. 0 0 = old behaviour (only the ray below the centre, ship upright along the radial).
+         *        Only used together with setShipLandingHeight.
+         */
+        void setShipLandingFootprint(Ogre::Real halfWidth, Ogre::Real halfLength);
+
+        /** @brief Gets the landing footprint of the walkable ship (x = half width, y = half length). */
+        Ogre::Vector2 getShipLandingFootprint(void) const;
+
+        /**
          * @brief Gets the current landing state as text: "None" (open space), "Approaching" (near a planet/moon, flying),
          *        "Landing" (landing autopilot), "Landed" or "TakingOff" (takeoff autopilot).
          */
@@ -830,8 +842,17 @@ namespace NOWA
         bool levelShipForFreeFlight(GameObjectPtr flightGo, Ogre::Quaternion& outLevelOrientation);
 
         // Puts the nodes of all ship parts back to their old parent at the current pose and switches their physics on there
-        // (overrideOrientation: the flight body was just turned to this orientation, its body may still report the old one)
-        void releaseShipParts(GameObjectPtr flightGo, bool overrideOrientation, const Ogre::Quaternion& orientation);
+        // (overrideOrientation: the flight body was just turned to this orientation, its body may still report the old one;
+        //  overridePosition: the ship was just set down at this position, e.g. on the ground fitted landing pose)
+        void releaseShipParts(GameObjectPtr flightGo, bool overrideOrientation, const Ogre::Quaternion& orientation, bool overridePosition = false, const Ogre::Vector3& position = Ogre::Vector3::ZERO);
+
+        // Landing pose of the walkable ship on the terrain under its landing gear footprint (see setShipLandingFootprint). The ground under the
+        // 4 feet + the centre is sampled from PlanetTerra, the ship is tilted onto that ground (max 25 deg) and lowered along the radial direction
+        // until the highest foot stands on the ground. False if there is no footprint or no PlanetTerra.
+        bool computeShipGroundPose(const Ogre::Vector3& shipPosition, const Ogre::Quaternion& uprightOrientation, const Ogre::Vector3& radialUp, Ogre::Real settleHeight, Ogre::Vector3& outPosition, Ogre::Quaternion& outOrientation);
+
+        // Flight body collidable again after a pass through descent (see LANDING)
+        void endLandingPassThrough(void);
 
         // Removes the ship parts and the flight body from the surface object lists of all planets and moons
         void removeShipPartsFromSurfaceObjects(void);
@@ -1029,6 +1050,15 @@ namespace NOWA
         // Blocked landing: position where the ship last moved, and how long it has not moved since (see LANDING in updateLanding)
         Ogre::Vector3 landingStallPosition = Ogre::Vector3::ZERO;
         float landingStallTimer = 0.0f;
+        // Walkable ship landing on the ground under its feet (setShipLandingFootprint)
+        Ogre::Real shipLandingHalfWidth = 0.0f;
+        Ogre::Real shipLandingHalfLength = 0.0f;
+        bool landingFitValid = false; // resolvedLandingTarget + landingFitOrientation are the ground fitted pose
+        Ogre::Quaternion landingFitOrientation = Ogre::Quaternion::IDENTITY;
+        bool landingPassThrough = false;  // flight body not collidable for the last metres (trees, rocks, ground bumps)
+        bool shipLandedPoseValid = false; // parts are released at shipLandedPosition/-Orientation after LANDED
+        Ogre::Vector3 shipLandedPosition = Ogre::Vector3::ZERO;
+        Ogre::Quaternion shipLandedOrientation = Ogre::Quaternion::IDENTITY;
         Ogre::Real surfaceBlend;
 
         Ogre::Vector3 currentAmbientUpper;
