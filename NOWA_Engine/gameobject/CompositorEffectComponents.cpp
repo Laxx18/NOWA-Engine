@@ -2,6 +2,7 @@
 #include "CompositorEffectComponents.h"
 #include "CameraComponent.h"
 #include "LightDirectionalComponent.h"
+#include "LightPointComponent.h"
 #include "WorkspaceComponents.h"
 #include "main/AppStateManager.h"
 #include "main/Events.h"
@@ -2279,8 +2280,11 @@ namespace NOWA
     CompositorEffectFogComponent::CompositorEffectFogComponent() :
         CompositorEffectBaseComponent(),
         fogPass(nullptr),
+        scatterBlurPassH(nullptr),
+        scatterBlurPassV(nullptr),
         fogTime(0.0f),
         cameraWarningLogged(false),
+        glowLightsRefreshTimer(0.0f),
         depthFogDensity(new Variant(CompositorEffectFogComponent::AttrDepthFogDensity(), 0.03f, this->attributes)),
         depthFogStart(new Variant(CompositorEffectFogComponent::AttrDepthFogStart(), 2.0f, this->attributes)),
         maxDistance(new Variant(CompositorEffectFogComponent::AttrMaxDistance(), 60.0f, this->attributes)),
@@ -2303,7 +2307,17 @@ namespace NOWA
         cloudScale(new Variant(CompositorEffectFogComponent::AttrCloudScale(), 0.12f, this->attributes)),
         cloudWindVelocity(new Variant(CompositorEffectFogComponent::AttrCloudWindVelocity(), Ogre::Vector3(1.0f, 0.0f, 0.3f), this->attributes)),
         cloudColor(new Variant(CompositorEffectFogComponent::AttrCloudColor(), Ogre::Vector3(0.85f, 0.88f, 0.92f), this->attributes)),
-        cloudSteps(new Variant(CompositorEffectFogComponent::AttrCloudSteps(), 8, this->attributes))
+        cloudSteps(new Variant(CompositorEffectFogComponent::AttrCloudSteps(), 8, this->attributes)),
+        scatterIntensity(new Variant(CompositorEffectFogComponent::AttrScatterIntensity(), 0.0f, this->attributes)),
+        scatterRadius(new Variant(CompositorEffectFogComponent::AttrScatterRadius(), 6.0f, this->attributes)),
+        scatterBlurWeight(new Variant(CompositorEffectFogComponent::AttrScatterBlurWeight(), 0.5f, this->attributes)),
+        scatterThreshold(new Variant(CompositorEffectFogComponent::AttrScatterThreshold(), 0.0f, this->attributes)),
+        scatterTint(new Variant(CompositorEffectFogComponent::AttrScatterTint(), Ogre::Vector3(1.0f, 1.0f, 1.0f), this->attributes)),
+        scatterFade(new Variant(CompositorEffectFogComponent::AttrScatterFade(), 1.0f, this->attributes)),
+        scatterBase(new Variant(CompositorEffectFogComponent::AttrScatterBase(), 0.0f, this->attributes)),
+        lightGlowIntensity(new Variant(CompositorEffectFogComponent::AttrLightGlowIntensity(), 0.0f, this->attributes)),
+        lightGlowSize(new Variant(CompositorEffectFogComponent::AttrLightGlowSize(), 0.4f, this->attributes)),
+        lightGlowRange(new Variant(CompositorEffectFogComponent::AttrLightGlowRange(), 4.0f, this->attributes))
     {
         this->effectName = "Fog";
 
@@ -2352,6 +2366,30 @@ namespace NOWA
         this->cloudWindVelocity->setDescription("World units per second the banks drift. X moves them along the level, Z lets them slowly change their shape.");
         this->cloudColor->setDescription("Colour of the fog banks.");
         this->cloudSteps->setDescription("Ray march steps through the cloud layer per pixel. Only pixels whose ray crosses the slab pay for it (e.g. 6 on the Steam Deck, 10 on a desktop).");
+
+        this->scatterIntensity->setConstraints(0.0f, 20.0f);
+        this->scatterRadius->setConstraints(0.5f, 25.0f);
+        this->scatterBlurWeight->setConstraints(0.0f, 1.0f);
+        this->scatterThreshold->setConstraints(0.0f, 1000.0f);
+        this->scatterFade->setConstraints(0.05f, 8.0f);
+        this->scatterBase->setConstraints(0.0f, 1.0f);
+        this->lightGlowIntensity->setConstraints(0.0f, 50.0f);
+        this->lightGlowSize->setConstraints(0.02f, 20.0f);
+        this->lightGlowRange->setConstraints(0.1f, 200.0f);
+
+        this->scatterTint->addUserData(GameObject::AttrActionColorDialog());
+
+        this->scatterIntensity->setDescription("Multi scatter: strength of the halo that bright things get inside the fog (light is spread by the fog). 0 = multi scatter off (also no blur). E.g. 0.5 soft, 2 strong.");
+        this->scatterRadius->setDescription("Multi scatter: size of the blur in percent of the screen height. Bigger values give wider halos.");
+        this->scatterBlurWeight->setDescription("Multi scatter: how much of what lies behind the fog is replaced by the blurred image. 0 = stays sharp, 1 = fully blurred in thick fog.");
+        this->scatterThreshold->setDescription("Multi scatter: brightness (luminance, HDR units) below which nothing glows. 0 = all light scatters, higher values = only bright lights (torches, lava) glow.");
+        this->scatterTint->setDescription("Multi scatter: colour the halo is multiplied with.");
+        this->scatterFade->setDescription("Multi scatter: how fast the scatter grows with the fog amount (exponent). 1 = linear, smaller values = halos already in thin fog.");
+        this->scatterBase->setDescription("Multi scatter: amount that is always there, even without fog (0..1). Works like a soft bloom.");
+        this->lightGlowIntensity->setDescription("Light glow: halo around every point light (LightPointComponent), e.g. torches. Peak brightness = light colour * power scale * intensity. "
+                                                 "Works without fog too (set both fog densities to 0). The 16 lights nearest to the camera glow. 0 = off.");
+        this->lightGlowSize->setDescription("Light glow: size of the bright core of the halo in world units. Smaller values give a small, intense core.");
+        this->lightGlowRange->setDescription("Light glow: world distance from the light at which the halo has faded out completely.");
     }
 
     CompositorEffectFogComponent::~CompositorEffectFogComponent()
@@ -2462,6 +2500,46 @@ namespace NOWA
             {
                 this->cloudSteps->setValue(XMLConverter::getAttribInt(propertyElement, "data"));
             }
+            else if (name == AttrScatterIntensity())
+            {
+                this->scatterIntensity->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrScatterRadius())
+            {
+                this->scatterRadius->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrScatterBlurWeight())
+            {
+                this->scatterBlurWeight->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrScatterThreshold())
+            {
+                this->scatterThreshold->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrScatterTint())
+            {
+                this->scatterTint->setValue(XMLConverter::getAttribVector3(propertyElement, "data"));
+            }
+            else if (name == AttrScatterFade())
+            {
+                this->scatterFade->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrScatterBase())
+            {
+                this->scatterBase->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrLightGlowIntensity())
+            {
+                this->lightGlowIntensity->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrLightGlowSize())
+            {
+                this->lightGlowSize->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrLightGlowRange())
+            {
+                this->lightGlowRange->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
             else
             {
                 break;
@@ -2506,13 +2584,41 @@ namespace NOWA
         CompositorEffectBaseComponent::connect();
 
         this->cameraWarningLogged = false;
+        this->collectGlowLights();
         return true;
     }
 
     bool CompositorEffectFogComponent::disconnect(void)
     {
         CompositorEffectBaseComponent::disconnect();
+        // The editor gets the lights of the scene again at the next update, lights may have been deleted meanwhile.
+        this->glowLights.clear();
+        this->glowLightsRefreshTimer = 0.0f;
         return true;
+    }
+
+    void CompositorEffectFogComponent::collectGlowLights(void)
+    {
+        this->glowLights.clear();
+
+        if (this->lightGlowIntensity->getReal() <= 0.0f)
+        {
+            return;
+        }
+
+        std::vector<GameObjectPtr> lightGameObjects = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectsFromComponent(LightPointComponent::getStaticClassName());
+        for (const auto& lightGameObjectPtr : lightGameObjects)
+        {
+            if (nullptr == lightGameObjectPtr)
+            {
+                continue;
+            }
+            boost::weak_ptr<LightPointComponent> lightCompWeakPtr = lightGameObjectPtr->getComponent<LightPointComponent>();
+            if (false == lightCompWeakPtr.expired())
+            {
+                this->glowLights.emplace_back(lightCompWeakPtr);
+            }
+        }
     }
 
     bool CompositorEffectFogComponent::isWorkspaceMsaa(void) const
@@ -2544,6 +2650,21 @@ namespace NOWA
         }
 
         this->fogPass = this->fogMaterial->getTechnique(0)->getPass(0);
+
+        // The two blur passes of the multi scatter chain, both nodes (Fog, FogMsaa) use the same materials.
+        this->scatterBlurPassH = nullptr;
+        this->scatterBlurPassV = nullptr;
+        Ogre::MaterialPtr blurMaterialH = Ogre::MaterialManager::getSingletonPtr()->getByName("Postprocess/FogScatterBlurH");
+        Ogre::MaterialPtr blurMaterialV = Ogre::MaterialManager::getSingletonPtr()->getByName("Postprocess/FogScatterBlurV");
+        if (false == blurMaterialH.isNull() && false == blurMaterialV.isNull())
+        {
+            this->scatterBlurPassH = blurMaterialH->getTechnique(0)->getPass(0);
+            this->scatterBlurPassV = blurMaterialV->getTechnique(0)->getPass(0);
+        }
+        else
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectFogComponent] Materials 'Postprocess/FogScatterBlurH' / 'Postprocess/FogScatterBlurV' not found, the multi scatter has no blur.");
+        }
     }
 
     Ogre::Camera* CompositorEffectFogComponent::resolveCamera(void) const
@@ -2675,6 +2796,46 @@ namespace NOWA
         {
             this->setCloudSteps(attribute->getInt());
         }
+        else if (name == AttrScatterIntensity())
+        {
+            this->setScatterIntensity(attribute->getReal());
+        }
+        else if (name == AttrScatterRadius())
+        {
+            this->setScatterRadius(attribute->getReal());
+        }
+        else if (name == AttrScatterBlurWeight())
+        {
+            this->setScatterBlurWeight(attribute->getReal());
+        }
+        else if (name == AttrScatterThreshold())
+        {
+            this->setScatterThreshold(attribute->getReal());
+        }
+        else if (name == AttrScatterTint())
+        {
+            this->setScatterTint(attribute->getVector3());
+        }
+        else if (name == AttrScatterFade())
+        {
+            this->setScatterFade(attribute->getReal());
+        }
+        else if (name == AttrScatterBase())
+        {
+            this->setScatterBase(attribute->getReal());
+        }
+        else if (name == AttrLightGlowIntensity())
+        {
+            this->setLightGlowIntensity(attribute->getReal());
+        }
+        else if (name == AttrLightGlowSize())
+        {
+            this->setLightGlowSize(attribute->getReal());
+        }
+        else if (name == AttrLightGlowRange())
+        {
+            this->setLightGlowRange(attribute->getReal());
+        }
     }
 
     void CompositorEffectFogComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -2713,6 +2874,16 @@ namespace NOWA
         writeProperty("9", AttrCloudWindVelocity(), Ogre::StringConverter::toString(this->cloudWindVelocity->getVector3()));
         writeProperty("9", AttrCloudColor(), Ogre::StringConverter::toString(this->cloudColor->getVector3()));
         writeProperty("2", AttrCloudSteps(), Ogre::StringConverter::toString(this->cloudSteps->getInt()));
+        writeProperty("6", AttrScatterIntensity(), Ogre::StringConverter::toString(this->scatterIntensity->getReal()));
+        writeProperty("6", AttrScatterRadius(), Ogre::StringConverter::toString(this->scatterRadius->getReal()));
+        writeProperty("6", AttrScatterBlurWeight(), Ogre::StringConverter::toString(this->scatterBlurWeight->getReal()));
+        writeProperty("6", AttrScatterThreshold(), Ogre::StringConverter::toString(this->scatterThreshold->getReal()));
+        writeProperty("9", AttrScatterTint(), Ogre::StringConverter::toString(this->scatterTint->getVector3()));
+        writeProperty("6", AttrScatterFade(), Ogre::StringConverter::toString(this->scatterFade->getReal()));
+        writeProperty("6", AttrScatterBase(), Ogre::StringConverter::toString(this->scatterBase->getReal()));
+        writeProperty("6", AttrLightGlowIntensity(), Ogre::StringConverter::toString(this->lightGlowIntensity->getReal()));
+        writeProperty("6", AttrLightGlowSize(), Ogre::StringConverter::toString(this->lightGlowSize->getReal()));
+        writeProperty("6", AttrLightGlowRange(), Ogre::StringConverter::toString(this->lightGlowRange->getReal()));
     }
 
     Ogre::String CompositorEffectFogComponent::getClassName(void) const
@@ -2796,7 +2967,121 @@ namespace NOWA
         clouds.color = this->cloudColor->getVector3();
         clouds.stepCount = static_cast<Ogre::Real>(this->cloudSteps->getInt());
 
-        auto closureFunction = [pass, camera, time, depthDensity, depthStart, distance, heightDensity, heightStart, heightEnd, color, skyBlend, noise, scale, wind, stepCount, clouds](Ogre::Real /*renderDt*/)
+        // Multi scatter values in one block as well.
+        struct ScatterValues
+        {
+            Ogre::Real intensity;
+            Ogre::Real blurWeight;
+            Ogre::Real threshold;
+            Ogre::Vector3 tint;
+            Ogre::Real fade;
+            Ogre::Real base;
+            Ogre::Real blurStep;
+            Ogre::Pass* blurPassH;
+            Ogre::Pass* blurPassV;
+        };
+        ScatterValues scatter;
+        scatter.intensity = this->scatterIntensity->getReal();
+        scatter.blurWeight = this->scatterBlurWeight->getReal();
+        scatter.threshold = this->scatterThreshold->getReal();
+        scatter.tint = this->scatterTint->getVector3();
+        scatter.fade = this->scatterFade->getReal();
+        scatter.base = this->scatterBase->getReal();
+        // Radius is the halo size in percent of the screen height (about two sigma). The chain blurs twice (horizontal + vertical) with a
+        // 9 tap gaussian of sigma 2 taps, so one tap is radius / 100 / 2 / (2 * sqrt(2)) of the screen height.
+        scatter.blurStep = this->scatterRadius->getReal() * 0.01f / 5.657f;
+        scatter.blurPassH = this->scatterBlurPassH;
+        scatter.blurPassV = this->scatterBlurPassV;
+
+        // Light glow: the nearest point lights to the camera, position + fade range and colour * power + core size.
+        struct GlowValues
+        {
+            Ogre::Real intensity;
+            Ogre::Real count;
+            std::array<float, MAX_GLOW_LIGHTS * 4> positions;
+            std::array<float, MAX_GLOW_LIGHTS * 4> colors;
+        };
+        GlowValues glow;
+        glow.intensity = this->lightGlowIntensity->getReal();
+        glow.count = 0.0f;
+        glow.positions.fill(0.0f);
+        glow.colors.fill(0.0f);
+
+        if (glow.intensity > 0.0f)
+        {
+            // Once per second (and at the first frame) the lights of the scene are collected again, so new or deleted lights are noticed.
+            this->glowLightsRefreshTimer -= dt;
+            if (this->glowLightsRefreshTimer <= 0.0f)
+            {
+                this->glowLightsRefreshTimer = 1.0f;
+                this->collectGlowLights();
+            }
+
+            Ogre::Vector3 cameraPosition = Ogre::Vector3::ZERO;
+            GameObjectPtr cameraGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->workspaceGameObjectId->getULong());
+            if (nullptr != cameraGameObjectPtr)
+            {
+                cameraPosition = cameraGameObjectPtr->getPosition();
+            }
+
+            const Ogre::Real maxLightDistanceSquared = distance * distance;
+            const Ogre::Real glowRange = this->lightGlowRange->getReal();
+            const Ogre::Real glowSize = this->lightGlowSize->getReal();
+
+            struct GlowCandidate
+            {
+                Ogre::Real distanceSquared;
+                Ogre::Vector3 position;
+                Ogre::Vector3 color;
+            };
+            std::vector<GlowCandidate> candidates;
+            candidates.reserve(this->glowLights.size());
+
+            for (const auto& lightWeakPtr : this->glowLights)
+            {
+                auto lightCompPtr = NOWA::makeStrongPtr(lightWeakPtr);
+                if (nullptr == lightCompPtr || nullptr == lightCompPtr->getOwner() || false == lightCompPtr->isActivated())
+                {
+                    continue;
+                }
+
+                const Ogre::Vector3 lightPosition = lightCompPtr->getOwner()->getPosition();
+                const Ogre::Real distanceSquared = lightPosition.squaredDistance(cameraPosition);
+                if (distanceSquared > maxLightDistanceSquared)
+                {
+                    continue;
+                }
+
+                GlowCandidate candidate;
+                candidate.distanceSquared = distanceSquared;
+                candidate.position = lightPosition;
+                // getCurrentPowerScale includes the flicker, so the halo flickers with the light.
+                candidate.color = lightCompPtr->getDiffuseColor() * lightCompPtr->getCurrentPowerScale();
+                candidates.emplace_back(candidate);
+            }
+
+            const size_t usedCount = std::min(candidates.size(), static_cast<size_t>(MAX_GLOW_LIGHTS));
+            std::partial_sort(candidates.begin(), candidates.begin() + usedCount, candidates.end(),
+                [](const GlowCandidate& a, const GlowCandidate& b)
+                {
+                    return a.distanceSquared < b.distanceSquared;
+                });
+
+            for (size_t i = 0; i < usedCount; ++i)
+            {
+                glow.positions[i * 4 + 0] = candidates[i].position.x;
+                glow.positions[i * 4 + 1] = candidates[i].position.y;
+                glow.positions[i * 4 + 2] = candidates[i].position.z;
+                glow.positions[i * 4 + 3] = glowRange;
+                glow.colors[i * 4 + 0] = candidates[i].color.x;
+                glow.colors[i * 4 + 1] = candidates[i].color.y;
+                glow.colors[i * 4 + 2] = candidates[i].color.z;
+                glow.colors[i * 4 + 3] = glowSize;
+            }
+            glow.count = static_cast<Ogre::Real>(usedCount);
+        }
+
+        auto closureFunction = [pass, camera, time, depthDensity, depthStart, distance, heightDensity, heightStart, heightEnd, color, skyBlend, noise, scale, wind, stepCount, clouds, scatter, glow](Ogre::Real /*renderDt*/)
         {
             Ogre::GpuProgramParametersSharedPtr params = pass->getFragmentProgramParameters();
             // A uniform the compiler optimised away must not throw.
@@ -2835,6 +3120,30 @@ namespace NOWA
             params->setNamedConstant("cloudWindVelocity", clouds.wind);
             params->setNamedConstant("cloudColor", clouds.color);
             params->setNamedConstant("cloudStepCount", clouds.stepCount);
+
+            params->setNamedConstant("scatterIntensity", scatter.intensity);
+            params->setNamedConstant("scatterBlurWeight", scatter.blurWeight);
+            params->setNamedConstant("scatterThreshold", scatter.threshold);
+            params->setNamedConstant("scatterTint", scatter.tint);
+            params->setNamedConstant("scatterFade", scatter.fade);
+            params->setNamedConstant("scatterBase", scatter.base);
+
+            params->setNamedConstant("glowIntensity", glow.intensity);
+            params->setNamedConstant("glowLightCount", glow.count);
+            params->setNamedConstant("glowLightPos", glow.positions.data(), MAX_GLOW_LIGHTS, 4);
+            params->setNamedConstant("glowLightColor", glow.colors.data(), MAX_GLOW_LIGHTS, 4);
+
+            // Blur width of the scatter chain, in screen height units per tap.
+            if (nullptr != scatter.blurPassH && nullptr != scatter.blurPassV)
+            {
+                Ogre::GpuProgramParametersSharedPtr blurParamsH = scatter.blurPassH->getFragmentProgramParameters();
+                blurParamsH->setIgnoreMissingParams(true);
+                blurParamsH->setNamedConstant("blurStep", scatter.blurStep);
+
+                Ogre::GpuProgramParametersSharedPtr blurParamsV = scatter.blurPassV->getFragmentProgramParameters();
+                blurParamsV->setIgnoreMissingParams(true);
+                blurParamsV->setNamedConstant("blurStep", scatter.blurStep);
+            }
         };
 
         NOWA::GraphicsModule::getInstance()->updateTrackedClosure(closureId, closureFunction, false);
@@ -3074,6 +3383,112 @@ namespace NOWA
         return this->cloudSteps->getInt();
     }
 
+    void CompositorEffectFogComponent::setScatterIntensity(Ogre::Real value)
+    {
+        this->scatterIntensity->setValue(std::max(0.0f, value));
+    }
+
+    Ogre::Real CompositorEffectFogComponent::getScatterIntensity(void) const
+    {
+        return this->scatterIntensity->getReal();
+    }
+
+    void CompositorEffectFogComponent::setScatterRadius(Ogre::Real value)
+    {
+        this->scatterRadius->setValue(std::max(0.5f, std::min(25.0f, value)));
+    }
+
+    Ogre::Real CompositorEffectFogComponent::getScatterRadius(void) const
+    {
+        return this->scatterRadius->getReal();
+    }
+
+    void CompositorEffectFogComponent::setScatterBlurWeight(Ogre::Real value)
+    {
+        this->scatterBlurWeight->setValue(std::max(0.0f, std::min(1.0f, value)));
+    }
+
+    Ogre::Real CompositorEffectFogComponent::getScatterBlurWeight(void) const
+    {
+        return this->scatterBlurWeight->getReal();
+    }
+
+    void CompositorEffectFogComponent::setScatterThreshold(Ogre::Real value)
+    {
+        this->scatterThreshold->setValue(std::max(0.0f, value));
+    }
+
+    Ogre::Real CompositorEffectFogComponent::getScatterThreshold(void) const
+    {
+        return this->scatterThreshold->getReal();
+    }
+
+    void CompositorEffectFogComponent::setScatterTint(const Ogre::Vector3& value)
+    {
+        this->scatterTint->setValue(value);
+    }
+
+    Ogre::Vector3 CompositorEffectFogComponent::getScatterTint(void) const
+    {
+        return this->scatterTint->getVector3();
+    }
+
+    void CompositorEffectFogComponent::setScatterFade(Ogre::Real value)
+    {
+        this->scatterFade->setValue(std::max(0.05f, std::min(8.0f, value)));
+    }
+
+    Ogre::Real CompositorEffectFogComponent::getScatterFade(void) const
+    {
+        return this->scatterFade->getReal();
+    }
+
+    void CompositorEffectFogComponent::setScatterBase(Ogre::Real value)
+    {
+        this->scatterBase->setValue(std::max(0.0f, std::min(1.0f, value)));
+    }
+
+    Ogre::Real CompositorEffectFogComponent::getScatterBase(void) const
+    {
+        return this->scatterBase->getReal();
+    }
+
+    void CompositorEffectFogComponent::setLightGlowIntensity(Ogre::Real value)
+    {
+        const bool wasOff = this->lightGlowIntensity->getReal() <= 0.0f;
+        this->lightGlowIntensity->setValue(std::max(0.0f, value));
+        if (true == wasOff && value > 0.0f)
+        {
+            // Collect the lights at the next update.
+            this->glowLightsRefreshTimer = 0.0f;
+        }
+    }
+
+    Ogre::Real CompositorEffectFogComponent::getLightGlowIntensity(void) const
+    {
+        return this->lightGlowIntensity->getReal();
+    }
+
+    void CompositorEffectFogComponent::setLightGlowSize(Ogre::Real value)
+    {
+        this->lightGlowSize->setValue(std::max(0.02f, value));
+    }
+
+    Ogre::Real CompositorEffectFogComponent::getLightGlowSize(void) const
+    {
+        return this->lightGlowSize->getReal();
+    }
+
+    void CompositorEffectFogComponent::setLightGlowRange(Ogre::Real value)
+    {
+        this->lightGlowRange->setValue(std::max(0.1f, value));
+    }
+
+    Ogre::Real CompositorEffectFogComponent::getLightGlowRange(void) const
+    {
+        return this->lightGlowRange->getReal();
+    }
+
     CompositorEffectFogComponent* getCompositorEffectFogComponent(GameObject* gameObject)
     {
         return makeStrongPtr<CompositorEffectFogComponent>(gameObject->getComponent<CompositorEffectFogComponent>()).get();
@@ -3132,7 +3547,27 @@ namespace NOWA
                 .def("setCloudColor", &CompositorEffectFogComponent::setCloudColor)
                 .def("getCloudColor", &CompositorEffectFogComponent::getCloudColor)
                 .def("setCloudSteps", &CompositorEffectFogComponent::setCloudSteps)
-                .def("getCloudSteps", &CompositorEffectFogComponent::getCloudSteps)];
+                .def("getCloudSteps", &CompositorEffectFogComponent::getCloudSteps)
+                .def("setScatterIntensity", &CompositorEffectFogComponent::setScatterIntensity)
+                .def("getScatterIntensity", &CompositorEffectFogComponent::getScatterIntensity)
+                .def("setScatterRadius", &CompositorEffectFogComponent::setScatterRadius)
+                .def("getScatterRadius", &CompositorEffectFogComponent::getScatterRadius)
+                .def("setScatterBlurWeight", &CompositorEffectFogComponent::setScatterBlurWeight)
+                .def("getScatterBlurWeight", &CompositorEffectFogComponent::getScatterBlurWeight)
+                .def("setScatterThreshold", &CompositorEffectFogComponent::setScatterThreshold)
+                .def("getScatterThreshold", &CompositorEffectFogComponent::getScatterThreshold)
+                .def("setScatterTint", &CompositorEffectFogComponent::setScatterTint)
+                .def("getScatterTint", &CompositorEffectFogComponent::getScatterTint)
+                .def("setScatterFade", &CompositorEffectFogComponent::setScatterFade)
+                .def("getScatterFade", &CompositorEffectFogComponent::getScatterFade)
+                .def("setScatterBase", &CompositorEffectFogComponent::setScatterBase)
+                .def("getScatterBase", &CompositorEffectFogComponent::getScatterBase)
+                .def("setLightGlowIntensity", &CompositorEffectFogComponent::setLightGlowIntensity)
+                .def("getLightGlowIntensity", &CompositorEffectFogComponent::getLightGlowIntensity)
+                .def("setLightGlowSize", &CompositorEffectFogComponent::setLightGlowSize)
+                .def("getLightGlowSize", &CompositorEffectFogComponent::getLightGlowSize)
+                .def("setLightGlowRange", &CompositorEffectFogComponent::setLightGlowRange)
+                .def("getLightGlowRange", &CompositorEffectFogComponent::getLightGlowRange)];
 
         LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "class inherits GameObjectComponent", getStaticInfoText());
 
@@ -3189,6 +3624,30 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setCloudSteps(int steps)",
             "Ray march steps through the cloud layer per pixel. Only pixels whose ray crosses the slab pay for it (e.g. 6 on the Steam Deck, 10 on a desktop).");
         LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "int getCloudSteps()", "Gets the value of 'Cloud Steps'.");
+
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setScatterIntensity(float intensity)",
+            "Multi scatter: strength of the halo that bright things get inside the fog. 0 = multi scatter off (also no blur). E.g. 0.5 soft, 2 strong.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getScatterIntensity()", "Gets the value of 'Scatter Intensity'.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setScatterRadius(float radius)", "Multi scatter: size of the blur in percent of the screen height.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getScatterRadius()", "Gets the value of 'Scatter Radius'.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setScatterBlurWeight(float weight)", "Multi scatter: how much of what lies behind the fog is replaced by the blurred image (0..1).");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getScatterBlurWeight()", "Gets the value of 'Scatter Blur Weight'.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setScatterThreshold(float threshold)", "Multi scatter: brightness (luminance, HDR units) below which nothing glows. 0 = all light scatters.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getScatterThreshold()", "Gets the value of 'Scatter Threshold'.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setScatterTint(Vector3 tint)", "Multi scatter: colour the halo is multiplied with.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "Vector3 getScatterTint()", "Gets the value of 'Scatter Tint'.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setScatterFade(float fade)",
+            "Multi scatter: how fast the scatter grows with the fog amount (exponent). 1 = linear, smaller = halos already in thin fog.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getScatterFade()", "Gets the value of 'Scatter Fade'.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setScatterBase(float base)", "Multi scatter: amount that is always there, even without fog (0..1), like a soft bloom.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getScatterBase()", "Gets the value of 'Scatter Base'.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setLightGlowIntensity(float intensity)",
+            "Light glow: halo around every point light (LightPointComponent), e.g. torches. Peak = light colour * power scale * intensity. 0 = off.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getLightGlowIntensity()", "Gets the value of 'Light Glow Intensity'.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setLightGlowSize(float size)", "Light glow: size of the bright core of the halo in world units.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getLightGlowSize()", "Gets the value of 'Light Glow Size'.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setLightGlowRange(float range)", "Light glow: world distance from the light at which the halo has faded out.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getLightGlowRange()", "Gets the value of 'Light Glow Range'.");
 
         // GameObject bindings
         gameObjectClass.def("getCompositorEffectFogComponent", &getCompositorEffectFogComponent);

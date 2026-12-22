@@ -7,6 +7,8 @@
 
 namespace NOWA
 {
+    class LightPointComponent;
+
     class EXPORTED CompositorEffectBaseComponent : public GameObjectComponent
     {
     public:
@@ -1263,6 +1265,17 @@ namespace NOWA
      *   Noise        - animated 3D noise ("Noise Amount", "Noise Scale", "Wind Velocity") lets wisps drift through the scene.
      *   Background   - sky / background pixels (no depth) get "Fog Sky Blend" of the fog (0 = untouched, 1 = full fog).
      *
+     * Multi scatter ("Scatter Intensity" > 0): light that travels through fog does not arrive sharp,
+     * it is spread around. The node renders a blurred copy of the scene in quarter resolution (downsample + 2x horizontal / vertical
+     * gaussian blur) and the fog pass mixes it in where there is fog: what lies behind the fog gets soft ("Scatter Blur Weight"),
+     * bright things get a halo that tints the fog around them ("Scatter Intensity", "Scatter Threshold", "Scatter Tint").
+     * "Scatter Base" adds this even without fog, then it works like a soft bloom.
+     *
+     * Light glow ("Light Glow Intensity" > 0): every LightPointComponent near the camera (the 16 nearest) gets a glowing halo,
+     * computed exactly along the view ray (light in-scattering of a point light). The halo stops at walls and characters in
+     * front of the light and follows the flicker of the light ("Flicker Strength" in LightPointComponent). Ideal for torches,
+     * lanterns, glowing crystals.
+     *
      * MSAA: with an MSAA workspace the depth buffer is multisampled, so the node "FogMsaa" (material Postprocess/FogMsaa)
      * is used instead of "Fog", see enableEffect.
      *
@@ -1341,6 +1354,12 @@ namespace NOWA
                    "'Cloud Density' > 0 switches it on. The banks live between 'Cloud Z Start' and 'Cloud Z End' (world Z),\n"
                    "optionally only between 'Cloud Min Y' and 'Cloud Max Y'. 'Cloud Coverage' sets the gaps between the banks,\n"
                    "'Cloud Scale' their size, 'Cloud Wind Velocity' how they drift.\n"
+                   "\n"
+                   "Multi scatter: 'Scatter Intensity' > 0 lets bright things glow inside the fog (halo) and 'Scatter Blur Weight'\n"
+                   "makes everything behind the fog soft. 'Scatter Base' > 0 adds it even without fog (soft bloom).\n"
+                   "\n"
+                   "Light glow: 'Light Glow Intensity' > 0 gives every point light (LightPointComponent) a glowing halo, e.g. torches.\n"
+                   "It works without fog too: set both fog densities to 0 to only get the glow.\n"
                    "\n"
                    "Works with and without MSAA. Changes are visible in the editor right away.";
         }
@@ -1449,6 +1468,52 @@ namespace NOWA
         void setCloudSteps(int value);
         int getCloudSteps(void) const;
 
+        // -----------------------------------------------------------------------
+        // Multi scatter (blurred scene light inside the fog)
+        // -----------------------------------------------------------------------
+        /** Strength of the halo that bright things get inside the fog. 0 = multi scatter off (also no blur). E.g. 0.5 soft, 2 strong. Default 0.0. */
+        void setScatterIntensity(Ogre::Real value);
+        Ogre::Real getScatterIntensity(void) const;
+
+        /** Size of the scatter blur in percent of the screen height. Bigger values give wider halos. Default 6.0. */
+        void setScatterRadius(Ogre::Real value);
+        Ogre::Real getScatterRadius(void) const;
+
+        /** How much of what lies behind the fog is replaced by the blurred image. 0 = stays sharp, 1 = fully blurred in thick fog. Default 0.5. */
+        void setScatterBlurWeight(Ogre::Real value);
+        Ogre::Real getScatterBlurWeight(void) const;
+
+        /** Brightness (luminance, HDR units) below which nothing glows. 0 = all light scatters, higher values = only bright lights glow. Default 0.0. */
+        void setScatterThreshold(Ogre::Real value);
+        Ogre::Real getScatterThreshold(void) const;
+
+        /** Colour the halo is multiplied with. Default (1, 1, 1). */
+        void setScatterTint(const Ogre::Vector3& value);
+        Ogre::Vector3 getScatterTint(void) const;
+
+        /** How fast the scatter grows with the fog amount (exponent). 1 = linear, smaller values = halos already in thin fog. Default 1.0. */
+        void setScatterFade(Ogre::Real value);
+        Ogre::Real getScatterFade(void) const;
+
+        /** Scatter amount that is always there, even without fog (0..1). Works like a soft bloom. Default 0.0. */
+        void setScatterBase(Ogre::Real value);
+        Ogre::Real getScatterBase(void) const;
+
+        // -----------------------------------------------------------------------
+        // Light glow (halo around point lights)
+        // -----------------------------------------------------------------------
+        /** Brightness of the halo around point lights (LightPointComponent). Peak brightness = light colour * power scale * intensity. 0 = off. Default 0.0. */
+        void setLightGlowIntensity(Ogre::Real value);
+        Ogre::Real getLightGlowIntensity(void) const;
+
+        /** Size of the bright core of the halo in world units. Smaller values give a small, intense core. Default 0.4. */
+        void setLightGlowSize(Ogre::Real value);
+        Ogre::Real getLightGlowSize(void) const;
+
+        /** World distance from the light at which the halo has faded out completely. Default 4.0. */
+        void setLightGlowRange(Ogre::Real value);
+        Ogre::Real getLightGlowRange(void) const;
+
     public:
         static const Ogre::String AttrDepthFogDensity(void)
         {
@@ -1542,17 +1607,70 @@ namespace NOWA
         {
             return "Cloud Steps";
         }
+        static const Ogre::String AttrScatterIntensity(void)
+        {
+            return "Scatter Intensity";
+        }
+        static const Ogre::String AttrScatterRadius(void)
+        {
+            return "Scatter Radius";
+        }
+        static const Ogre::String AttrScatterBlurWeight(void)
+        {
+            return "Scatter Blur Weight";
+        }
+        static const Ogre::String AttrScatterThreshold(void)
+        {
+            return "Scatter Threshold";
+        }
+        static const Ogre::String AttrScatterTint(void)
+        {
+            return "Scatter Tint";
+        }
+        static const Ogre::String AttrScatterFade(void)
+        {
+            return "Scatter Fade";
+        }
+        static const Ogre::String AttrScatterBase(void)
+        {
+            return "Scatter Base";
+        }
+        static const Ogre::String AttrLightGlowIntensity(void)
+        {
+            return "Light Glow Intensity";
+        }
+        static const Ogre::String AttrLightGlowSize(void)
+        {
+            return "Light Glow Size";
+        }
+        static const Ogre::String AttrLightGlowRange(void)
+        {
+            return "Light Glow Range";
+        }
+
+        /** Maximum number of point lights that get a glow at the same time (shader array size). */
+        static const unsigned int MAX_GLOW_LIGHTS = 16;
 
     private:
         bool isWorkspaceMsaa(void) const;
         void resolvePass(bool msaa);
         Ogre::Camera* resolveCamera(void) const;
 
+        /**
+         * @brief   Collects all LightPointComponents of the scene for the light glow. Runs at connect and once per second,
+         *          so lights that are created later (e.g. by Lua) get a glow too.
+         */
+        void collectGlowLights(void);
+
     private:
         Ogre::MaterialPtr fogMaterial;
         Ogre::Pass* fogPass;
+        Ogre::Pass* scatterBlurPassH;
+        Ogre::Pass* scatterBlurPassV;
         Ogre::Real fogTime;
         bool cameraWarningLogged;
+        std::vector<boost::weak_ptr<LightPointComponent>> glowLights;
+        Ogre::Real glowLightsRefreshTimer;
 
         Variant* depthFogDensity;
         Variant* depthFogStart;
@@ -1577,6 +1695,16 @@ namespace NOWA
         Variant* cloudWindVelocity;
         Variant* cloudColor;
         Variant* cloudSteps;
+        Variant* scatterIntensity;
+        Variant* scatterRadius;
+        Variant* scatterBlurWeight;
+        Variant* scatterThreshold;
+        Variant* scatterTint;
+        Variant* scatterFade;
+        Variant* scatterBase;
+        Variant* lightGlowIntensity;
+        Variant* lightGlowSize;
+        Variant* lightGlowRange;
     };
 
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

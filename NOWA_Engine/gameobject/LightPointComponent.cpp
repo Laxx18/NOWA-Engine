@@ -24,18 +24,38 @@ namespace NOWA
 		attenuationRadius(new Variant(LightPointComponent::AttrAttenuationRadius(), 10.0f, this->attributes)),
 		attenuationLumThreshold(new Variant(LightPointComponent::AttrAttenuationLumThreshold(), 0.00192f, this->attributes)),
 		castShadows(new Variant(LightPointComponent::AttrCastShadows(), true, this->attributes)),
-		showDummyEntity(new Variant(LightPointComponent::AttrShowDummyItem(), false, this->attributes))
+		showDummyEntity(new Variant(LightPointComponent::AttrShowDummyItem(), false, this->attributes)),
+		flickerStrength(new Variant(LightPointComponent::AttrFlickerStrength(), 0.0f, this->attributes)),
+		flickerSpeed(new Variant(LightPointComponent::AttrFlickerSpeed(), 10.0f, this->attributes)),
+		flickerTime(0.0f),
+		flickerPhase(0.0f),
+		currentPowerScale(3.14159f),
+		flickerRunning(false)
 	{
 		this->diffuseColor->addUserData(GameObject::AttrActionColorDialog());
 		this->specularColor->addUserData(GameObject::AttrActionColorDialog());
 		this->attenuationMode->addUserData(GameObject::AttrActionNeedRefresh());
 		this->attenuationRadius->setVisible(false);
 		this->attenuationLumThreshold->setVisible(false);
+
+		this->flickerStrength->setConstraints(0.0f, 1.0f);
+		this->flickerSpeed->setConstraints(0.1f, 50.0f);
+		this->flickerStrength->setDescription("How strong the light flickers like a torch or a fire. 0 = no flicker, 0.3 = torch, 1 = wild fire. Only while simulating.");
+		this->flickerSpeed->setDescription("How fast the light flickers. E.g. 6 calm candle, 10 torch, 16 nervous fire.");
 	}
 
 	LightPointComponent::~LightPointComponent()
 	{
 		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[LightPointComponent] Destructor light point component for game object: " + this->gameObjectPtr->getName());
+
+		// The flicker closure holds the light pointer: removed before the light is destroyed. The removal is processed on the render
+		// thread before the closures run, so the closure never sees the destroyed light.
+		if (true == this->flickerRunning)
+		{
+			NOWA::GraphicsModule::getInstance()->removeTrackedClosure(this->getFlickerClosureId());
+			this->flickerRunning = false;
+		}
+
 		if (nullptr != this->light)
 		{
 			NOWA::GraphicsModule::RenderCommand renderCommand = [this]
@@ -114,6 +134,18 @@ namespace NOWA
 			this->showDummyEntity->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
 			propertyElement = propertyElement->next_sibling("property");
 		}
+		// Optional, older scenes do not have them.
+		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "FlickerStrength")
+		{
+			this->flickerStrength->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.0f));
+			propertyElement = propertyElement->next_sibling("property");
+		}
+		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "FlickerSpeed")
+		{
+			this->flickerSpeed->setValue(XMLConverter::getAttribReal(propertyElement, "data", 10.0f));
+			propertyElement = propertyElement->next_sibling("property");
+		}
+		this->currentPowerScale = this->powerScale->getReal();
 		return true;
 	}
 
@@ -133,6 +165,8 @@ namespace NOWA
 		clonedCompPtr->setAttenuationLumThreshold(this->attenuationLumThreshold->getReal());
 		clonedCompPtr->setCastShadows(this->castShadows->getBool());
 		clonedCompPtr->setShowDummyEntity(this->showDummyEntity->getBool());
+		clonedCompPtr->setFlickerStrength(this->flickerStrength->getReal());
+		clonedCompPtr->setFlickerSpeed(this->flickerSpeed->getReal());
 
 		clonedGameObjectPtr->addComponent(clonedCompPtr);
 		clonedCompPtr->setOwner(clonedGameObjectPtr);
@@ -149,6 +183,10 @@ namespace NOWA
 		this->gameObjectPtr->getAttribute(GameObject::AttrDynamic())->setVisible(false);
 
 		this->createLight();
+
+		// Every light gets its own flicker rhythm, derived from the game object id, so torches next to each other do not flicker in sync.
+		this->flickerPhase = static_cast<Ogre::Real>(this->gameObjectPtr->getId() % 1000u) * 0.0371f;
+		this->currentPowerScale = this->powerScale->getReal();
 		return true;
 	}
 
@@ -169,6 +207,8 @@ namespace NOWA
 
 	bool LightPointComponent::disconnect(void)
 	{
+		this->stopFlicker();
+
 		if (nullptr != this->dummyItem)
 		{
 			bool visible = this->gameObjectPtr->isVisible();
@@ -184,7 +224,65 @@ namespace NOWA
 
 	void LightPointComponent::update(Ogre::Real dt, bool notSimulating)
 	{
+		const Ogre::Real strength = this->flickerStrength->getReal();
+		if (true == notSimulating || strength <= 0.0f || nullptr == this->light)
+		{
+			if (true == this->flickerRunning)
+			{
+				this->stopFlicker();
+			}
+			this->currentPowerScale = this->powerScale->getReal();
+			return;
+		}
 		
+		this->flickerTime += dt;
+		// Keeps the sine arguments precise, the wrap is not visible.
+		if (this->flickerTime > 3600.0f)
+		{
+			this->flickerTime -= 3600.0f;
+		}
+
+		// Three sines with odd frequency ratios never repeat visibly: a slow breathing, a medium flicker and a fast crackle.
+		const Ogre::Real t = this->flickerTime * this->flickerSpeed->getReal() + this->flickerPhase;
+		const Ogre::Real wave = 0.55f * Ogre::Math::Sin(t) + 0.30f * Ogre::Math::Sin(t * 2.37f + this->flickerPhase * 1.7f) + 0.15f * Ogre::Math::Sin(t * 5.13f + this->flickerPhase * 2.9f);
+		this->currentPowerScale = std::max(0.0f, this->powerScale->getReal() * (1.0f + strength * wave));
+
+		// Non blocking: a tracked closure sets the power on the render thread (setPowerScale would wait for the render thread every frame).
+		Ogre::Light* ogreLight = this->light;
+		const Ogre::Real power = this->currentPowerScale;
+		auto closureFunction = [ogreLight, power](Ogre::Real /*renderDt*/)
+		{
+			ogreLight->setPowerScale(power);
+		};
+		NOWA::GraphicsModule::getInstance()->updateTrackedClosure(this->getFlickerClosureId(), closureFunction, false);
+		this->flickerRunning = true;
+	}
+
+	void LightPointComponent::stopFlicker(void)
+	{
+		this->currentPowerScale = this->powerScale->getReal();
+		if (false == this->flickerRunning)
+		{
+			return;
+		}
+
+		this->flickerRunning = false;
+		NOWA::GraphicsModule::getInstance()->removeTrackedClosure(this->getFlickerClosureId());
+
+		if (nullptr != this->light)
+		{
+			const Ogre::Real power = this->powerScale->getReal();
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, power]
+			{
+				this->light->setPowerScale(power);
+			};
+			NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "LightPointComponent::stopFlicker");
+		}
+	}
+
+	Ogre::String LightPointComponent::getFlickerClosureId(void) const
+	{
+		return "LightPointComponent::flicker_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId());
 	}
 
 	void LightPointComponent::createLight(void)
@@ -271,6 +369,14 @@ namespace NOWA
 		{
 			this->setCastShadows(attribute->getBool());
 		}
+		else if (LightPointComponent::AttrFlickerStrength() == attribute->getName())
+		{
+			this->setFlickerStrength(attribute->getReal());
+		}
+		else if (LightPointComponent::AttrFlickerSpeed() == attribute->getName())
+		{
+			this->setFlickerSpeed(attribute->getReal());
+		}
 	}
 
 	void LightPointComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -355,6 +461,18 @@ namespace NOWA
 		propertyXML->append_attribute(doc.allocate_attribute("name", "ShowDummyEntity"));
 		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->showDummyEntity->getBool())));
 		propertiesXML->append_node(propertyXML);
+
+		propertyXML = doc.allocate_node(node_element, "property");
+		propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+		propertyXML->append_attribute(doc.allocate_attribute("name", "FlickerStrength"));
+		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->flickerStrength->getReal())));
+		propertiesXML->append_node(propertyXML);
+
+		propertyXML = doc.allocate_node(node_element, "property");
+		propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+		propertyXML->append_attribute(doc.allocate_attribute("name", "FlickerSpeed"));
+		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->flickerSpeed->getReal())));
+		propertiesXML->append_node(propertyXML);
 	}
 
 	void LightPointComponent::setActivated(bool activated)
@@ -434,6 +552,7 @@ namespace NOWA
 	void LightPointComponent::setPowerScale(Ogre::Real powerScale)
 	{
 		this->powerScale->setValue(powerScale);
+		this->currentPowerScale = powerScale;
 		if (nullptr != this->light)
 		{
 			NOWA::GraphicsModule::RenderCommand renderCommand = [this, powerScale]
@@ -447,6 +566,31 @@ namespace NOWA
 	Ogre::Real LightPointComponent::getPowerScale(void) const
 	{
 		return this->powerScale->getReal();
+	}
+
+	Ogre::Real LightPointComponent::getCurrentPowerScale(void) const
+	{
+		return this->currentPowerScale;
+	}
+
+	void LightPointComponent::setFlickerStrength(Ogre::Real flickerStrength)
+	{
+		this->flickerStrength->setValue(std::max(0.0f, std::min(1.0f, flickerStrength)));
+	}
+
+	Ogre::Real LightPointComponent::getFlickerStrength(void) const
+	{
+		return this->flickerStrength->getReal();
+	}
+
+	void LightPointComponent::setFlickerSpeed(Ogre::Real flickerSpeed)
+	{
+		this->flickerSpeed->setValue(std::max(0.1f, flickerSpeed));
+	}
+
+	Ogre::Real LightPointComponent::getFlickerSpeed(void) const
+	{
+		return this->flickerSpeed->getReal();
 	}
 	
 	void LightPointComponent::setAttenuationMode(const Ogre::String& attenuationMode)

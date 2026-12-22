@@ -3,6 +3,9 @@
 // Two nodes: Fog (workspace without MSAA) and FogMsaa (workspace with MSAA, the depth buffer is multisampled).
 // The component enables the one that matches the workspace. Both declare "in 2 depthTexture", reconnectAllNodes()
 // wires the depth channel automatically.
+//
+// Multi scatter: before the fog pass the scene is downsampled to quarter resolution and blurred twice (H, V, H, V) into
+// rt_scatter0, the fog pass reads it as its third texture. Quarter resolution keeps it cheap (also on the Steam Deck).
 
 compositor_node Fog
 {
@@ -12,6 +15,56 @@ compositor_node Fog
 
     custom_id Ogre/Postprocess
 
+    // Multi scatter: quarter resolution, HDR (halos of bright lights must not clip)
+    texture rt_scatter0 target_width_scaled 0.25 target_height_scaled 0.25 PFG_RGBA16_FLOAT depth_pool 0
+    texture rt_scatter1 target_width_scaled 0.25 target_height_scaled 0.25 PFG_RGBA16_FLOAT depth_pool 0
+
+    target rt_scatter0
+    {
+        pass render_quad
+        {
+            load { all dont_care }
+            material Postprocess/FogScatterDown
+            input 0 rt_input
+        }
+    }
+    target rt_scatter1
+    {
+        pass render_quad
+        {
+            load { all dont_care }
+            material Postprocess/FogScatterBlurH
+            input 0 rt_scatter0
+        }
+    }
+    target rt_scatter0
+    {
+        pass render_quad
+        {
+            load { all dont_care }
+            material Postprocess/FogScatterBlurV
+            input 0 rt_scatter1
+        }
+    }
+    target rt_scatter1
+    {
+        pass render_quad
+        {
+            load { all dont_care }
+            material Postprocess/FogScatterBlurH
+            input 0 rt_scatter0
+        }
+    }
+    target rt_scatter0
+    {
+        pass render_quad
+        {
+            load { all dont_care }
+            material Postprocess/FogScatterBlurV
+            input 0 rt_scatter1
+        }
+    }
+
     target rt_output
     {
         pass render_quad
@@ -20,6 +73,7 @@ compositor_node Fog
             material Postprocess/Fog
             input 0 rt_input      // scene colour  -> texture unit 0
             input 1 depthTexture  // depth buffer  -> texture unit 1
+            input 2 rt_scatter0   // blurred scene -> texture unit 2
         }
     }
 
@@ -35,6 +89,56 @@ compositor_node FogMsaa
 
     custom_id Ogre/Postprocess
 
+    // Multi scatter: quarter resolution, HDR (halos of bright lights must not clip)
+    texture rt_scatter0 target_width_scaled 0.25 target_height_scaled 0.25 PFG_RGBA16_FLOAT depth_pool 0
+    texture rt_scatter1 target_width_scaled 0.25 target_height_scaled 0.25 PFG_RGBA16_FLOAT depth_pool 0
+
+    target rt_scatter0
+    {
+        pass render_quad
+        {
+            load { all dont_care }
+            material Postprocess/FogScatterDown
+            input 0 rt_input
+        }
+    }
+    target rt_scatter1
+    {
+        pass render_quad
+        {
+            load { all dont_care }
+            material Postprocess/FogScatterBlurH
+            input 0 rt_scatter0
+        }
+    }
+    target rt_scatter0
+    {
+        pass render_quad
+        {
+            load { all dont_care }
+            material Postprocess/FogScatterBlurV
+            input 0 rt_scatter1
+        }
+    }
+    target rt_scatter1
+    {
+        pass render_quad
+        {
+            load { all dont_care }
+            material Postprocess/FogScatterBlurH
+            input 0 rt_scatter0
+        }
+    }
+    target rt_scatter0
+    {
+        pass render_quad
+        {
+            load { all dont_care }
+            material Postprocess/FogScatterBlurV
+            input 0 rt_scatter1
+        }
+    }
+
     target rt_output
     {
         pass render_quad
@@ -43,6 +147,7 @@ compositor_node FogMsaa
             material Postprocess/FogMsaa
             input 0 rt_input      // scene colour  -> texture unit 0
             input 1 depthTexture  // depth buffer  -> texture unit 1
+            input 2 rt_scatter0   // blurred scene -> texture unit 2
         }
     }
 
