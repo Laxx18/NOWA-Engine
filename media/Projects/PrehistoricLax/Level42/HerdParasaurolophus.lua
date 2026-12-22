@@ -14,7 +14,9 @@ require("init");
 --   - hurts Lax in its lane (|z| <= herdReachZ) on contact, unless he hides (TRexChaseState.playerHidden)
 --   - calls (dino2.wav) now and then, the animal TREX_CHASE.herdSoundName plays the herd sound (herdMoving.wav, loop)
 --   - breaks what it passes (TREX_CHASE.breakableTagNames with a PhysicsCrumbleComponent, e.g. the posts)
---   - far behind Lax (despawnBehind) it is hidden and stopped, and counts TRexChaseState.herdAlive down
+--   - Lax 2026-12-22: runs a bit slower than Lax (TREX_CHASE.herdSpeedFactor), its yaw is held every frame (the slope turned it like the
+--     T-Rex before), and left of herdExitX (before the ice slide) or far behind Lax (despawnBehind) it turns off into the forest (-z) and
+--     is hidden behind herdLeaveZ, then it counts TRexChaseState.herdAlive down
 --
 -- Needs: PhysicsActiveComponent (Category Herd, TagName Parasaurolophus, ConstraintAxis 0 0 1, ConstraintDirection 0 1 0),
 -- AnimationComponentV2, SimpleSoundComponent "Call" (dino2.wav) and on the one animal "Herd" (herdMoving.wav, Loop).
@@ -44,6 +46,10 @@ local landTimer = 0;
 
 local breakableIds = {};
 local brokenIds = {};
+
+-- Off into the forest: the time since the turn started.
+local leaving = false;
+local leaveTimer = 0;
 
 HerdParasaurolophus = {}
 
@@ -95,9 +101,20 @@ local function randomRange(minimum, maximum)
     return minimum + math.random() * (maximum - minimum);
 end
 
+-- Turned towards the direction (x, z) around the up axis, from the 'Default Direction' of the animal (like TRexChase.lua). A force, it lets
+-- go when aligned.
+local function faceDirection(directionX, directionZ)
+    local defaultDirection = animal:getDefaultDirection();
+    local yaw = math.atan2(directionX, directionZ) - math.atan2(defaultDirection.x, defaultDirection.z);
+    physicsComponent:applyOmegaForceRotateTo(Quaternion(Radian(yaw), Vector3(0, 1, 0)), Vector3(0, 1, 0), config.herdTurnStrength);
+end
+
 -- Hidden and out of the world, one animal less in the herd.
 local function retire()
     alive = false;
+    if (nil ~= TRexChaseState.herdX) then
+        TRexChaseState.herdX[animalId] = nil;
+    end
     if (true == hasHerdSound) then
         setSound("Herd", false);
     end
@@ -240,6 +257,7 @@ end
 
 local function start()
     started = true;
+    TRexChaseState.herdX = TRexChaseState.herdX or {};
     blendAnimation(AnimationBlender.ANIM_RUN, true, 0.2);
     animationBlender:setAnimationSpeed(config.herdAnimationSpeed);
     callTimer = randomRange(config.callFirstMin, config.callFirstMax);
@@ -281,12 +299,17 @@ HerdParasaurolophus["connect"] = function(gameObject)
     jumping = false;
     jumpTimer = 0;
     landTimer = 0;
+    leaving = false;
+    leaveTimer = 0;
 
     registerAnimations();
     blendAnimation(AnimationBlender.ANIM_IDLE_1, true, 0.1);
 end
 
 HerdParasaurolophus["disconnect"] = function()
+    if (nil ~= animalId and nil ~= TRexChaseState.herdX) then
+        TRexChaseState.herdX[animalId] = nil;
+    end
     if (nil ~= animal and true == hasHerdSound) then
         setSound("Herd", false);
     end
@@ -321,23 +344,43 @@ HerdParasaurolophus["update"] = function(dt)
 
     local position = physicsComponent:getPosition();
     local playerX = player:getPosition().x;
-    -- Lax ran past the hiding place (TRexChaseState.overrun, TRexChase.lua): faster, and on until near the left edge.
+    -- Lax ran past the hiding place (TRexChaseState.overrun, TRexChase.lua): faster.
     local overrun = (true == TRexChaseState.overrun);
-    local despawnMinX = config.despawnMinX;
-    if (true == overrun) then
-        despawnMinX = config.overrunDespawnMinX;
-    end
-    if (position.x < playerX - config.despawnBehind or position.x < despawnMinX) then
-        retire();
-        do return end;
-    end
-
-    local speed = (TRexChaseState.speed or 0) * speedFactor;
+    local speed = (TRexChaseState.speed or 0) * config.herdSpeedFactor * speedFactor;
     if (true == overrun) then
         speed = speed * config.overrunSpeedFactor;
     end
     local velocity = physicsComponent:getVelocity();
+
+    -- Lax 2026-12-22: before the ice slide (herdExitX) or far behind Lax it turns off into the forest (-z) in herdTurnTime and is gone
+    -- behind herdLeaveZ.
+    if (false == leaving and (position.x < config.herdExitX or position.x < playerX - config.despawnBehind)) then
+        leaving = true;
+        leaveTimer = 0;
+        jumping = false;
+        TRexChaseState.herdX[animalId] = nil;
+        physicsComponent:releaseConstraintAxis();
+        blendAnimation(AnimationBlender.ANIM_RUN, true, 0.2);
+    end
+    if (true == leaving) then
+        leaveTimer = leaveTimer + dt;
+        local turn = math.min(leaveTimer / config.herdTurnTime, 1.0);
+        local angle = turn * math.pi * 0.5;
+        local directionX = -math.cos(angle);
+        local directionZ = -math.sin(angle);
+        physicsComponent:setVelocity(Vector3(directionX * speed, velocity.y, directionZ * speed));
+        faceDirection(directionX, directionZ);
+        updateHit(position);
+        if (position.z < config.herdLeaveZ or leaveTimer > config.herdLeaveMaxTime) then
+            retire();
+        end
+        do return end;
+    end
+
+    TRexChaseState.herdX[animalId] = position.x;
     physicsComponent:setVelocity(Vector3(-speed, velocity.y, 0));
+    -- Lax 2026-12-22: nothing held its yaw, it turned on the slope like the T-Rex did.
+    faceDirection(-1, 0);
 
     updateJump(position, speed, dt);
     updateHit(position);

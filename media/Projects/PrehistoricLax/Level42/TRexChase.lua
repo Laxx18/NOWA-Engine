@@ -12,6 +12,11 @@ require("init");
 --   playerHidden   true while Lax hides ducked at an Obstacle, then nothing hurts him
 --   herdAlive      how many animals still run (HerdParasaurolophus.lua counts itself down)
 --   playerDead     Lax died: no relief, no flag, the next visit plays it again
+--   herdX          x of every animal that still runs to -x (key: its id), the T-Rex waits at the tree until all are past it
+--
+-- Lax 2026-12-22: during the chase the T-Rex runs BESIDE Lax in the background (TREX_CHASE.trexLaneZ), so it is on screen, and bites in from
+-- the side now and then: warning (roar), lunge into the lane of Lax, bite. Ducking or running back out of the bite dodges it. From
+-- TREX_CHASE.biteEndX on it falls back, waits at the tree until the herd has passed it and then pushes it over.
 --
 -- Needs on the T-Rex: PhysicsActiveComponent (Category Herd, ConstraintAxis 0 0 1, ConstraintDirection 0 1 0), AnimationComponentV2, the
 -- SimpleSoundComponents "StepsFar" (dinosteps1.wav, DistanceVolume off), "Steps" (dinosteps1.wav, DistanceVolume on), "Call" (trexCall.ogg),
@@ -42,6 +47,17 @@ local shiverSign = 1;
 local shiverFlipTimer = 0;
 local reliefStarted = false;
 local playerDeadListenerId = nil;
+
+-- The side bites: "Pace" (runs beside Lax), "Warn", "Lunge", "Bite", "Recover". biteX: x of the bite. While Lax runs on in his running
+-- direction of the warning (biteDirX) it follows where he will be at the bite, turned back or stopped it stays where it was.
+local biteState = "Pace";
+local biteTimer = 0;
+local biteX = 0;
+local biteDirX = 0;
+local biteHit = false;
+local dropBack = false;
+local faceSignX = -1;
+local axisReleased = false;
 
 -- The obstacles (TagName Obstacle): Lax hides at them. And everything that breaks when the T-Rex passes (TREX_CHASE.breakableTagNames).
 local obstacleIds = {};
@@ -123,6 +139,7 @@ local function registerAnimations()
     registerClip(available, AnimationBlender.ANIM_WALK_NORTH, { "Walk_InPlace", "Walk" });
     registerClip(available, AnimationBlender.ANIM_ROAR, { "Roar" });
     registerClip(available, AnimationBlender.ANIM_ATTACK_1, { "Stomp" });
+    registerClip(available, AnimationBlender.ANIM_ATTACK_2, { "Bite" });
     registerClip(available, AnimationBlender.ANIM_ACTION_1, { "Run_Turn_Left", "Turn_Left" });
 end
 
@@ -173,12 +190,17 @@ local function faceDirection(directionX, directionZ)
     physicsComponent:applyOmegaForceRotateTo(Quaternion(Radian(yaw), Vector3(0, 1, 0)), Vector3(0, 1, 0), config.turnStrength);
 end
 
--- Lax hides: ducked (the duck pose, or the sneak clip of the crouched walk) and an Obstacle right above him, or its middle very close.
-local function isPlayerHidden()
+-- Ducked: the duck pose, or the sneak clip of the crouched walk.
+local function isPlayerDucked()
     if (nil == playerBlender) then
         return false;
     end
-    if (false == playerBlender:isAnimationActive(AnimationBlender.ANIM_DUCK) and false == playerBlender:isAnimationActive(AnimationBlender.ANIM_SNEAK)) then
+    return true == playerBlender:isAnimationActive(AnimationBlender.ANIM_DUCK) or true == playerBlender:isAnimationActive(AnimationBlender.ANIM_SNEAK);
+end
+
+-- Lax hides: ducked and an Obstacle right above him, or its middle very close.
+local function isPlayerHidden()
+    if (false == isPlayerDucked()) then
         return false;
     end
 
@@ -269,6 +291,82 @@ local function getTreeAngle()
     return math.deg(math.acos(cosAngle));
 end
 
+local function clamp(value, minimum, maximum)
+    if (value < minimum) then
+        return minimum;
+    elseif (value > maximum) then
+        return maximum;
+    end
+    return value;
+end
+
+-- Velocity on x to hold the place 'targetX' that moves with 'targetVelocityX', at most 'maxSpeed'. Without the velocity of the place the
+-- T-Rex lagged velocity / trexPaceGain behind it (8 / 2 = 4 m when Lax runs), so it was never within biteStartRange and never bit.
+local function velocityXFollow(targetX, targetVelocityX, maxSpeed)
+    return clamp(targetVelocityX + (targetX - trex:getPosition().x) * config.trexPaceGain, -maxSpeed, maxSpeed);
+end
+
+-- Bite x: where Lax will be when the bite comes ('timeToBite' s), as long as he runs on in the direction of the warning.
+-- Returns the velocity of the bite x (0 when it stays).
+local function updateBiteX(timeToBite)
+    local playerVelocityX = playerPhysics:getVelocity().x;
+    if (0 ~= biteDirX and playerVelocityX * biteDirX > 1.0) then
+        biteX = player:getPosition().x + playerVelocityX * math.max(timeToBite, 0);
+        return playerVelocityX;
+    end
+    -- Turned back or stopped: the bite x stays, from now on for this bite.
+    biteDirX = 0;
+    return 0;
+end
+
+-- Velocity on z towards 'targetZ', at most 'maxSpeed'.
+local function velocityZTowards(targetZ, maxSpeed)
+    return clamp((targetZ - trex:getPosition().z) * config.trexLaneGain, -maxSpeed, maxSpeed);
+end
+
+-- Runs along x: turned into its running direction, standing it keeps the last one.
+local function faceRun(velocityX)
+    if (velocityX < -1.0) then
+        faceSignX = -1;
+    elseif (velocityX > 1.0) then
+        faceSignX = 1;
+    end
+    faceDirection(faceSignX, 0);
+end
+
+-- All animals that still run are left of the tree by herdClearX (HerdParasaurolophus.lua writes TRexChaseState.herdX).
+local function isHerdPastTree()
+    if (nil == tree) then
+        return true;
+    end
+    local clearX = tree:getPosition().x - config.herdClearX;
+    for id, x in pairs(TRexChaseState.herdX or {}) do
+        if (x > clearX) then
+            return false;
+        end
+    end
+    return true;
+end
+
+local function blendRun()
+    blendAnimation(AnimationBlender.ANIM_RUN, true, 0.3);
+    animationBlender:setAnimationSpeed(config.trexAnimationSpeed);
+end
+
+local function nextBiteDelay()
+    return config.biteIntervalMin + math.random() * (config.biteIntervalMax - config.biteIntervalMin);
+end
+
+-- The bite reaches Lax: not ducked, not hidden, near the locked bite x, and not far above or below.
+local function canBitePlayer()
+    if (true == TRexChaseState.playerHidden or true == isPlayerDucked()) then
+        return false;
+    end
+    local playerPosition = player:getPosition();
+    local deltaY = playerPosition.y - trex:getPosition().y;
+    return math.abs(playerPosition.x - biteX) <= config.biteReachX and deltaY >= -2.0 and deltaY <= config.trexReachY;
+end
+
 ---------------------------------------------------------------------------------------------------
 -- Phases
 ---------------------------------------------------------------------------------------------------
@@ -288,46 +386,140 @@ local function startChase()
     blendAnimation(AnimationBlender.ANIM_RUN, true, 0.2);
     animationBlender:setAnimationSpeed(config.trexAnimationSpeed);
     stepTimer = 0;
+    -- Off the plane of the level: it runs in its own lane behind Lax (trexLaneZ) and lunges into his lane for a bite.
+    physicsComponent:releaseConstraintAxis();
+    axisReleased = true;
+    biteState = "Pace";
+    biteTimer = config.biteFirstDelay;
+    biteHit = false;
+    dropBack = false;
+    faceSignX = -1;
     log("[TRexChase] Chase started with " .. toString(TRexChaseState.speed) .. " m/s, herd: " .. toString(TRexChaseState.herdAlive));
 end
 
-local function updateChase(dt)
+-- Falls back from biteEndX on: to the lane of the tree, slower than Lax, so he reaches the hiding place first. At the tree it waits until
+-- the herd has passed it, then the tree falls.
+local function updateDropBack(dt)
     local position = trex:getPosition();
     local distanceToTree = 1000;
+    local laneZ = config.trexLaneZ;
     if (nil ~= tree) then
         distanceToTree = position.x - tree:getPosition().x;
+        laneZ = tree:getPosition().z;
     end
 
-    local speed = TRexChaseState.speed;
-    if (distanceToTree <= config.treeSlowDistance) then
+    local speed = TRexChaseState.speed * config.trexDropBackFactor;
+    if (distanceToTree <= config.treeContactDistance) then
+        speed = 0;
+        blendAnimation(AnimationBlender.ANIM_IDLE_1, true, 0.3);
+        animationBlender:setAnimationSpeed(1.0);
+    elseif (distanceToTree <= config.treeSlowDistance) then
         speed = config.treePushSpeed;
-        blendAnimation(AnimationBlender.ANIM_ATTACK_1, true, 0.3);
+        blendAnimation(AnimationBlender.ANIM_WALK_NORTH, true, 0.3);
         animationBlender:setAnimationSpeed(1.0);
     else
         updateSteps(dt);
     end
 
     local velocity = physicsComponent:getVelocity();
-    physicsComponent:setVelocity(Vector3(-speed, velocity.y, 0));
-    -- Lax 2026-12-22: nothing held its yaw, the contacts on the slope turned it slowly to the right until it ran backwards. Every frame,
-    -- applyOmegaForceRotateTo lets go only when aligned.
+    physicsComponent:setVelocity(Vector3(-speed, velocity.y, velocityZTowards(laneZ, config.trexLaneMaxSpeed)));
     faceDirection(-1, 0);
     breakPassedObjects();
 
-    -- Lax caught.
-    if (false == TRexChaseState.playerHidden) then
-        local delta = player:getPosition() - position;
-        if (math.abs(delta.x) <= config.trexReachX and delta.y >= -1.0 and delta.y <= config.trexReachY and math.abs(delta.z) <= config.trexReachZ) then
-            strikePlayer(trex, getEnemyProfile(trex:getTagName()));
-        end
-    end
-
-    if (distanceToTree <= config.treeContactDistance or (nil ~= treePhysics and getTreeAngle() > 3)) then
+    if ((distanceToTree <= config.treeContactDistance and true == isHerdPastTree()) or (nil ~= treePhysics and getTreeAngle() > 3)) then
         TRexChaseState.phase = "Tree";
         treeOmega = config.treeStartOmega;
         phaseTimer = 0;
         physicsComponent:setVelocity(Vector3(0, velocity.y, 0));
+        blendAnimation(AnimationBlender.ANIM_ATTACK_1, false, 0.2);
     end
+end
+
+local function updateChase(dt)
+    local playerPosition = player:getPosition();
+    -- Only between two bites it falls back.
+    if (false == dropBack and "Pace" == biteState and playerPosition.x < config.biteEndX) then
+        dropBack = true;
+        blendRun();
+        log("[TRexChase] Lax is near the hiding place, the T-Rex falls back to the tree");
+    end
+    if (true == dropBack) then
+        updateDropBack(dt);
+        do return end;
+    end
+
+    local chaseSpeed = TRexChaseState.speed;
+    local maxSpeed = chaseSpeed * config.trexCatchUpFactor;
+    local paceX = playerPosition.x + config.trexPaceOffsetX;
+    local playerVelocityX = playerPhysics:getVelocity().x;
+    local velocity = physicsComponent:getVelocity();
+    biteTimer = biteTimer - dt;
+
+    if ("Pace" == biteState) then
+        local velocityX = velocityXFollow(paceX, playerVelocityX, maxSpeed);
+        physicsComponent:setVelocity(Vector3(velocityX, velocity.y, velocityZTowards(config.trexLaneZ, config.trexLaneMaxSpeed)));
+        faceRun(velocityX);
+        updateSteps(dt);
+        if (biteTimer <= 0 and math.abs(trex:getPosition().x - paceX) <= config.biteStartRange and false == TRexChaseState.playerHidden) then
+            -- The warning: it roars and turns to Lax. Running on dodges nothing (the bite x follows him), turning back or stopping does.
+            biteState = "Warn";
+            biteTimer = config.biteWarnTime;
+            biteDirX = 0;
+            if (math.abs(playerVelocityX) > 1.0) then
+                biteDirX = playerVelocityX > 0 and 1 or -1;
+            end
+            biteX = playerPosition.x;
+            updateBiteX(config.biteWarnTime + config.biteLungeTime);
+            biteHit = false;
+            playSound(trex, "Call");
+            blendAnimation(AnimationBlender.ANIM_ROAR, false, 0.2);
+            animationBlender:setAnimationSpeed(1.0);
+        end
+    elseif ("Warn" == biteState) then
+        local biteVelocityX = updateBiteX(math.max(biteTimer, 0) + config.biteLungeTime);
+        physicsComponent:setVelocity(Vector3(velocityXFollow(biteX, biteVelocityX, maxSpeed), velocity.y, velocityZTowards(config.trexLaneZ, config.trexLaneMaxSpeed)));
+        faceDirection(0, 1);
+        if (biteTimer <= 0) then
+            biteState = "Lunge";
+            biteTimer = config.biteLungeTime;
+            blendAnimation(AnimationBlender.ANIM_ATTACK_2, false, 0.1);
+            animationBlender:setAnimationSpeed(1.0);
+        end
+    elseif ("Lunge" == biteState) then
+        -- Into the lane of Lax: its middle stays biteHeadOffsetZ behind his lane, the head reaches in.
+        local targetZ = playerPosition.z - config.biteHeadOffsetZ;
+        local timeLeft = math.max(biteTimer, 0.05);
+        local velocityZ = clamp((targetZ - trex:getPosition().z) / timeLeft, -config.biteLungeMaxSpeed, config.biteLungeMaxSpeed);
+        local biteVelocityX = updateBiteX(math.max(biteTimer, 0));
+        physicsComponent:setVelocity(Vector3(velocityXFollow(biteX, biteVelocityX, maxSpeed), velocity.y, velocityZ));
+        faceDirection(0, 1);
+        if (biteTimer <= 0) then
+            biteState = "Bite";
+            biteTimer = config.biteActiveTime;
+        end
+    elseif ("Bite" == biteState) then
+        physicsComponent:setVelocity(Vector3(0, velocity.y, 0));
+        faceDirection(0, 1);
+        if (false == biteHit and true == canBitePlayer()) then
+            biteHit = true;
+            strikePlayer(trex, getEnemyProfile(trex:getTagName()));
+        end
+        if (biteTimer <= 0) then
+            biteState = "Recover";
+            biteTimer = config.biteRecoverTime;
+            blendRun();
+        end
+    elseif ("Recover" == biteState) then
+        local velocityX = velocityXFollow(paceX, playerVelocityX, maxSpeed);
+        physicsComponent:setVelocity(Vector3(velocityX, velocity.y, velocityZTowards(config.trexLaneZ, config.trexLaneMaxSpeed)));
+        faceRun(velocityX);
+        if (biteTimer <= 0) then
+            biteState = "Pace";
+            biteTimer = nextBiteDelay();
+        end
+    end
+
+    breakPassedObjects();
 end
 
 -- The tree falls like a pole about its foot (hinge pin z): towards -x, so the omega about +z is positive. Driven by velocity, never by
@@ -343,7 +535,10 @@ local function updateTree(dt)
     end
 
     local angle = getTreeAngle();
-    if (angle < config.treeFallAngle) then
+    phaseTimer = phaseTimer + dt;
+    -- Lax 2026-12-22: the tree did not fall (its collision was stuck in the ground at the foot). Should it still be blocked by something (a
+    -- slope in front of it), it is down after treeFallTimeout seconds anyway, so the scene goes on.
+    if (angle < config.treeFallAngle and phaseTimer < config.treeFallTimeout) then
         local gravity = math.abs(treePhysics:getGravity().y);
         treeOmega = treeOmega + (1.5 * gravity / config.treeLength) * math.sin(math.rad(angle)) * dt;
         treePhysics:setOmegaVelocity(Vector3(0, 0, treeOmega));
@@ -351,6 +546,7 @@ local function updateTree(dt)
     end
 
     treePhysics:setOmegaVelocity(Vector3(0, 0, 0));
+    log("[TRexChase] Tree down at " .. toString(angle) .. " degrees after " .. toString(phaseTimer) .. " s");
     playSound(tree, "Crash");
     shake(config.crashShake);
     if (nil ~= followCamera) then
@@ -371,7 +567,10 @@ local function updateRoar(dt)
         do return end;
     end
     -- Off the plane of the level, it runs away behind the trees.
-    physicsComponent:releaseConstraintAxis();
+    if (false == axisReleased) then
+        physicsComponent:releaseConstraintAxis();
+        axisReleased = true;
+    end
     TRexChaseState.phase = "Leave";
     phaseTimer = 0;
     blendAnimation(AnimationBlender.ANIM_ACTION_1, true, 0.3);
@@ -468,6 +667,7 @@ TRexChase["connect"] = function(gameObject)
     TRexChaseState.herdAlive = 0;
     TRexChaseState.playerDead = false;
     TRexChaseState.overrun = false;
+    TRexChaseState.herdX = {};
 
     farStepTimer = config.farStepInterval;
     stepTimer = 0;
@@ -477,6 +677,13 @@ TRexChase["connect"] = function(gameObject)
     shiverTimer = 0;
     shiverSign = 1;
     reliefStarted = false;
+    biteState = "Pace";
+    biteTimer = 0;
+    biteX = 0;
+    biteHit = false;
+    dropBack = false;
+    faceSignX = -1;
+    axisReleased = false;
     obstacleIds = {};
     breakableIds = {};
     brokenIds = {};

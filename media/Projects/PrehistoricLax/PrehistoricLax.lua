@@ -2047,7 +2047,8 @@ function performAction(actionName, pointOfInterest)
 
     -- Agathe's wheel riddle in Level40 (Level40/WheelPuzzle.lua, WHEEL_PUZZLES in init.lua): a wheel or the chest. Its script says what Lax says.
     if (actionName == "useWheelPuzzle") then
-        setUiMode(false);
+        -- Not setUiMode(false): 'Use' is confirmed with A (JUMP), Lax jumped at the chest (Lax 2026-12-22). Locked until A is released.
+        leaveUiModeAfterJumpRelease();
         if (nil ~= _G.onWheelPuzzleUse) then
             _G.onWheelPuzzleUse(pointOfInterest);
         end
@@ -2351,6 +2352,21 @@ function useSelectedItemOnSelf()
     -- Not setUiMode(false): 'Use' is confirmed with A (JUMP), the player would jump at once. He stays locked until A is released.
     leaveUiModeAfterJumpRelease();
     return true;
+end
+
+-- An item picked in the inventory, that the player uses on himself (CLICK2POINT_USE_ON_SELF in init.lua), is used at once - as if
+-- 'Use' was clicked right after it. Not while carrying (there 'Use' puts down) and not while ragdolling or walking through a portal.
+-- A target in front of him with an own entry for this item in CLICK2POINT_USE_ITEM wins (useSelectedItemOnSelf returns false): then
+-- the item stays picked for 'Use' at the target, as before.
+function useInventoryItemAtOnce()
+    if (nil == CLICK2POINT_USE_ON_SELF or nil == CLICK2POINT_USE_ON_SELF[selectedResourceName]) then
+        return false;
+    end
+    if (false == playerController:isInState("WalkingStateJumpNRun") or true == isCarrying()) then
+        return false;
+    end
+    currentPointOfInterest = findPointOfInterestForVerb("Use");
+    return useSelectedItemOnSelf();
 end
 
 -- One of the verb buttons was clicked - with the mouse or, through the pad focus, with the
@@ -2742,10 +2758,16 @@ PrehistoricLax["connect"] = function(gameObject)
 
     -- Picking an item in the inventory. It is remembered until it is used or another one is picked -
     -- that is the 'key on the lock' flow: click the key, then click Use at the lock.
+    -- Lax 2026-12-22: what the player uses on himself (bomb, diving goggles, helmet lamp, lucky star, energy tank, weapons;
+    -- CLICK2POINT_USE_ON_SELF in init.lua) is used at once, without 'Use': the bomb is in his hand right away.
     inventoryComponent:reactOnMouseButtonClick(function(resourceName, gameObjectId, buttonId)
         selectedResourceName = resourceName;
 
         if (resourceName == "") then
+            do return end;
+        end
+
+        if (true == useInventoryItemAtOnce()) then
             do return end;
         end
 

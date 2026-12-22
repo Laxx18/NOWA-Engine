@@ -531,7 +531,13 @@ BRACHIOSAURUS =
     -- attackCooldown until the next one.
     -- Formerly 2.2, longer for more tolerance (Lax 2026-11-25).
     recoverTime = 3.0,
-    attackCooldown = 2.5,
+    -- Lax 2026-12-22: 2.5 -> 1.5, it was too passive.
+    attackCooldown = 1.5,
+    -- Lax 2026-12-22 ("he must attack too"): a blow outside the recover window is answered at once: in the air with the head toss, on the
+    -- ground with a warning of only counterTelegraphTime and its next attack. A player who jumps at its head while it follows gets the head
+    -- toss too, at most every airTossCooldown seconds.
+    counterTelegraphTime = 0.35,
+    airTossCooldown = 1.5,
     -- The short twitch of a landed hit.
     flinchTime = 0.6,
     -- Anti-air (enemy balance 2026-12-07): after antiAirAfter blows on its head in ONE recover it tosses its head up (headToss) and the
@@ -1117,9 +1123,19 @@ ANKYLOSAURUS =
     -- Attack_1, the ram: the player stands in front of its head (on the side it looks to) within frontReachX of its middle and
     -- frontReachY in height. Lands at frontImpactTime, 10 * 2 = 20 damage, then at most every frontCooldown seconds (the first one
     -- after frontFirstDelay).
-    frontReachX = 3.0,
+    -- Lax 2026-12-22: it hit Lax 20-30 cm in front of its snout. frontReachX is now only where the bite STARTS (formerly 3.0, also the hit),
+    -- it jumps at the player (lunge...) and the blow lands only within frontHitReachX of its middle (snout + half the width of the player).
+    -- If it still hits from too far or misses a player right at its snout, tune frontHitReachX.
+    frontReachX = 3.6,
+    frontHitReachX = 2.7,
     frontReachY = 1.3,
     frontImpactTime = 0.45,
+    -- The forward jump of the bite: from lungeStartTime (s after the start of Attack_1) until frontImpactTime it hops lungeUp (m/s, once)
+    -- and runs at the player, at most lungeMaxSpeed (m/s), until lungeStopX (x from its middle) in front of him. Not over the edge of its platform.
+    lungeStartTime = 0.15,
+    lungeUp = 2.5,
+    lungeMaxSpeed = 6.0,
+    lungeStopX = 2.5,
     frontDuration = 1.1,
     frontStrengthFactor = 2.0,
     frontKnockbackHorizontal = 8.0,
@@ -1202,7 +1218,7 @@ TREX_CHASE =
     farStepInterval = 5.0,
     farStepShake = 0.08,
 
-    -- 2. The chase. Speed = max speed of the player (PhysicsActiveComponent of Lax) * speedFactor, each animal +- speedJitter.
+    -- 2. The chase. Speed = max speed of the player (PhysicsActiveComponent of Lax) * speedFactor, each animal * herdSpeedFactor +- speedJitter.
     speedFactor = 1.0,
     speedJitter = 0.03,
     sightLines = { "Uh... they're... they're all coming this way!", "Run, Lax!" },
@@ -1215,7 +1231,36 @@ TREX_CHASE =
     trexAnimationSpeed = 0.7,
     herdAnimationSpeed = 1.2,
 
-    -- 3. Hits. x: from the middle of the animal, y: above the feet of the animal, z: how far the lane of the animal may be away from Lax.
+    -- 2b. Lax 2026-12-22: the T-Rex runs BESIDE Lax in its own lane in the background (trexLaneZ), trexPaceOffsetX behind him, so it is on
+    -- screen. Catching up it runs at most trexCatchUpFactor * the chase speed. trexPaceGain / trexLaneGain: how hard it steers to its place.
+    -- Now and then (biteFirstDelay, then every biteIntervalMin..biteIntervalMax s, only when it is within biteStartRange of its place) it
+    -- bites in from the side: warning (Roar clip + Call, biteWarnTime; the bite x follows where Lax will be at the bite while he runs on, turned back or stopped it stays), lunge into
+    -- his lane (biteLungeTime, its middle stays biteHeadOffsetZ behind his lane, the head reaches in), bite (biteActiveTime), back to its
+    -- lane (biteRecoverTime). Dodged: ducked, hidden, or more than biteReachX away from the bite x (turned back).
+    -- Left of biteEndX it falls back (trexDropBackFactor * the chase speed) to the tree and waits there until the herd is herdClearX past it.
+    trexLaneZ = -16,
+    trexPaceOffsetX = 3.0,
+    trexCatchUpFactor = 2.0,
+    trexPaceGain = 2.0,
+    trexLaneGain = 3.0,
+    trexLaneMaxSpeed = 6.0,
+    biteFirstDelay = 2.0,
+    biteIntervalMin = 3.0,
+    biteIntervalMax = 5.0,
+    biteStartRange = 4.0,
+    biteWarnTime = 0.8,
+    biteLungeTime = 0.45,
+    biteLungeMaxSpeed = 14.0,
+    biteHeadOffsetZ = 4.0,
+    biteActiveTime = 0.25,
+    biteRecoverTime = 0.9,
+    biteReachX = 1.6,
+    biteEndX = 150,
+    trexDropBackFactor = 0.6,
+    herdClearX = 12,
+
+    -- 3. Hits. x: from the middle of the animal, y: above the feet of the animal (the T-Rex bite too), z: how far the lane of the animal may
+    -- be away from Lax (the T-Rex: only for breaking things).
     trexReachX = 4.0,
     trexReachY = 6.0,
     trexReachZ = 3.0,
@@ -1239,19 +1284,27 @@ TREX_CHASE =
     callMax = 8.0,
     -- The animal with the herd sound (herdMoving.wav, loop) is this one.
     herdSoundName = "Parasaurolophus_6",
-    -- Hidden and stopped, when this far behind Lax, or left of despawnMinX.
+    -- Lax 2026-12-22: the herd runs herdSpeedFactor * the chase speed (it overtook Lax), its yaw is held with herdTurnStrength. Left of
+    -- herdExitX (before the ice slide) or despawnBehind m behind Lax it turns off into the forest (-z) in herdTurnTime s and is hidden
+    -- behind herdLeaveZ (at the latest after herdLeaveMaxTime s).
+    herdSpeedFactor = 0.85,
+    herdTurnStrength = 4.0,
     despawnBehind = 35,
-    despawnMinX = 40,
+    herdExitX = 40,
+    herdTurnTime = 1.0,
+    herdLeaveZ = -26,
+    herdLeaveMaxTime = 5.0,
 
     -- 4. The tree. From treeSlowDistance (x of the T-Rex minus x of the tree) on it walks with treePushSpeed (Stomp clip), from
     -- treeContactDistance on the tree falls: starts with treeStartOmega rad/s, then like a falling pole of treeLength m. Down at
-    -- treeFallAngle degrees.
+    -- treeFallAngle degrees, or after treeFallTimeout s when something blocks it.
     treeSlowDistance = 9.0,
     treeContactDistance = 5.5,
     treePushSpeed = 1.5,
     treeStartOmega = 0.25,
     treeLength = 15.0,
     treeFallAngle = 82,
+    treeFallTimeout = 4.0,
     crashShake = 1.0,
     crashHitstop = 0.08,
     -- Roar (Roar clip + trexCall.ogg), then the turn: in turnTime it turns its run from -x to -z (Turn_Left clip, then Run), with
@@ -1272,10 +1325,9 @@ TREX_CHASE =
     -- lines, a lucky star that still runs is taken away (cancelLuckyStar in PrehistoricLax.lua). Free again when the scene is over.
     itemLockLines = { "I'm way too nervous to dig through my pockets now!", "No time to rummage for items!" },
     -- 7. Lax runs past the hiding place to the left (x of Lax < overrunX, not hidden): the herd gets faster by overrunSpeedFactor and runs
-    -- him over, instead of him reaching the left edge of the level. Then it is only retired left of overrunDespawnMinX.
+    -- him over. It still turns off at herdExitX, the ice slide can not be climbed anymore (no jumps uphill on slippery slopes).
     overrunX = 73,
-    overrunSpeedFactor = 1.6,
-    overrunDespawnMinX = 25
+    overrunSpeedFactor = 1.6
 };
 
 -- What TRexChase.lua and HerdParasaurolophus.lua share. Attention: 'or', init.lua runs several times per scene start, see Session.
@@ -2991,6 +3043,8 @@ SAVEPOINTS =
     { name = "Savepoint_Level40_2", scene = "Level40" },
     -- Level42, far right on the small pedestal below the ice ramp.
     { name = "Savepoint_Level42", scene = "Level42" },
+    -- Level41, the ice shaft: on the stone block in the upper part (x 28..33, top y 90).
+    { name = "Savepoint_Level41", scene = "Level41" },
     -- TODO (Content): save points of the next levels (Level6, Level7, Level8, Level9 have none yet). Always append at the END, never
     -- reorder or remove an entry (index 7 would be the next one). The game object NAME in the scene must be exactly the name here.
     -- For the exploration map also add a SavePoint marker in global.scene (ExplorationMapComponent). Pattern:
@@ -6074,7 +6128,7 @@ EnemyProfiles.BrachioBoss3 = EnemyProfiles.BrachioBoss;
 -- Level42, the stampede (TRexChase.lua, HerdParasaurolophus.lua, TREX_CHASE): the herd and the T-Rex can not be fought, they only hurt.
 -- Their blows come from their scripts as BossStrikeEvent (scriptedAttacksOnly): touching does nothing by itself, the cudgel parries nothing.
 -- Category "Herd", not "Enemy": no energy bar, no weapon hits, no first encounter comment.
--- Lax 2026-12-21: 50 for a parasaurolophus ("Er sollte nicht getroffen werden!"), the T-Rex 500 = dead.
+-- Lax 2026-12-21: 50 for a parasaurolophus ("Er sollte nicht getroffen werden!"). Lax 2026-12-22: the T-Rex 50 too (500 was dead at once).
 EnemyProfiles.Parasaurolophus =
 {
     scriptedAttacksOnly = true,
@@ -6091,7 +6145,7 @@ EnemyProfiles.Parasaurolophus =
 EnemyProfiles.TRex =
 {
     scriptedAttacksOnly = true,
-    level = 10, energy = 5000, strength = 500, experience = 0,
+    level = 10, energy = 5000, strength = 50, experience = 0,
     attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0,
     attackReach = 0, attackReachVertical = 0,
     playerKnockbackHorizontal = 12.0, playerKnockbackUp = 8.0, playerKnockbackTime = 0.4,

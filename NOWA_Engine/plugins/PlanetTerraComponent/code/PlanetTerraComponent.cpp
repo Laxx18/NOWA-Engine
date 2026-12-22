@@ -20,7 +20,9 @@
 #include "OgreMesh2Serializer.h"
 
 #include "OgreHlmsPbsDatablock.h"
+#include "OgreStagingTexture.h"
 #include "OgreSubMesh2.h"
+#include "OgreTextureGpuManager.h"
 #include "Vao/OgreVaoManager.h"
 
 #include <algorithm>
@@ -160,6 +162,28 @@ namespace NOWA
                                                    "within this distance around the camera, the PhysicsArtifact hull is replaced by a hull slightly below the surface. "
                                                    "0 = keep the PhysicsArtifact hull.");
         this->lodCollisionDistance->setConstraints(0.0f, 2000.0f);
+
+        // ── Craters (LOD surface, e.g. moons) ─────────────────────────────────
+        this->craterDensity = new Variant(PlanetTerraComponent::AttrCraterDensity(), 0.0f, this->attributes);
+        this->craterDensity->setDescription("Craters in all sizes on the LOD surface (e.g. moons): share of the crater cells that hold a crater, 0 = no craters. "
+                                            "Bowl, raised rim, flat floor and central peaks on the big ones. Only visible while simulating (LOD), "
+                                            "collision, landing and foliage use the same surface.");
+        this->craterDensity->setConstraints(0.0f, 1.0f);
+
+        this->craterMaxRadius = new Variant(PlanetTerraComponent::AttrCraterMaxRadius(), 120.0f, this->attributes);
+        this->craterMaxRadius->setDescription("Radius of the biggest craters in metres. Every smaller size level halves the radius down to 'Crater Min Radius'.");
+        this->craterMaxRadius->setConstraints(2.0f, 5000.0f);
+
+        this->craterMinRadius = new Variant(PlanetTerraComponent::AttrCraterMinRadius(), 4.0f, this->attributes);
+        this->craterMinRadius->setDescription("Radius of the smallest craters in metres. Chunks also skip craters narrower than about 3 of their quads.");
+        this->craterMinRadius->setConstraints(0.5f, 1000.0f);
+
+        this->craterDepth = new Variant(PlanetTerraComponent::AttrCraterDepth(), 0.35f, this->attributes);
+        this->craterDepth->setDescription("Crater depth relative to its radius (0.35 = a 10 m crater is up to 3.5 m deep). Big craters are a bit shallower.");
+        this->craterDepth->setConstraints(0.05f, 1.0f);
+
+        this->craterSeed = new Variant(PlanetTerraComponent::AttrCraterSeed(), static_cast<unsigned int>(0), this->attributes);
+        this->craterSeed->setDescription("Seed of the crater layout, mixed with the game object id. Change it to get other craters.");
 
         // ── Constraints ───────────────────────────────────────────────────────
         this->radius->setConstraints(10.0f, 50000.0f);
@@ -316,6 +340,31 @@ namespace NOWA
             this->lodCollisionDistance->setValue(XMLConverter::getAttribReal(propertyElement, "data", 120.0f));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrCraterDensity())
+        {
+            this->craterDensity->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrCraterMaxRadius())
+        {
+            this->craterMaxRadius->setValue(XMLConverter::getAttribReal(propertyElement, "data", 120.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrCraterMinRadius())
+        {
+            this->craterMinRadius->setValue(XMLConverter::getAttribReal(propertyElement, "data", 4.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrCraterDepth())
+        {
+            this->craterDepth->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.35f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrCraterSeed())
+        {
+            this->craterSeed->setValue(XMLConverter::getAttribUnsignedInt(propertyElement, "data", 0u));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         this->planetLoadedFromFile = true;
         return true;
@@ -460,6 +509,11 @@ namespace NOWA
         cloned->lodChunksPerFrame->setValue(this->lodChunksPerFrame->getUInt());
         cloned->lodTextureDetailDistance->setValue(this->lodTextureDetailDistance->getReal());
         cloned->lodCollisionDistance->setValue(this->lodCollisionDistance->getReal());
+        cloned->craterDensity->setValue(this->craterDensity->getReal());
+        cloned->craterMaxRadius->setValue(this->craterMaxRadius->getReal());
+        cloned->craterMinRadius->setValue(this->craterMinRadius->getReal());
+        cloned->craterDepth->setValue(this->craterDepth->getReal());
+        cloned->craterSeed->setValue(this->craterSeed->getUInt());
 
         clonedGameObjectPtr->addComponent(cloned);
         cloned->setOwner(clonedGameObjectPtr);
@@ -529,6 +583,11 @@ namespace NOWA
         addProp(AttrLodChunksPerFrame(), "2", XMLConverter::ConvertString(doc, this->lodChunksPerFrame->getUInt()));
         addProp(AttrLodTextureDetailDistance(), "6", XMLConverter::ConvertString(doc, this->lodTextureDetailDistance->getReal()));
         addProp(AttrLodCollisionDistance(), "6", XMLConverter::ConvertString(doc, this->lodCollisionDistance->getReal()));
+        addProp(AttrCraterDensity(), "6", XMLConverter::ConvertString(doc, this->craterDensity->getReal()));
+        addProp(AttrCraterMaxRadius(), "6", XMLConverter::ConvertString(doc, this->craterMaxRadius->getReal()));
+        addProp(AttrCraterMinRadius(), "6", XMLConverter::ConvertString(doc, this->craterMinRadius->getReal()));
+        addProp(AttrCraterDepth(), "6", XMLConverter::ConvertString(doc, this->craterDepth->getReal()));
+        addProp(AttrCraterSeed(), "2", XMLConverter::ConvertString(doc, this->craterSeed->getUInt()));
 
         // Save the heavy geometry data to the binary sidecar
         this->savePlanetDataToFile();
@@ -637,6 +696,26 @@ namespace NOWA
         else if (AttrLodCollisionDistance() == attribute->getName())
         {
             this->setLodCollisionDistance(attribute->getReal());
+        }
+        else if (AttrCraterDensity() == attribute->getName())
+        {
+            this->setCraterDensity(attribute->getReal());
+        }
+        else if (AttrCraterMaxRadius() == attribute->getName())
+        {
+            this->setCraterMaxRadius(attribute->getReal());
+        }
+        else if (AttrCraterMinRadius() == attribute->getName())
+        {
+            this->setCraterMinRadius(attribute->getReal());
+        }
+        else if (AttrCraterDepth() == attribute->getName())
+        {
+            this->setCraterDepth(attribute->getReal());
+        }
+        else if (AttrCraterSeed() == attribute->getName())
+        {
+            this->setCraterSeed(attribute->getUInt());
         }
     }
 
@@ -1140,7 +1219,9 @@ namespace NOWA
 
         if (0u != this->blendTexSize->getUInt())
         {
-            datablockComp->setTextureDirectly(Ogre::PBSM_DETAIL_WEIGHT, this->planet->getBlendTex());
+            // While the LOD chunks are shown, they read the cube face atlas (their UV0 points into it)
+            Ogre::TextureGpu* weightTex = (true == this->lodAtlasBound && nullptr != this->lodAtlasTex) ? this->lodAtlasTex : this->planet->getBlendTex();
+            datablockComp->setTextureDirectly(Ogre::PBSM_DETAIL_WEIGHT, weightTex);
         }
 
         this->planet->getItem()->getSubItem(0)->setDatablock(pbsDb);
@@ -1708,7 +1789,7 @@ namespace NOWA
     {
         // Ray march against the LOD height function (planet-local, direction normalised).
         const Ogre::Real radius = this->lodRadius;
-        const Ogre::Real detail = std::fabs(this->lodDetailAmplitude->getReal());
+        const Ogre::Real detail = this->lodFineMargin();
         const Ogre::Real margin = detail * 2.0f + (this->lodHeightMax - this->lodHeightMin) * 0.25f + 5.0f;
         const Ogre::Real outerRadius = radius + this->lodHeightMax + margin;
         const Ogre::Real innerRadius = std::max(0.0f, radius + this->lodHeightMin - margin);
@@ -2148,6 +2229,9 @@ namespace NOWA
             this->lodHeightMax = std::max(this->lodHeightMax, this->lodCoarseHeights[i]);
         }
         this->lodRayCacheValid = false;
+
+        // Crater cells depend on the radius and the crater attributes
+        this->lodCraterRefreshParams();
     }
 
     Ogre::Real PlanetTerraComponent::lodCoarseHeight(const Ogre::Vector3& dir) const
@@ -2178,6 +2262,18 @@ namespace NOWA
         const std::vector<float>& heights = this->lodCoarseHeights;
         auto at = [&heights, segH, segV](int v, int h) -> float
         {
+            // Rows beyond a pole continue on the opposite meridian (theta + 180 degrees), so the
+            // interpolation runs straight over the pole instead of clamping (no cone/crease at the pole).
+            if (v < 0)
+            {
+                v = -v;
+                h += segH / 2;
+            }
+            else if (v > segV)
+            {
+                v = 2 * segV - v;
+                h += segH / 2;
+            }
             v = std::max(0, std::min(v, segV));
             h = ((h % segH) + segH) % segH; // column segH duplicates column 0
             return heights[static_cast<size_t>(v) * static_cast<size_t>(segH + 1) + static_cast<size_t>(h)];
@@ -2269,7 +2365,18 @@ namespace NOWA
             return 0.0f;
         }
         dir.normalise();
-        return this->lodCoarseHeight(dir) + this->lodDetailHeight(dir);
+        // Same craters as the finest chunks and the collision tiles
+        return this->lodCoarseHeight(dir) + this->lodDetailHeight(dir) + this->lodCraterHeight(dir, lodCraterMinRadius(this->lodFinestQuadMetres()));
+    }
+
+    Ogre::Real PlanetTerraComponent::lodFinestQuadMetres(void) const
+    {
+        return this->lodRadius * Ogre::Math::HALF_PI / static_cast<Ogre::Real>(1 << this->lodMaxDepth) / static_cast<Ogre::Real>(LOD_QUADS);
+    }
+
+    Ogre::Real PlanetTerraComponent::lodFineMargin(void) const
+    {
+        return std::fabs(this->lodDetailAmplitude->getReal()) + (true == this->craterLevels.empty() ? 0.0f : this->craterMaxExtent);
     }
 
     bool PlanetTerraComponent::sampleEditorSurfaceLocal(const Ogre::Vector3& dirLocal, Ogre::Vector3& outLocalPos) const
@@ -2357,10 +2464,14 @@ namespace NOWA
         this->lodRunning = true;
         this->lodTextureMode = true;
 
+        // Blend weight map as 6 cube faces for the chunks (clean poles, no seam). Bound once the chunks replace the 64x64 mesh.
+        this->lodBuildBlendAtlas();
+
         // UV set 1 of the chunks is in tiles of 'LOD Texture Tile Size': base + detail maps use it.
         PlanetTerra* p = this->planet;
         NOWA::GraphicsModule::RenderCommand renderCommand = [this, p]()
         {
+            this->lodCreateAtlasTextureInternal();
             if (nullptr == p->getItem())
             {
                 return;
@@ -2372,6 +2483,9 @@ namespace NOWA
             }
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PlanetTerraComponent::lodStart");
+        // Uploaded: the CPU copy of the atlas is not needed any more
+        this->lodAtlasData.clear();
+        this->lodAtlasData.shrink_to_fit();
 
         const Ogre::Real finestQuad = this->lodRadius * Ogre::Math::HALF_PI / static_cast<Ogre::Real>(1 << this->lodMaxDepth) / static_cast<Ogre::Real>(LOD_QUADS);
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[PlanetTerraComponent] LOD started for '" + this->gameObjectPtr->getName() + "' radius=" + Ogre::StringConverter::toString(this->lodRadius) +
@@ -2403,6 +2517,10 @@ namespace NOWA
         {
             this->lodDestroyAllInternal();
 
+            // Equirectangular blend map back for the 64x64 mesh, atlas away
+            this->lodBindBlendTextureInternal(false);
+            this->lodDestroyAtlasTextureInternal();
+
             if (nullptr != p && nullptr != p->getItem())
             {
                 p->getItem()->setVisible(goVisible);
@@ -2424,6 +2542,9 @@ namespace NOWA
         this->lodBatch = LodRenderBatch();
         this->lodCoarseHeights.clear();
         this->lodCoarseVisible = true;
+        this->lodAtlasFaceSize = 0;
+        this->lodAtlasData.clear();
+        this->lodAtlasData.shrink_to_fit();
 
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[PlanetTerraComponent] LOD stopped for '" + this->gameObjectPtr->getName() + "'.");
     }
@@ -2438,6 +2559,339 @@ namespace NOWA
         this->lodRefreshHeightSource();
         ++this->lodHeightVersion;
         this->lodSelectionRequested = true;
+    }
+
+    // =========================================================================
+    //  Craters (LOD height, moons): cells per cube face and size level
+    // =========================================================================
+
+    namespace
+    {
+        // Crater profile constants: rim reaches out to (1 + CRATER_RIM_WIDTH) * radius, nothing beyond.
+        constexpr float CRATER_RIM_WIDTH = 0.7f;
+        constexpr float CRATER_INFLUENCE = 1.0f + CRATER_RIM_WIDTH;
+        constexpr float CRATER_RIM_STEEPNESS = 0.42f;
+        constexpr float CRATER_SMOOTHNESS = 0.15f;
+        // Smallest arc length per face parameter unit, relative to the face centre (equal-angle map incl. a bit beyond the edge).
+        constexpr float CRATER_MIN_METRIC = 0.6f;
+        constexpr int CRATER_MAX_LEVELS = 12;
+
+        inline uint32_t craterMix(uint32_t h)
+        {
+            h ^= h >> 16;
+            h *= 0x85ebca6bu;
+            h ^= h >> 13;
+            h *= 0xc2b2ae35u;
+            h ^= h >> 16;
+            return h;
+        }
+
+        inline float craterRandom(uint32_t& state)
+        {
+            state = craterMix(state + 0x9e3779b9u);
+            return static_cast<float>(state >> 8) * (1.0f / 16777216.0f);
+        }
+    }
+
+    Ogre::Real PlanetTerraComponent::lodCraterProfile(Ogre::Real x, Ogre::Real floorHeight, Ogre::Real peakHeight)
+    {
+        // Bowl (x^2 - 1) with a flat floor, raised rim falling off to 0 at CRATER_INFLUENCE, optional central peak.
+        // x = distance / crater radius, result in units of the crater depth.
+        if (x >= CRATER_INFLUENCE)
+        {
+            return 0.0f;
+        }
+
+        const Ogre::Real cavity = x * x - 1.0f;
+        const Ogre::Real rimX = x - CRATER_INFLUENCE;
+        const Ogre::Real rim = CRATER_RIM_STEEPNESS * rimX * rimX;
+
+        // Polynomial smooth max (floor) and smooth min (rim)
+        const Ogre::Real k = CRATER_SMOOTHNESS;
+        Ogre::Real h = Ogre::Math::Clamp(0.5f + 0.5f * (cavity - floorHeight) / k, 0.0f, 1.0f);
+        const Ogre::Real bowl = floorHeight + (cavity - floorHeight) * h + k * h * (1.0f - h);
+        h = Ogre::Math::Clamp(0.5f + 0.5f * (rim - bowl) / k, 0.0f, 1.0f);
+        Ogre::Real shape = rim + (bowl - rim) * h - k * h * (1.0f - h);
+
+        if (peakHeight > 0.0f)
+        {
+            const Ogre::Real q = x / 0.3f;
+            if (q < 1.0f)
+            {
+                const Ogre::Real w = 1.0f - q * q;
+                shape += peakHeight * w * w;
+            }
+        }
+        return shape;
+    }
+
+    void PlanetTerraComponent::lodCraterRefreshParams(void)
+    {
+        this->craterLevels.clear();
+        this->craterMaxInfluence = 0.0f;
+        this->craterMaxExtent = 0.0f;
+
+        const Ogre::Real density = this->craterDensity->getReal();
+        const Ogre::Real maxRadius = this->craterMaxRadius->getReal();
+        const Ogre::Real minRadius = std::max(0.5f, std::min(this->craterMinRadius->getReal(), maxRadius));
+        if (density <= 0.0f || this->lodRadius <= 0.0f || maxRadius <= 0.0f)
+        {
+            return;
+        }
+
+        this->craterDensityValue = Ogre::Math::Clamp(density, 0.0f, 1.0f);
+        this->craterDepthValue = this->craterDepth->getReal();
+
+        const unsigned int seedAttribute = this->craterSeed->getUInt();
+        const uint32_t baseSeed = static_cast<uint32_t>(this->gameObjectPtr->getId() & 0xFFFFFFFFul);
+        this->craterSeedValue = craterMix(baseSeed ^ craterMix(seedAttribute * 0x27d4eb2du + 0x165667b1u));
+
+        // One level per halving of the radius. The cells tile a cube face exactly (integer count per edge),
+        // the largest crater of a level reaches at most 0.6 cells, so 3x3 cells around a sample find every crater.
+        const Ogre::Real faceMetres = this->lodRadius * Ogre::Math::PI * 0.25f; // arc length per face parameter unit at the face centre
+        int previousCells = 0;
+        Ogre::Real levelRadius = maxRadius;
+        while (levelRadius >= minRadius * 0.999f && static_cast<int>(this->craterLevels.size()) < CRATER_MAX_LEVELS)
+        {
+            int cells = std::max(1, static_cast<int>(std::lround(2.0f * faceMetres * CRATER_MIN_METRIC / (CRATER_INFLUENCE * levelRadius))));
+            cells = std::max(cells, previousCells + 1);
+            if (cells > (1 << 20))
+            {
+                break;
+            }
+            previousCells = cells;
+
+            CraterLevel level;
+            level.cells = cells;
+            level.cellSize = 2.0f / static_cast<Ogre::Real>(cells);
+            level.maxRadius = level.cellSize * faceMetres * CRATER_MIN_METRIC / CRATER_INFLUENCE;
+            this->craterLevels.push_back(level);
+            levelRadius *= 0.5f;
+        }
+
+        const size_t levelCount = this->craterLevels.size();
+        for (size_t i = 0u; i < levelCount; ++i)
+        {
+            // 1 = biggest level (shallower, flat floor, central peaks), 0 = smallest level (simple bowls)
+            this->craterLevels[i].sizeFactor = levelCount > 1u ? 1.0f - static_cast<Ogre::Real>(i) / static_cast<Ogre::Real>(levelCount - 1u) : 1.0f;
+        }
+        if (levelCount > 0u)
+        {
+            this->craterMaxInfluence = this->craterLevels[0].maxRadius * CRATER_INFLUENCE;
+            // Deepest bowls of all levels stacked (no point can be lower or higher than this sum)
+            Ogre::Real extent = 0.0f;
+            for (const CraterLevel& level : this->craterLevels)
+            {
+                extent += level.maxRadius * this->craterDepthValue * 1.2f * (1.0f - 0.25f * level.sizeFactor);
+            }
+            this->craterMaxExtent = extent + 1.0f;
+        }
+    }
+
+    bool PlanetTerraComponent::lodCraterMakeInstance(int face, int levelIndex, int x, int y, Ogre::Real minRadius, CraterInstance& out, Ogre::Real& outS, Ogre::Real& outT) const
+    {
+        // Everything of a crater comes from the hash of its cell: the same crater for every sample, chunk and collision tile.
+        const CraterLevel& level = this->craterLevels[static_cast<size_t>(levelIndex)];
+        uint32_t state = craterMix(this->craterSeedValue ^ (static_cast<uint32_t>(x) * 0x8da6b343u) ^ (static_cast<uint32_t>(y) * 0xd8163841u) ^ (static_cast<uint32_t>(face * 32 + levelIndex) * 0xcb1ab31fu));
+        // Small craters a bit rarer than big ones, so the big basins stay readable
+        if (craterRandom(state) >= this->craterDensityValue * (0.6f + 0.4f * level.sizeFactor))
+        {
+            return false;
+        }
+
+        outS = -1.0f + (static_cast<Ogre::Real>(x) + craterRandom(state)) * level.cellSize;
+        outT = -1.0f + (static_cast<Ogre::Real>(y) + craterRandom(state)) * level.cellSize;
+        const Ogre::Real radius = level.maxRadius * (0.5f + 0.5f * craterRandom(state));
+        if (radius < minRadius)
+        {
+            return false;
+        }
+
+        const Ogre::Real depthVariation = 0.75f + 0.45f * craterRandom(state);
+        const Ogre::Real floorHeight = -0.9f + 0.5f * level.sizeFactor + 0.1f * craterRandom(state);
+        const Ogre::Real peakRoll = craterRandom(state);
+        const Ogre::Real peakVariation = craterRandom(state);
+
+        out.radius = radius;
+        out.influenceSq = radius * CRATER_INFLUENCE * radius * CRATER_INFLUENCE;
+        // Big craters are relatively shallower (depth/diameter of real complex craters drops)
+        out.depth = radius * this->craterDepthValue * depthVariation * (1.0f - 0.25f * level.sizeFactor);
+        out.floorHeight = floorHeight;
+        out.peakHeight = (level.sizeFactor > 0.6f && peakRoll < 0.75f) ? 0.25f + 0.2f * peakVariation : 0.0f;
+        return true;
+    }
+
+    Ogre::Real PlanetTerraComponent::lodCraterContribution(const Ogre::Vector3& point, const CraterInstance& crater)
+    {
+        const Ogre::Real distanceSq = point.squaredDistance(crater.center);
+        if (distanceSq >= crater.influenceSq)
+        {
+            return 0.0f;
+        }
+        return lodCraterProfile(std::sqrt(distanceSq) / crater.radius, crater.floorHeight, crater.peakHeight) * crater.depth;
+    }
+
+    Ogre::Real PlanetTerraComponent::lodCraterMinRadius(Ogre::Real quadMetres)
+    {
+        // Craters narrower than ~3 quads would only alias on that chunk level
+        return quadMetres * 1.5f;
+    }
+
+    Ogre::Real PlanetTerraComponent::lodCraterHeight(const Ogre::Vector3& dir, Ogre::Real minRadius) const
+    {
+        if (true == this->craterLevels.empty())
+        {
+            return 0.0f;
+        }
+
+        const Ogre::Real faceMetres = this->lodRadius * Ogre::Math::PI * 0.25f;
+        const Ogre::Real metricMetres = faceMetres * CRATER_MIN_METRIC;
+        const Ogre::Vector3 point = dir * this->lodRadius;
+        Ogre::Real height = 0.0f;
+
+        // A crater belongs to the face its centre lies on. Near an edge the neighbour faces are asked too
+        // (coordinates extended beyond the face), so craters run seamlessly over the cube edges.
+        for (int face = 0; face < 6; ++face)
+        {
+            const Ogre::Real major = dir.dotProduct(LOD_FACE_AXIS[face]);
+            if (major <= 1e-4f)
+            {
+                continue;
+            }
+            const Ogre::Real s = std::atan(dir.dotProduct(LOD_FACE_U[face]) / major) * (4.0f / Ogre::Math::PI);
+            const Ogre::Real t = std::atan(dir.dotProduct(LOD_FACE_V[face]) / major) * (4.0f / Ogre::Math::PI);
+
+            for (size_t levelIndex = 0u; levelIndex < this->craterLevels.size(); ++levelIndex)
+            {
+                const CraterLevel& level = this->craterLevels[levelIndex];
+                if (level.maxRadius < minRadius)
+                {
+                    break;
+                }
+                const Ogre::Real margin = level.maxRadius * CRATER_INFLUENCE / metricMetres;
+                if (std::fabs(s) > 1.0f + margin || std::fabs(t) > 1.0f + margin)
+                {
+                    continue;
+                }
+
+                const int cellX = static_cast<int>(std::floor((s + 1.0f) / level.cellSize));
+                const int cellY = static_cast<int>(std::floor((t + 1.0f) / level.cellSize));
+                for (int y = std::max(0, cellY - 1); y <= std::min(level.cells - 1, cellY + 1); ++y)
+                {
+                    for (int x = std::max(0, cellX - 1); x <= std::min(level.cells - 1, cellX + 1); ++x)
+                    {
+                        CraterInstance crater;
+                        Ogre::Real cs = 0.0f;
+                        Ogre::Real ct = 0.0f;
+                        if (false == this->lodCraterMakeInstance(face, static_cast<int>(levelIndex), x, y, minRadius, crater, cs, ct))
+                        {
+                            continue;
+                        }
+                        // Conservative early out in face parameters before the exact distance
+                        const Ogre::Real reach = crater.radius * CRATER_INFLUENCE / metricMetres;
+                        if ((cs - s) * (cs - s) + (ct - t) * (ct - t) >= reach * reach)
+                        {
+                            continue;
+                        }
+                        crater.center = lodFaceToDirection(face, cs, ct) * this->lodRadius;
+                        height += lodCraterContribution(point, crater);
+                    }
+                }
+            }
+        }
+        return height;
+    }
+
+    void PlanetTerraComponent::lodCraterGather(const Ogre::Vector3* borderDirs, size_t borderCount, Ogre::Real minRadius, std::vector<CraterInstance>& outCraters) const
+    {
+        // All craters that can touch the region enclosed by borderDirs (a chunk or collision tile), in the same
+        // order as lodCraterHeight visits them. The bounds of the region in face parameters come from its border.
+        outCraters.clear();
+        if (true == this->craterLevels.empty() || nullptr == borderDirs || 0u == borderCount)
+        {
+            return;
+        }
+
+        const Ogre::Real metricMetres = this->lodRadius * Ogre::Math::PI * 0.25f * CRATER_MIN_METRIC;
+
+        for (int face = 0; face < 6; ++face)
+        {
+            Ogre::Real minS = std::numeric_limits<Ogre::Real>::max();
+            Ogre::Real maxS = -std::numeric_limits<Ogre::Real>::max();
+            Ogre::Real minT = std::numeric_limits<Ogre::Real>::max();
+            Ogre::Real maxT = -std::numeric_limits<Ogre::Real>::max();
+            bool any = false;
+            for (size_t i = 0u; i < borderCount; ++i)
+            {
+                const Ogre::Vector3& dir = borderDirs[i];
+                const Ogre::Real major = dir.dotProduct(LOD_FACE_AXIS[face]);
+                if (major <= 1e-4f)
+                {
+                    continue;
+                }
+                const Ogre::Real s = std::atan(dir.dotProduct(LOD_FACE_U[face]) / major) * (4.0f / Ogre::Math::PI);
+                const Ogre::Real t = std::atan(dir.dotProduct(LOD_FACE_V[face]) / major) * (4.0f / Ogre::Math::PI);
+                minS = std::min(minS, s);
+                maxS = std::max(maxS, s);
+                minT = std::min(minT, t);
+                maxT = std::max(maxT, t);
+                any = true;
+            }
+            if (false == any)
+            {
+                continue;
+            }
+
+            for (size_t levelIndex = 0u; levelIndex < this->craterLevels.size(); ++levelIndex)
+            {
+                const CraterLevel& level = this->craterLevels[levelIndex];
+                if (level.maxRadius < minRadius)
+                {
+                    break;
+                }
+                const Ogre::Real margin = level.maxRadius * CRATER_INFLUENCE / metricMetres;
+                if (minS > 1.0f + margin || maxS < -1.0f - margin || minT > 1.0f + margin || maxT < -1.0f - margin)
+                {
+                    continue;
+                }
+
+                const int x0 = std::max(0, static_cast<int>(std::floor((minS - margin + 1.0f) / level.cellSize)));
+                const int x1 = std::min(level.cells - 1, static_cast<int>(std::floor((maxS + margin + 1.0f) / level.cellSize)));
+                const int y0 = std::max(0, static_cast<int>(std::floor((minT - margin + 1.0f) / level.cellSize)));
+                const int y1 = std::min(level.cells - 1, static_cast<int>(std::floor((maxT + margin + 1.0f) / level.cellSize)));
+                for (int y = y0; y <= y1; ++y)
+                {
+                    for (int x = x0; x <= x1; ++x)
+                    {
+                        CraterInstance crater;
+                        Ogre::Real cs = 0.0f;
+                        Ogre::Real ct = 0.0f;
+                        if (false == this->lodCraterMakeInstance(face, static_cast<int>(levelIndex), x, y, minRadius, crater, cs, ct))
+                        {
+                            continue;
+                        }
+                        const Ogre::Real reach = crater.radius * CRATER_INFLUENCE / metricMetres;
+                        if (cs + reach < minS || cs - reach > maxS || ct + reach < minT || ct - reach > maxT)
+                        {
+                            continue;
+                        }
+                        crater.center = lodFaceToDirection(face, cs, ct) * this->lodRadius;
+                        outCraters.push_back(crater);
+                    }
+                }
+            }
+        }
+    }
+
+    Ogre::Real PlanetTerraComponent::lodCraterHeightFromList(const Ogre::Vector3& dir, const std::vector<CraterInstance>& craters) const
+    {
+        const Ogre::Vector3 point = dir * this->lodRadius;
+        Ogre::Real height = 0.0f;
+        for (const CraterInstance& crater : craters)
+        {
+            height += lodCraterContribution(point, crater);
+        }
+        return height;
     }
 
     void PlanetTerraComponent::lodSelectNode(int face, int level, int x, int y, const Ogre::Vector3& cameraLocal, std::vector<std::pair<Ogre::Real, uint64_t>>& outLeaves, std::unordered_set<uint64_t>& outSplit) const
@@ -2540,7 +2994,11 @@ namespace NOWA
         const Ogre::Real quadMetres = radius * Ogre::Math::HALF_PI / static_cast<Ogre::Real>(n) / static_cast<Ogre::Real>(LOD_QUADS);
 
         // Skirt: border ring pulled down, hides the cracks between neighbours of different levels
-        const Ogre::Real skirtDepth = std::max(1.0f, quadMetres * 3.0f + std::fabs(this->lodDetailAmplitude->getReal()) * 2.0f);
+        // Craters narrower than ~3 quads are left out on this level (they would only alias). A finer neighbour
+        // shows them, so the skirt also covers the depth of the left out craters.
+        const Ogre::Real chunkCraterMinRadius = lodCraterMinRadius(quadMetres);
+        const Ogre::Real craterSkirt = true == this->craterLevels.empty() ? 0.0f : chunkCraterMinRadius * this->craterDepthValue * 2.0f;
+        const Ogre::Real skirtDepth = std::max(1.0f, quadMetres * 3.0f + std::fabs(this->lodDetailAmplitude->getReal()) * 2.0f + craterSkirt);
 
         // Texture tiling: near chunks use 'Texture Tile Size'. Chunks with a longer edge than 'Texture Detail Distance'
         // (= far away, coarse levels) double the tile size per level, so no fine tiling grid shows from a distance.
@@ -2560,54 +3018,82 @@ namespace NOWA
         std::vector<Ogre::Vector3> positions(gridCount);
         std::vector<Ogre::Vector3> dirs(gridCount);
         std::vector<float> heights(gridCount);
+        std::vector<Ogre::Vector3> borderDirs;
+        borderDirs.reserve(4u * static_cast<size_t>(LOD_GRID));
         for (int j = -1; j <= LOD_QUADS + 1; ++j)
         {
             for (int i = -1; i <= LOD_QUADS + 1; ++i)
             {
                 const Ogre::Real s = s0 + static_cast<Ogre::Real>(i) * ds;
                 const Ogre::Real t = t0 + static_cast<Ogre::Real>(j) * ds;
-                const Ogre::Vector3 dir = lodFaceToDirection(face, s, t);
-                const Ogre::Real h = this->lodCoarseHeight(dir) + this->lodDetailHeight(dir);
                 const size_t g = static_cast<size_t>(j + 1) * static_cast<size_t>(LOD_GRID) + static_cast<size_t>(i + 1);
-                dirs[g] = dir;
-                heights[g] = h;
-                positions[g] = dir * (radius + h);
+                dirs[g] = lodFaceToDirection(face, s, t);
+                if (-1 == i || -1 == j || LOD_QUADS + 1 == i || LOD_QUADS + 1 == j)
+                {
+                    borderDirs.push_back(dirs[g]);
+                }
             }
+        }
+
+        // Craters touching this chunk, collected once (instead of searching the crater cells per vertex)
+        std::vector<CraterInstance> craters;
+        this->lodCraterGather(borderDirs.data(), borderDirs.size(), chunkCraterMinRadius, craters);
+
+        for (size_t g = 0u; g < gridCount; ++g)
+        {
+            const Ogre::Vector3& dir = dirs[g];
+            const Ogre::Real h = this->lodCoarseHeight(dir) + this->lodDetailHeight(dir) + this->lodCraterHeightFromList(dir, craters);
+            heights[g] = h;
+            positions[g] = dir * (radius + h);
         }
         auto gi = [](int i, int j) -> size_t
         {
             return static_cast<size_t>(j + 1) * static_cast<size_t>(LOD_GRID) + static_cast<size_t>(i + 1);
         };
 
-        // Equirectangular UV0 (blend weight map + paint brush, same as PlanetTerra). A chunk that
-        // crosses the u = 0/1 seam gets u + 1 on the low side, the blend texture wraps.
         const size_t innerCount = static_cast<size_t>(LOD_VERTS) * static_cast<size_t>(LOD_VERTS);
         std::vector<Ogre::Vector2> uv0(innerCount);
-        Ogre::Real minU = 2.0f;
-        Ogre::Real maxU = -1.0f;
-        for (int j = 0; j <= LOD_QUADS; ++j)
+        if (this->lodAtlasFaceSize > 0)
         {
-            for (int i = 0; i <= LOD_QUADS; ++i)
+            // UV0 into the cube face blend atlas: straight per face, no pole, no seam
+            for (int j = 0; j <= LOD_QUADS; ++j)
             {
-                const Ogre::Vector3& d = dirs[gi(i, j)];
-                Ogre::Real u = std::atan2(d.z, d.x) / Ogre::Math::TWO_PI;
-                if (u < 0.0f)
+                for (int i = 0; i <= LOD_QUADS; ++i)
                 {
-                    u += 1.0f;
+                    uv0[static_cast<size_t>(j) * LOD_VERTS + static_cast<size_t>(i)] = this->lodAtlasUv(face, s0 + static_cast<Ogre::Real>(i) * ds, t0 + static_cast<Ogre::Real>(j) * ds);
                 }
-                const Ogre::Real v = std::acos(Ogre::Math::Clamp(d.y, -1.0f, 1.0f)) / Ogre::Math::PI;
-                uv0[static_cast<size_t>(j) * LOD_VERTS + static_cast<size_t>(i)] = Ogre::Vector2(u, v);
-                minU = std::min(minU, u);
-                maxU = std::max(maxU, u);
             }
         }
-        if (maxU - minU > 0.5f)
+        else
         {
-            for (Ogre::Vector2& uv : uv0)
+            // No blend map: equirectangular UV0 as PlanetTerra. A chunk that
+            // crosses the u = 0/1 seam gets u + 1 on the low side, the blend texture wraps.
+            Ogre::Real minU = 2.0f;
+            Ogre::Real maxU = -1.0f;
+            for (int j = 0; j <= LOD_QUADS; ++j)
             {
-                if (uv.x < 0.5f)
+                for (int i = 0; i <= LOD_QUADS; ++i)
                 {
-                    uv.x += 1.0f;
+                    const Ogre::Vector3& d = dirs[gi(i, j)];
+                    Ogre::Real u = std::atan2(d.z, d.x) / Ogre::Math::TWO_PI;
+                    if (u < 0.0f)
+                    {
+                        u += 1.0f;
+                    }
+                    const Ogre::Real v = std::acos(Ogre::Math::Clamp(d.y, -1.0f, 1.0f)) / Ogre::Math::PI;
+                    uv0[static_cast<size_t>(j) * LOD_VERTS + static_cast<size_t>(i)] = Ogre::Vector2(u, v);
+                    minU = std::min(minU, u);
+                    maxU = std::max(maxU, u);
+                }
+            }
+            if (maxU - minU > 0.5f)
+            {
+                for (Ogre::Vector2& uv : uv0)
+                {
+                    if (uv.x < 0.5f)
+                    {
+                        uv.x += 1.0f;
+                    }
                 }
             }
         }
@@ -2879,6 +3365,210 @@ namespace NOWA
         {
             chunkItem->setQueryFlags(sourceItem->getQueryFlags());
         }
+    }
+
+    // =========================================================================
+    //  Blend weight atlas (6 cube faces) for the LOD chunks
+    // =========================================================================
+
+    namespace
+    {
+        // Atlas texel -> equirectangular sample position, shared by all planets with the same sizes (logic thread only)
+        struct BlendAtlasLookup
+        {
+            int equirectSize = 0;
+            int faceSize = 0;
+            std::vector<float> coords; // x, y in equirect texels (texel centre = integer), per atlas texel
+        };
+
+        const BlendAtlasLookup& getBlendAtlasLookup(int equirectSize, int faceSize, int atlasWidth, int atlasHeight, Ogre::Vector3 (*faceToDirection)(int, Ogre::Real, Ogre::Real))
+        {
+            static BlendAtlasLookup lookup;
+            if (lookup.equirectSize == equirectSize && lookup.faceSize == faceSize && false == lookup.coords.empty())
+            {
+                return lookup;
+            }
+
+            lookup.equirectSize = equirectSize;
+            lookup.faceSize = faceSize;
+            lookup.coords.assign(static_cast<size_t>(atlasWidth) * static_cast<size_t>(atlasHeight) * 2u, 0.0f);
+
+            const int tile = faceSize + 2;
+            const Ogre::Real size = static_cast<Ogre::Real>(equirectSize);
+            for (int face = 0; face < 6; ++face)
+            {
+                const int tileX = face % 3;
+                const int tileY = face / 3;
+                for (int y = 0; y < tile; ++y)
+                {
+                    // Border texels (y = 0, y = tile - 1) lie just beyond the face, so bilinear filtering at the face edge is correct
+                    const Ogre::Real t = (static_cast<Ogre::Real>(y - 1) + 0.5f) / static_cast<Ogre::Real>(faceSize) * 2.0f - 1.0f;
+                    for (int x = 0; x < tile; ++x)
+                    {
+                        const Ogre::Real s = (static_cast<Ogre::Real>(x - 1) + 0.5f) / static_cast<Ogre::Real>(faceSize) * 2.0f - 1.0f;
+                        const Ogre::Vector3 dir = faceToDirection(face, s, t);
+
+                        // Same mapping as PlanetTerra (paint brush, UV0 of the 64x64 mesh): u = theta / 2pi, v = phi / pi
+                        Ogre::Real u = std::atan2(dir.z, dir.x) / Ogre::Math::TWO_PI;
+                        if (u < 0.0f)
+                        {
+                            u += 1.0f;
+                        }
+                        const Ogre::Real v = std::acos(Ogre::Math::Clamp(dir.y, -1.0f, 1.0f)) / Ogre::Math::PI;
+
+                        const size_t index = (static_cast<size_t>(tileY * tile + y) * static_cast<size_t>(atlasWidth) + static_cast<size_t>(tileX * tile + x)) * 2u;
+                        lookup.coords[index] = u * size - 0.5f;
+                        lookup.coords[index + 1u] = v * size - 0.5f;
+                    }
+                }
+            }
+            return lookup;
+        }
+    }
+
+    bool PlanetTerraComponent::lodBuildBlendAtlas(void)
+    {
+        this->lodAtlasFaceSize = 0;
+        this->lodAtlasWidth = 0;
+        this->lodAtlasHeight = 0;
+        this->lodAtlasData.clear();
+
+        if (nullptr == this->planet || nullptr == this->planet->getBlendTex() || 0u == this->blendTexSize->getUInt())
+        {
+            return false;
+        }
+
+        const int size = this->planet->getBlendTexSize();
+        const std::vector<uint8_t> blend = this->planet->getBlendDataCopy();
+        if (size < 8 || blend.size() < static_cast<size_t>(size) * static_cast<size_t>(size) * 4u)
+        {
+            return false;
+        }
+
+        // A face covers 90 degrees: size / 4 texels keep the equator resolution of the equirectangular map
+        const int faceSize = std::max(16, size / 4);
+        const int tile = faceSize + 2;
+        const int width = tile * 3;
+        const int height = tile * 2;
+
+        const BlendAtlasLookup& lookup = getBlendAtlasLookup(size, faceSize, width, height, &PlanetTerraComponent::lodFaceToDirection);
+
+        this->lodAtlasData.resize(static_cast<size_t>(width) * static_cast<size_t>(height) * 4u);
+        const size_t texelCount = static_cast<size_t>(width) * static_cast<size_t>(height);
+        for (size_t i = 0u; i < texelCount; ++i)
+        {
+            const float fx = lookup.coords[i * 2u];
+            const float fy = Ogre::Math::Clamp(lookup.coords[i * 2u + 1u], 0.0f, static_cast<float>(size - 1));
+            const int x0 = static_cast<int>(std::floor(fx));
+            const int y0 = static_cast<int>(std::floor(fy));
+            const float tx = fx - static_cast<float>(x0);
+            const float ty = fy - static_cast<float>(y0);
+            // u wraps around (theta), v is clamped at the poles
+            const int xa = ((x0 % size) + size) % size;
+            const int xb = (xa + 1) % size;
+            const int ya = std::min(y0, size - 1);
+            const int yb = std::min(y0 + 1, size - 1);
+
+            const uint8_t* p00 = &blend[(static_cast<size_t>(ya) * static_cast<size_t>(size) + static_cast<size_t>(xa)) * 4u];
+            const uint8_t* p10 = &blend[(static_cast<size_t>(ya) * static_cast<size_t>(size) + static_cast<size_t>(xb)) * 4u];
+            const uint8_t* p01 = &blend[(static_cast<size_t>(yb) * static_cast<size_t>(size) + static_cast<size_t>(xa)) * 4u];
+            const uint8_t* p11 = &blend[(static_cast<size_t>(yb) * static_cast<size_t>(size) + static_cast<size_t>(xb)) * 4u];
+            uint8_t* out = &this->lodAtlasData[i * 4u];
+            for (int channel = 0; channel < 4; ++channel)
+            {
+                const float top = static_cast<float>(p00[channel]) + (static_cast<float>(p10[channel]) - static_cast<float>(p00[channel])) * tx;
+                const float bottom = static_cast<float>(p01[channel]) + (static_cast<float>(p11[channel]) - static_cast<float>(p01[channel])) * tx;
+                out[channel] = static_cast<uint8_t>(Ogre::Math::Clamp(top + (bottom - top) * ty + 0.5f, 0.0f, 255.0f));
+            }
+        }
+
+        this->lodAtlasFaceSize = faceSize;
+        this->lodAtlasWidth = width;
+        this->lodAtlasHeight = height;
+        return true;
+    }
+
+    Ogre::Vector2 PlanetTerraComponent::lodAtlasUv(int face, Ogre::Real s, Ogre::Real t) const
+    {
+        // Texel k of a face has its centre at s = (k + 0.5) / faceSize * 2 - 1, behind a 1 texel border
+        const Ogre::Real faceSize = static_cast<Ogre::Real>(this->lodAtlasFaceSize);
+        const Ogre::Real tile = faceSize + 2.0f;
+        const Ogre::Real px = static_cast<Ogre::Real>(face % 3) * tile + 1.0f + (s + 1.0f) * 0.5f * faceSize;
+        const Ogre::Real py = static_cast<Ogre::Real>(face / 3) * tile + 1.0f + (t + 1.0f) * 0.5f * faceSize;
+        return Ogre::Vector2(px / static_cast<Ogre::Real>(this->lodAtlasWidth), py / static_cast<Ogre::Real>(this->lodAtlasHeight));
+    }
+
+    void PlanetTerraComponent::lodCreateAtlasTextureInternal(void)
+    {
+        // Render thread (lodStart)
+        this->lodDestroyAtlasTextureInternal();
+        if (this->lodAtlasFaceSize <= 0 || true == this->lodAtlasData.empty())
+        {
+            return;
+        }
+
+        Ogre::TextureGpuManager* textureManager = this->gameObjectPtr->getSceneManager()->getDestinationRenderSystem()->getTextureGpuManager();
+        const Ogre::uint32 width = static_cast<Ogre::uint32>(this->lodAtlasWidth);
+        const Ogre::uint32 height = static_cast<Ogre::uint32>(this->lodAtlasHeight);
+
+        // Same setup as PlanetTerra::createBlendWeightTexture (format, flags, immediate residency)
+        this->lodAtlasTex = textureManager->createTexture(this->gameObjectPtr->getName() + "_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()) + "_blendAtlas", Ogre::GpuPageOutStrategy::SaveToSystemRam,
+            Ogre::TextureFlags::RenderToTexture, Ogre::TextureTypes::Type2D);
+        this->lodAtlasTex->setResolution(width, height);
+        this->lodAtlasTex->setPixelFormat(Ogre::PFG_RGBA8_UNORM_SRGB);
+        this->lodAtlasTex->_transitionTo(Ogre::GpuResidency::Resident, reinterpret_cast<Ogre::uint8*>(0));
+        this->lodAtlasTex->_setNextResidencyStatus(Ogre::GpuResidency::Resident);
+
+        Ogre::StagingTexture* staging = textureManager->getStagingTexture(width, height, 1u, 1u, Ogre::PFG_RGBA8_UNORM_SRGB);
+        staging->startMapRegion();
+        Ogre::TextureBox box = staging->mapRegion(width, height, 1u, 1u, Ogre::PFG_RGBA8_UNORM_SRGB);
+        const size_t rowBytes = static_cast<size_t>(width) * 4u;
+        for (Ogre::uint32 y = 0u; y < height; ++y)
+        {
+            memcpy(box.at(0u, y, 0u), &this->lodAtlasData[static_cast<size_t>(y) * rowBytes], rowBytes);
+        }
+        staging->stopMapRegion();
+        staging->upload(box, this->lodAtlasTex, 0u);
+        textureManager->removeStagingTexture(staging);
+    }
+
+    void PlanetTerraComponent::lodDestroyAtlasTextureInternal(void)
+    {
+        // Render thread
+        if (nullptr == this->lodAtlasTex)
+        {
+            return;
+        }
+        if (true == this->lodAtlasBound)
+        {
+            this->lodBindBlendTextureInternal(false);
+        }
+        Ogre::TextureGpuManager* textureManager = this->gameObjectPtr->getSceneManager()->getDestinationRenderSystem()->getTextureGpuManager();
+        textureManager->destroyTexture(this->lodAtlasTex);
+        this->lodAtlasTex = nullptr;
+        this->lodAtlasBound = false;
+    }
+
+    void PlanetTerraComponent::lodBindBlendTextureInternal(bool useAtlas)
+    {
+        // Render thread: detail weight map of the shared (cloned) datablock of the 64x64 item and the chunks
+        this->lodAtlasBound = true == useAtlas && nullptr != this->lodAtlasTex;
+        if (nullptr == this->planet || nullptr == this->planet->getItem() || nullptr == this->planet->getBlendTex() || 0u == this->blendTexSize->getUInt())
+        {
+            return;
+        }
+        Ogre::HlmsPbsDatablock* pbsDb = dynamic_cast<Ogre::HlmsPbsDatablock*>(this->planet->getItem()->getSubItem(0)->getDatablock());
+        if (nullptr == pbsDb)
+        {
+            return;
+        }
+        // Never touch the shared template (see wireBlendTextureToPbsDatablockInternal)
+        const Ogre::String* dbName = pbsDb->getNameStr();
+        if (nullptr == dbName || dbName->find("__") == Ogre::String::npos)
+        {
+            return;
+        }
+        pbsDb->setTexture(Ogre::PBSM_DETAIL_WEIGHT, true == this->lodAtlasBound ? this->lodAtlasTex : this->planet->getBlendTex());
     }
 
     void PlanetTerraComponent::lodApplyTextureSetupInternal(Ogre::HlmsPbsDatablock* pbsDb)
@@ -3281,6 +3971,13 @@ namespace NOWA
                     coarseItem->setVisible(coarseVisible);
                 }
 
+                // Chunks shown (coarse mesh covered) -> cube face atlas, else the equirectangular map of the 64x64 mesh
+                const bool useAtlas = false == coarseShouldBeVisible && nullptr != this->lodAtlasTex;
+                if (useAtlas != this->lodAtlasBound)
+                {
+                    this->lodBindBlendTextureInternal(useAtlas);
+                }
+
                 if (true == work.syncProperties)
                 {
                     for (const LodChunkGpuPtr& gpu : this->lodRenderChunks)
@@ -3365,6 +4062,76 @@ namespace NOWA
     Ogre::Real PlanetTerraComponent::getLodDetailWavelength(void) const
     {
         return this->lodDetailWavelength->getReal();
+    }
+
+    void PlanetTerraComponent::setCraterDensity(Ogre::Real density)
+    {
+        this->craterDensity->setValue(Ogre::Math::Clamp(density, 0.0f, 1.0f));
+        if (true == this->lodRunning)
+        {
+            this->lodInvalidateAll();
+        }
+    }
+
+    Ogre::Real PlanetTerraComponent::getCraterDensity(void) const
+    {
+        return this->craterDensity->getReal();
+    }
+
+    void PlanetTerraComponent::setCraterMaxRadius(Ogre::Real maxRadius)
+    {
+        this->craterMaxRadius->setValue(Ogre::Math::Clamp(maxRadius, 2.0f, 5000.0f));
+        if (true == this->lodRunning)
+        {
+            this->lodInvalidateAll();
+        }
+    }
+
+    Ogre::Real PlanetTerraComponent::getCraterMaxRadius(void) const
+    {
+        return this->craterMaxRadius->getReal();
+    }
+
+    void PlanetTerraComponent::setCraterMinRadius(Ogre::Real minRadius)
+    {
+        this->craterMinRadius->setValue(Ogre::Math::Clamp(minRadius, 0.5f, 1000.0f));
+        if (true == this->lodRunning)
+        {
+            this->lodInvalidateAll();
+        }
+    }
+
+    Ogre::Real PlanetTerraComponent::getCraterMinRadius(void) const
+    {
+        return this->craterMinRadius->getReal();
+    }
+
+    void PlanetTerraComponent::setCraterDepth(Ogre::Real depth)
+    {
+        this->craterDepth->setValue(Ogre::Math::Clamp(depth, 0.05f, 1.0f));
+        if (true == this->lodRunning)
+        {
+            this->lodInvalidateAll();
+        }
+    }
+
+    Ogre::Real PlanetTerraComponent::getCraterDepth(void) const
+    {
+        return this->craterDepth->getReal();
+    }
+
+    void PlanetTerraComponent::setCraterSeed(unsigned int seed)
+    {
+        this->craterSeed->setValue(seed);
+        if (true == this->lodRunning)
+        {
+            this->lodInvalidateAll();
+        }
+    }
+
+    unsigned int PlanetTerraComponent::getCraterSeed(void) const
+    {
+        return this->craterSeed->getUInt();
     }
 
     void PlanetTerraComponent::setLodTextureTileSize(Ogre::Real tileSize)
@@ -3490,7 +4257,7 @@ namespace NOWA
 
         const Ogre::Real radius = this->lodRadius;
         // Below everything the detail noise and the smooth interpolation can do around a vertex
-        const Ogre::Real margin = std::fabs(this->lodDetailAmplitude->getReal()) + 2.0f;
+        const Ogre::Real margin = this->lodFineMargin() + 2.0f;
         auto at = [&heights, segH, segV](int v, int h) -> float
         {
             v = std::max(0, std::min(v, segV));
@@ -3770,19 +4537,35 @@ namespace NOWA
         const Ogre::Real t0 = -1.0f + 2.0f * static_cast<Ogre::Real>(y) / static_cast<Ogre::Real>(n);
         const Ogre::Real ds = 2.0f / static_cast<Ogre::Real>(n) / static_cast<Ogre::Real>(LOD_QUADS);
 
-        // Exactly the vertices of the visible chunk of this key
-        std::vector<float> vertices;
-        vertices.reserve(static_cast<size_t>(LOD_VERTS) * LOD_VERTS * 3u);
+        // Exactly the vertices of the visible chunk of this key (same craters: same level -> same crater min radius)
+        const Ogre::Real quadMetres = radius * Ogre::Math::HALF_PI / static_cast<Ogre::Real>(n) / static_cast<Ogre::Real>(LOD_QUADS);
+        std::vector<Ogre::Vector3> dirs;
+        dirs.reserve(static_cast<size_t>(LOD_VERTS) * LOD_VERTS);
+        std::vector<Ogre::Vector3> borderDirs;
+        borderDirs.reserve(4u * static_cast<size_t>(LOD_VERTS));
         for (int j = 0; j <= LOD_QUADS; ++j)
         {
             for (int i = 0; i <= LOD_QUADS; ++i)
             {
-                const Ogre::Vector3 dir = lodFaceToDirection(face, s0 + static_cast<Ogre::Real>(i) * ds, t0 + static_cast<Ogre::Real>(j) * ds);
-                const Ogre::Vector3 position = dir * (radius + this->lodCoarseHeight(dir) + this->lodDetailHeight(dir));
-                vertices.push_back(position.x);
-                vertices.push_back(position.y);
-                vertices.push_back(position.z);
+                dirs.push_back(lodFaceToDirection(face, s0 + static_cast<Ogre::Real>(i) * ds, t0 + static_cast<Ogre::Real>(j) * ds));
+                if (0 == i || 0 == j || LOD_QUADS == i || LOD_QUADS == j)
+                {
+                    borderDirs.push_back(dirs.back());
+                }
             }
+        }
+
+        std::vector<CraterInstance> craters;
+        this->lodCraterGather(borderDirs.data(), borderDirs.size(), lodCraterMinRadius(quadMetres), craters);
+
+        std::vector<float> vertices;
+        vertices.reserve(static_cast<size_t>(LOD_VERTS) * LOD_VERTS * 3u);
+        for (const Ogre::Vector3& dir : dirs)
+        {
+            const Ogre::Vector3 position = dir * (radius + this->lodCoarseHeight(dir) + this->lodDetailHeight(dir) + this->lodCraterHeightFromList(dir, craters));
+            vertices.push_back(position.x);
+            vertices.push_back(position.y);
+            vertices.push_back(position.z);
         }
 
         std::vector<int> indices;
@@ -4257,7 +5040,7 @@ namespace NOWA
         // the margin covers the fine detail noise and the coarse shape between the samples.
         const int tilesPerEdge = this->shoreTexelsPerFace / SHORE_TILE_TEXELS;
         const size_t tileCount = 6u * static_cast<size_t>(tilesPerEdge) * static_cast<size_t>(tilesPerEdge);
-        const Ogre::Real detailMargin = 2.0f * std::fabs(this->lodDetailAmplitude->getReal()) + 4.0f;
+        const Ogre::Real detailMargin = 2.0f * this->lodFineMargin() + 4.0f;
         const Ogre::Real lowerLimit = -(this->shoreMaxDepth + 1.0f);
         const Ogre::Real tileStep = 2.0f / static_cast<Ogre::Real>(tilesPerEdge);
 

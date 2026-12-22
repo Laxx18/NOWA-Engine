@@ -3637,6 +3637,7 @@ namespace NOWA
         duckWalkSavedChainInfluence(1.0f),
         duckWalkSavedOutsideInfluence(0.0f),
         duckWalkSavedOverlaySpeed(1.0f),
+        duckWalkArmed(false),
         hasPhysicsPlayerControllerComponent(false),
         acceleration(0.5f),
         accelerationTimer(0.0f),
@@ -3652,6 +3653,7 @@ namespace NOWA
         plannedSaltoUsed(false),
         airTimer(0.0f),
         slopeJumpTimer(0.0f),
+        iceJumpDownhill(Ogre::Vector3::ZERO),
         jumpAnimationLockTimer(0.0f),
         currentRequestedAnimId(NOWA::AnimationBlenderV2::ANIM_NONE),
         duckKeyWasDown(false),
@@ -3767,6 +3769,8 @@ namespace NOWA
         this->duckSlideDirection = Ogre::Vector3::ZERO;
         this->groundedOnce = false;
         this->duckedOnce = false;
+        this->duckWalkArmed = false;
+        this->iceJumpDownhill = Ogre::Vector3::ZERO;
         this->stopDuckWalkOverlay();
         this->isAttacking = false;
         this->isOnRope = false;
@@ -4107,7 +4111,20 @@ namespace NOWA
         // Then only the up key (and a jump, see below) stands him up.
         // Attention: deliberately NOT 'inAir'. Shrinking the collision hull lifts the body off the ground for a moment, so the state
         // briefly believes the player is airborne - that is what made the duck flicker and let the jump animation cut in.
-        const bool duckWalkEnabled = this->playerController->getDuckWalkSpeed() > 0.0f && true == this->playerController->getIsFor2D();
+        // Lax 2026-12-22: the crouched walk caught the player in the middle of a run - the analog stick a little below the horizontal while
+        // running (or the duck key held through a jump) ducked him, and the held sideways key then kept him crouched at 'Duck Walk Speed':
+        // he was braked hard, at a gap he seemed to be pulled back. Now the crouched walk is only armed once the player is ducked WITHOUT a
+        // sideways key (ducked first, then walked, like under the log piles of Level42). Ducking while a sideways key is held is the old
+        // behaviour again: the sideways key stands him up and he runs on at full speed.
+        if (false == this->duckedOnce)
+        {
+            this->duckWalkArmed = false;
+        }
+        else if (false == movingLeft && false == movingRight)
+        {
+            this->duckWalkArmed = true;
+        }
+        const bool duckWalkEnabled = this->playerController->getDuckWalkSpeed() > 0.0f && true == this->playerController->getIsFor2D() && true == this->duckWalkArmed;
         if (true == this->duckedOnce && (true == movingUp || (false == duckWalkEnabled && (true == movingLeft || true == movingRight))))
         {
             this->setDucked(false);
@@ -5339,8 +5356,14 @@ namespace NOWA
 
         // Attention: a jump from the ice must keep its vertical speed. The slide below sets the vertical velocity to zero while it carries the
         // player down, which would swallow the jump right after the take off.
+        //
+        // Lax 2026-12-22: jumping again and again carried the player up any slippery slope, because the slope rule only worked on the ground
+        // and the air control walked him a bit uphill in every flight. Now the downhill direction of the slope is remembered (iceJumpDownhill)
+        // as long as he stands on it, and kept for the whole flight of a jump from it: jumping is allowed, but the uphill part of the movement
+        // is dropped until he lands on ground that is not a slippery slope.
         bool onSlipperySlope = false;
-        if (true == onSlipperyGround && this->slopeJumpTimer <= 0.0f)
+        bool slipperySlopeBelow = false;
+        if (true == onSlipperyGround)
         {
             Ogre::Vector3 iceNormal = this->playerController->getNormal();
             if (iceNormal.squaredLength() > 0.0001f)
@@ -5349,15 +5372,41 @@ namespace NOWA
                 const Ogre::Real iceNormalDotUp = iceNormal.dotProduct(upDir);
                 if (iceNormalDotUp > 0.5f && iceNormalDotUp < iceMinSteepness)
                 {
-                    onSlipperySlope = true;
+                    slipperySlopeBelow = true;
 
                     // The horizontal part of the ground normal points downhill. A walk against it is a walk uphill and gets no grip.
-                    const Ogre::Vector3 downhillFlat = iceNormal - upDir * iceNormalDotUp;
-                    if (downhillFlat.squaredLength() > 0.0001f && directionMove.dotProduct(downhillFlat) < 0.0f)
+                    Ogre::Vector3 downhillFlat = iceNormal - upDir * iceNormalDotUp;
+                    if (downhillFlat.squaredLength() > 0.0001f)
                     {
-                        directionMove = Ogre::Vector3::ZERO;
+                        downhillFlat.normalise();
+                        this->iceJumpDownhill = downhillFlat;
+                    }
+
+                    if (this->slopeJumpTimer <= 0.0f)
+                    {
+                        onSlipperySlope = true;
+                        if (directionMove.dotProduct(downhillFlat) < 0.0f)
+                        {
+                            directionMove = Ogre::Vector3::ZERO;
+                        }
                     }
                 }
+            }
+        }
+
+        // Landed on other ground (normal ground or flat ice): the uphill lock of the last slippery slope is over.
+        if (false == slipperySlopeBelow && true == slideGrounded && this->slopeJumpTimer <= 0.0f)
+        {
+            this->iceJumpDownhill = Ogre::Vector3::ZERO;
+        }
+
+        // On the slippery slope and in the flight of a jump from it: no uphill movement, the downhill and the sideways part stay.
+        if (false == this->iceJumpDownhill.isZeroLength())
+        {
+            const Ogre::Real uphillPart = directionMove.dotProduct(this->iceJumpDownhill);
+            if (uphillPart < 0.0f)
+            {
+                directionMove -= this->iceJumpDownhill * uphillPart;
             }
         }
 

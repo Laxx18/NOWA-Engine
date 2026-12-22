@@ -6658,8 +6658,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0.4 0.9 0.4"/>
-					<property type="9" name="OffsetPosition" data="0 0.7 0"/>
+					<property type="9" name="CollisionSize" data="0.4 0.75 0.4"/>
+					<property type="9" name="OffsetPosition" data="0 0.775 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 90"/>
 					<property type="6" name="Mass" data="60"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>

@@ -302,6 +302,26 @@ namespace NOWA
         void setLodChunksPerFrame(unsigned int chunksPerFrame);
         unsigned int getLodChunksPerFrame(void) const;
 
+        // Craters (moons): share of the crater cells that hold a crater, 0 = no craters. Only on the LOD surface (while simulating).
+        void setCraterDensity(Ogre::Real density);
+        Ogre::Real getCraterDensity(void) const;
+
+        // Radius of the biggest craters in metres. Each smaller size level halves the radius.
+        void setCraterMaxRadius(Ogre::Real maxRadius);
+        Ogre::Real getCraterMaxRadius(void) const;
+
+        // Radius of the smallest craters in metres (chunks also skip craters narrower than ~3 of their quads).
+        void setCraterMinRadius(Ogre::Real minRadius);
+        Ogre::Real getCraterMinRadius(void) const;
+
+        // Crater depth relative to its radius (big craters automatically a bit shallower).
+        void setCraterDepth(Ogre::Real depth);
+        Ogre::Real getCraterDepth(void) const;
+
+        // Seed of the crater layout, mixed with the game object id. Change it to get other craters.
+        void setCraterSeed(unsigned int seed);
+        unsigned int getCraterSeed(void) const;
+
         // True while the chunk LOD is running and its height function is ready (only while simulating).
         bool isLodActive(void) const;
 
@@ -473,6 +493,26 @@ namespace NOWA
         {
             return "LOD Collision Distance";
         }
+        static Ogre::String AttrCraterDensity()
+        {
+            return "Crater Density";
+        }
+        static Ogre::String AttrCraterMaxRadius()
+        {
+            return "Crater Max Radius";
+        }
+        static Ogre::String AttrCraterMinRadius()
+        {
+            return "Crater Min Radius";
+        }
+        static Ogre::String AttrCraterDepth()
+        {
+            return "Crater Depth";
+        }
+        static Ogre::String AttrCraterSeed()
+        {
+            return "Crater Seed";
+        }
 
         static Ogre::String ActionBakeMesh()
         {
@@ -593,6 +633,46 @@ namespace NOWA
         Ogre::Real lodCoarseHeight(const Ogre::Vector3& dir) const;
         Ogre::Real lodDetailHeight(const Ogre::Vector3& dir) const;
         Ogre::Real lodNoise3D(Ogre::Real x, Ogre::Real y, Ogre::Real z) const;
+        // Edge length of a quad at the finest LOD level in metres
+        Ogre::Real lodFinestQuadMetres(void) const;
+        // How far detail noise + craters can move the surface away from the coarse shape (bounds, skirts, base hull)
+        Ogre::Real lodFineMargin(void) const;
+
+        // Craters: one crater at most per cell of a cube face grid, one grid per size level (radius halves per level).
+        // Everything of a crater comes from the hash of its cell, so chunks, collision tiles and samples agree.
+        struct CraterLevel
+        {
+            int cells = 1;                // cells per face edge
+            Ogre::Real cellSize = 2.0f;   // in face parameters (face = -1..1)
+            Ogre::Real maxRadius = 0.0f;  // metres
+            Ogre::Real sizeFactor = 1.0f; // 1 = biggest level, 0 = smallest
+        };
+        struct CraterInstance
+        {
+            Ogre::Vector3 center = Ogre::Vector3::ZERO; // planet-local, on the base sphere
+            Ogre::Real radius = 1.0f;
+            Ogre::Real influenceSq = 0.0f;
+            Ogre::Real depth = 0.0f;
+            Ogre::Real floorHeight = -0.5f;
+            Ogre::Real peakHeight = 0.0f;
+        };
+        void lodCraterRefreshParams(void);
+        bool lodCraterMakeInstance(int face, int levelIndex, int x, int y, Ogre::Real minRadius, CraterInstance& out, Ogre::Real& outS, Ogre::Real& outT) const;
+        Ogre::Real lodCraterHeight(const Ogre::Vector3& dir, Ogre::Real minRadius) const;
+        void lodCraterGather(const Ogre::Vector3* borderDirs, size_t borderCount, Ogre::Real minRadius, std::vector<CraterInstance>& outCraters) const;
+        Ogre::Real lodCraterHeightFromList(const Ogre::Vector3& dir, const std::vector<CraterInstance>& craters) const;
+        static Ogre::Real lodCraterProfile(Ogre::Real x, Ogre::Real floorHeight, Ogre::Real peakHeight);
+        static Ogre::Real lodCraterContribution(const Ogre::Vector3& point, const CraterInstance& crater);
+        static Ogre::Real lodCraterMinRadius(Ogre::Real quadMetres);
+
+        // Blend weight map as 6 cube faces (3 x 2 atlas, 1 texel border per face) while the LOD runs:
+        // the equirectangular map is only resampled, so the poles show no pinch/swirl and no u-seam on the chunks.
+        // Built on the logic thread in lodStart, uploaded/bound on the render thread.
+        bool lodBuildBlendAtlas(void);
+        Ogre::Vector2 lodAtlasUv(int face, Ogre::Real s, Ogre::Real t) const;
+        void lodCreateAtlasTextureInternal(void);
+        void lodDestroyAtlasTextureInternal(void);
+        void lodBindBlendTextureInternal(bool useAtlas);
 
         void lodSelectNode(int face, int level, int x, int y, const Ogre::Vector3& cameraLocal, std::vector<std::pair<Ogre::Real, uint64_t>>& outLeaves, std::unordered_set<uint64_t>& outSplit) const;
         bool lodCover(uint64_t key, std::vector<uint64_t>& outRender) const;
@@ -684,6 +764,27 @@ namespace NOWA
         Variant* lodChunksPerFrame = nullptr;
         Variant* lodTextureDetailDistance = nullptr;
         Variant* lodCollisionDistance = nullptr;
+        Variant* craterDensity = nullptr;
+        Variant* craterMaxRadius = nullptr;
+        Variant* craterMinRadius = nullptr;
+        Variant* craterDepth = nullptr;
+        Variant* craterSeed = nullptr;
+
+        // Crater parameters cached for the height function (logic thread, refreshed with the LOD height source)
+        std::vector<CraterLevel> craterLevels;
+        Ogre::Real craterDensityValue = 0.0f;
+        Ogre::Real craterDepthValue = 0.35f;
+        Ogre::Real craterMaxInfluence = 0.0f;
+        Ogre::Real craterMaxExtent = 0.0f;
+        uint32_t craterSeedValue = 0u;
+
+        // Cube face blend atlas (see lodBuildBlendAtlas)
+        int lodAtlasFaceSize = 0; // logic thread: > 0 = chunk UV0 points into the atlas
+        int lodAtlasWidth = 0;
+        int lodAtlasHeight = 0;
+        std::vector<uint8_t> lodAtlasData;       // RGBA8, handed to the render thread in lodStart
+        Ogre::TextureGpu* lodAtlasTex = nullptr; // render thread
+        bool lodAtlasBound = false;              // render thread: atlas is the detail weight map right now
 
         // LOD state (logic thread unless noted)
         bool lodRunning = false;     // between lodStart and lodStop

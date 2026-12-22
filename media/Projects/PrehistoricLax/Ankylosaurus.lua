@@ -71,6 +71,8 @@ local hitsUntilCounter = 1;
 -- The blow of the CounterState: "swipe" (Attack_2) or "spin" (Attack_3), and whether it has landed already.
 local counterKind = "swipe";
 local counterStruck = false;
+-- True once the forward jump of the bite (Attack_1, FrontAttackState) has started, see lungeAtPlayer.
+local lungeStarted = false;
 -- True while the CounterState runs (own flag, the AiLuaComponent only reports state names).
 local isCountering = false;
 -- Seconds until the next Attack_1 is allowed.
@@ -268,9 +270,11 @@ local function isPlayerInFront()
 end
 
 -- The ram of Attack_1: hits only in front of the head (the side it looks to), also a jumping player within reach.
+-- Lax 2026-12-22: Lax got hurt 20-30 cm in front of its snout. The blow now only lands within frontHitReachX (snout + the half width of
+-- the player), the start of the attack (isPlayerInFront, frontReachX) is farther away: the forward jump (lungeAtPlayer) closes the gap.
 local function strikeWithHead()
     local delta = player:getPosition() - anky:getPosition();
-    if (delta.x * facingSign <= 0 or math.abs(delta.x) > ANKYLOSAURUS.frontReachX or math.abs(delta.y) > ANKYLOSAURUS.frontReachY) then
+    if (delta.x * facingSign <= 0 or math.abs(delta.x) > ANKYLOSAURUS.frontHitReachX or math.abs(delta.y) > ANKYLOSAURUS.frontReachY) then
         do return end;
     end
     local eventData = {};
@@ -289,6 +293,29 @@ local function hasGroundAhead(sign)
     local from = position + Vector3(sign * ANKYLOSAURUS.chargeLookAheadX, 0.5, 0);
     local to = position + Vector3(sign * ANKYLOSAURUS.chargeLookAheadX, -1.5, 0);
     return false == isSegmentFree(from, to);
+end
+
+-- The bite jumps at the player (Lax 2026-12-22): from lungeStartTime until the impact it hops (lungeUp, once) and runs at him, so its snout
+-- reaches him at frontImpactTime. It stops at lungeStopX from him (no pushing into him) and at the edge of its platform.
+local function lungeAtPlayer(delta)
+    local velocity = physicsComponent:getVelocity();
+    local verticalSpeed = math.min(velocity.y, 0);
+    if (false == lungeStarted) then
+        lungeStarted = true;
+        verticalSpeed = ANKYLOSAURUS.lungeUp;
+        physicsComponent:setVerticalLatchFree();
+    elseif (velocity.y > 0) then
+        -- Keeps the hop, drive would cut it off.
+        verticalSpeed = velocity.y;
+    end
+
+    local speed = 0;
+    local gap = math.abs(delta.x) - ANKYLOSAURUS.lungeStopX;
+    if (gap > 0 and delta.x * facingSign > 0 and true == hasGroundAhead(facingSign)) then
+        local timeLeft = math.max(ANKYLOSAURUS.frontImpactTime - phaseTimer, 0.05);
+        speed = math.min(gap / timeLeft, ANKYLOSAURUS.lungeMaxSpeed);
+    end
+    physicsComponent:applyRequiredForceForVelocity(Vector3(facingSign * speed, verticalSpeed, 0));
 end
 
 -- A wall in front of its head.
@@ -761,6 +788,7 @@ FrontAttackState["enter"] = function(gameObject)
     isCountering = true;
     phaseTimer = 0;
     counterStruck = false;
+    lungeStarted = false;
     stopWalking();
     blendAnimation(AnimationBlender.ANIM_ATTACK_1, false, 0.1);
 end
@@ -770,8 +798,12 @@ FrontAttackState["execute"] = function(gameObject, dt)
         do return end;
     end
 
-    drive(0);
     phaseTimer = phaseTimer + dt;
+    if (false == counterStruck and phaseTimer >= ANKYLOSAURUS.lungeStartTime) then
+        lungeAtPlayer(player:getPosition() - anky:getPosition());
+    else
+        drive(0);
+    end
     if (false == counterStruck and phaseTimer >= ANKYLOSAURUS.frontImpactTime) then
         counterStruck = true;
         strikeWithHead();

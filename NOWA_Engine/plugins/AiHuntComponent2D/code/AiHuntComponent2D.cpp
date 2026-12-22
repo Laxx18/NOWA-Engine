@@ -850,13 +850,22 @@ namespace NOWA
                 this->playAnimation(AnimationBlenderV2::ANIM_FALL);
             }
         }
-        else if (0 != direction)
-        {
-            this->playAnimation(AnimationBlenderV2::ANIM_RUN);
-        }
         else
         {
-            this->playAnimation(AnimationBlenderV2::ANIM_IDLE_1);
+            // Lax 2026-12-22: crocodiles below the player (he stood above them) ran on the spot: the direction was set, but a wall, the
+            // ledge in front or the player above held them, and the run clip followed the wanted direction, not the real movement. Now the
+            // real speed in x decides (previousX = position of the last frame), with a gap between the two limits so it does not flicker.
+            const Ogre::Real idleBelowSpeed = 0.15f;
+            const Ogre::Real runAboveSpeed = 0.5f;
+            const Ogre::Real realSpeedX = (dt > 0.0f) ? Ogre::Math::Abs(position.x - this->previousX) / dt : 0.0f;
+            if (0 == direction || realSpeedX < idleBelowSpeed)
+            {
+                this->playAnimation(AnimationBlenderV2::ANIM_IDLE_1);
+            }
+            else if (realSpeedX > runAboveSpeed)
+            {
+                this->playAnimation(AnimationBlenderV2::ANIM_RUN);
+            }
         }
 
         this->previousX = position.x;

@@ -1,6 +1,54 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <scene formatVersion="1.1.0" generator="NOWA-Engine">
 	<nodes>
+		<node name="HelmetLampLight" id="538417142">
+			<position x="-1000" y="-1000" z="-7"/>
+			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="DummyItem" meshFile="LightSpot.mesh" castShadows="false" visible="true">
+				<subitem index="0" datablockName="WhiteLine"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1574199090"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="true"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="WhiteLine"/>
+					<property type="7" name="ComponentLightSpotComponent" data="LightSpotComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="9" name="Diffuse" data="1 0.9 0.6"/>
+					<property type="9" name="Specular" data="1 0.9 0.6"/>
+					<property type="6" name="PowerScale" data="0"/>
+					<property type="7" name="AttenuationMode" data="Radius"/>
+					<property type="6" name="AttenuationRange" data="16"/>
+					<property type="6" name="AttenuationConstant" data="1"/>
+					<property type="6" name="AttenuationLinear" data="0"/>
+					<property type="6" name="AttenuationQuadratic" data="0"/>
+					<property type="6" name="AttenuationRadius" data="12"/>
+					<property type="6" name="AttenuationLumThreshold" data="0.00192"/>
+					<property type="12" name="CastShadows" data="false"/>
+					<property type="9" name="Size" data="35 70 1"/>
+					<property type="6" name="NearClipDistance" data="0.1"/>
+					<property type="12" name="ShowDummyEntity" data="false"/>
+				</userData>
+			</item>
+		</node>
 		<node name="DivingGogglesWorn" id="1462282418">
 			<position x="22.4848" y="13.1957" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
@@ -32,7 +80,7 @@
 			</item>
 		</node>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="2.35321" y="97.0793" z="-7"/>
+			<position x="2" y="45.994" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">
@@ -3352,7 +3400,7 @@
 					<property type="7" name="ButtonSkin" data="WoodButton"/>
 					<property type="7" name="EditBoxSkin" data="WoodEditBox"/>
 					<property type="7" name="PanelSkin" data="WoodWindow"/>
-					<property type="2" name="MarkerCount" data="20"/>
+					<property type="2" name="MarkerCount" data="21"/>
 					<property type="7" name="MarkerType0" data="SavePoint"/>
 					<property type="7" name="MarkerTarget0" data="Level3:4153605686"/>
 					<property type="7" name="MarkerLabel0" data="Save Point Level3"/>
@@ -3413,11 +3461,14 @@
 					<property type="7" name="MarkerType19" data="SavePoint"/>
 					<property type="7" name="MarkerTarget19" data="Level42:1842420001"/>
 					<property type="7" name="MarkerLabel19" data="Save Point Level42"/>
+					<property type="7" name="MarkerType20" data="SavePoint"/>
+					<property type="7" name="MarkerTarget20" data="Level41:1841410001"/>
+					<property type="7" name="MarkerLabel20" data="Save Point Level41"/>
 				</userData>
 			</item>
 		</node>
 		<node name="WeaponSword" id="3742026882">
-			<position x="2.825" y="103.383" z="-23.4355"/>
+			<position x="2.472" y="52.2977" z="-23.4355"/>
 			<rotation qw="0.910991" qx="0.0655257" qy="0.333658" qz="-0.233398"/>
 			<scale x="1.35" y="1.35" z="1.35"/>
 			<item name="WeaponSword" meshFile="monster_item_sword_02.mesh" castShadows="true" visible="false">
@@ -3578,7 +3629,7 @@
 			</item>
 		</node>
 		<node name="WeaponStick" id="3232914531">
-			<position x="2.62321" y="97.5163" z="-6.61724"/>
+			<position x="2.27" y="46.431" z="-6.61724"/>
 			<rotation qw="0.385486" qx="-0.124096" qy="0.890299" qz="-0.208251"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
@@ -3857,54 +3908,6 @@
 					<property type="12" name="DistanceVolume" data="false"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
-				</userData>
-			</item>
-		</node>
-		<node name="HelmetLampLight" id="538417142">
-			<position x="-1000" y="-1000" z="-7"/>
-			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="DummyItem" meshFile="LightSpot.mesh" castShadows="false" visible="true">
-				<subitem index="0" datablockName="WhiteLine"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1574199090"/>
-					<property type="7" name="Category" data="Default"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="0 0 -1"/>
-					<property type="12" name="Global" data="true"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="WhiteLine"/>
-					<property type="7" name="ComponentLightSpotComponent" data="LightSpotComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="9" name="Diffuse" data="1 0.9 0.6"/>
-					<property type="9" name="Specular" data="1 0.9 0.6"/>
-					<property type="6" name="PowerScale" data="0"/>
-					<property type="7" name="AttenuationMode" data="Radius"/>
-					<property type="6" name="AttenuationRange" data="16"/>
-					<property type="6" name="AttenuationConstant" data="1"/>
-					<property type="6" name="AttenuationLinear" data="0"/>
-					<property type="6" name="AttenuationQuadratic" data="0"/>
-					<property type="6" name="AttenuationRadius" data="12"/>
-					<property type="6" name="AttenuationLumThreshold" data="0.00192"/>
-					<property type="12" name="CastShadows" data="false"/>
-					<property type="9" name="Size" data="35 70 1"/>
-					<property type="6" name="NearClipDistance" data="0.1"/>
-					<property type="12" name="ShowDummyEntity" data="false"/>
 				</userData>
 			</item>
 		</node>

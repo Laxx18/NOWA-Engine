@@ -20,6 +20,12 @@ module("Brachiosaurus", package.seeall);
 --              only hits a player in the air, so the third jump in a row is punished, landing and waiting is safe. The recover is over.
 --   Dead       plays Die and is deleted after deathDeleteDelay. It drops out of the collision at once (the player got stuck on it).
 --
+-- Lax 2026-12-22: it was boring, the player jumped up and hit its head three times without it ever attacking. Now:
+--   - a blow OUTSIDE the recover window is answered at once (counter): a player in the air gets the head toss, one on the ground a short
+--     warning (counterTelegraphTime) and the next attack. No flinch then.
+--   - a player in the air in front of its head (headToss zone) while it follows gets the head toss too (airTossCooldown between two).
+--   So the free blows are only in the recover after its own attack.
+--
 -- Body (Lax 2026-12-07): PhysicsRagDollComponentV2 in the state "Animation" with Brachiosaurus.rag. The body itself is a box (trunk and
 -- legs), neck, head and tail are kinematic capsules that FOLLOW the animation. Formerly a compound hull: its head box stayed up while the
 -- head went down in an attack, the player hit it in the air above the head. Not "PartialRagdolling": that hands the bones to the physics.
@@ -167,6 +173,17 @@ local function changeState(state)
     dino.ai:changeState(state);
 end
 
+local function isPlayerAirborne()
+    return nil ~= _G.isPlayerAirborne and true == _G.isPlayerAirborne();
+end
+
+-- The player is in the zone of the head toss (in front of its head, above its feet).
+local function isPlayerInTossZone()
+    local front, dy = playerRelative();
+    local toss = config.headToss;
+    return front >= toss.frontMin and front <= toss.frontMax and dy >= toss.minDy and dy <= toss.maxDy;
+end
+
 local function isBusy()
     return true == dino.isDead or dino.flinchTimer > 0;
 end
@@ -289,6 +306,14 @@ FollowState["execute"] = function(gameObject, dt)
         do return end;
     end
 
+    -- Lax 2026-12-22: the player jumps at its head: it tosses the head up at him.
+    if (dino.airTossCooldown <= 0 and true == isPlayerAirborne() and true == isPlayerInTossZone()) then
+        drive(0);
+        setStepSound(false);
+        changeState(HeadTossState);
+        do return end;
+    end
+
     -- Close enough and the pause after the last attack is over: the warning.
     if (front <= config.attackDistance and dino.attackCooldown <= 0 and dy < config.attackMaxDy) then
         drive(0);
@@ -336,7 +361,10 @@ TelegraphState["execute"] = function(gameObject, dt)
         do return end;
     end
     drive(0);
-    if (dino.stateTime >= config.telegraphTime) then
+    -- A counter (see onEnemyHit) warns shorter.
+    local telegraphTime = dino.telegraphTime or config.telegraphTime;
+    if (dino.stateTime >= telegraphTime) then
+        dino.telegraphTime = nil;
         changeState(AttackState);
     end
 end
@@ -451,6 +479,7 @@ HeadTossState["execute"] = function(gameObject, dt)
 
     if (dino.stateTime >= toss.time) then
         dino.attackCooldown = config.attackCooldown;
+        dino.airTossCooldown = config.airTossCooldown;
         changeState(FollowState);
     end
 end
@@ -476,6 +505,8 @@ local function resetDino()
     dino.facingDir = 1;
     dino.attackCounter = 0;
     dino.attackCooldown = 0;
+    dino.airTossCooldown = 0;
+    dino.telegraphTime = nil;
     dino.flinchTimer = 0;
     dino.turnTimer = 0;
     dino.idleTimer = 0;
@@ -600,9 +631,27 @@ Brachiosaurus["onEnemyHit"] = function(eventData)
         changeState(FollowState);
     end
 
-    -- During an attack or the head toss it does not flinch (the attack would be cut off and the window comes anyway).
-    if (STATE_ATTACK == dino.state or STATE_HEAD_TOSS == dino.state) then
+    -- During an attack, the head toss or the warning it does not flinch (the attack would be cut off and the window comes anyway; a blow
+    -- in the warning must not restart it, else quick blows would hold it off forever).
+    if (STATE_ATTACK == dino.state or STATE_HEAD_TOSS == dino.state or STATE_TELEGRAPH == dino.state) then
         do return end;
+    end
+
+    -- Lax 2026-12-22: a blow outside the recover window is answered at once, if the player is in front of it (behind it, it flinches and
+    -- turns as before). In the air: the head toss. On the ground: a short warning, then its next attack.
+    if (STATE_RECOVER ~= dino.state) then
+        local front = playerRelative();
+        if (front >= -config.turnBehindDistance) then
+            dino.flinchTimer = 0;
+            dino.turnTimer = 0;
+            if (true == isPlayerAirborne() and true == isPlayerInTossZone()) then
+                changeState(HeadTossState);
+            else
+                dino.telegraphTime = config.counterTelegraphTime;
+                changeState(TelegraphState);
+            end
+            do return end;
+        end
     end
 
     -- Anti-air: the antiAirAfter-th blow on its head in this recover, it tosses its head instead of flinching.
@@ -675,6 +724,9 @@ Brachiosaurus["update"] = function(dt)
     dino.stateTime = dino.stateTime + dt;
     if (dino.attackCooldown > 0) then
         dino.attackCooldown = dino.attackCooldown - dt;
+    end
+    if (dino.airTossCooldown > 0) then
+        dino.airTossCooldown = dino.airTossCooldown - dt;
     end
 
     -- The twitch of a landed hit: the state waits.

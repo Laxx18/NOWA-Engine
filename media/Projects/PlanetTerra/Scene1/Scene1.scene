@@ -2040,6 +2040,11 @@
 					<property type="2" name="LOD Chunks Per Frame" data="4"/>
 					<property type="6" name="LOD Texture Detail Distance" data="40"/>
 					<property type="6" name="LOD Collision Distance" data="120"/>
+					<property type="6" name="Crater Density" data="0.55"/>
+					<property type="6" name="Crater Max Radius" data="100"/>
+					<property type="6" name="Crater Min Radius" data="4"/>
+					<property type="6" name="Crater Depth" data="0.35"/>
+					<property type="2" name="Crater Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2370,6 +2375,11 @@
 					<property type="2" name="LOD Chunks Per Frame" data="4"/>
 					<property type="6" name="LOD Texture Detail Distance" data="40"/>
 					<property type="6" name="LOD Collision Distance" data="120"/>
+					<property type="6" name="Crater Density" data="0.6"/>
+					<property type="6" name="Crater Max Radius" data="120"/>
+					<property type="6" name="Crater Min Radius" data="4"/>
+					<property type="6" name="Crater Depth" data="0.35"/>
+					<property type="2" name="Crater Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2494,6 +2504,11 @@
 					<property type="2" name="LOD Chunks Per Frame" data="4"/>
 					<property type="6" name="LOD Texture Detail Distance" data="40"/>
 					<property type="6" name="LOD Collision Distance" data="120"/>
+					<property type="6" name="Crater Density" data="0.7"/>
+					<property type="6" name="Crater Max Radius" data="90"/>
+					<property type="6" name="Crater Min Radius" data="4"/>
+					<property type="6" name="Crater Depth" data="0.35"/>
+					<property type="2" name="Crater Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2618,6 +2633,11 @@
 					<property type="2" name="LOD Chunks Per Frame" data="4"/>
 					<property type="6" name="LOD Texture Detail Distance" data="40"/>
 					<property type="6" name="LOD Collision Distance" data="120"/>
+					<property type="6" name="Crater Density" data="0.5"/>
+					<property type="6" name="Crater Max Radius" data="140"/>
+					<property type="6" name="Crater Min Radius" data="4"/>
+					<property type="6" name="Crater Depth" data="0.35"/>
+					<property type="2" name="Crater Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2998,6 +3018,11 @@
 					<property type="2" name="LOD Chunks Per Frame" data="4"/>
 					<property type="6" name="LOD Texture Detail Distance" data="40"/>
 					<property type="6" name="LOD Collision Distance" data="120"/>
+					<property type="6" name="Crater Density" data="0.65"/>
+					<property type="6" name="Crater Max Radius" data="110"/>
+					<property type="6" name="Crater Min Radius" data="4"/>
+					<property type="6" name="Crater Depth" data="0.35"/>
+					<property type="2" name="Crater Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -3122,6 +3147,11 @@
 					<property type="2" name="LOD Chunks Per Frame" data="4"/>
 					<property type="6" name="LOD Texture Detail Distance" data="40"/>
 					<property type="6" name="LOD Collision Distance" data="120"/>
+					<property type="6" name="Crater Density" data="0.6"/>
+					<property type="6" name="Crater Max Radius" data="130"/>
+					<property type="6" name="Crater Min Radius" data="4"/>
+					<property type="6" name="Crater Depth" data="0.35"/>
+					<property type="2" name="Crater Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -3246,6 +3276,11 @@
 					<property type="2" name="LOD Chunks Per Frame" data="4"/>
 					<property type="6" name="LOD Texture Detail Distance" data="40"/>
 					<property type="6" name="LOD Collision Distance" data="120"/>
+					<property type="6" name="Crater Density" data="0.7"/>
+					<property type="6" name="Crater Max Radius" data="100"/>
+					<property type="6" name="Crater Min Radius" data="4"/>
+					<property type="6" name="Crater Depth" data="0.35"/>
+					<property type="2" name="Crater Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -3892,6 +3927,11 @@
 					<property type="2" name="LOD Chunks Per Frame" data="4"/>
 					<property type="6" name="LOD Texture Detail Distance" data="40"/>
 					<property type="6" name="LOD Collision Distance" data="120"/>
+					<property type="6" name="Crater Density" data="0.55"/>
+					<property type="6" name="Crater Max Radius" data="120"/>
+					<property type="6" name="Crater Min Radius" data="4"/>
+					<property type="6" name="Crater Depth" data="0.35"/>
+					<property type="2" name="Crater Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -4488,6 +4528,11 @@
 					<property type="2" name="LOD Chunks Per Frame" data="4"/>
 					<property type="6" name="LOD Texture Detail Distance" data="40"/>
 					<property type="6" name="LOD Collision Distance" data="120"/>
+					<property type="6" name="Crater Density" data="0.65"/>
+					<property type="6" name="Crater Max Radius" data="90"/>
+					<property type="6" name="Crater Min Radius" data="4"/>
+					<property type="6" name="Crater Depth" data="0.35"/>
+					<property type="2" name="Crater Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -4878,6 +4923,11 @@
 					<property type="2" name="LOD Chunks Per Frame" data="4"/>
 					<property type="6" name="LOD Texture Detail Distance" data="40"/>
 					<property type="6" name="LOD Collision Distance" data="120"/>
+					<property type="6" name="Crater Density" data="0.6"/>
+					<property type="6" name="Crater Max Radius" data="140"/>
+					<property type="6" name="Crater Min Radius" data="4"/>
+					<property type="6" name="Crater Depth" data="0.35"/>
+					<property type="2" name="Crater Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -5002,6 +5052,11 @@
 					<property type="2" name="LOD Chunks Per Frame" data="4"/>
 					<property type="6" name="LOD Texture Detail Distance" data="40"/>
 					<property type="6" name="LOD Collision Distance" data="120"/>
+					<property type="6" name="Crater Density" data="0.5"/>
+					<property type="6" name="Crater Max Radius" data="110"/>
+					<property type="6" name="Crater Min Radius" data="4"/>
+					<property type="6" name="Crater Depth" data="0.35"/>
+					<property type="2" name="Crater Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>

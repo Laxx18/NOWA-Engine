@@ -1,6 +1,7 @@
 #include "NOWAPrecompiled.h"
 #include "WaterSurface2DComponent.h"
 #include "RenderQueueEnums.h"
+#include "camera/CameraManager.h"
 #include "gameobject/CameraComponent.h"
 #include "gameobject/DatablockPbsComponent.h"
 #include "gameobject/GameObjectFactory.h"
@@ -2129,17 +2130,31 @@ namespace NOWA
             this->callSplashClosure(splashEvent);
         }
 
-        // Camera fetched on the logic thread, only its pointer is handed to the render thread
-        Ogre::Camera* camera = nullptr;
+        // Camera fetched on the logic thread, only its pointer is handed to the render thread.
+        // Lax 2026-12-22 (Level8 pool): the shader rebuilds the world position of every water pixel with the camera axes set here
+        // (surfaceCameraRight/Up/Forward), but the position comes from the RENDERING camera (auto param cameraPosition). Here the axes always
+        // came from the MainCamera, also when another camera renders (PrehistoricLax: the GameCamera, the MainCamera stands still somewhere
+        // in the level, in Level8 pitched by -20 degrees). With the wrong pitch the view rays hit the box at wrong heights: the waterline test
+        // cut holes into the front below the waves (Lax seen through the water) and the waves did not match the edge of the box.
+        // Now the ACTIVE camera, the MainCamera only as fallback (same as WaterVolumeComponent).
+        Ogre::Camera* camera = AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCamera();
         Ogre::Vector3 cameraPosition = Ogre::Vector3::ZERO;
-        auto mainCameraGameObject = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(GameObjectController::MAIN_CAMERA_ID);
-        if (nullptr != mainCameraGameObject)
+        if (nullptr != camera)
         {
-            auto cameraCompPtr = NOWA::makeStrongPtr(mainCameraGameObject->getComponent<CameraComponent>());
-            if (nullptr != cameraCompPtr)
+            // Read on the logic thread like TransformComponent / BackgroundScrollComponent do, only used to pick the closest pool for the shader
+            cameraPosition = camera->getDerivedPosition();
+        }
+        else
+        {
+            auto mainCameraGameObject = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(GameObjectController::MAIN_CAMERA_ID);
+            if (nullptr != mainCameraGameObject)
             {
-                camera = cameraCompPtr->getCamera();
-                cameraPosition = mainCameraGameObject->getPosition();
+                auto cameraCompPtr = NOWA::makeStrongPtr(mainCameraGameObject->getComponent<CameraComponent>());
+                if (nullptr != cameraCompPtr)
+                {
+                    camera = cameraCompPtr->getCamera();
+                    cameraPosition = mainCameraGameObject->getPosition();
+                }
             }
         }
 

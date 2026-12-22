@@ -56,7 +56,15 @@ local vulnerableEnemies = {};
 -- Thickness of the cudgel's hit box across the stick, in meters. The hand sits in front of or behind the body
 -- depending on the facing (z offset), and the thin convex hull of the stick passed enemy capsules (radius 0.3) by.
 -- With a box this thick it hits whatever z the hand has.
-local HIT_BOX_THICKNESS = 1.2;
+-- Lax 2026-12-22: 1.2 hit enemies the cudgel visibly missed by 20 cm (the box is that thick in the swing direction as well). 0.7 still
+-- covers the hand offset in z against a capsule of radius 0.3.
+local HIT_BOX_THICKNESS = 0.7;
+
+-- Lax 2026-12-22: Lax jumped onto a crocodile, ducked and beat it from up there, the cudgel never touched it (the hit box reached down).
+-- No blow on an enemy the player stands on, or that is right below him: his feet at least ENEMY_BELOW_HEIGHT above its origin (its feet)
+-- and at most ENEMY_BELOW_REACH_X away in x.
+local ENEMY_BELOW_HEIGHT = 0.9;
+local ENEMY_BELOW_REACH_X = 0.8;
 
 -- Crumble walls: every game object with a PhysicsCrumbleComponent (e.g. the hidden passages top left in Level14), whatever its category
 -- (a block keeps its category, e.g. Platform). Every blow costs energy (the heavy blow more, its damage factor), at 0 the wall breaks into
@@ -160,6 +168,23 @@ local function isSightRayFree(playerPhysics, direction, distance, height)
         from = from + (contactData:getHeight() / 500.0) * (distance - from) + 0.05;
     end
     return false;
+end
+
+-- Whether the enemy is below the player (he stands on it or right above it), see ENEMY_BELOW_HEIGHT.
+local function isEnemyBelowPlayer(enemyGameObject)
+    local player = AppStateManager:getGameObjectController():getGameObjectFromName(PLAYER_NAME);
+    if (nil == player) then
+        return false;
+    end
+    local controller = player:getPlayerControllerJumpNRunComponent();
+    if (nil ~= controller) then
+        local below = controller:getHitGameObjectBelow();
+        if (nil ~= below and below:getId() == enemyGameObject:getId()) then
+            return true;
+        end
+    end
+    local delta = player:getPosition() - enemyGameObject:getPosition();
+    return delta.y >= ENEMY_BELOW_HEIGHT and math.abs(delta.x) <= ENEMY_BELOW_REACH_X;
 end
 
 -- Whether the player can reach the enemy with a blow, i.e. no door or wall between them.
@@ -729,6 +754,11 @@ function onWeaponKinematicContact(otherGameObject, weaponName)
 
     -- A door or a wall between the player and the enemy: the thick hit box reached through it, but the blow does not.
     if (true == blockedThisSwing[enemyId]) then
+        do return end;
+    end
+    -- Standing on it (or right above it) does not count, see ENEMY_BELOW_HEIGHT.
+    if (true == isEnemyBelowPlayer(otherGameObject)) then
+        blockedThisSwing[enemyId] = true;
         do return end;
     end
     if (false == isEnemyInSight(otherGameObject)) then

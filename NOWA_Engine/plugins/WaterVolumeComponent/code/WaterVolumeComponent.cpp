@@ -1,6 +1,7 @@
 #include "NOWAPrecompiled.h"
 #include "WaterVolumeComponent.h"
 #include "RenderQueueEnums.h"
+#include "camera/CameraManager.h"
 #include "gameobject/CameraComponent.h"
 #include "gameobject/DatablockPbsComponent.h"
 #include "gameobject/GameObjectFactory.h"
@@ -618,20 +619,27 @@ namespace NOWA
             return;
         }
 
-        // Camera fetched on the logic thread, only its pointer is handed to the render thread
-        auto mainCameraGameObject = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(GameObjectController::MAIN_CAMERA_ID);
-        if (nullptr == mainCameraGameObject)
+        // Camera fetched on the logic thread, only its pointer is handed to the render thread.
+        // Lax 2026-12-22: the depths were always measured from the MainCamera, also when another camera renders (PrehistoricLax: the
+        // GameCamera, the MainCamera then stands still somewhere in the level). In Level8 the MainCamera is pitched by -20 degrees: the
+        // front/back depths of the tall waterfall box from there were far off, the water looked metres thick and the volume was plain blue.
+        // Now the ACTIVE camera, the MainCamera only as fallback.
+        Ogre::Camera* camera = AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCamera();
+        if (nullptr == camera)
         {
-            return;
-        }
+            auto mainCameraGameObject = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(GameObjectController::MAIN_CAMERA_ID);
+            if (nullptr == mainCameraGameObject)
+            {
+                return;
+            }
 
-        auto cameraCompPtr = NOWA::makeStrongPtr(mainCameraGameObject->getComponent<CameraComponent>());
-        if (nullptr == cameraCompPtr)
-        {
-            return;
+            auto cameraCompPtr = NOWA::makeStrongPtr(mainCameraGameObject->getComponent<CameraComponent>());
+            if (nullptr == cameraCompPtr)
+            {
+                return;
+            }
+            camera = cameraCompPtr->getCamera();
         }
-
-        Ogre::Camera* camera = cameraCompPtr->getCamera();
         const Ogre::Real intensity = this->intensity->getReal();
         const Ogre::Real flowSpeed = this->flowSpeed->getReal();
 

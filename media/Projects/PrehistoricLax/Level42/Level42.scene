@@ -6,7 +6,7 @@
 		<ambient>
 			<ambientLightUpperHemisphere r="0.3" g="0.5" b="0.7"/>
 			<ambientLightLowerHemisphere r="0.6" g="0.45" b="0.3" a="1"/>
-			<hemisphereDir x="2.98023e-08" y="0.707107" z="0.707107"/>
+			<hemisphereDir x="-5.96046e-08" y="0.707107" z="0.707107"/>
 			<envmapScale x="1"/>
 		</ambient>
 		<shadows>
@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="84.9244" y="30.3717" z="7.34834"/>
-			<rotation qw="0.998365" qx="-0.0494316" qy="-0.0286605" qz="-0.00141906"/>
+			<position x="500.574" y="22.0186" z="9.7492"/>
+			<rotation qw="0.99284" qx="0.0421971" qy="-0.111654" qz="0.00474546"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="500.574 22.0186 9.7492"/>
-					<property type="9" name="CameraOrientation" data="4.86737 -12.833 0"/>
+					<property type="9" name="CameraPosition" data="76.9417 19.4221 1.81231"/>
+					<property type="9" name="CameraOrientation" data="-4.31325 -15.0887 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -111,7 +111,7 @@
 		</node>
 		<node name="SunLight" id="1479238507">
 			<position x="659" y="49" z="-6"/>
-			<rotation qw="0.915976" qx="-0.37941" qy="-0.0499499" qz="-0.12059"/>
+			<rotation qw="0.915976" qx="-0.379409" qy="-0.04995" qz="-0.12059"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -188,7 +188,7 @@
 					<property type="9" name="CameraOrientation" data="-5 0 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
-					<property type="6" name="Fovy" data="50"/>
+					<property type="6" name="Fovy" data="65"/>
 					<property type="12" name="Orthographic" data="false"/>
 					<property type="8" name="OrthoWindowSize" data="10 10"/>
 					<property type="12" name="FixedYawAxis" data="true"/>
@@ -219,6 +219,7 @@
 					<property type="6" name="ShadowSplitPadding" data="1"/>
 					<property type="12" name="AutoShadowDistance" data="false"/>
 					<property type="12" name="HardwareGammaEnabled" data="true"/>
+					<property type="6" name="BackgroundBrightness" data="1"/>
 					<property type="7" name="ComponentBackgroundScrollComponent" data="BackgroundScrollComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -36020,7 +36021,7 @@
 			</item>
 		</node>
 		<node name="SM_PROP_treetrunk_03_0" id="1784182897">
-			<position x="75.9837" y="18.7846" z="-11.8478"/>
+			<position x="75.9276" y="18.5175" z="-11.8478"/>
 			<rotation qw="0.706681" qx="-0.0245447" qy="0.706681" qz="0.0245447"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="SM_PROP_treetrunk_03_0" meshFile="SM_PROP_treetrunk_03.mesh" castShadows="true" visible="true">
@@ -36060,9 +36061,9 @@
 			</item>
 		</node>
 		<node name="SM_PROP_wall_wood_post_04_0" id="889027239">
-			<position x="298.328" y="18.6268" z="-8.49662"/>
+			<position x="298.328" y="18.3588" z="-8.49662"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
-			<scale x="1" y="0.9" z="1"/>
+			<scale x="1" y="0.8" z="1"/>
 			<item name="SM_PROP_wall_wood_post_04_0" meshFile="SM_PROP_wall_wood_post_04.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="M_wood_06"/>
 				<subitem index="1" datablockName="M_wood_detail_01"/>
@@ -36073,7 +36074,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Breakable"/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -36115,9 +36116,9 @@
 			</item>
 		</node>
 		<node name="SM_PROP_wall_wood_post_04_1" id="889026804">
-			<position x="264.006" y="16.9265" z="-8.49662"/>
+			<position x="264.006" y="16.693" z="-8.49662"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
-			<scale x="1" y="0.9" z="1"/>
+			<scale x="1" y="0.8" z="1"/>
 			<item name="SM_PROP_wall_wood_post_04_1" meshFile="SM_PROP_wall_wood_post_04.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="M_wood_06"/>
 				<subitem index="1" datablockName="M_wood_detail_01"/>
@@ -36128,7 +36129,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Breakable"/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -36290,8 +36291,8 @@
 			</item>
 		</node>
 		<node name="SM_PROP_treetrunk_01_3" id="1621870042">
-			<position x="77.1315" y="20.2858" z="-8"/>
-			<rotation qw="0.706822" qx="-0.0200858" qy="-0.706822" qz="-0.0200858"/>
+			<position x="76.6579" y="20.109" z="-8"/>
+			<rotation qw="0.703433" qx="0.0719839" qy="-0.703433" qz="0.0719839"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="SM_PROP_treetrunk_01_3" meshFile="SM_PROP_treetrunk_01.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="M_wood_07"/>
@@ -36363,8 +36364,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0.5 15 0.5"/>
-					<property type="9" name="OffsetPosition" data="0 7 0"/>
+					<property type="9" name="CollisionSize" data="0.5 11 0.5"/>
+					<property type="9" name="OffsetPosition" data="0 9.5 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 90"/>
 					<property type="6" name="Mass" data="1000"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
@@ -36395,10 +36396,10 @@
 					<property type="8" name="BodyMassScale" data="1 1"/>
 					<property type="9" name="JointAnchorPosition" data="0 0 0"/>
 					<property type="9" name="JointPin" data="0 0 1"/>
-					<property type="12" name="JointLimits" data="false"/>
+					<property type="12" name="JointLimits" data="true"/>
 					<property type="6" name="JointTorgue" data="0"/>
-					<property type="6" name="JointMinAngleLimit" data="0"/>
-					<property type="6" name="JointMaxAngleLimit" data="0"/>
+					<property type="6" name="JointMinAngleLimit" data="-85"/>
+					<property type="6" name="JointMaxAngleLimit" data="85"/>
 					<property type="6" name="JointBreakForce" data="0"/>
 					<property type="6" name="JointBreakTorque" data="0"/>
 					<property type="12" name="JointAsSpringDamper" data="false"/>

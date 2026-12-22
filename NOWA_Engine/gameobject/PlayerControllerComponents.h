@@ -1482,6 +1482,9 @@ namespace NOWA
         Ogre::Real airTimer;
         // Seconds since the last jump from the ground, while it is still running. The slope handling without sonic mode must not take the jump speed for a solver push.
         Ogre::Real slopeJumpTimer;
+        // Downhill direction (flat, normalised) of the slippery slope the player stands on or jumped from, zero elsewhere: in such a flight
+        // the uphill part of the movement is dropped, so jumping again and again does not carry him up the slope, see update
+        Ogre::Vector3 iceJumpDownhill;
         bool groundedOnce;
         bool duckedOnce;
         // The crouched walk: true while the walk overlay started by this state runs, see updateDuckWalkOverlay
@@ -1492,6 +1495,8 @@ namespace NOWA
         Ogre::Real duckWalkSavedChainInfluence;
         Ogre::Real duckWalkSavedOutsideInfluence;
         Ogre::Real duckWalkSavedOverlaySpeed;
+        // The crouched walk is only allowed after the player was ducked once WITHOUT a sideways key (ducked first, then walked), see update
+        bool duckWalkArmed;
         OgreAL::Sound* walkSound;
         OgreAL::Sound* jumpSound;
         bool hasInputDevice;

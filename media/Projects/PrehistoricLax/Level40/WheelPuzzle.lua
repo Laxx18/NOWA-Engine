@@ -234,8 +234,9 @@ local function showChest()
     chestSolidPending = true;
 end
 
+-- Only the chest itself. The lid stays without collision (Lax 2026-12-22): the hit box of the cudgel knocked it, so it never stayed shut.
 local function setChestCollidable(collidable)
-    local names = { config.chest, config.lid };
+    local names = { config.chest };
     for i = 1, #names do
         local object = getObject(names[i]);
         if (nil ~= object) then
