@@ -18,7 +18,7 @@ module("Water", package.seeall);
 --     He floats at the VISIBLE sea (SEA.surfaceY, SEA.floatDepth), not at the top of the Sea trigger: there he was under the ocean surface
 --     and under the hull of the boat. Near a boat the jump is the boarding of Boat.lua (_G.boatBoardingReachable), not the jump here.
 --     The player controller itself does not jump in the sea (jump force 0): near the boat its ground rays hit the hull, and its jump came on
---     top of the boarding (Lax 2026-12-09: catapulted 5-10 m up). Left the sea with the jump key still held (boarding), the land jump force
+--     top of the boarding (catapulted 5-10 m up). Left the sea with the jump key still held (boarding), the land jump force
 --     only comes back once the key is released (seaJumpLock), else he jumped again right in the boat.
 --   Deep pool ('Flow Speed' = 0 and the water object at least DEEP_POOL_MIN_HEIGHT high, e.g. Level25):
 --     The player sinks and walks under water, slower. With a 'Buoyancy Gravity' (Level30/31/33/38) nothing here changes his gravity:
@@ -240,7 +240,7 @@ local function setSpeedFactor(swimmer, factor)
     swimmer.physicsComponent:setMaxSpeed(swimmer.originalMaxSpeed * factor);
 end
 
--- Called every inside call: if anything else set the speed of the swimmer in the meantime (Lax 2026-11-25: in Level31 he walked
+-- Called every inside call: if anything else set the speed of the swimmer in the meantime (in Level31 he walked
 -- fast in the water again, in Level30 not), the water speed is set again. Only a cheap compare per frame, set only on a difference.
 local function enforceSpeedFactor(swimmer)
     if (nil == swimmer.speedFactor) then
@@ -314,7 +314,7 @@ local function enterMode(swimmer, mode)
         swimmer.playerController:setJumpForce(0);
         -- The first nip comes a moment after falling in, every further one after SEA.biteInterval (Water["update"]).
         swimmer.biteTimer = SEA.firstBiteDelay;
-        -- The first nip is the fall out of the boat: SEA.fallDamage (Lax 2026-12-09: 25), then SEA.biteDamage.
+        -- The first nip is the fall out of the boat: SEA.fallDamage (25), then SEA.biteDamage.
         swimmer.fallBitePending = true;
     elseif ("deep" == mode) then
         -- The gravity stays as it is (see the header): the buoyancy lets him sink slowly, an anti gravity field may lift him.
@@ -585,7 +585,7 @@ Water["update"] = function(dt)
     local step = dt / math.max(1, waterCount);
     local goneSwimmerIds = {};
     for id, swimmer in pairs(swimmers) do
-        -- Lax 2026-12-07: a water volume that does not exist any more (the last scene: he left Level29 through its exit under water) never
+        -- A water volume that does not exist any more (the last scene: he left Level29 through its exit under water) never
         -- calls leave. Without any volume left he is out of the water at once.
         for waterId, water in pairs(swimmer.waters) do
             if (nil == AppStateManager:getGameObjectController():getGameObjectFromId(waterId)) then

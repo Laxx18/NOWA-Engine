@@ -234,7 +234,7 @@ local function showChest()
     chestSolidPending = true;
 end
 
--- Only the chest itself. The lid stays without collision (Lax 2026-12-22): the hit box of the cudgel knocked it, so it never stayed shut.
+-- Only the chest itself. The lid stays without collision: the hit box of the cudgel knocked it, so it never stayed shut.
 local function setChestCollidable(collidable)
     local names = { config.chest };
     for i = 1, #names do
@@ -248,7 +248,7 @@ local function setChestCollidable(collidable)
     end
 end
 
--- Lax walked through the chest (Lax 2026-12-10). Like the chest of Level10 (revealGeocache in init.lua) it becomes collidable once it is
+-- Lax walked through the chest. Like the chest of Level10 (revealGeocache in init.lua) it becomes collidable once it is
 -- there, but only when Lax does not stand in it: it appears at the middle wheel, right where he turns.
 local function updateChestSolid()
     if (false == chestSolidPending) then
@@ -487,7 +487,7 @@ local function onUse(pointOfInterest)
         do return end;
     end
     holdWheel(index);
-    -- The hint only the very first time (Lax 2026-12-10: every time was annoying).
+    -- The hint only the very first time (every time was annoying).
     if (nil ~= config.turnHintFlag and false == isWorldFlagSet(config.turnHintFlag)) then
         setWorldFlag(config.turnHintFlag);
         playerSays(config.lines.turnHint);

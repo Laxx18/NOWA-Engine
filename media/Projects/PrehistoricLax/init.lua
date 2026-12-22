@@ -39,7 +39,7 @@ AppStateManager:getScriptEventManager():registerEvent("BossStrikeEvent");
 -- in PrehistoricLax.lua.
 AppStateManager:getScriptEventManager():registerEvent("BossDefeatedEvent");
 -- Sent by the player's script when the attack of an enemy is over (enemyId, isCounter): the last blow and its recovery are done. Not sent
--- when a hit broke the attack off before its blow. The gorilla runs off on it (hit and run, Gorilla.lua). Lax 2026-12-20.
+-- when a hit broke the attack off before its blow. The gorilla runs off on it (hit and run, Gorilla.lua).
 AppStateManager:getScriptEventManager():registerEvent("EnemyAttackEndedEvent");
 -- Sent by the player's script when a thrown object (a crate, see CARRY) hits an enemy (enemyId, hitDirection, damageFactor,
 -- knockbackFactor, hitPosition). WeaponStick.lua deals the damage, so the energy of the enemies is kept in one place.
@@ -386,7 +386,7 @@ SABERTOOTH =
 
     -- ── Pounce ───────────────────────────────────────────────────────────────────────
     -- Crouch (the warning), then a leap in an arc to where the player will be: his x speed times the flight time times pounceLead.
-    -- Hard keeps the warning times (Lax 2026-12-07: nobody reacts faster), formerly Hard 0.35.
+    -- Hard keeps the warning times (nobody reacts faster), formerly Hard 0.35.
     crouchTime = { Normal = 0.45, Hard = 0.45 },
     pounceUpVelocity = 11.0,
     pounceMaxSpeed = 14.0,
@@ -402,7 +402,7 @@ SABERTOOTH =
 
     -- ── Lunge ────────────────────────────────────────────────────────────────────────
     -- Telegraph (the warning), then a flat dash through the player. Only hits below lungeHitHeightFactor * its height: jump over it.
-    -- Hard keeps the warning times (Lax 2026-12-07), formerly Hard 0.3.
+    -- Hard keeps the warning times, formerly Hard 0.3.
     telegraphTime = { Normal = 0.4, Hard = 0.4 },
     lungeSpeed = 16.0,
     lungeDistance = 10.0,
@@ -529,11 +529,11 @@ BRACHIOSAURUS =
     telegraphTime = 0.8,
     -- After every attack it stands with lowered head for recoverTime: the window for the blow on the head. Then at least
     -- attackCooldown until the next one.
-    -- Formerly 2.2, longer for more tolerance (Lax 2026-11-25).
+    -- Formerly 2.2, longer for more tolerance.
     recoverTime = 3.0,
-    -- Lax 2026-12-22: 2.5 -> 1.5, it was too passive.
+    -- 2.5 -> 1.5, it was too passive.
     attackCooldown = 1.5,
-    -- Lax 2026-12-22 ("he must attack too"): a blow outside the recover window is answered at once: in the air with the head toss, on the
+    -- A blow outside the recover window is answered at once: in the air with the head toss, on the
     -- ground with a warning of only counterTelegraphTime and its next attack. A player who jumps at its head while it follows gets the head
     -- toss too, at most every airTossCooldown seconds.
     counterTelegraphTime = 0.35,
@@ -1089,7 +1089,7 @@ ANKYLOSAURUS =
     -- Not seen for this long: it walks on.
     lostTime = 2.0,
     -- The roar when it sees the player the first time in an encounter (afterwards it runs at him, the clip blends into the run).
-    -- Lax 2026-12-07: 1.8 (it stood too long).
+    -- 1.8 (it stood too long).
     roarTime = 1.0,
     -- Hits until the tail blow: random between these.
     minHitsUntilCounter = 1,
@@ -1098,9 +1098,9 @@ ANKYLOSAURUS =
     spinChance = 0.5,
     -- Attack_2: fast turn and tail hit. Impact after swipeImpactTime (the player's window), reach of the tail (x both sides, y up).
     -- Damage = EnemyProfiles.Ankylosaurus.strength * swipeStrengthFactor (10 * 3 = 30).
-    -- Lax 2026-12-07: the player flew away long after the tail hit him. Attack_2 sweeps the tail past him at 0.15 .. 0.32 s of the clip
+    -- The player flew away long after the tail hit him. Attack_2 sweeps the tail past him at 0.15 .. 0.32 s of the clip
     -- (measured in Ankylosaurus.skeleton), formerly 0.5.
-    -- Lax 2026-12-07 (2): still far too late. The clip plays swipeClipSpeed times faster (0.28 s of the clip = 0.2 s), so the times below are
+    -- Still far too late. The clip plays swipeClipSpeed times faster (0.28 s of the clip = 0.2 s), so the times below are
     -- real seconds: formerly 0.28 / 1.3.
     swipeClipSpeed = 1.4,
     swipeImpactTime = 0.2,
@@ -1119,11 +1119,11 @@ ANKYLOSAURUS =
     spinStrengthFactor = 5.0,
     spinKnockbackHorizontal = 20.0,
     spinKnockbackUp = 10.0,
-    -- Lax 2026-12-07: these values were lost in init.lua (Ankylosaurus.lua:523 'attempt to compare number with nil').
+    -- These values were lost in init.lua (Ankylosaurus.lua:523 'attempt to compare number with nil').
     -- Attack_1, the ram: the player stands in front of its head (on the side it looks to) within frontReachX of its middle and
     -- frontReachY in height. Lands at frontImpactTime, 10 * 2 = 20 damage, then at most every frontCooldown seconds (the first one
     -- after frontFirstDelay).
-    -- Lax 2026-12-22: it hit Lax 20-30 cm in front of its snout. frontReachX is now only where the bite STARTS (formerly 3.0, also the hit),
+    -- It hit Lax 20-30 cm in front of its snout. frontReachX is now only where the bite STARTS (formerly 3.0, also the hit),
     -- it jumps at the player (lunge...) and the blow lands only within frontHitReachX of its middle (snout + half the width of the player).
     -- If it still hits from too far or misses a player right at its snout, tune frontHitReachX.
     frontReachX = 3.6,
@@ -1140,7 +1140,7 @@ ANKYLOSAURUS =
     frontStrengthFactor = 2.0,
     frontKnockbackHorizontal = 8.0,
     frontKnockbackUp = 4.0,
-    -- Lax 2026-12-07 (2): formerly 2.5 / 1.0. After the ram it swipes with the tail at once with this chance (player still within swipeReach).
+    -- Formerly 2.5 / 1.0. After the ram it swipes with the tail at once with this chance (player still within swipeReach).
     frontCooldown = 1.6,
     frontFirstDelay = 0.5,
     frontComboChance = 0.5,
@@ -1154,7 +1154,7 @@ ANKYLOSAURUS =
     -- A hit that takes at least this much energy plays Damage_Heavy (heavyDamageDuration) instead of Damage_Light.
     heavyHitDamage = 40,
     heavyDamageDuration = 0.8,
-    -- Charge (ChargeState, Lax 2026-12-07: it should attack by itself): it has seen the player, he stands between chargeMinX and chargeMaxX
+    -- Charge (ChargeState: it should attack by itself): it has seen the player, he stands between chargeMinX and chargeMaxX
     -- away (x) and at most chargeMaxY higher / lower. First charge chargeFirstDelay seconds after it noticed him, then at most every
     -- chargeCooldown seconds.
     chargeFirstDelay = 1.5,
@@ -1165,13 +1165,13 @@ ANKYLOSAURUS =
     -- It only runs if there is ground this far in front of it and no wall (no run over the edge of its platform).
     chargeLookAheadX = 1.6,
     -- The warning: it snorts and scrapes this long (Roar), the player has this time to react.
-    -- Lax 2026-12-07 (2): formerly 0.7.
+    -- Formerly 0.7.
     chargeWindupTime = 0.45,
     -- Run speed (m/s, the walk is walkSpeed) and the longest run. At chargeStrikeX (x) from the player it stops and swipes with the tail.
     chargeSpeed = 4.5,
     chargeMaxTime = 3.0,
     chargeStrikeX = 2.2,
-    -- Chase (ChaseState, Lax 2026-12-07 (2): it should run at Lax, it only stood): seen and at most chaseMaxY higher / lower, at least
+    -- Chase (ChaseState: it should run at Lax, it only stood): seen and at most chaseMaxY higher / lower, at least
     -- chaseStartX away (x): it runs at him with chaseSpeed (m/s) and steers. At chaseAttackX it stops and rams (Attack_1, frontReachX must
     -- be bigger). The charge above (with windup, faster) has priority when its cooldown is over.
     chaseSpeed = 2.8,
@@ -1184,7 +1184,7 @@ ANKYLOSAURUS =
 };
 
 ---------------------------------------------------------------------------------------------------
--- Level42: the stampede (Lax 2026-12-21, like the herd scene of the first Jurassic Park). TRexChase.lua (on the T-Rex) directs it,
+-- Level42: the stampede (like the herd scene of the first Jurassic Park). TRexChase.lua (on the T-Rex) directs it,
 -- HerdParasaurolophus.lua moves every animal of the herd itself. Both only read these values and share TRexChaseState.
 --
 --   1. From the scene start dinosteps1.wav every farStepInterval seconds, the ground shakes a little. Herd and T-Rex are hidden.
@@ -1213,6 +1213,17 @@ TREX_CHASE =
     breakReachZ = 1.2,
     breakImpulse = 8.0,
 
+    -- 0. The music of the stampede. Until the stampede is survived the level music (LEVEL_MUSIC Level42) is faded out
+    -- (levelMusicFadeOutTime, also when it comes on from Level41). From musicStartX on (Lax walks to the right) the SimpleSoundComponent
+    -- musicSoundName on the T-Rex starts (AudioJungle "Epic Action Trailer" by ProLuxeStudio, see THIRD_PARTY_LICENSES.md; it starts quietly
+    -- and gets theatrical by itself), fade in/out = its FadeInFadeOut in the scene. Survived: it fades out and the level music fades in
+    -- again (levelMusicFadeInTime). Only once: after that (doneFlag) the level has its normal music.
+    musicStartX = 165,
+    levelMusicFadeOutTime = 1.5,
+    levelMusicFadeInTime = 4.0,
+    musicSoundName = "ChaseMusic",
+    musicFileName = "AJ_ProLuxeStudio_EpicActionTrailer.ogg",
+
     -- 1. Before the trigger.
     triggerX = 436,
     farStepInterval = 5.0,
@@ -1227,17 +1238,18 @@ TREX_CHASE =
     stepInterval = 0.4,
     stepShakeMax = 0.45,
     stepShakeDistance = 40,
-    -- Lax 2026-12-22: the Run clip played too fast for the speed of the chase.
+    -- The Run clip played too fast for the speed of the chase.
     trexAnimationSpeed = 0.7,
     herdAnimationSpeed = 1.2,
 
-    -- 2b. Lax 2026-12-22: the T-Rex runs BESIDE Lax in its own lane in the background (trexLaneZ), trexPaceOffsetX behind him, so it is on
+    -- 2b. The T-Rex runs BESIDE Lax in its own lane in the background (trexLaneZ), trexPaceOffsetX behind him, so it is on
     -- screen. Catching up it runs at most trexCatchUpFactor * the chase speed. trexPaceGain / trexLaneGain: how hard it steers to its place.
     -- Now and then (biteFirstDelay, then every biteIntervalMin..biteIntervalMax s, only when it is within biteStartRange of its place) it
     -- bites in from the side: warning (Roar clip + Call, biteWarnTime; the bite x follows where Lax will be at the bite while he runs on, turned back or stopped it stays), lunge into
     -- his lane (biteLungeTime, its middle stays biteHeadOffsetZ behind his lane, the head reaches in), bite (biteActiveTime), back to its
     -- lane (biteRecoverTime). Dodged: ducked, hidden, or more than biteReachX away from the bite x (turned back).
-    -- Left of biteEndX it falls back (trexDropBackFactor * the chase speed) to the tree and waits there until the herd is herdClearX past it.
+    -- Left of biteEndX it falls back (trexDropBackFactor * the chase speed) to the tree (and into its z) and waits there for Lax: hidden
+    -- for treeHiddenTime s, it throws the tree; not hidden for treeWaitMax s, the herd runs him over (overrun).
     trexLaneZ = -16,
     trexPaceOffsetX = 3.0,
     trexCatchUpFactor = 2.0,
@@ -1256,8 +1268,14 @@ TREX_CHASE =
     biteRecoverTime = 0.9,
     biteReachX = 1.6,
     biteEndX = 150,
+    -- Lax stands still stallTime s (slower than stallSpeed m/s on x, ducked too): the herd runs into his lane and hurts him, hidden
+    -- under a log pile too. He runs again for stallReleaseTime s: the herd goes back into its lanes. Not while the T-Rex falls back to the tree.
+    stallTime = 5.0,
+    stallSpeed = 1.0,
+    stallReleaseTime = 0.6,
     trexDropBackFactor = 0.6,
-    herdClearX = 12,
+    treeHiddenTime = 1.0,
+    treeWaitMax = 6.0,
 
     -- 3. Hits. x: from the middle of the animal, y: above the feet of the animal (the T-Rex bite too), z: how far the lane of the animal may
     -- be away from Lax (the T-Rex: only for breaking things).
@@ -1272,9 +1290,10 @@ TREX_CHASE =
     hideReachX = 1.8,
     hideReachZ = 4.0,
 
-    -- Jumps of the herd: a ray lookAhead m in front at jumpRayHeight, the top of the obstacle by rays from above, jumpMargin above it.
+    -- Jumps of the herd: rays lookAhead m in front at every height of jumpRayHeights (above its feet), the top of the obstacle by rays from
+    -- above, jumpMargin above it.
     lookAhead = 12.0,
-    jumpRayHeight = 0.4,
+    jumpRayHeights = { 0.4, 1.0, 1.6, 2.2 },
     jumpMargin = 0.8,
     maxJumpSpeed = 16.0,
     -- Calls (dino2.wav) of every animal: the first one callFirstMin..callFirstMax s after the start, then every callMin..callMax s.
@@ -1284,44 +1303,67 @@ TREX_CHASE =
     callMax = 8.0,
     -- The animal with the herd sound (herdMoving.wav, loop) is this one.
     herdSoundName = "Parasaurolophus_6",
-    -- Lax 2026-12-22: the herd runs herdSpeedFactor * the chase speed (it overtook Lax), its yaw is held with herdTurnStrength. Left of
+    -- The herd runs herdSpeedFactor * the chase speed (it overtook Lax), its yaw is held with herdTurnStrength. Left of
     -- herdExitX (before the ice slide) or despawnBehind m behind Lax it turns off into the forest (-z) in herdTurnTime s and is hidden
     -- behind herdLeaveZ (at the latest after herdLeaveMaxTime s).
-    herdSpeedFactor = 0.85,
+    -- Faster than Lax again, the herd passes him in its own lanes.
+    herdSpeedFactor = 1.15,
     herdTurnStrength = 4.0,
-    despawnBehind = 35,
+    despawnBehind = 16,
     herdExitX = 40,
     herdTurnTime = 1.0,
     herdLeaveZ = -26,
     herdLeaveMaxTime = 5.0,
+    -- The lanes of the herd, never the lane of Lax (z -7), so only the T-Rex hurts him (herdReachZ 1.0).
+    -- -9.5 still breaks the posts (z -8.5, breakReachZ). Animals of the scene take the nearest lane. herdLaneGain / herdLaneMaxSpeed: how
+    -- hard it steers into its lane (overrun: into the lane of Lax).
+    herdLanesZ = { -9.5, -12, -15.5, -18.5 },
+    herdLaneGain = 3.0,
+    herdLaneMaxSpeed = 6.0,
+    -- An animal despawnBehind m behind Lax comes again herdSpawnMin..herdSpawnMax m right of him (at most x herdSpawnMaxX), until the
+    -- T-Rex leaves. Off the screen right of Lax (more than herdCatchUpX) it runs herdCatchUpFactor faster, so the next animals come soon.
+    herdSpawnMin = 16,
+    herdSpawnMax = 28,
+    herdCatchUpX = 14,
+    herdCatchUpFactor = 1.8,
+    herdSpawnMaxX = 545,
 
-    -- 4. The tree. From treeSlowDistance (x of the T-Rex minus x of the tree) on it walks with treePushSpeed (Stomp clip), from
-    -- treeContactDistance on the tree falls: starts with treeStartOmega rad/s, then like a falling pole of treeLength m. Down at
-    -- treeFallAngle degrees, or after treeFallTimeout s when something blocks it.
-    treeSlowDistance = 9.0,
+    -- 4. The tree. From treeSlowDistance (x of the T-Rex minus x of the tree) on it walks with treePushSpeed (Walk clip) and waits
+    -- treeRamDistance in front of treeContactDistance (there its head touches the tree). Lax hidden: it rams the tree, runs treeRamDistance
+    -- in treeRamTime with the clip treeRamClip ("Bite" = with the head, "Stomp" = a kick), the hit shakes with treeRamShake. Then the tree
+    -- falls: starts with treeStartOmega rad/s, then like a falling pole of treeLength m. Down at treeFallAngle degrees, or after
+    -- treeFallTimeout s when something blocks it.
+    treeSlowDistance = 9.5,
     treeContactDistance = 5.5,
     treePushSpeed = 1.5,
+    treeRamDistance = 2.0,
+    treeRamTime = 0.35,
+    treeRamClip = "Bite",
+    treeRamShake = 0.5,
     treeStartOmega = 0.25,
     treeLength = 15.0,
     treeFallAngle = 82,
     treeFallTimeout = 4.0,
     crashShake = 1.0,
     crashHitstop = 0.08,
-    -- Roar (Roar clip + trexCall.ogg), then the turn: in turnTime it turns its run from -x to -z (Turn_Left clip, then Run), with
-    -- leaveSpeed m/s. Gone behind leaveZ.
+    -- Roar (Roar clip + trexCall.ogg), then the turn: it turns on the spot to -z (Walk_Turn_Right_InPlace clip, turnStrength) and speeds
+    -- up within turnTime to leaveSpeed m/s (Run). Gone behind leaveZ. It leaves through the gap in the trees of Platform_Jungle_0
+    -- (its attribute Tree Gaps X in Level42.scene).
     roarTime = 2.0,
     turnTime = 2.0,
     turnStrength = 4.0,
     leaveSpeed = 7.0,
     leaveZ = -38,
 
-    -- 5. After it. Lax shakes for shiverTime: his velocity on x flips between +-shiverSpeed shiverFrequency times a second.
+    -- 5. After it. As soon as the T-Rex is gone and no animal runs within reliefClearDistance m of Lax, he shakes for shiverTime: his velocity
+    -- on x flips between +-shiverSpeed shiverFrequency times a second, and he says reliefLines.
+    reliefClearDistance = 10,
     shiverTime = 2.0,
     shiverSpeed = 0.6,
     shiverFrequency = 15,
     reliefLines = { "Olek, I'm shaking like a fish! Phew, that was close." },
 
-    -- 6. Lax 2026-12-22: no items during the chase (no lucky star, no bomb). From the trigger on 'Use' on an item only gets one of these
+    -- 6. No items during the chase (no lucky star, no bomb). From the trigger on 'Use' on an item only gets one of these
     -- lines, a lucky star that still runs is taken away (cancelLuckyStar in PrehistoricLax.lua). Free again when the scene is over.
     itemLockLines = { "I'm way too nervous to dig through my pockets now!", "No time to rummage for items!" },
     -- 7. Lax runs past the hiding place to the left (x of Lax < overrunX, not hidden): the herd gets faster by overrunSpeedFactor and runs
@@ -1334,8 +1376,9 @@ TREX_CHASE =
 -- TRexChase.lua sets it up again in its connect.
 TRexChaseState = TRexChaseState or {};
 
--- Lax 2026-12-22: items locked by a scene (e.g. the stampede of Level42): 'Use' on an item in the inventory only says one of 'lines'
--- (useSelectedItemOnSelf in PrehistoricLax.lua). nil = free. Attention: 'or', init.lua runs several times per scene start.
+-- Items locked by a scene (e.g. the stampede of Level42): 'Use' on an item in the inventory only says one of 'lines'
+-- (useSelectedItemOnSelf in PrehistoricLax.lua), and the monk does not meditate when Lax ducks (updateMonk). nil = free.
+-- Attention: 'or', init.lua runs several times per scene start.
 ItemLock = ItemLock or { lines = nil };
 
 function lockItems(lines)
@@ -1347,7 +1390,7 @@ function unlockItems()
 end
 
 ---------------------------------------------------------------------------------------------------
--- Boredom (BoredState in PrehistoricLax.lua, Lax 2026-12-07, like the units in Warcraft 2): Lax stands still without input for firstDelay
+-- Boredom (BoredState in PrehistoricLax.lua, like the units in Warcraft 2): Lax stands still without input for firstDelay
 -- seconds -> he does one of the acts on his own, then again every repeatDelayMin .. repeatDelayMax seconds. Shuffled, none repeats before
 -- all were played. Any input ends it.
 -- An act: clip (Idle, TurnLeft, TurnRight, LookBack, LookSide, FightStance, Wave; a missing clip = Idle), time = seconds the clip
@@ -1424,7 +1467,7 @@ WHEEL_PUZZLES =
         lines =
         {
             notInFront = { "I have to stand right in front of a wheel." },
-            -- Only the very first time (world flag turnHintFlag). No button names: the mapping is up to the player (Lax 2026-12-10).
+            -- Only the very first time (world flag turnHintFlag). No button names: the mapping is up to the player.
             turnHint = { "Let's see which way this thing turns." },
             solved = { "Done it! Neat." },
             alreadySolved = { "It fits. I am not touching that again." },
@@ -1443,7 +1486,7 @@ WHEEL_PUZZLES =
 --   frontReach / behindReach: how far in front of him (resp. already behind his middle) an enemy is hit, along x.
 --   verticalReach, depthReach: the enemy must be on his height (y) and his walking line (z).
 --   knockbackFactor: how hard the corpse flies away. enemyRefreshTime: seconds between two lookups of the enemies of the scene.
--- Debug (Lax 2026-12-10): shows the collision hulls of all enemies of the scene (category Enemy, its PhysicsComponent: PhysicsActiveComponent
+-- Debug: shows the collision hulls of all enemies of the scene (category Enemy, its PhysicsComponent: PhysicsActiveComponent
 -- and every derivation, ragdoll, compound, ...). Switched in the connect of PrehistoricLax.lua (showEnemyCollisionHulls(true / false)),
 -- switched back in its disconnect. Enemies spawned later (SpawnComponent) are not included. The ragdoll hulls need the engine fix of
 -- PhysicsRagDollComponentV2::showDebugData (2026-12-10), before it only showed them after a state change.
@@ -1505,7 +1548,7 @@ DARK_MACHINE =
     -- World flags (saved): darkened = Luizius was here, restored = light for ever, Luizius never comes again.
     darkenedFlag = "Level39_Darkened",
     restoredFlag = "Level39_LightRestored",
-    -- Lax 2026-12-07: in play everything lay in shadow (editor fine). The AtmosphereComponent turns the SunLight while the game runs: at 12:00
+    -- In play everything lay in shadow (editor fine). The AtmosphereComponent turns the SunLight while the game runs: at 12:00
     -- the sun stood straight above (ceilings shadow every floor, walls facing the camera got no direct light). 08:21 = 35 degrees high, with
     -- sunAzimuth 135 (degrees, AtmosphereComponent:setAzimuth) the light direction is -1 -1 -1 like the SunLight in the editor.
     -- Steeper sun: later dayTime (09:00 = 45 degrees). The darken / lighten distances must be computed again then (sum 2.0).
@@ -1519,8 +1562,8 @@ DARK_MACHINE =
     darkenTime = 4.0,
     lightenTime = 4.0,
     -- Brightness of the parallax background at night (1 = day, see WorkspaceBackgroundComponent:setBackgroundBrightness).
-    -- Lax 2026-12-07: 0.25 was too dark (together with the HDR values in DarkMachine.lua VIEW).
-    -- Lax 2026-12-07: 0.4 together with the brighter HDR night was too bright.
+    -- 0.25 was too dark (together with the HDR values in DarkMachine.lua VIEW).
+    -- 0.4 together with the brighter HDR night was too bright.
     darkBackgroundBrightness = 0.3,
     -- Seconds Luizius fixes the machine (clip "fixing" 1.83 s, a little longer for the squeak) and laughs.
     fixingTime = 2.0,
@@ -1691,9 +1734,9 @@ STAGE_LEVEL_PER_SCENE = 0.4;          -- stage level of "LevelN" = floor(N * thi
 -- (Level33, stage 13, 1212 experience for level 13: lion 101, frog 81, coyote 29, rhino 19). Enemies come back when a scene is
 -- started again, so leveling must stay slow; above the stage level the penalty (EXPERIENCE_PENALTY_*) slows it down further.
 STAGE_EXPERIENCE_EXPONENT = 0.25;
--- All experience of normal enemies (not bosses) times this (Lax 2026-11-25: leveling is still too fast in general).
+-- All experience of normal enemies (not bosses) times this (leveling is still too fast in general).
 EXPERIENCE_GLOBAL_FACTOR = 0.6;
--- Grinding (Lax 2026-11-25, Level30: kill the pterodactyl, save, it comes back, kill it again): per scene and enemy type the first kills
+-- Grinding (Level30: kill the pterodactyl, save, it comes back, kill it again): per scene and enemy type the first kills
 -- give the full experience, as many as there are of that type in the scene (counted at the first kill), at least REPEAT_KILL_FREE_MIN.
 -- Every further kill of that type in that scene gives REPEAT_KILL_FACTOR times the one before, below REPEAT_KILL_MIN_FACTOR nothing.
 -- The counters are world values (GameProgressModule), so they are part of the save game: saving and reloading does not reset them,
@@ -2006,7 +2049,7 @@ AGATHE_LEVEL36 =
     -- First talk
     smallTalkLines =
     {
-        -- Lax 2026-12-01: first the praise for the brachio fight of Level35, then a change of topic to Valentine's Day (no "There you are"
+        -- First the praise for the brachio fight of Level35, then a change of topic to Valentine's Day (no "There you are"
         -- anymore, it did not fit after she watched the fight).
         "Hi Lax, awesome fight! You really punched those brachios right in the snout!",
         "It was really fun to watch!",
@@ -2036,9 +2079,9 @@ AGATHE_LEVEL36 =
     presentLines = { "Yesss! A riddle!" },
     presentSigh = "Oh no, not again.",
     promiseLines = { "Don't worry, nothing difficult. And if you solve it, you will be rich!" },
-    -- The well without thorns (x113) is the 15th canyon of Level36, counted from the left (Lax 2026-12-01 closed the gap at x111 between the
+    -- The well without thorns (x113) is the 15th canyon of Level36, counted from the left (closed the gap at x111 between the
     -- pillars, before it was the 16th). Count again when the level changes.
-    -- Lax 2026-12-01: a sum that gives 15 (root of 225), "root" twice: the square root and the root (the bottom) of the canyon.
+    -- A sum that gives 15 (root of 225), "root" twice: the square root and the root (the bottom) of the canyon.
     riddle2Lines =
     {
         "Do not count 225 canyons. Find their root instead, from the left, each one, even the narrowest.",
@@ -2462,13 +2505,13 @@ CART_ROLL =
 --   biteSoundName:            optional SimpleSoundComponent of the water object, played with every nip
 --   surfaceY:                 world Y of the VISIBLE sea (the OceanComponent, 23). The player floats there and not at the top of the Sea
 --                             trigger (22.5): before, he floated 0.6 m too deep, under the ocean surface and under the hull of the boat,
---                             and the camera (1 m over his feet) dived with him (Lax 2026-12-08)
+--                             and the camera (1 m over his feet) dived with him
 --   floatDepth:               depth of his body center below surfaceY while floating (pool: 0.1). 0: shoulders out of the water, the
 --                             camera stays above the waves
 SEA =
 {
     tagName = "Sea",
-    -- Lax 2026-12-09: falling out of the boat costs fallDamage energy at once (the first nip), then biteDamage every biteInterval.
+    -- Falling out of the boat costs fallDamage energy at once (the first nip), then biteDamage every biteInterval.
     fallDamage = 15,
     biteDamage = 5,
     biteInterval = 0.8,
@@ -2494,7 +2537,7 @@ SEA =
 --   waterY:         world Y of the water surface. Below waterY - 0.3 the player counts as fallen into the water
 --   stopDistance:   from this distance to stopX the boat brakes down to a crawl, then it lies at stopX
 --   soundName:      optional SimpleSoundComponent of the boat (paddling / splashing, Loop true, Activated false), plays while it sails
--- Floating (Lax 2026-12-08: the boat lay far too deep and did not move with the water). Boat.lua holds the KEEL (lowest point of the mesh)
+-- Floating (the boat lay far too deep and did not move with the water). Boat.lua holds the KEEL (lowest point of the mesh)
 -- at waterY - draft with a soft vertical speed, not the buoyancy alone (its density over the shell volume let it sink to the gunwale):
 --   draft:          how deep the keel lies under waterY (m). More = deeper in the water
 --   floatStiffness: vertical speed per meter away from the wanted height (1/s), maxFloatSpeed: at most this vertical speed (m/s)
@@ -2576,7 +2619,7 @@ POISON_ELDER =
 --   maxPeak:           the top is never higher than this over the water
 --   playerHeight / playerDuckHeight: the body of Lax for the touch test (capsule of the player in global.scene), hitHalfWidth / hitRadius
 --   damage:            energy per touch (hurtPlayerByPoison, with the short blink of the sea)
---   bubbleTime:        before the warning, the water bubbles this long where it will come up (Lax 2026-12-08: "the fish come out of nowhere").
+--   bubbleTime:        before the warning, the water bubbles this long where it will come up ("the fish come out of nowhere").
 --                      The ParticleFxComponent named bubbleParticleName of the fish (template PoisonFishBubbling, PoisonFish.particle2)
 --   bubbleDepth:       the fish waits this deep under waterY meanwhile (invisible), its particle OffsetPosition lifts the bubbles to the surface
 POISON_FISH =
@@ -2590,7 +2633,7 @@ POISON_FISH =
     jumpLength = 7.0,
     peakAbovePlayer = 1.0,
     peakInWater = 0.5,
-    -- Ducking does not help (Lax 2026-12-09): the top of the arc follows him down to this height over his feet, at most peakFollowSpeed m/s
+    -- Ducking does not help: the top of the arc follows him down to this height over his feet, at most peakFollowSpeed m/s
     peakWhenDucking = 0.35,
     peakFollowSpeed = 4.0,
     -- The lowest top of the arc over the water surface (the ducking player in the boat stands just above it)
@@ -2763,18 +2806,18 @@ START_SCENE_NAME = "Level1";
 -- list of the new scene goes on from there. Otherwise the old music fades out and the first piece of the new list fades
 -- in. A scene without an entry is silent (the music fades out).
 -- Lua scripts get the playing music via getLevelMusic() (may be nil), e.g. for the spectrum analysis in SavePoint.lua.
--- Area 1 (every scene that had "Level 1 - ..." music, without the bosses): three pieces in turn (Lax 2026-12-20, AudioJungle, see THIRD_PARTY_LICENSES.md).
+-- Area 1 (every scene that had "Level 1 - ..." music, without the bosses): three pieces in turn (AudioJungle, see THIRD_PARTY_LICENSES.md).
 AREA1_MUSIC = { "AJ_FoxRock_IndiePunk.ogg", "AJ_FoxRock_PopRock.ogg", "AJ_ebunny_RockStar.ogg" };
--- Area 2 (every scene that had "Level 2 - ..." music, without the bosses): two pieces in turn (Lax 2026-12-20, GameDev Market +
+-- Area 2 (every scene that had "Level 2 - ..." music, without the bosses): two pieces in turn (GameDev Market +
 -- AudioJungle, see THIRD_PARTY_LICENSES.md).
 AREA2_MUSIC = { "GDM_OISSMusic_RomanticSkaterPunkRock.ogg", "AJ_FoxRock_UpbeatPositiveRock.ogg" };
--- Area 3 (every scene that had "Level 3 - ..." music, the canyon, without the bosses): three pieces in turn (Lax 2026-12-20, GameDev Market +
+-- Area 3 (every scene that had "Level 3 - ..." music, the canyon, without the bosses): three pieces in turn (GameDev Market +
 -- AudioJungle, see THIRD_PARTY_LICENSES.md).
 AREA3_MUSIC = { "GDM_OISSMusic_EmotionalPunkRock.ogg", "AJ_theMime_CinematicRock.ogg", "AJ_FoxRock_DrivingEnergeticRock.ogg" };
--- Area 4 (every scene that had "Level 4 - ..." music, the jungle and the ocean): for now one piece, looped (Lax 2026-12-20, AudioJungle,
+-- Area 4 (every scene that had "Level 4 - ..." music, the jungle and the ocean): for now one piece, looped (AudioJungle,
 -- see THIRD_PARTY_LICENSES.md).
 AREA4_MUSIC = { "AJ_FoxRock_InspirationalDubstep.ogg" };
--- Every boss level: one piece, looped, played at 75 % (LEVEL_MUSIC_SPEED) (Lax 2026-12-20, AudioJungle, see THIRD_PARTY_LICENSES.md).
+-- Every boss level: one piece, looped, played at 75 % (LEVEL_MUSIC_SPEED) (AudioJungle, see THIRD_PARTY_LICENSES.md).
 BOSS_MUSIC = { "AJ_ShinyBirds_GothicHalloweenRock.ogg" };
 
 LEVEL_MUSIC =
@@ -2851,6 +2894,8 @@ LEVEL_MUSIC =
     -- The ice shaft below Level40 (ice ramps, conveyors, the way on to Level42). Same music as Level39 until it gets its own.
     Level41 = AREA4_MUSIC,
     -- The jungle corridor below Level40 (ice slide from Level41, big jungle platform, log pillars, save point far right).
+    -- Until the stampede is survived, TRexChase.lua keeps this music off (silence, then the music of the stampede from
+    -- TREX_CHASE.musicStartX on); survived, it comes back. Visits after that: this music as usual.
     Level42 = AREA4_MUSIC,
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
@@ -2861,14 +2906,13 @@ LEVEL_MUSIC =
 -- Speed of a piece of LEVEL_MUSIC (OpenAL pitch: faster/slower AND higher/deeper), keyed by its file name. Missing = 1 (normal).
 -- Applied every frame by updateLuckyStar in PrehistoricLax.lua, together with the lucky star (LUCKY_STAR.musicPitch on top).
 -- A scene with several pieces gets the speed only if all its pieces have the same one (Lua does not know which piece plays).
--- Lax 2026-12-20: the boss music at 75 %.
+-- The boss music at 75 %.
 LEVEL_MUSIC_SPEED =
 {
     ["AJ_ShinyBirds_GothicHalloweenRock.ogg"] = 0.75
 };
 -- A slower level music (LEVEL_MUSIC_SPEED below 1, e.g. the boss music) plays at normal speed (1), while the player has only this part
 -- of his max energy left or less (0.1 = 10 %). Back to its own speed, when he heals, or when he is broken (energy 0) and respawns.
--- Lax 2026-12-20.
 LEVEL_MUSIC_LOW_ENERGY_FRACTION = 0.1;
 -- Attention: the menu music is NOT here, it is set in C++ (MenuStateMyGui.cpp, "Lines Of Code.ogg"). A cutscene state plays its own music.
 
@@ -3517,7 +3561,6 @@ end
 
 -- The boss fight is won (BossDefeatedEvent, see VictoryState in PrehistoricLax.lua): first the jingle, Lax can not move, stands normally,
 -- turns to the camera and makes 1-2 small jumps of joy, then he looks into the camera; then the gates of the arena (Category BossAreaDoor) go up.
--- Lax 2026-12-20, jumps instead of the stiff arms-up pose 2026-12-21.
 BOSS_VICTORY =
 {
     -- SimpleSoundComponent on the player in global.scene (AudioJungle "Hard Rock Logo" by Fox-Rock, see THIRD_PARTY_LICENSES.md)
@@ -3878,7 +3921,7 @@ MONK =
 -- true when the flag of another scene is set, written like in LEVEL_MYSTERIES / MONK.scrollFlags ("Item_Level34_<game object name>").
 -- Attention: makeWorldFlagKey builds the stored key with getCurrentSceneName, i.e. with project and ending
 -- ("Item_PrehistoricLax/Level34.scene_<game object name>", see toStoredFlagKey below). So the plain flag of a scroll was never set and
--- the scroll did nothing (Lax 2026-11-30: Level34 scroll taken, still only 20 points). All spellings are checked, so it works in the
+-- the scroll did nothing (Level34 scroll taken, still only 20 points). All spellings are checked, so it works in the
 -- editor too, where the scene may be loaded without an ExitComponent.
 function isSceneFlagSet(flag)
     if (true == isWorldFlagSet(flag)) then
@@ -5574,7 +5617,7 @@ function setupEnemyEnergyBar(energyBar, profile)
     energyBar:setActivated(false);
 end
 
--- Rules of the enemy combat for all enemies (enemy balance plan, Lax 2026-12-07), see isPlayerInImpactReach and onEnemyHitForBalance in
+-- Rules of the enemy combat for all enemies (enemy balance plan), see isPlayerInImpactReach and onEnemyHitForBalance in
 -- PrehistoricLax.lua. The values per enemy (telegraphTime, activeTime, impactReach, poise, antiAirAfter, onlyGrounded) are in EnemyProfiles.
 -- Hard changes none of these times, only the strength (DifficultyLevels).
 ENEMY_COMBAT =
@@ -5588,7 +5631,7 @@ ENEMY_COMBAT =
     -- Speed of the attack clip during the wind-up (telegraphTime). 0.3 = the first part of the swing plays slowly: the warning.
     telegraphClipSpeed = 0.3,
     -- A counter (it was hit, or its poise broke) gets this part of the wind-up.
-    -- Lax 2026-12-20: enemies were far too passive, formerly 0.5.
+    -- Enemies were far too passive, formerly 0.5.
     counterTelegraphFactor = 0.25,
     -- Hits are forgotten after so many seconds without a hit (poise, anti-air).
     poiseWindow = 2.5,
@@ -5601,7 +5644,7 @@ ENEMY_COMBAT =
     -- After a feint (feintEvery) it attacks for real after this pause.
     feintPause = 0.5,
     -- A hit before its blow is out breaks the attack off (onEnemyHitForBalance). After this pause it strikes back with a counter (the trade
-    -- rule does not hold it back). Lax 2026-12-20: formerly 0.4 and only a pause: a player who kept hitting broke every wind-up off, the
+    -- rule does not hold it back). Formerly 0.4 and only a pause: a player who kept hitting broke every wind-up off, the
     -- next wind-up came, he broke it off again ... the gorilla never got its roll out.
     interruptPause = 0.25
 };
@@ -5669,7 +5712,7 @@ EnemyProfiles =
         attackImpactDelay = 0.25, attackDuration = 0.9, attackCooldown = 1.0, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1,
         -- Enemy balance 2026-12-07: short wind-up, then the kick. After a hit it turns away for backoffTime (Rhino.lua): hit it in the back.
-        -- Lax 2026-12-07: 0.4 was far too slow (time to hit it first).
+        -- 0.4 was far too slow (time to hit it first).
         telegraphTime = 0.2, activeTime = 0.15, backoffTime = 0.8,
         playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
         deathKnockbackHorizontal = 30.0, deathKnockbackUp = 30.0, deathDeleteDelay = 3.0,
@@ -5685,7 +5728,7 @@ EnemyProfiles =
         attackImpactDelay = 0.05, attackDuration = 0.9, attackCooldown = 0.8, damageDuration = 0.6,
         attackReach = 1.2, attackReachVertical = 1,
         -- Enemy balance 2026-12-07: keep away during the wind-up. Two hits in a row out of a jump: it strikes upwards.
-        -- Lax 2026-12-20: far too easy (3 free hits while it flinched). The strategy is: attack it from BEHIND. A hit from the front makes it
+        -- Far too easy (3 free hits while it flinched). The strategy is: attack it from BEHIND. A hit from the front makes it
         -- strike back at once (frontCounter = its wind-up): the player has to jump away right after the blow. From behind only the flinch.
         telegraphTime = 0.15, activeTime = 0.15, antiAirAfter = 2, frontCounter = 0.3,
         playerKnockbackHorizontal = 8.0, playerKnockbackUp = 6.0, playerKnockbackTime = 0.3,
@@ -5704,7 +5747,7 @@ EnemyProfiles =
         attackImpactDelay = 0.1, attackDuration = 1, attackCooldown = 0.5, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1,
         -- Enemy balance 2026-12-07: the retreatAfterHits-th hit in a row (within ENEMY_COMBAT.poiseWindow) makes it run away (Coyote.lua).
-        -- Lax 2026-12-20: already after the first hit. Wind-up formerly 0.35 (too passive).
+        -- Already after the first hit. Wind-up formerly 0.35 (too passive).
         telegraphTime = 0.2, activeTime = 0.15, retreatAfterHits = 1,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 30.0, deathKnockbackUp = 35.0, deathDeleteDelay = 3.5,
@@ -5717,11 +5760,11 @@ EnemyProfiles =
     Crocodile = 
     {
         level = 3, energy = 70, strength = 20, experience = 40,
-        -- Lax 2026-12-21: kicked far too late, the player had beaten it before. Formerly impact delay 0.2, cooldown 1.2.
+        -- Kicked far too late, the player had beaten it before. Formerly impact delay 0.2, cooldown 1.2.
         attackImpactDelay = 0.15, attackDuration = 1.1, attackCooldown = 0.8, damageDuration = 1.0,
         attackReach = 1.3, attackReachVertical = 1,
-        -- Enemy balance 2026-12-07: short snap, its counter after a hit stays (Crocodile.lua). Lax 2026-12-20: wind-up formerly 0.3.
-        -- Lax 2026-12-21: hit from the front it kicks back at once with the wind-up frontCounter (like the elephant): hit and get away.
+        -- Enemy balance 2026-12-07: short snap, its counter after a hit stays (Crocodile.lua). Wind-up formerly 0.3.
+        -- Hit from the front it kicks back at once with the wind-up frontCounter (like the elephant): hit and get away.
         telegraphTime = 0.15, activeTime = 0.1, frontCounter = 0.1,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 30.0, deathKnockbackUp = 25.0, deathDeleteDelay = 3.5,
@@ -5731,7 +5774,7 @@ EnemyProfiles =
     },
     -- Sleeps until the player comes close, roars (Success) and attacks with Roll_In_Place (1 s), see Gorilla.lua. There is no damage
     -- clip, the beginning of Failure is the hit reaction. canSleep is false: Gorilla.lua has its own sleep (Sleep animation, zzz, snoring).
-    -- Lax 2026-12-20: hit and run. It rolls at once when the player stands next to it (no wind-up), then runs off for retreatTime and comes
+    -- Hit and run. It rolls at once when the player stands next to it (no wind-up), then runs off for retreatTime and comes
     -- back for the next roll. A hit makes it stand briefly (flinch), then it chases him and strikes back. Formerly (enemy balance 2026-12-07)
     -- wind-up 0.5, two rolls (comboCount 2), chest beat 1.0 s (openAnimation) and impactReach 1.4: every hit broke the wind-up off and the
     -- player could beat it without it doing anything.
@@ -5759,7 +5802,7 @@ EnemyProfiles =
         attackImpactDelay = 0.3, attackDuration = 1.0, attackCooldown = 1.2, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1.2,
         -- Enemy balance 2026-12-07: three hits in a row and it strikes back. Every third attack is a feint (wind-up without blow).
-        -- Lax 2026-12-20: wind-up formerly 0.35.
+        -- Wind-up formerly 0.35.
         telegraphTime = 0.2, activeTime = 0.15, poise = 3, feintEvery = 3,
         playerKnockbackHorizontal = 9.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 30.0, deathKnockbackUp = 20.0, deathDeleteDelay = 3.5,
@@ -5772,11 +5815,11 @@ EnemyProfiles =
     -- reaction. canSleep is false: it runs a long way through the maze.
     Lion =
     {
-        -- Lax 2026-11-25: stubborn, but takes little energy. Formerly energy 120, strength 20.
+        -- Stubborn, but takes little energy. Formerly energy 120, strength 20.
         level = 3, energy = 240, strength = 10, experience = 70,
         attackImpactDelay = 0.3, attackDuration = 1.0, attackCooldown = 1.1, damageDuration = 0.7,
         attackReach = 1.5, attackReachVertical = 1.2,
-        -- Enemy balance 2026-12-07: hit-and-run stays, three hits in a row and it strikes back. Lax 2026-12-20: wind-up formerly 0.4.
+        -- Enemy balance 2026-12-07: hit-and-run stays, three hits in a row and it strikes back. Wind-up formerly 0.4.
         telegraphTime = 0.2, activeTime = 0.15, poise = 3,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 25.0, deathKnockbackUp = 22.0, deathDeleteDelay = 3.5,
@@ -5791,7 +5834,7 @@ EnemyProfiles =
         attackImpactDelay = 0.35, attackDuration = 1.33, attackCooldown = 1.0, damageDuration = 0.8,
         attackReach = 1, attackReachVertical = 1,
         -- Enemy balance 2026-12-07: the tail slap is a wave along the ground, 2 m in front of it: jump over it (onlyGrounded).
-        -- Lax 2026-12-20: wind-up formerly 0.45.
+        -- Wind-up formerly 0.45.
         telegraphTime = 0.3, activeTime = 0.2, impactReach = 2.0, onlyGrounded = true,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 30.0, deathKnockbackUp = 25.0, deathDeleteDelay = 3.5,
@@ -6026,11 +6069,11 @@ EnemyProfiles =
     Brachiosaurus =
     {
         scriptedAttacksOnly = true,
-        -- Formerly 2.3: only the head itself, hardly to hit (Lax 2026-11-25 "ultra schwer"). 1.5 = the upper half of the body, the
+        -- Formerly 2.3: only the head itself, hardly to hit ("ultra schwer"). 1.5 = the upper half of the body, the
         -- neck and the head: a small jump beside it or a blow from a ledge is enough, a blow from the ground at its legs is blocked.
         headOnlyHeight = 1.5,
         -- Per scene instead of headOnlyHeight (Core:getSceneName()). Level31: it stands on dry ground on the same floor as the player, not down
-        -- in the water like in Level30, so a blow from the ground is at about 1 m above its feet and 1.5 blocked nearly every blow (Lax 2026-12-01
+        -- in the water like in Level30, so a blow from the ground is at about 1 m above its feet and 1.5 blocked nearly every blow (
         -- "man trifft ihn kaum"). 0.8: body, neck and head count, only the legs are armored.
         headOnlyHeightByScene = { Level31 = 0.8 },
         level = 10, energy = 150, strength = 30, experience = 220,
@@ -6128,7 +6171,7 @@ EnemyProfiles.BrachioBoss3 = EnemyProfiles.BrachioBoss;
 -- Level42, the stampede (TRexChase.lua, HerdParasaurolophus.lua, TREX_CHASE): the herd and the T-Rex can not be fought, they only hurt.
 -- Their blows come from their scripts as BossStrikeEvent (scriptedAttacksOnly): touching does nothing by itself, the cudgel parries nothing.
 -- Category "Herd", not "Enemy": no energy bar, no weapon hits, no first encounter comment.
--- Lax 2026-12-21: 50 for a parasaurolophus ("Er sollte nicht getroffen werden!"). Lax 2026-12-22: the T-Rex 50 too (500 was dead at once).
+-- 50 for a parasaurolophus ("Er sollte nicht getroffen werden!"). The T-Rex 50 too (500 was dead at once).
 EnemyProfiles.Parasaurolophus =
 {
     scriptedAttacksOnly = true,
@@ -7698,7 +7741,7 @@ SHOP_EMMA =
             noMoneyRefusal = { emma = "4000 coins, boy. You will have to punch out a few more crocodiles for that.", lax = "But they never carry a wallet!" }
         },
         {
-            -- The heart (Lax 2026-12-02): never into the inventory, energy = 20 energy at once (clamped to the max energy). As often as he likes,
+            -- The heart: never into the inventory, energy = 20 energy at once (clamped to the max energy). As often as he likes,
             -- only not with full energy (fullRefusal).
             resource = "HeartItem", price = 200, amount = 1, energy = 20,
             askLine = "A fresh heart, 200 coins. Eat it, and you get 20 energy back at once.",
@@ -7717,7 +7760,7 @@ ENERGY_TANK =
     fullLines = { "I am still fit. I will keep it for later." }
 };
 
--- The lucky star (InvincibleStarItem, bought in Emma's shop). 'Use' on the player: for 'seconds' (20, Lax 2026-12-02) nothing hurts him, he blinks and the
+-- The lucky star (InvincibleStarItem, bought in Emma's shop). 'Use' on the player: for 'seconds' (20) nothing hurts him, he blinks and the
 -- level music plays 'musicPitch' times faster (getLevelMusic():setPitch). The star is gone.
 LUCKY_STAR =
 {
@@ -7742,12 +7785,12 @@ HELMET_LAMP =
     resource = "HelmetLampItem",
     wornName = "HelmetLampWorn",
     lightName = "HelmetLampLight",
-    -- Lax 2026-12-07: the light starts on a circle of lightRadius around the lamp on the head (lampHeight above the feet, plus lampOffset),
+    -- The light starts on a circle of lightRadius around the lamp on the head (lampHeight above the feet, plus lampOffset),
     -- on the side it shines to, so it never starts inside his head. Formerly lightHeight 1.1 / lightForward 0.3.
     lampHeight = 1.45,
     lampOffset = Vector3(0, 0, 0),
     lightRadius = 0.45,
-    -- Lax 2026-12-07: 15 showed the floor, but not where he falls to when he goes down a level. Down by pitchDegrees, falling by
+    -- 15 showed the floor, but not where he falls to when he goes down a level. Down by pitchDegrees, falling by
     -- fallPitchDegrees (PrehistoricLax.lua updateHelmetLamp, it glides between them).
     pitchDegrees = 30.0,
     fallPitchDegrees = 60.0,
@@ -7776,7 +7819,7 @@ BOMB =
     gravity = Vector3(0, -29.9, 0),
     handOffsetX = 0.4,
     handHeight = 1.0,
-    -- In the hand: offset in the local space of the hand bone (like CARRY.offsetPosition, which is made for the crates). Lax 2026-12-07: with
+    -- In the hand: offset in the local space of the hand bone (like CARRY.offsetPosition, which is made for the crates). With
     -- the crate offset it hung in the air. Estimated from the crate offset (bomb radius 0.22, origin in the middle). Tip: place the bomb in
     -- the hand in the editor, 'Bake Offset' of the TagPointComponent CarryInHand and copy the values here.
     carryOffsetPosition = Vector3(0.1, 0.0, -0.2),

@@ -12,11 +12,11 @@ require("init");
 --   Hidden   Under water and invisible. As soon as the player is within POISON_FISH.zoneHalfWidth of the place where the fish was put and
 --            the pause is over, it comes up ahead of him.
 --   Bubble   Still invisible, bubbleDepth under the place where it will come up: the water bubbles there (particles) for bubbleTime
---            seconds, so the player sees in time where the next one comes from (Lax 2026-12-08: "they come out of nowhere").
+--            seconds, so the player sees in time where the next one comes from ("they come out of nowhere").
 --   Warn     Its back shows at the surface for warnTime seconds and it wriggles (splash): the warning, now the timing counts.
 --   Jump     A leap in an arc over the water. The top of the arc is where the player will be at that time (his speed is taken into account,
 --            the boat carries him), peakAbovePlayer over his feet: chest height. Only a jump lets it fly past: when he ducks, the top of the
---            arc follows him down (peakWhenDucking, at most peakFollowSpeed m/s), so ducking in the boat no longer helps (Lax 2026-12-09).
+--            arc follows him down (peakWhenDucking, at most peakFollowSpeed m/s), so ducking in the boat no longer helps.
 --            If he is in the water, it snaps lower (peakInWater). A touch costs POISON_FISH.damage energy (hurtPlayerByPoison, PrehistoricLax.lua).
 --   Dive     Splash, under water again, then the pause (interval + a random part).
 --

@@ -220,7 +220,7 @@ local function sendTouchingPlayer()
     end
 end
 
--- The dive hurts by the touch itself (Lax 2026-12-09, Level40: no toucan hit Lax, they only bounced off him). Since the blows of the
+-- The dive hurts by the touch itself (Level40: no toucan hit Lax, they only bounced off him). Since the blows of the
 -- enemies have an impact delay and an active window only in FRONT of the enemy (enemy balance, PrehistoricLax.lua), the toucan diving
 -- at diveSpeed was already past the player when its window opened. Now it sends the event with touch = true while its body overlaps
 -- the player (same box as the ToucanUp), and the player's script hurts him at once (hitPlayerByTouch: no wind-up, no facing, but the
@@ -247,7 +247,7 @@ local function sendNearPlayer()
     end
 end
 
--- true, while the player swims (Water.lua): no toucan dives at him or hurts him in the water (Lax 2026-12-08, Level40: they attacked
+-- true, while the player swims (Water.lua): no toucan dives at him or hurts him in the water (Level40: they attacked
 -- him even under water).
 local function isPlayerSwimming()
     return nil ~= _G.isPlayerSwimming and true == _G.isPlayerSwimming();

@@ -100,6 +100,7 @@ namespace NOWA
         treeBranchClusterCount(new Variant(ProceduralPlatformComponent::AttrTreeBranchClusterCount(), 8, this->attributes)),
         treeScaleVariation(new Variant(ProceduralPlatformComponent::AttrTreeScaleVariation(), 0.0f, this->attributes)),
         streamDistance(new Variant(ProceduralPlatformComponent::AttrStreamDistance(), 0.0f, this->attributes)),
+        treeGapsX(new Variant(ProceduralPlatformComponent::AttrTreeGapsX(), Ogre::String(""), this->attributes)),
         curveSubdivisions(new Variant(ProceduralPlatformComponent::AttrCurveSubdivisions(), 10, this->attributes)),
         surfaceDatablock(new Variant(ProceduralPlatformComponent::AttrSurfaceDatablock(), "grass_clean", this->attributes)),
         groundDatablock(new Variant(ProceduralPlatformComponent::AttrGroundDatablock(), "rockClif_D", this->attributes)),
@@ -195,6 +196,8 @@ namespace NOWA
                                              "and unloaded 8 m further away. Use a bit more than half the visible width (e.g. 40), "
                                              "then the loading happens outside the view. In the editor without simulation everything is shown.");
         this->streamDistance->setConstraints(0.0f, 1000.0f);
+        this->treeGapsX->setDescription("X ranges in world space without trees, 'min:max' separated by ';', e.g. '80:95;120:130'. "
+                                        "For a gap in the forest behind the lane, where something passes through it. Empty = trees everywhere.");
         this->curveSubdivisions->setDescription("Number of segments for curved platform paths (higher = smoother).");
 
         this->surfaceDatablock->setDescription("The top walkable surface datablock to set (e.g. grass, wood plank top).");
@@ -368,6 +371,13 @@ namespace NOWA
             this->streamDistance->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.0f), 0.0f, 1000.0f));
             propertyElement = propertyElement->next_sibling("property");
         }
+        // Optional (since 2026-12-22): older scenes do not have it.
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralPlatformComponent::AttrTreeGapsX())
+        {
+            this->treeGapsX->setValue(XMLConverter::getAttrib(propertyElement, "data", ""));
+            this->parseTreeGapsX();
+            propertyElement = propertyElement->next_sibling("property");
+        }
         // Backward compatibility: scenes saved before Max Gradient and Max Turn Angle were
         // removed still carry both properties, in this position, in their XML. init() walks
         // the property list strictly in order, so an unconsumed property would leave the
@@ -504,6 +514,7 @@ namespace NOWA
         clonedCompPtr->setTreeBranchClusterCount(this->treeBranchClusterCount->getInt());
         clonedCompPtr->setTreeScaleVariation(this->treeScaleVariation->getReal());
         clonedCompPtr->setStreamDistance(this->streamDistance->getReal());
+        clonedCompPtr->setTreeGapsX(this->treeGapsX->getString());
 
         // Edit Mode is deliberately NOT cloned - it is transient editor state (see its
         // AttrActionNoUndo tag and its exclusion from writeXML), not part of the object's
@@ -973,6 +984,10 @@ namespace NOWA
         {
             this->setStreamDistance(attribute->getReal());
         }
+        else if (ProceduralPlatformComponent::AttrTreeGapsX() == attribute->getName())
+        {
+            this->setTreeGapsX(attribute->getString());
+        }
         else if (ProceduralPlatformComponent::AttrSmoothingFactor() == attribute->getName())
         {
             this->setSmoothingFactor(attribute->getReal());
@@ -1131,6 +1146,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
         propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralPlatformComponent::AttrStreamDistance().c_str())));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->streamDistance->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralPlatformComponent::AttrTreeGapsX().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->treeGapsX->getString())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -4675,6 +4696,11 @@ namespace NOWA
         const Ogre::Real depth = this->platformDepth->getReal();
         const Ogre::Real zStart = this->treeZStart->getReal();
 
+        // 'Tree Gaps X' are world x ranges, the placements are mesh-local: the transform of the GameObject (logic thread values).
+        const Ogre::Vector3 objectPosition = this->gameObjectPtr->getPosition();
+        const Ogre::Quaternion objectOrientation = this->gameObjectPtr->getOrientation();
+        const Ogre::Vector3 objectScale = this->gameObjectPtr->getScale();
+
         // Walk the path and drop a tree every 'spacing' meters. Distance-based rather than
         // per-frame, so the tree count follows the platform's real length instead of its
         // Curve Subdivisions setting.
@@ -4724,6 +4750,26 @@ namespace NOWA
                 placement.scale = scale * (1.0f + (r2 * 2.0f - 1.0f) * scaleVariation);
                 placement.meshIndex = std::min(static_cast<size_t>(r3 * static_cast<Ogre::Real>(meshNames.size())), meshNames.size() - 1u);
                 placement.treeIndex = treeIndex;
+
+                // No tree inside a gap (the trunk position; a wide crown may still reach a bit into it, so make the gap wide enough).
+                bool inGap = false;
+                if (false == this->treeGapRanges.empty())
+                {
+                    const Ogre::Real worldX = (objectPosition + objectOrientation * (placement.position * objectScale)).x;
+                    for (const auto& gap : this->treeGapRanges)
+                    {
+                        if (worldX >= gap.first && worldX <= gap.second)
+                        {
+                            inGap = true;
+                            break;
+                        }
+                    }
+                }
+                if (true == inGap)
+                {
+                    ++treeIndex;
+                    continue;
+                }
 
                 this->treePlacements[cellKey].push_back(placement);
                 growBounds(cellKey, placement.position);
@@ -6775,6 +6821,35 @@ namespace NOWA
     Ogre::Real ProceduralPlatformComponent::getStreamDistance(void) const
     {
         return this->streamDistance->getReal();
+    }
+
+    void ProceduralPlatformComponent::setTreeGapsX(const Ogre::String& treeGapsX)
+    {
+        this->treeGapsX->setValue(treeGapsX);
+        this->parseTreeGapsX();
+        this->regenerateTrees();
+    }
+
+    void ProceduralPlatformComponent::parseTreeGapsX(void)
+    {
+        this->treeGapRanges.clear();
+        const Ogre::StringVector ranges = Ogre::StringUtil::split(this->treeGapsX->getString(), ";");
+        for (const Ogre::String& range : ranges)
+        {
+            const Ogre::StringVector bounds = Ogre::StringUtil::split(range, ":");
+            if (2 != bounds.size())
+            {
+                continue;
+            }
+            const Ogre::Real first = Ogre::StringConverter::parseReal(bounds[0]);
+            const Ogre::Real second = Ogre::StringConverter::parseReal(bounds[1]);
+            this->treeGapRanges.emplace_back(std::min(first, second), std::max(first, second));
+        }
+    }
+
+    Ogre::String ProceduralPlatformComponent::getTreeGapsX(void) const
+    {
+        return this->treeGapsX->getString();
     }
 
     void ProceduralPlatformComponent::setCurveSubdivisions(int subdivisions)

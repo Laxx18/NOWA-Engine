@@ -786,7 +786,7 @@ function isPlayerSwingBeatingEnemy(enemyGameObject)
     return towardsEnemyX * getFacingSign() > 0;
 end
 
--- Enemy combat rules (enemy balance plan, Lax 2026-12-07). The common values are in ENEMY_COMBAT (init.lua), per enemy in EnemyProfiles:
+-- Enemy combat rules (enemy balance plan). The common values are in ENEMY_COMBAT (init.lua), per enemy in EnemyProfiles:
 --   telegraphTime  the wind-up: the attack clip starts slowed down (ENEMY_COMBAT.telegraphClipSpeed) for this long, only then the blow
 --                  comes. The player sees it coming. A counter gets ENEMY_COMBAT.counterTelegraphFactor of it. Missing or 0 = no wind-up.
 --   activeTime     after the impact delay the blow is checked every frame for this long, the first overlap hits (default ENEMY_COMBAT.activeTime).
@@ -798,7 +798,7 @@ end
 --   comboCount     so many blows in a row, the next one right after the recovery of the last (the gorilla's double roll).
 --   openAnimation  AnimationBlender constant played for openTime after the last blow of an attack: it stands open (the gorilla beats
 --   openTime       its chest). No attack during it, hits count double for the poise.
--- Hard does not change any of these times (Lax 2026-12-07), only the strength, see DifficultyLevels.
+-- Hard does not change any of these times, only the strength, see DifficultyLevels.
 
 -- true while the player is in the air (jump, fall). The same test onBossStrike uses for onlyGrounded.
 function isPlayerAirborne()
@@ -972,7 +972,7 @@ function startEnemyAttack(enemyGameObject, profile, isCounter, options)
 end
 
 -- The attack of the enemy is over (last blow and its recovery done, or its open time): EnemyAttackEndedEvent, its script may react (the
--- gorilla runs off, Gorilla.lua). Lax 2026-12-20.
+-- gorilla runs off, Gorilla.lua).
 function sendEnemyAttackEnded(enemyId, state)
     local eventData = {};
     eventData["enemyId"] = enemyId;
@@ -1565,7 +1565,7 @@ end
 -- frame: the connect of this script still found them and kept their pointers. After the delete, updatePointOfInterest called getName on a freed
 -- game object (crash on 'Continue' into a level with a taken meat, Meat1_2 in Level10). So they are left out here.
 -- The same for a character that has left the level for good (world flag "Gone_<Scene>_<Name>", e.g. the elder of Level17 after the talk,
--- TeleportElderLevel17.lua deletes himself in his connect). Lax 2026-12-02: talk to the elder, leave Level17 and come back -> crash in getName.
+-- TeleportElderLevel17.lua deletes himself in his connect). Talk to the elder, leave Level17 and come back -> crash in getName.
 local function isPointOfInterestGone(object, excludeId)
     return (nil ~= excludeId and object:getId() == excludeId) or true == isItemTaken(object) or true == isLockOpened(object)
         or true == isWorldFlagSet("Gone_" .. Core:getSceneName() .. "_" .. object:getName());
@@ -2047,7 +2047,7 @@ function performAction(actionName, pointOfInterest)
 
     -- Agathe's wheel riddle in Level40 (Level40/WheelPuzzle.lua, WHEEL_PUZZLES in init.lua): a wheel or the chest. Its script says what Lax says.
     if (actionName == "useWheelPuzzle") then
-        -- Not setUiMode(false): 'Use' is confirmed with A (JUMP), Lax jumped at the chest (Lax 2026-12-22). Locked until A is released.
+        -- Not setUiMode(false): 'Use' is confirmed with A (JUMP), Lax jumped at the chest. Locked until A is released.
         leaveUiModeAfterJumpRelease();
         if (nil ~= _G.onWheelPuzzleUse) then
             _G.onWheelPuzzleUse(pointOfInterest);
@@ -2758,7 +2758,7 @@ PrehistoricLax["connect"] = function(gameObject)
 
     -- Picking an item in the inventory. It is remembered until it is used or another one is picked -
     -- that is the 'key on the lock' flow: click the key, then click Use at the lock.
-    -- Lax 2026-12-22: what the player uses on himself (bomb, diving goggles, helmet lamp, lucky star, energy tank, weapons;
+    -- What the player uses on himself (bomb, diving goggles, helmet lamp, lucky star, energy tank, weapons;
     -- CLICK2POINT_USE_ON_SELF in init.lua) is used at once, without 'Use': the bomb is in his hand right away.
     inventoryComponent:reactOnMouseButtonClick(function(resourceName, gameObjectId, buttonId)
         selectedResourceName = resourceName;
@@ -3863,7 +3863,7 @@ PrehistoricLax["onEnemyNearPlayer"] = function(eventData)
 end
 
 -- The hit of a body that hurts by the touch itself, sent only while it overlaps the player (the dive of the toucan): no wind-up, no
--- impact delay, no facing test. Lax 2026-12-09: with the wind-up / active window in front of the enemy (startEnemyAttack) the diving
+-- impact delay, no facing test. With the wind-up / active window in front of the enemy (startEnemyAttack) the diving
 -- toucan was past the player before its window opened and only bounced off him. The trade rule stays: a swing in its damage window wins.
 function hitPlayerByTouch(enemyGameObject)
     if (nil == enemyGameObject or true == deadEnemies[enemyGameObject:getId()]) then
@@ -3917,10 +3917,10 @@ PrehistoricLax["onEnemyHitForBalance"] = function(eventData)
         do return end;
     end
 
-    -- Interrupt (Lax 2026-12-07: the coyote always hit on the first contact, even when he was quicker): a hit before its blow is out (in
+    -- Interrupt (the coyote always hit on the first contact, even when he was quicker): a hit before its blow is out (in
     -- the wind-up or the impact delay) breaks the attack off. Not a counter: that one comes because he hit. The enemy's own script plays
     -- its flinch, else it goes back to its locomotion (an enemy that does not flinch while its attack clip runs would loop in it).
-    -- Lax 2026-12-20: formerly that was all, and a player who kept hitting broke every new wind-up off again: the gorilla never rolled,
+    -- Formerly that was all, and a player who kept hitting broke every new wind-up off again: the gorilla never rolled,
     -- he could beat it without it doing anything. Now the broken off attack is followed by a counter after interruptPause (poise counter,
     -- see updateEnemyPoise): the trade rule and the cooldown do not hold that one back, and it can not be broken off.
     local attackState = enemyCombat[enemyId];
@@ -3940,7 +3940,7 @@ PrehistoricLax["onEnemyHitForBalance"] = function(eventData)
         end
     end
 
-    -- Front counter (Lax 2026-12-20, the elephant): a hit from the front makes it strike back at once, with the wind-up frontCounter. From
+    -- Front counter (the elephant): a hit from the front makes it strike back at once, with the wind-up frontCounter. From
     -- behind it only flinches (its own script). An attack that is only recovering is ended for it, like in fireEnemyPoiseCounter.
     if (nil ~= profile.frontCounter and true == isEnemyFacingPlayer(enemyGameObject)) then
         local frontState = enemyCombat[enemyId];
@@ -4082,7 +4082,7 @@ end
 
 RagDollState = { };
 
--- Lax 2026-12-04: Player/Platform has friction 0 (WallSlide), so nothing slowed the dead body down: a push (a coyote, the death knockback) made
+-- Player/Platform has friction 0 (WallSlide), so nothing slowed the dead body down: a push (a coyote, the death knockback) made
 -- it glide through the whole level. The rag bones take the linear damping of the component when they are created, so it is raised before
 -- setState("Ragdolling") and given back on exit. Kept in this table, not as new locals (upvalue limit).
 RagDollState.LINEAR_DAMPING = 0.6;     -- tune: higher = the dead body stops sooner
@@ -5101,7 +5101,7 @@ MapState["enter"] = function(gameObject)
     MapView.moving = false;
     MapView.moveTimer = 0;
     -- Start (pad) / Escape must not open the menu over the map: after Continue the map took the Start press as a click into the marker
-    -- editor (Lax 2026-12-21). GameState::openMenu does nothing while MenuLocked is set, the map closes with B / the map key.
+    -- editor. GameState::openMenu does nothing while MenuLocked is set, the map closes with B / the map key.
     setMapMenuLocked(true);
     -- What is down right now (e.g. the map key) does not count.
     MapView.wasDown = {};
@@ -5699,7 +5699,8 @@ function updateMonk(dt)
     end
 
     updateMonkRefill(dt);
-    local meditating = true == isWorldFlagSet(ABILITY_MONK) and true == isMonkMeditating() and getEnergy() > 0;
+    -- Not while a scene locks the items (the stampede of Level42): ducking is the dodge there, not a meditation.
+    local meditating = true == isWorldFlagSet(ABILITY_MONK) and true == isMonkMeditating() and getEnergy() > 0 and (nil == ItemLock or nil == ItemLock.lines);
     updateMonkBar(dt, meditating);
     updateMonkSpinner();
 
@@ -6087,7 +6088,7 @@ WheelState["exit"] = function(gameObject)
 end
 
 ---------------------------------------------------------------------------------------------------
--- Boredom (Lax 2026-12-07, like the units in Warcraft 2): stands Lax still for BOREDOM.firstDelay seconds without any input, he does
+-- Boredom (like the units in Warcraft 2): stands Lax still for BOREDOM.firstDelay seconds without any input, he does
 -- something on his own: a clip (look back, look to the side, wave, fight stance, ...) and a funny line (BOREDOM.acts in init.lua, with
 -- voice over: the lines are in German.txt). The acts come in a shuffled order and none repeats before all were played. Then again after
 -- BOREDOM.repeatDelayMin .. Max seconds, as long as he still stands there.
@@ -6428,7 +6429,7 @@ function updateDiving(dt)
     end
 
     -- The bar is shown under water and while the air fills up again above the water. Once it is full again, the bar goes away
-    -- (Lax 2026-12-01: in Level33 it stayed on for good after a short dive, because hasDived kept it until the goggles were put on).
+    -- (in Level33 it stayed on for good after a short dive, because hasDived kept it until the goggles were put on).
     local show = false == Diving.gogglesOn and (true == underWater or Diving.air < DIVING.airTime);
     showAirBar(show);
     if (true == show and nil ~= Diving.progress) then
@@ -6859,7 +6860,7 @@ function endLuckyStar()
     setLevelMusicPitch(getLevelMusicSpeed());
 end
 
--- Lax 2026-12-22: a scene that must hurt him (the stampede of Level42, TRexChase.lua) takes a running star away.
+-- A scene that must hurt him (the stampede of Level42, TRexChase.lua) takes a running star away.
 function cancelLuckyStar()
     if (false == isLuckyStarActive()) then
         do return end;
@@ -6902,7 +6903,7 @@ end
 
 HelmetLamp = { worn = nil, light = nil, lightComponent = nil, beam = nil };
 
--- Lax 2026-12-04: in the dark (Level39) the lamp lit almost nothing. The spot shone exactly sideways, so it only grazed the walls and the
+-- In the dark (Level39) the lamp lit almost nothing. The spot shone exactly sideways, so it only grazed the walls and the
 -- background, which face the camera: only the top of the floor got light. Now:
 --   1. a visible light cone (HelmetLampBeam in global.scene: ProceduralGeometry plane, additive unlit datablock HelmetLampBeam with a wedge
 --      gradient texture, brightness = "diffuse" in HelmetLampBeam.material.json) from the lamp forwards,
@@ -6919,7 +6920,7 @@ HelmetLamp.beamConfig =
     -- The spot: this far towards the camera and turned this many degrees into the scene.
     lightTowardsCamera = 1.5,
     lightYawIntoScene = 35.0,
-    -- Lax 2026-12-07: when he turned, the cone was turned around the up axis: edge on to the camera half way, gone for a moment, back at
+    -- When he turned, the cone was turned around the up axis: edge on to the camera half way, gone for a moment, back at
     -- 180 degrees. Now the cone and the spot swing in the picture plane, through "down", like a lamp on a turning head: degrees per second.
     turnSpeed = 720.0,
     -- Falling (vertical velocity below fallVelocity): the lamp looks further down (HELMET_LAMP.fallPitchDegrees), so he sees where he lands.
@@ -7044,7 +7045,7 @@ function updateHelmetLamp(dt)
     local radians = math.rad(HelmetLamp.angle);
     local planeDirection = Vector3(math.cos(radians), math.sin(radians), 0);
     -- Where the light starts: on a circle of lightRadius around the lamp on his head (lampHeight above the feet, lampOffset), always on the
-    -- side it shines to. Lax 2026-12-07: formerly only x moved with the direction (lightForward) at a fixed height, so shining down (falling,
+    -- side it shines to. Formerly only x moved with the direction (lightForward) at a fixed height, so shining down (falling,
     -- pitch 60, or in the middle of a turn) the light and the cone started in the middle of his head.
     local position = prehistoricLax:getPosition() + HELMET_LAMP.lampOffset + Vector3(0, HELMET_LAMP.lampHeight, 0) + planeDirection * HELMET_LAMP.lightRadius;
 
@@ -7214,7 +7215,7 @@ SpinState["exit"] = function(gameObject)
 end
 
 ---------------------------------------------------------------------------------------------------
--- Boss victory (BOSS_VICTORY in init.lua, Lax 2026-12-20)
+-- Boss victory (BOSS_VICTORY in init.lua)
 --
 -- A boss script sends the BossDefeatedEvent when the fight is won (sendBossDefeated in init.lua), instead of opening the gates itself.
 -- First the jingle: Lax can not move and cheers in the air with his arms up (the jump pose, like in the antigravity). Then the gates
@@ -7325,7 +7326,7 @@ end
 
 VictoryState = { };
 
--- Lax 2026-12-21: first he stands normally (idle) and turns to the camera, then 1-2 small jumps of joy (normal jump + landing), then he
+-- First he stands normally (idle) and turns to the camera, then 1-2 small jumps of joy (normal jump + landing), then he
 -- stands and looks into the camera until the jingle is over. Values in BOSS_VICTORY (init.lua).
 -- In the table, not as a new local: the main chunk is near the local limit.
 BossVictory.startHop = function()

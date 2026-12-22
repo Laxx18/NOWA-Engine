@@ -13,7 +13,7 @@ require("init");
 --          to it, the player gets the roll at once.
 --          Steps the player back a bit, the gorilla follows him. Is he too far away for too long (Lose Distance, Give Up
 --          Time of the hunt component), the gorilla lies down where it is and sleeps again.
---   Retreat Hit and run (Lax 2026-12-20): after every roll (EnemyAttackEndedEvent of the player's script) it runs away from the
+--   Retreat Hit and run: after every roll (EnemyAttackEndedEvent of the player's script) it runs away from the
 --          player for profile.retreatTime, then it turns and hunts him again. Stops early at a wall or an edge. A hit ends the
 --          retreat: it stands briefly (flinch), then it chases him.
 --
@@ -352,7 +352,7 @@ Gorilla["onEnemyHit"] = function(eventData)
     counterTimer = COUNTER_WINDOW;
 end
 
--- Its roll is over (sent by the player's script, also after a counter): it runs off. Lax 2026-12-20: hit and run.
+-- Its roll is over (sent by the player's script, also after a counter): it runs off. Hit and run.
 Gorilla["onEnemyAttackEnded"] = function(eventData)
     if (eventData["enemyId"] ~= gorillaId or true == isDead or STATE_HUNT ~= state or damageTimer > 0) then
         do return end;

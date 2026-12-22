@@ -13,7 +13,7 @@ require("init");
 
 -- Counter: the crocodile only flinches briefly when hit and then kicks back (EnemyNearPlayerEvent with counter = true,
 -- see Enemy combat in PrehistoricLax.lua). The player hits once or twice and has to step away, else he takes the kick.
--- Lax 2026-12-21: hit from the FRONT it does not flinch at all, it kicks back at once (profile.frontCounter, onEnemyHitForBalance in
+-- Hit from the FRONT it does not flinch at all, it kicks back at once (profile.frontCounter, onEnemyHitForBalance in
 -- PrehistoricLax.lua): the player hits and has to get away right after. The flinch below is only for hits from behind.
 -- Length of the flinch. Further hits during it do not extend it, so hammering on does not keep it stunned. Formerly 0.3.
 local COUNTER_FLINCH_TIME = 0.15;

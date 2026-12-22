@@ -816,7 +816,7 @@ end
 -- A non lethal hit: no stun. It cries (Hurt), strikes back if the player is within its reach (counter, see FindLaxGoal process) and runs back
 -- to its place (RetreatGoal). A hit on the retreat or during the counter only makes it cry.
 -- Attention: formerly every hit started the damage clip with a paused chase (damageDuration), and the next hit started it again: the lion
--- stood stunned, did not strike back and could not run off (Lax 2026-12-01).
+-- stood stunned, did not strike back and could not run off.
 Lion["onEnemyHit"] = function(eventData)
     local r = lions[eventData["enemyId"]];
     if (nil == r or true == r.isDead) then

@@ -27,7 +27,7 @@ require("init");
 -- WorkspaceBackgroundComponent. The invisible wall: a static physics game object, not visible.
 ---------------------------------------------------------------------------------------------------
 
--- Lax 2026-12-04: the camera stayed on Lax (nothing of the sequence was seen), it did not get really dark (the auto exposure of HDR
+-- The camera stayed on Lax (nothing of the sequence was seen), it did not get really dark (the auto exposure of HDR
 -- brightened the dark frame again) and the squeak was hardly heard (one short play). Tune values of this file:
 local VIEW =
 {
@@ -39,20 +39,20 @@ local VIEW =
     zoomTime = 1.0,
     -- HDR at night: the auto exposure may brighten the dark frame at most this much (log units, the HdrEffectComponent default is 2.5),
     -- and the exposure goes down by this. Both follow the darkness, day = the values of the HdrEffectComponent of the GameCamera.
-    -- Lax 2026-12-04: -1.0 / 1.5 was pitch black. Darker = smaller nightMaxAutoExposure / bigger nightExposureDrop.
-    -- Lax 2026-12-07: 1.5 / 1.0 was far too dark, without the helmet lamp no chance. Brighter: moon light, the level must stay playable.
-    -- Lax 2026-12-07: 2.2 / 0.5 too bright.
+    -- -1.0 / 1.5 was pitch black. Darker = smaller nightMaxAutoExposure / bigger nightExposureDrop.
+    -- 1.5 / 1.0 was far too dark, without the helmet lamp no chance. Brighter: moon light, the level must stay playable.
+    -- 2.2 / 0.5 too bright.
     nightMaxAutoExposure = 1.2,
     nightExposureDrop = 0.65,
     -- At most this many seconds the camera waits for Luizius to fly away (end of his LeaveNodeTrack).
     leaveTimeout = 8.0,
-    -- Lax 2026-12-07: the camera jumped to the machine at once (a big offset change, the follow smoothing catches it up in a few frames).
+    -- The camera jumped to the machine at once (a big offset change, the follow smoothing catches it up in a few frames).
     -- Now the offset itself glides there (ease in / out) in panTime seconds, also back to the player. Luizius only starts after the pan.
     panTime = 1.6,
     -- Luizius becomes visible this long after his FlyInNodeTrack started: the first frame he still stood at his editor place and jumped
     -- to the start of the track.
     showDelay = 0.1,
-    -- Lax 2026-12-07: at the end of his FlyInNodeTrack he looked away from the camera (AutoOrientation: the direction of the track). While
+    -- At the end of his FlyInNodeTrack he looked away from the camera (AutoOrientation: the direction of the track). While
     -- he mocks and laughs he turns to the camera with this speed.
     faceCameraSpeed = 6.0
 };
@@ -288,7 +288,7 @@ local function setWheelTurning(turning)
 end
 
 -- The compass direction of the sun (DARK_MACHINE.sunAzimuth, degrees) in radians for AtmosphereComponent:setAzimuth.
--- Lax 2026-12-07: in the editor the shadows were fine, in play everything lay in shadow. The AtmosphereComponent turns the SunLight while
+-- In the editor the shadows were fine, in play everything lay in shadow. The AtmosphereComponent turns the SunLight while
 -- the game runs: with azimuth 0 the sun only moves in the x-y plane, at 12:00 it stands straight above. The ceilings then shadow every floor
 -- below them and the walls facing the camera get no direct light. dayTime + sunAzimuth give the editor direction -1 -1 -1 back.
 local function getSunAzimuth()
@@ -504,7 +504,7 @@ DarkMachine["connect"] = function(gameObject)
         if (nil ~= luiziusBubble) then
             luiziusBubble:setActivated(false);
             luiziusBubble:setKeepCaption(false);
-            -- Lax 2026-12-07: the bubble was missing. In the scene its OffsetOrientation is 0 180 0: on top of the billboard rotation that
+            -- The bubble was missing. In the scene its OffsetOrientation is 0 180 0: on top of the billboard rotation that
             -- turned it around, only its back faced the camera (not drawn). The other speakers (Emma, Agathe, the elder) have 0 0 0.
             luiziusBubble:setOffsetOrientation(Vector3(0, 0, 0));
             local cameraForBubble = getController():getGameObjectFromName(DARK_MACHINE.cameraName);

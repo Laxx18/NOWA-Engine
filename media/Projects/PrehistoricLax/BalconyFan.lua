@@ -15,7 +15,7 @@ require("init");
 --           At a kill the fans with a jump clip jump for joy.
 --   Oh      the player lost energy (the attribute Energy got smaller): Oh1, the fans stop waving a moment.
 --   Gone    the boss is defeated (all heads of EnemyProfiles.BrachioBoss.bossGroup): whoever enters Level35 again finds the balcony
---           empty, the spectators are deleted in connect (Lax 2026-11-30). During the fight they stay until the level is left.
+--           empty, the spectators are deleted in connect. During the fight they stay until the level is left.
 --
 -- The sounds are SimpleSoundComponents named like the entries of yeahSounds / ohSounds (Name property, not the file name). They may sit on
 -- any of the spectators: one reaction is chosen once for all of them (BALCONY_FANS_SHARED), and the spectator who has that sound plays it,

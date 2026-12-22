@@ -145,7 +145,7 @@ local function getRefusal(item)
     return nil;
 end
 
--- true: the item is not on the shelf now (Lax 2026-12-01):
+-- true: the item is not on the shelf now:
 --   once:          bought once, gone from the shelf for good (sword, helmet lamp, dumbbell)
 --   hideWhenFull:  gone while the player has maxCount of it, back when it is used up (the energy tank, one at a time)
 local function isOffShelf(item)
@@ -306,7 +306,7 @@ local function onItemClicked(resourceName)
     end
 
     state.askedItem = item;
-    -- The answers come at once with her question (Lax 2026-12-02: after the whole line plus voice they came much too late). Her question
+    -- The answers come at once with her question (after the whole line plus voice they came much too late). Her question
     -- stays up (Keep Caption) while the answers are shown, see onSpeechDone (keepWhileDeciding).
     keeperSays({ item.askLine }, { keepWhileDeciding = true }, true);
     state.deciding = true;

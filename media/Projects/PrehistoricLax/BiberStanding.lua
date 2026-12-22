@@ -3,7 +3,7 @@ module("BiberStanding", package.seeall);
 
 require("init");
 
--- A beaver that does not move (Lax 2026-12-22). It stands on its spot with the idle clip, also on a steep ice ramp: its gravity is switched
+-- A beaver that does not move. It stands on its spot with the idle clip, also on a steep ice ramp: its gravity is switched
 -- off while it lives and its velocity is held at zero, so it neither slides down nor is pushed away. At the start it sinks straight down
 -- onto the ground first, so it does not hover where it was placed. It is strong (EnemyProfiles.Beaver,
 -- the same TagName "Beaver" as Beaver.lua): coming too close, it slaps with its tail and takes energy (EnemyNearPlayerEvent, the player's
@@ -25,7 +25,7 @@ local enemyDeadListenerId = nil;
 -- The gravity of the scene, given back at the death (the ragdoll falls down then).
 local originalGravity = nil;
 
--- Lax 2026-12-22: the beavers hovered over the ramps. The hold started where they were placed in the editor, often a bit above the ground.
+-- The beavers hovered over the ramps. The hold started where they were placed in the editor, often a bit above the ground.
 -- Now it first sinks straight down (no gravity, so it does not slide down the ice) until it stands, then the hold starts.
 -- settleTimer > 0: still sinking. settleTime: time since the start of the sinking.
 local SETTLE_SPEED = 3.0;

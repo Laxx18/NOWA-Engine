@@ -35,7 +35,7 @@ local visitors = {};
 -- Field id -> number of visitors inside, for the sound of that field.
 local fieldVisitorCounts = {};
 
--- The gravity a visitor gets back when he leaves the last field. Formerly always the gravity captured on enter. Lax 2026-12-02 (Level25): he
+-- The gravity a visitor gets back when he leaves the last field. Formerly always the gravity captured on enter. Level25: He
 -- came into the lift under water with the lower water gravity (Water.lua), the lift carried him out of the pool, the water gave him his land
 -- gravity back, and then the lift restored the captured water gravity -> slow and floaty on land. Now: the water gravity while he is still
 -- in the water (WATER_GRAVITY of Water.lua), else for the player always the land gravity of init.lua.
@@ -139,7 +139,7 @@ AntiGravity["update"] = function(dt)
 
     for visitorId, visitor in pairs(visitors) do
         local physicsComponent = getVisitorPhysics(visitorId);
-        -- Lax 2026-12-07: a field that does not exist any more (the last scene, left through an exit inside the lift) never calls leave. With
+        -- A field that does not exist any more (the last scene, left through an exit inside the lift) never calls leave. With
         -- no field left the visitor gets his gravity back, else the lift would go on carrying him in the next scene.
         local inField = false;
         for fieldId, _ in pairs(visitor.fields) do

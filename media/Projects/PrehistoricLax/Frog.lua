@@ -46,7 +46,7 @@ local facingSign = 1;
 
 Frog = {}
 
--- The clips of Frog.mesh (Lax, 2026-11-03): Failure, Fall, Idle, Idle_2, Jump_Up, Land, Roll, Roll_In_Place, Run, Run_In_Place, Sleep,
+-- The clips of Frog.mesh: Failure, Fall, Idle, Idle_2, Jump_Up, Land, Roll, Roll_In_Place, Run, Run_In_Place, Sleep,
 -- Success, Talk, Walk, Walk_In_Place. There is no damage clip, the beginning of Failure is the hit reaction (like the gorilla).
 local function registerAnimations()
     animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_1, "Idle");

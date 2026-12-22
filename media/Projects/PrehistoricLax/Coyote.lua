@@ -96,7 +96,7 @@ Coyote["disconnect"] = function()
     isDead = false;
 end
 
--- A non lethal hit: the coyote flinches and turns around on EVERY hit (Lax 2026-12-21), it runs to the waypoint it is coming from.
+-- A non lethal hit: the coyote flinches and turns around on EVERY hit, it runs to the waypoint it is coming from.
 -- Attention: formerly only the retreatAfterHits-th hit of a series turned it, so the second blow of a series left it running on.
 Coyote["onEnemyHit"] = function(eventData)
     if (eventData["enemyId"] ~= coyoteId) then

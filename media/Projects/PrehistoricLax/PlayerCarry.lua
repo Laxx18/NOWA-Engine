@@ -147,7 +147,7 @@ function attachCarriedObject(object)
     end
 
     -- Only stored, they are applied when the source is connected (setSourceId).
-    -- Lax 2026-12-07: the bomb hung in the air beside the hand. The crate offset is made for a crate (origin at its bottom), the bomb
+    -- The bomb hung in the air beside the hand. The crate offset is made for a crate (origin at its bottom), the bomb
     -- (origin in its middle, much smaller) has its own (BOMB.carryOffsetPosition / carryOffsetOrientation in init.lua).
     local offsetPosition = CARRY.offsetPosition;
     local offsetOrientation = CARRY.offsetOrientation;
@@ -383,7 +383,7 @@ local function updateCarryFlight(dt)
     local objectCenter = object:getPosition() + object:getCenterOffset();
     local objectSize = object:getSize();
     local controller = AppStateManager:getGameObjectController();
-    -- Lax 2026-12-07: the bomb killed the enemy already by flying into it, the blast came too late. It only bounces off now, the damage
+    -- The bomb killed the enemy already by flying into it, the blast came too late. It only bounces off now, the damage
     -- comes from the blast (PlayerBomb.lua).
     local isBomb = isBombObject(object);
 

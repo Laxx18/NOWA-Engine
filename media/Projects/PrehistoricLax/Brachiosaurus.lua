@@ -20,13 +20,13 @@ module("Brachiosaurus", package.seeall);
 --              only hits a player in the air, so the third jump in a row is punished, landing and waiting is safe. The recover is over.
 --   Dead       plays Die and is deleted after deathDeleteDelay. It drops out of the collision at once (the player got stuck on it).
 --
--- Lax 2026-12-22: it was boring, the player jumped up and hit its head three times without it ever attacking. Now:
+-- It was boring, the player jumped up and hit its head three times without it ever attacking. Now:
 --   - a blow OUTSIDE the recover window is answered at once (counter): a player in the air gets the head toss, one on the ground a short
 --     warning (counterTelegraphTime) and the next attack. No flinch then.
 --   - a player in the air in front of its head (headToss zone) while it follows gets the head toss too (airTossCooldown between two).
 --   So the free blows are only in the recover after its own attack.
 --
--- Body (Lax 2026-12-07): PhysicsRagDollComponentV2 in the state "Animation" with Brachiosaurus.rag. The body itself is a box (trunk and
+-- Body: PhysicsRagDollComponentV2 in the state "Animation" with Brachiosaurus.rag. The body itself is a box (trunk and
 -- legs), neck, head and tail are kinematic capsules that FOLLOW the animation. Formerly a compound hull: its head box stayed up while the
 -- head went down in an attack, the player hit it in the air above the head. Not "PartialRagdolling": that hands the bones to the physics.
 --
@@ -306,7 +306,7 @@ FollowState["execute"] = function(gameObject, dt)
         do return end;
     end
 
-    -- Lax 2026-12-22: the player jumps at its head: it tosses the head up at him.
+    -- The player jumps at its head: it tosses the head up at him.
     if (dino.airTossCooldown <= 0 and true == isPlayerAirborne() and true == isPlayerInTossZone()) then
         drive(0);
         setStepSound(false);
@@ -637,7 +637,7 @@ Brachiosaurus["onEnemyHit"] = function(eventData)
         do return end;
     end
 
-    -- Lax 2026-12-22: a blow outside the recover window is answered at once, if the player is in front of it (behind it, it flinches and
+    -- A blow outside the recover window is answered at once, if the player is in front of it (behind it, it flinches and
     -- turns as before). In the air: the head toss. On the ground: a short warning, then its next attack.
     if (STATE_RECOVER ~= dino.state) then
         local front = playerRelative();
@@ -686,7 +686,7 @@ Brachiosaurus["onEnemyDead"] = function(eventData)
     dino.currentClip = nil;
     blend(AnimationBlender.ANIM_DEAD_1, 0.15, false);
 
-    -- Lax 2026-12-07: the player got stuck on the big hull of the dying body. Out of the collision at once: the capsules of neck, head and
+    -- The player got stuck on the big hull of the dying body. Out of the collision at once: the capsules of neck, head and
     -- tail go (state "Inactive" = only the body), then no gravity and no motion (else it falls through the ground while it dies) and not
     -- collidable.
     local ragDollComponent = dino.gameObject:getPhysicsRagDollComponentV2();

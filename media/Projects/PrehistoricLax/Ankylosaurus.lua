@@ -11,10 +11,10 @@ require("init");
 -- at random one of two blows:
 --   Attack_2  fast turn, tail hit (ANKYLOSAURUS.swipe...), 30 damage
 --   Attack_3  strong tail spin, throws the player far away (ANKYLOSAURUS.spin...), 50 damage
--- Lax 2026-12-07 (2): it only stood there. Now it runs at the player (ChaseState, ANKYLOSAURUS.chase...) as soon as it has seen him and
+-- It only stood there. Now it runs at the player (ChaseState, ANKYLOSAURUS.chase...) as soon as it has seen him and
 -- rams him when it is there (Attack_1), often followed by the tail swipe (frontComboChance). It stops at the edge of its platform and at walls.
 -- The tail swipe (Attack_2) plays faster (swipeClipSpeed) and lands earlier.
--- It also attacks by itself (Lax 2026-12-07: hit, jump away, hit was too boring): stands the player a few meters away (chargeMinX ..
+-- It also attacks by itself (hit, jump away, hit was too boring): stands the player a few meters away (chargeMinX ..
 -- chargeMaxX) and it has seen him, it snorts (ChargeState, windup = the warning), runs at him and ends with the tail swipe (Attack_2). It runs
 -- straight and does not steer during the run: jumping over it or stepping back out of the tail reach dodges it. Hitting its head in the
 -- windup stops the run (it flinches). It never runs over the edge of its platform or into a wall.
@@ -151,7 +151,7 @@ local function registerAnimations()
     registerClip(available, AnimationBlender.ANIM_IDLE_3, { "Idle_3", "Idle" });
     registerClip(available, AnimationBlender.ANIM_WALK_NORTH, { "Walk_In_Place", "Walk_InPlace", "Walk" });
     registerClip(available, AnimationBlender.ANIM_RUN, { "Run_In_Place", "Run_InPlace", "Run" });
-    -- Lax 2026-12-07: the mesh calls them Turn_Left / Turn_Right (Walk_Turn_Left / _Right, Run_Turn_Left / _Right).
+    -- The mesh calls them Turn_Left / Turn_Right (Walk_Turn_Left / _Right, Run_Turn_Left / _Right).
     registerClip(available, AnimationBlender.ANIM_ACTION_1, { "Turn_Left", "Walk_Turn_Left", "Turn_L", "Walk_Turn_L" });
     registerClip(available, AnimationBlender.ANIM_ACTION_2, { "Turn_Right", "Walk_Turn_Right", "Turn_R", "Walk_Turn_R" });
     registerClip(available, AnimationBlender.ANIM_ROAR, { "Roar" });
@@ -270,7 +270,7 @@ local function isPlayerInFront()
 end
 
 -- The ram of Attack_1: hits only in front of the head (the side it looks to), also a jumping player within reach.
--- Lax 2026-12-22: Lax got hurt 20-30 cm in front of its snout. The blow now only lands within frontHitReachX (snout + the half width of
+-- Lax got hurt 20-30 cm in front of its snout. The blow now only lands within frontHitReachX (snout + the half width of
 -- the player), the start of the attack (isPlayerInFront, frontReachX) is farther away: the forward jump (lungeAtPlayer) closes the gap.
 local function strikeWithHead()
     local delta = player:getPosition() - anky:getPosition();
@@ -295,7 +295,7 @@ local function hasGroundAhead(sign)
     return false == isSegmentFree(from, to);
 end
 
--- The bite jumps at the player (Lax 2026-12-22): from lungeStartTime until the impact it hops (lungeUp, once) and runs at him, so its snout
+-- The bite jumps at the player: from lungeStartTime until the impact it hops (lungeUp, once) and runs at him, so its snout
 -- reaches him at frontImpactTime. It stops at lungeStopX from him (no pushing into him) and at the edge of its platform.
 local function lungeAtPlayer(delta)
     local velocity = physicsComponent:getVelocity();
@@ -956,7 +956,7 @@ CounterState["enter"] = function(gameObject)
     else
         counterKind = "swipe";
         blendAnimation(AnimationBlender.ANIM_ATTACK_2, false, 0.1);
-        -- Lax 2026-12-07: the tail came far too late. The clip plays faster, swipeImpactTime / swipeDuration are already in real seconds.
+        -- The tail came far too late. The clip plays faster, swipeImpactTime / swipeDuration are already in real seconds.
         if (nil ~= animationBlender) then
             animationBlender:setAnimationSpeed(ANKYLOSAURUS.swipeClipSpeed);
         end

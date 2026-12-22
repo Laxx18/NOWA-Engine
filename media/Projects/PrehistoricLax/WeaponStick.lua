@@ -56,11 +56,11 @@ local vulnerableEnemies = {};
 -- Thickness of the cudgel's hit box across the stick, in meters. The hand sits in front of or behind the body
 -- depending on the facing (z offset), and the thin convex hull of the stick passed enemy capsules (radius 0.3) by.
 -- With a box this thick it hits whatever z the hand has.
--- Lax 2026-12-22: 1.2 hit enemies the cudgel visibly missed by 20 cm (the box is that thick in the swing direction as well). 0.7 still
+-- 1.2 hit enemies the cudgel visibly missed by 20 cm (the box is that thick in the swing direction as well). 0.7 still
 -- covers the hand offset in z against a capsule of radius 0.3.
 local HIT_BOX_THICKNESS = 0.7;
 
--- Lax 2026-12-22: Lax jumped onto a crocodile, ducked and beat it from up there, the cudgel never touched it (the hit box reached down).
+-- Lax jumped onto a crocodile, ducked and beat it from up there, the cudgel never touched it (the hit box reached down).
 -- No blow on an enemy the player stands on, or that is right below him: his feet at least ENEMY_BELOW_HEIGHT above its origin (its feet)
 -- and at most ENEMY_BELOW_REACH_X away in x.
 local ENEMY_BELOW_HEIGHT = 0.9;

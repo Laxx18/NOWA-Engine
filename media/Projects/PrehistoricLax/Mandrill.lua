@@ -100,7 +100,7 @@ local animationCheckTimer = 0;
 -- makes Ogre throw an exception when it is blended, so as long as the mesh has no Throw clip, put "Success" here.
 local THROW_CLIP = "Throw";
 
--- The clips of Mandrill.mesh (Lax, 2026-11-03): Failure, Fall, Idle, Idle_2, Jump_Up, Land, Roll, Roll_InPlace, Run, Run_InPlace, Sleep,
+-- The clips of Mandrill.mesh: Failure, Fall, Idle, Idle_2, Jump_Up, Land, Roll, Roll_InPlace, Run, Run_InPlace, Sleep,
 -- Success, Talk, Walk, Walk_InPlace, plus Throw (THROW_CLIP). No damage clip: the beginning of Failure is the hit reaction (like the gorilla).
 local function registerAnimations()
     animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_1, "Idle");

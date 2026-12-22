@@ -515,6 +515,14 @@ namespace NOWA
                 if (Ogre::Math::Abs(verticalSpeed) < maxStandingSpeed)
                 {
                     this->height = bottomOffset.y;
+
+                    // Level41, the 1 m shaft at x 14 next to the high wall: walking off the edge into the shaft, Lax was pushed
+                    // back onto the platform again and again, only a jump got him in. The rays passed the edge and hit the ICE RAMP at the bottom
+                    // of the shaft, while this contact said he still stands on the edge. The walking state took the normal of that ramp as his
+                    // ground: on a slippery slope the uphill movement (into the shaft) is dropped and he slides downhill (back onto the platform),
+                    // and the slope projection rebuilt his vertical speed from a slope he does not stand on. He stands on the edge: flat ground.
+                    // Only for this case, where the rays found nothing near the feet. A jump is too fast for it, which is why it worked.
+                    this->normal = upDirLocal;
                 }
             }
 
@@ -3904,7 +3912,7 @@ namespace NOWA
         }
 
         // The jump force is taken from the component every frame. Formerly only in enter(): a script that changes it (Water.lua under water,
-        // applySpeedShoes) only reached the state after the next state change. Lax 2026-12-02: hit under water in Level25 (state left and
+        // applySpeedShoes) only reached the state after the next state change. Hit under water in Level25 (state left and
         // entered again) -> the water jump force was cached, and he kept the high jump on land for the rest of the level.
         this->jumpForce = this->playerController->getJumpForce();
 
@@ -3995,7 +4003,7 @@ namespace NOWA
         {
             this->airTimer = 0.0f;
         }
-        // Tune here: how long the player must really be in the air before the depth below may start a salto. Lax 2026-12-01: only minimal, with 0.12 s the
+        // Tune here: how long the player must really be in the air before the depth below may start a salto. Only minimal, with 0.12 s the
         // salto did not come anymore.
         // 0.05 s = about 3 frames, still longer than a gap between two planks of a rope bridge.
         const Ogre::Real saltoMinAirTime = 0.05f;
@@ -4111,7 +4119,7 @@ namespace NOWA
         // Then only the up key (and a jump, see below) stands him up.
         // Attention: deliberately NOT 'inAir'. Shrinking the collision hull lifts the body off the ground for a moment, so the state
         // briefly believes the player is airborne - that is what made the duck flicker and let the jump animation cut in.
-        // Lax 2026-12-22: the crouched walk caught the player in the middle of a run - the analog stick a little below the horizontal while
+        // The crouched walk caught the player in the middle of a run - the analog stick a little below the horizontal while
         // running (or the duck key held through a jump) ducked him, and the held sideways key then kept him crouched at 'Duck Walk Speed':
         // he was braked hard, at a gap he seemed to be pulled back. Now the crouched walk is only armed once the player is ducked WITHOUT a
         // sideways key (ducked first, then walked, like under the log piles of Level42). Ducking while a sideways key is held is the old
@@ -4700,7 +4708,7 @@ namespace NOWA
                 {
                     this->saltoTimer = 0.0f;
                     this->saltoEndTime = 0.0f;
-                    // Only ONE planned salto per flight. In a long fall past ledges (Level33 shaft, Lax 2026-11-25) the ray below hit a ledge for a
+                    // Only ONE planned salto per flight. In a long fall past ledges (Level33 shaft) the ray below hit a ledge for a
                     // moment, the salto was aborted (saltoAbortHeight), the next frame the ground was far again and the next salto started - again
                     // and again. The many blends salto <-> jump pose left the skeleton twisted ("Kruppel"), healed and twisted again. The flag blocks
                     // the planned salto until the player is back on the ground (it is cleared there, see below).
@@ -4733,7 +4741,7 @@ namespace NOWA
             // A flight of the player's own jump gets no salto here: the ray below only sees the ground under the current position, so a jump from one floating
             // block to the next predicted a long fall onto the floor far below and flipped on every jump. The air jumps do their own salto, see the jump force.
             // reallyInAir: see airTimer above, a ray between the planks of a rope bridge is no flight.
-            // Lax 2026-12-04: after an own jump down from a high ledge no salto came at all. Now an own jump flight gets the planned salto too, but only
+            // After an own jump down from a high ledge no salto came at all. Now an own jump flight gets the planned salto too, but only
             // once the player has fallen ownJumpSaltoMinDrop below the height he jumped off from: a jump from block to block on the same height (or onto a
             // slightly lower one) lands before that.
             else if (this->playerController->getFallSaltoTime() > 0.0f && true == this->inAir && true == reallyInAir && false == this->plannedSaltoUsed &&
@@ -5357,7 +5365,7 @@ namespace NOWA
         // Attention: a jump from the ice must keep its vertical speed. The slide below sets the vertical velocity to zero while it carries the
         // player down, which would swallow the jump right after the take off.
         //
-        // Lax 2026-12-22: jumping again and again carried the player up any slippery slope, because the slope rule only worked on the ground
+        // Jumping again and again carried the player up any slippery slope, because the slope rule only worked on the ground
         // and the air control walked him a bit uphill in every flight. Now the downhill direction of the slope is remembered (iceJumpDownhill)
         // as long as he stands on it, and kept for the whole flight of a jump from it: jumping is allowed, but the uphill part of the movement
         // is dropped until he lands on ground that is not a slippery slope.
@@ -5435,8 +5443,9 @@ namespace NOWA
         // -------------------------------------------------------------------------
 
         // Tune here.
-        // 'duckSlideMinSteepness' is the COSINE of the slope angle, so a SMALLER value means a STEEPER slope: 0.97 is about 14 degrees, below
-        // that nothing slides. 0.5 (60 degrees) is where walkable ground ends.
+        // 'duckSlideMinSteepness' is the COSINE of the slope angle, so a SMALLER value means a STEEPER slope: 0.866 is 30 degrees, below
+        // that nothing slides. 0.5 (60 degrees) is where walkable ground ends. With 0.97 (14 degrees) the slide shoes slid fast over every
+        // grass hill of a ProceduralPlatform. Slippery ground (ice ramps, 'Slippery Categories') keeps its own much flatter 'iceMinSteepness'.
         // 'duckSlideFriction' is the friction coefficient of the slide: 0.0 is ice, and from tan(angle) upwards nothing moves at all any more
         // (0.15 means everything steeper than about 9 degrees slides).
         // 'duckSlideFeel' scales the whole thing, because a physically exact slide feels sluggish in a jump n run.
@@ -5445,7 +5454,7 @@ namespace NOWA
         const Ogre::Real duckSlideFeel = 1.6f;
         const Ogre::Real duckSlideMaxSpeed = 18.0f;
         const Ogre::Real duckSlideDeceleration = 14.0f;*/
-        const Ogre::Real duckSlideMinSteepness = 0.97f;
+        const Ogre::Real duckSlideMinSteepness = 0.866f;
         const Ogre::Real duckSlideFriction = 0.05f;
         const Ogre::Real duckSlideFeel = 3.0f;
         const Ogre::Real duckSlideMaxSpeed = 20.0f;
@@ -5654,7 +5663,8 @@ namespace NOWA
         // movement branch), and the steps went on.
         const bool isTranslating = (this->keyDirection.squaredLength() > 0.0001f) && (Ogre::Math::Abs(tempSpeed) > 0.0001f) && this->wallStandTimer <= 0.0f;
 
-        if (false == this->inAir && true == isTranslating && false == this->directionChanged)
+        // No steps while ducked (crouched walk = sneaking, or the duck slide).
+        if (false == this->inAir && true == isTranslating && false == this->directionChanged && false == this->duckedOnce)
         {
             this->walkSound->play();
             this->walkSound->setVelocity(newVelocity);
@@ -5735,11 +5745,14 @@ namespace NOWA
         this->duckWalkSavedOverlaySpeed = animationBlender->getOverlaySpeed();
 
         // The walk clip is made for the walking speed: slower steps for the slow crouched walk, else the feet slide.
+        // The plain speed ratio (1.5 / walk speed, at least 0.3) was far too slow. Crouched steps are much shorter than
+        // walking steps, so the clip runs 'crouchStepFactor' times the ratio, between 0.7 and 1.2. Tune here.
+        const Ogre::Real crouchStepFactor = 3.0f;
         Ogre::Real overlaySpeed = 1.0f;
         const Ogre::Real walkSpeed = this->playerController->getPhysicsComponent()->getSpeed();
         if (walkSpeed > 0.01f)
         {
-            overlaySpeed = Ogre::Math::Clamp(this->playerController->getDuckWalkSpeed() / walkSpeed, 0.3f, 1.0f);
+            overlaySpeed = Ogre::Math::Clamp(crouchStepFactor * this->playerController->getDuckWalkSpeed() / walkSpeed, 0.7f, 1.2f);
         }
 
         // The walk share is the overlay influence: inside the chain the walk takes 'Duck Walk Weight', the held duck pose of the main clip the rest.

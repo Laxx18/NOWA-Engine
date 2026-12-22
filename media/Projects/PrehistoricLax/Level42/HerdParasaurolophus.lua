@@ -4,7 +4,7 @@ module("HerdParasaurolophus", package.seeall);
 require("init");
 
 ---------------------------------------------------------------------------------------------------
--- HerdParasaurolophus: one animal of the herd of the stampede in Level42 (Lax 2026-12-21). TRexChase.lua on the T-Rex directs the scene,
+-- HerdParasaurolophus: one animal of the herd of the stampede in Level42. TRexChase.lua on the T-Rex directs the scene,
 -- the values are in TREX_CHASE (init.lua). This script only moves its own animal:
 --   - waits hidden until TRexChaseState.phase leaves "Idle", then runs to -x with the speed of the chase (+- TREX_CHASE.speedJitter)
 --   - jumps over every game object with the TagName Obstacle in its lane: a ray in front finds it, rays from above measure its top and
@@ -14,9 +14,15 @@ require("init");
 --   - hurts Lax in its lane (|z| <= herdReachZ) on contact, unless he hides (TRexChaseState.playerHidden)
 --   - calls (dino2.wav) now and then, the animal TREX_CHASE.herdSoundName plays the herd sound (herdMoving.wav, loop)
 --   - breaks what it passes (TREX_CHASE.breakableTagNames with a PhysicsCrumbleComponent, e.g. the posts)
---   - Lax 2026-12-22: runs a bit slower than Lax (TREX_CHASE.herdSpeedFactor), its yaw is held every frame (the slope turned it like the
+--   - Runs a bit slower than Lax (TREX_CHASE.herdSpeedFactor), its yaw is held every frame (the slope turned it like the
 --     T-Rex before), and left of herdExitX (before the ice slide) or far behind Lax (despawnBehind) it turns off into the forest (-z) and
 --     is hidden behind herdLeaveZ, then it counts TRexChaseState.herdAlive down
+--   - The herd never runs in the lane of Lax (TREX_CHASE.herdLanesZ, the axis is released, the lane is held
+--     by velocity), only the T-Rex hurts him. The herd is a bit faster than Lax and passes him in its lanes. Gone far behind Lax it comes
+--     again from the right (herdSpawnMin..herdSpawnMax m right of Lax), as long as the T-Rex is not leaving: the herd runs on and on and
+--     jumps over every log (the logs have copies in every lane) and over the shelter where Lax hides.
+--     Lax does not hide (TRexChaseState.overrun): all animals turn into his lane and run him over.
+--     Lax stands still too long (TRexChaseState.stall): the same, until he runs again, then back into the own lanes.
 --
 -- Needs: PhysicsActiveComponent (Category Herd, TagName Parasaurolophus, ConstraintAxis 0 0 1, ConstraintDirection 0 1 0),
 -- AnimationComponentV2, SimpleSoundComponent "Call" (dino2.wav) and on the one animal "Herd" (herdMoving.wav, Loop).
@@ -50,6 +56,8 @@ local brokenIds = {};
 -- Off into the forest: the time since the turn started.
 local leaving = false;
 local leaveTimer = 0;
+-- Its lane (z), see TREX_CHASE.herdLanesZ.
+local laneZ = -12;
 
 HerdParasaurolophus = {}
 
@@ -110,7 +118,74 @@ local function faceDirection(directionX, directionZ)
 end
 
 -- Hidden and out of the world, one animal less in the herd.
+local function clampValue(value, minimum, maximum)
+    if (value < minimum) then
+        return minimum;
+    elseif (value > maximum) then
+        return maximum;
+    end
+    return value;
+end
+
+-- A lane of TREX_CHASE.herdLanesZ: the nearest one to 'z', or a random one (nil).
+local function chooseLane(z)
+    local lanes = config.herdLanesZ;
+    if (nil == z) then
+        return lanes[math.random(1, #lanes)];
+    end
+    local best = lanes[1];
+    for i = 2, #lanes do
+        if (math.abs(lanes[i] - z) < math.abs(best - z)) then
+            best = lanes[i];
+        end
+    end
+    return best;
+end
+
+-- New animals come while the T-Rex chases, falls back, throws the tree and roars; once it leaves, the last ones run out.
+local function isSpawning()
+    local phase = TRexChaseState.phase;
+    return "Chase" == phase or "Tree" == phase or "Roar" == phase;
+end
+
+-- A ray of its own physics between two points, only against 'categories'. Returns the hit game object and the distance from 'from'.
+local function castRay(from, to, categories)
+    local contactData = physicsComponent:getContactOnLine(from, to, categories);
+    return contactData:getHitGameObject(), contactData:getHeight();
+end
+
+-- Again from the right, off the screen, in a random lane, on the ground. Once (not per frame), so setPosition is fine here.
+local function respawn()
+    local playerPosition = player:getPosition();
+    local x = math.min(playerPosition.x + randomRange(config.herdSpawnMin, config.herdSpawnMax), config.herdSpawnMaxX);
+    laneZ = chooseLane(nil);
+    local rayTop = playerPosition.y + 30.0;
+    local hitGameObject, height = castRay(Vector3(x, rayTop, laneZ), Vector3(x, playerPosition.y - 30.0, laneZ), "Platform+Default");
+    local y = playerPosition.y + 2.0;
+    if (nil ~= hitGameObject) then
+        y = rayTop - height + 0.3;
+    end
+    leaving = false;
+    leaveTimer = 0;
+    jumping = false;
+    landTimer = 0;
+    targetMiddleX = nil;
+    scanTimer = 0;
+    speedFactor = 1.0 + randomRange(-config.speedJitter, config.speedJitter);
+    physicsComponent:setActivated(true);
+    physicsComponent:setPosition(Vector3(x, y, laneZ));
+    physicsComponent:setVelocity(Vector3(0, 0, 0));
+    animal:setVisible(true);
+    TRexChaseState.herdX[animalId] = x;
+    blendAnimation(AnimationBlender.ANIM_RUN, true, 0.2);
+end
+
 local function retire()
+    -- While the herd keeps coming, the animal is not taken away but comes again from the right.
+    if (true == isSpawning()) then
+        respawn();
+        do return end;
+    end
     alive = false;
     if (nil ~= TRexChaseState.herdX) then
         TRexChaseState.herdX[animalId] = nil;
@@ -124,20 +199,24 @@ local function retire()
     TRexChaseState.herdAlive = (TRexChaseState.herdAlive or 1) - 1;
 end
 
--- A ray of its own physics between two points, only against 'categories'. Returns the hit game object and the distance from 'from'.
-local function castRay(from, to, categories)
-    local contactData = physicsComponent:getContactOnLine(from, to, categories);
-    return contactData:getHitGameObject(), contactData:getHeight();
-end
-
 -- Looks for an Obstacle in front of it in its lane. Found: its middle (x) and its top (y) for the jump.
+-- Rays in front at every height of TREX_CHASE.jumpRayHeights, the nearest hit counts. One ray at 0.4 m passed under the planks of the
+-- JumpWood piles (they stand on bars), the herd ran through them.
 local function scanForObstacle(position)
     targetMiddleX = nil;
     targetTopY = nil;
 
-    local rayY = position.y + config.jumpRayHeight;
-    local hitGameObject, distance = castRay(Vector3(position.x, rayY, position.z), Vector3(position.x - config.lookAhead, rayY, position.z), "Obstacle");
-    if (nil == hitGameObject or "Obstacle" ~= hitGameObject:getTagName()) then
+    local hitGameObject = nil;
+    local distance = nil;
+    for i = 1, #config.jumpRayHeights do
+        local rayY = position.y + config.jumpRayHeights[i];
+        local hit, hitDistance = castRay(Vector3(position.x, rayY, position.z), Vector3(position.x - config.lookAhead, rayY, position.z), "Obstacle");
+        if (nil ~= hit and "Obstacle" == hit:getTagName() and (nil == distance or hitDistance < distance)) then
+            hitGameObject = hit;
+            distance = hitDistance;
+        end
+    end
+    if (nil == hitGameObject) then
         do return end;
     end
 
@@ -211,14 +290,18 @@ local function updateJump(position, speed, dt)
         jumping = true;
         jumpTimer = 0;
         targetMiddleX = nil;
-        physicsComponent:setVelocity(Vector3(-speed, jumpSpeed, 0));
+        physicsComponent:setVelocity(Vector3(-speed, jumpSpeed, physicsComponent:getVelocity().z));
         blendAnimation(AnimationBlender.ANIM_JUMP_START, false, 0.1);
     end
 end
 
 -- Hurts Lax as a scripted blow (BossStrikeEvent), see TRexChase.lua.
+-- Standing still too long (TRexChaseState.stall) a log pile does not protect him.
 local function updateHit(position)
-    if (true == TRexChaseState.playerHidden or true == TRexChaseState.playerDead) then
+    if (true == TRexChaseState.playerDead) then
+        do return end;
+    end
+    if (true == TRexChaseState.playerHidden and true ~= TRexChaseState.stall) then
         do return end;
     end
     local delta = player:getPosition() - position;
@@ -244,7 +327,7 @@ local function updateBreak(position)
                 local delta = gameObject:getPosition() - position;
                 if (math.abs(delta.x) <= config.breakReachX and math.abs(delta.z) <= config.breakReachZ) then
                     brokenIds[id] = true;
-                    -- Lax 2026-12-22: PhysicsCrumbleComponent (Voronoi pieces) instead of the old MeshSplitter of PhysicsActiveDestructableComponent.
+                    -- PhysicsCrumbleComponent (Voronoi pieces) instead of the old MeshSplitter of PhysicsActiveDestructableComponent.
                     local crumble = gameObject:getPhysicsCrumbleComponent();
                     if (nil ~= crumble and false == crumble:isCrumbled()) then
                         crumble:hitFrom(crumble:getRemainingEnergy() + 1, Vector3(-config.breakImpulse, config.breakImpulse * 0.5, 0));
@@ -257,6 +340,9 @@ end
 
 local function start()
     started = true;
+    -- Its own lane, never the one of Lax; held by velocity (the plane constraint would keep it in the z of the scene).
+    physicsComponent:releaseConstraintAxis();
+    laneZ = chooseLane(physicsComponent:getPosition().z);
     TRexChaseState.herdX = TRexChaseState.herdX or {};
     blendAnimation(AnimationBlender.ANIM_RUN, true, 0.2);
     animationBlender:setAnimationSpeed(config.herdAnimationSpeed);
@@ -352,8 +438,19 @@ HerdParasaurolophus["update"] = function(dt)
     end
     local velocity = physicsComponent:getVelocity();
 
-    -- Lax 2026-12-22: before the ice slide (herdExitX) or far behind Lax it turns off into the forest (-z) in herdTurnTime and is gone
+    -- Before the ice slide (herdExitX) or far behind Lax it turns off into the forest (-z) in herdTurnTime and is gone
     -- behind herdLeaveZ.
+    -- Far behind Lax (off the screen) while the herd keeps coming: again from the right.
+    if (false == leaving and position.x < playerX - config.despawnBehind and position.x >= config.herdExitX and true == isSpawning()) then
+        respawn();
+        do return end;
+    end
+    -- The T-Rex is gone: an animal still off the screen right of Lax never comes. Before, the whole rest of the herd ran past him first,
+    -- and his relief line (TRexChase.lua waits for the herd) came much too late.
+    if (false == leaving and false == isSpawning() and position.x > playerX + config.herdCatchUpX) then
+        retire();
+        do return end;
+    end
     if (false == leaving and (position.x < config.herdExitX or position.x < playerX - config.despawnBehind)) then
         leaving = true;
         leaveTimer = 0;
@@ -377,9 +474,25 @@ HerdParasaurolophus["update"] = function(dt)
         do return end;
     end
 
+    -- The herd may pass Lax (in its own lanes), it is a bit faster than him (herdSpeedFactor) and comes again and again.
+    local playerPosition = player:getPosition();
+
+    -- Its lane; overrun or Lax stands still (TRexChaseState.stall): the lane of Lax.
+    local targetZ = laneZ;
+    if (true == overrun or true == TRexChaseState.stall) then
+        targetZ = playerPosition.z;
+    end
+    local velocityZ = clampValue((targetZ - position.z) * config.herdLaneGain, -config.herdLaneMaxSpeed, config.herdLaneMaxSpeed);
+
+    -- Off the screen behind Lax (more than herdCatchUpX right of him) it runs herdCatchUpFactor faster: only a bit faster than Lax it
+    -- needed far too long until it came into the picture, the next animals came very late.
+    if (position.x > playerPosition.x + config.herdCatchUpX and false == jumping) then
+        speed = speed * config.herdCatchUpFactor;
+    end
+
     TRexChaseState.herdX[animalId] = position.x;
-    physicsComponent:setVelocity(Vector3(-speed, velocity.y, 0));
-    -- Lax 2026-12-22: nothing held its yaw, it turned on the slope like the T-Rex did.
+    physicsComponent:setVelocity(Vector3(-speed, velocity.y, velocityZ));
+    -- Nothing held its yaw, it turned on the slope like the T-Rex did.
     faceDirection(-1, 0);
 
     updateJump(position, speed, dt);

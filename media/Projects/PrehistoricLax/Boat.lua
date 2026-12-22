@@ -16,7 +16,7 @@ require("init");
 --            again, it sails on.
 --   Docked   At stopX (or the X of a game object named "<boat name>_Stop"): it brakes before and then lies still there.
 --
--- Floating (Lax 2026-12-08: it lay far too deep and did not move): the script steers X AND Y. The vertical speed holds the keel (lowest
+-- Floating (it lay far too deep and did not move): the script steers X AND Y. The vertical speed holds the keel (lowest
 -- point of the mesh) at BOAT_COMMON.waterY - draft, bobbing with the waves (bobAmplitude, bobFrequency, own phase per boat) and a little
 -- deeper while the player stands in it (riderDip). A lasting offset (the gravity of the boat against the buoyancy of SeaLift) is caught up
 -- (floatCatchUp). The boat rocks along its length (rockAngleDeg, rockFrequency), the turning velocity around z also levels it again after

@@ -331,7 +331,7 @@ local function switchOffEffects()
 end
 
 -- The scene the player is in now. Taken once in setup (connect of the scene): when he came through a portal, it is the scene that was asked for
--- in changeScene (Session.teleportArrival), else Core:getSceneName(). Lax 2026-12-02: Level26 -> portal -> Level17 -> portal -> Level26, and at the
+-- in changeScene (Session.teleportArrival), else Core:getSceneName(). Level26 -> portal -> Level17 -> portal -> Level26, and at the
 -- portal of Level26 the list offered Level26 itself. Both names are therefore left out of the list, and a difference is logged.
 local function getCurrentScene()
     local coreSceneName = Core:getSceneName();

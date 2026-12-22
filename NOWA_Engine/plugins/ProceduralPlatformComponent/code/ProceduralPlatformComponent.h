@@ -13,6 +13,8 @@ GPL v3
 
 #include <map>
 #include <set>
+#include <utility>
+#include <vector>
 
 namespace NOWA
 {
@@ -548,6 +550,15 @@ namespace NOWA
 
         Ogre::Real getStreamDistance(void) const;
 
+        /**
+         * @brief Sets the x ranges in world space where no tree of the platform is placed, e.g. "80:95" or "80:95;120:130".
+         *        Useful where something has to pass through the forest behind the lane (a character leaving to -z).
+         *        Empty = trees everywhere.
+         */
+        void setTreeGapsX(const Ogre::String& treeGapsX);
+
+        Ogre::String getTreeGapsX(void) const;
+
         void setCurveSubdivisions(int subdivisions);
 
         int getCurveSubdivisions(void) const;
@@ -687,6 +698,10 @@ namespace NOWA
         static Ogre::String AttrStreamDistance(void)
         {
             return "Stream Distance";
+        }
+        static Ogre::String AttrTreeGapsX(void)
+        {
+            return "Tree Gaps X";
         }
         static Ogre::String AttrCurveSubdivisions(void)
         {
@@ -989,6 +1004,9 @@ namespace NOWA
         Variant* treeBranchClusterCount;
         Variant* treeScaleVariation;
         Variant* streamDistance;
+        Variant* treeGapsX;
+        // Parsed 'Tree Gaps X': pairs of world x (min, max).
+        std::vector<std::pair<Ogre::Real, Ogre::Real>> treeGapRanges;
         Variant* curveSubdivisions;
         Variant* surfaceDatablock;
         Variant* groundDatablock;
@@ -1147,6 +1165,9 @@ namespace NOWA
         void destroyTreeItems(void);
 
         void regenerateTrees(void);
+
+        // Fills treeGapRanges from the 'Tree Gaps X' string.
+        void parseTreeGapsX(void);
 
         // Input state
         // NOTE isShiftPressed is a misnomer kept for compatibility: it is the AUTO-CHAIN

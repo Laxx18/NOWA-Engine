@@ -37,6 +37,7 @@ Only assets that are actually contained in this build are listed. The software l
 | AJ_ShinyBirds_GothicHalloweenRock.ogg ("Gothic Halloween Rock", boss levels) | ShinyBirds | Envato Market Music Standard License | https://audiojungle.net/item/gothic-halloween-rock/34180570 |
 | GDM_FicusProsound_ThiefCatLoop.ogg ("Thief Cat" loop from "Classical Comedy Music Pack", Level38 village with Emma's shop) | FicusProsound | GameDev Market Pro Licence | https://www.gamedevmarket.net/asset/classical-comedy-music-pack |
 | AJ_FoxRock_HardRockLogo.ogg ("Hard Rock Logo", victory jingle after every boss fight, SimpleSound "Victory" on the player) | Fox-Rock | Envato Market Music Standard License | https://audiojungle.net/item/hard-rock-logo/24133714 |
+| AJ_ProLuxeStudio_EpicActionTrailer.ogg ("Epic Action Trailer", full version, T-Rex stampede in Level42, SimpleSound "ChaseMusic" on TRex_0) | ProLuxeStudio | Envato Market Music Standard License | https://audiojungle.net/item/epic-action-trailer/20450392 |
 
 ---
 

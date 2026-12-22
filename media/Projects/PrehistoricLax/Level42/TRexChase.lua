@@ -4,7 +4,7 @@ module("TRexChase", package.seeall);
 require("init");
 
 ---------------------------------------------------------------------------------------------------
--- TRexChase: the stampede of Level42 (Lax 2026-12-21). On the T-Rex (TREX_CHASE.trexName), it directs the whole scene. The values and the
+-- TRexChase: the stampede of Level42. On the T-Rex (TREX_CHASE.trexName), it directs the whole scene. The values and the
 -- flow are described at TREX_CHASE in init.lua. Every animal of the herd moves itself (HerdParasaurolophus.lua), both share TRexChaseState:
 --   phase          "Idle" (waits for the trigger), "Chase", "Tree" (pushes the tree over), "Roar", "Leave", "Gone" (T-Rex away),
 --                  "Done" (over, or already survived before: nothing happens)
@@ -14,7 +14,7 @@ require("init");
 --   playerDead     Lax died: no relief, no flag, the next visit plays it again
 --   herdX          x of every animal that still runs to -x (key: its id), the T-Rex waits at the tree until all are past it
 --
--- Lax 2026-12-22: during the chase the T-Rex runs BESIDE Lax in the background (TREX_CHASE.trexLaneZ), so it is on screen, and bites in from
+-- During the chase the T-Rex runs BESIDE Lax in the background (TREX_CHASE.trexLaneZ), so it is on screen, and bites in from
 -- the side now and then: warning (roar), lunge into the lane of Lax, bite. Ducking or running back out of the bite dodges it. From
 -- TREX_CHASE.biteEndX on it falls back, waits at the tree until the herd has passed it and then pushes it over.
 --
@@ -47,6 +47,11 @@ local shiverSign = 1;
 local shiverFlipTimer = 0;
 local reliefStarted = false;
 local playerDeadListenerId = nil;
+-- The music of the stampede (TREX_CHASE.musicStartX) runs.
+local musicStarted = false;
+-- The level music is held off until the stampede is survived. levelMusicFadeTimer: a fade out of it is running (not started again meanwhile).
+local holdLevelMusic = false;
+local levelMusicFadeTimer = 0;
 
 -- The side bites: "Pace" (runs beside Lax), "Warn", "Lunge", "Bite", "Recover". biteX: x of the bite. While Lax runs on in his running
 -- direction of the warning (biteDirX) it follows where he will be at the bite, turned back or stopped it stays where it was.
@@ -56,8 +61,19 @@ local biteX = 0;
 local biteDirX = 0;
 local biteHit = false;
 local dropBack = false;
+-- At the tree: how long Lax has been hidden / not hidden while the T-Rex waits there.
+local treeHiddenTimer = 0;
+local treeWaitTimer = 0;
 local faceSignX = -1;
 local axisReleased = false;
+-- The looping clip that plays now (blendAnimation does not start it again).
+local currentLoopAnimationId = nil;
+-- The ram at the tree: running at it (treeRamming), the head hit the tree (treeHit).
+local treeRamming = false;
+local treeHit = false;
+-- Standing still during the chase: how long Lax has stood (stallTimer) / runs again (stallMoveTimer), see updateStall.
+local stallTimer = 0;
+local stallMoveTimer = 0;
 
 -- The obstacles (TagName Obstacle): Lax hides at them. And everything that breaks when the T-Rex passes (TREX_CHASE.breakableTagNames).
 local obstacleIds = {};
@@ -78,6 +94,68 @@ local function playSound(gameObject, name)
     if (nil ~= sound) then
         sound:setActivated(false);
         sound:setActivated(true);
+    end
+end
+
+-- The music of the stampede (TREX_CHASE.musicSoundName on the T-Rex): on (fades in) or off (fades out, see FadeInFadeOut in the scene).
+local function setChaseMusic(on)
+    if (nil == trex) then
+        do return end;
+    end
+    local music = trex:getSimpleSoundComponentFromName(config.musicSoundName);
+    if (nil == music) then
+        log("[TRexChase] No SimpleSound '" .. config.musicSoundName .. "' on the T-Rex");
+        do return end;
+    end
+    if (true == on) then
+        if (music:getSoundName() ~= config.musicFileName) then
+            music:setSoundName(config.musicFileName);
+        end
+        music:setActivated(false);
+        music:setActivated(true);
+        musicStarted = true;
+        log("[TRexChase] Music of the stampede starts");
+    elseif (true == musicStarted) then
+        music:setActivated(false);
+        musicStarted = false;
+    end
+end
+
+-- The level music (LEVEL_MUSIC, played by the game state; getLevelMusic only exists in the game, not in the editor).
+local function getCurrentLevelMusic()
+    if (nil == getLevelMusic) then
+        return nil;
+    end
+    return getLevelMusic();
+end
+
+-- Every frame until the stampede is survived: the level music is faded out (it also comes on again from Level41 or after the menu).
+local function updateHoldLevelMusic(dt)
+    if (false == holdLevelMusic) then
+        do return end;
+    end
+    if (levelMusicFadeTimer > 0) then
+        levelMusicFadeTimer = levelMusicFadeTimer - dt;
+        do return end;
+    end
+    local music = getCurrentLevelMusic();
+    if (nil ~= music and true == music:isPlaying()) then
+        music:fadeOut(config.levelMusicFadeOutTime);
+        levelMusicFadeTimer = config.levelMusicFadeOutTime + 0.2;
+    end
+end
+
+-- The stampede is over (or the scene is left): the level music comes back.
+local function releaseLevelMusic(fadeInTime)
+    if (false == holdLevelMusic) then
+        do return end;
+    end
+    holdLevelMusic = false;
+    levelMusicFadeTimer = 0;
+    local music = getCurrentLevelMusic();
+    if (nil ~= music and false == music:isPlaying()) then
+        music:fadeIn(fadeInTime);
+        music:play();
     end
 end
 
@@ -107,9 +185,19 @@ local function shake(strength)
     end
 end
 
+-- A looping clip that already plays is not blended again: every blend starts the clip at 0, called every frame (Idle at the tree, Walk
+-- before it) the T-Rex twitched.
 local function blendAnimation(animationId, loop, blendTime)
     if (nil == animationBlender or false == animationBlender:hasAnimation(animationId)) then
         do return end;
+    end
+    if (true == loop and animationId == currentLoopAnimationId) then
+        do return end;
+    end
+    if (true == loop) then
+        currentLoopAnimationId = animationId;
+    else
+        currentLoopAnimationId = nil;
     end
     animationBlender:blend5(animationId, AnimationBlender.BLEND_WHILE_ANIMATING, blendTime or 0.2, loop);
 end
@@ -138,9 +226,12 @@ local function registerAnimations()
     registerClip(available, AnimationBlender.ANIM_RUN, { "Run_InPlace", "Run" });
     registerClip(available, AnimationBlender.ANIM_WALK_NORTH, { "Walk_InPlace", "Walk" });
     registerClip(available, AnimationBlender.ANIM_ROAR, { "Roar" });
-    registerClip(available, AnimationBlender.ANIM_ATTACK_1, { "Stomp" });
+    -- The ram at the tree (TREX_CHASE.treeRamClip: "Bite" = with the head, "Stomp" = a kick).
+    registerClip(available, AnimationBlender.ANIM_ATTACK_1, { config.treeRamClip, "Bite", "Stomp" });
     registerClip(available, AnimationBlender.ANIM_ATTACK_2, { "Bite" });
-    registerClip(available, AnimationBlender.ANIM_ACTION_1, { "Run_Turn_Left", "Turn_Left" });
+    -- From -x to -z is a turn to the RIGHT (seen from above). The Turn_Left clip turned the feet the other way, that looked like twitching.
+    -- The in place clip has no root motion, so it can loop while the body turns.
+    registerClip(available, AnimationBlender.ANIM_ACTION_1, { "Walk_Turn_Right_InPlace", "Walk_Turn_Right", "Turn_Right" });
 end
 
 -- All game objects of the given TagName, as ids.
@@ -250,7 +341,7 @@ local function breakPassedObjects()
                 local delta = gameObject:getPosition() - position;
                 if (math.abs(delta.x) <= config.breakReachX + config.trexReachX and math.abs(delta.z) <= config.breakReachZ + config.trexReachZ) then
                     brokenIds[id] = true;
-                    -- Lax 2026-12-22: PhysicsCrumbleComponent (Voronoi pieces) instead of the old MeshSplitter of PhysicsActiveDestructableComponent.
+                    -- PhysicsCrumbleComponent (Voronoi pieces) instead of the old MeshSplitter of PhysicsActiveDestructableComponent.
                     local crumble = gameObject:getPhysicsCrumbleComponent();
                     if (nil ~= crumble and false == crumble:isCrumbled()) then
                         crumble:hitFrom(crumble:getRemainingEnergy() + 1, Vector3(-config.breakImpulse, config.breakImpulse * 0.5, 0));
@@ -334,19 +425,6 @@ local function faceRun(velocityX)
     faceDirection(faceSignX, 0);
 end
 
--- All animals that still run are left of the tree by herdClearX (HerdParasaurolophus.lua writes TRexChaseState.herdX).
-local function isHerdPastTree()
-    if (nil == tree) then
-        return true;
-    end
-    local clearX = tree:getPosition().x - config.herdClearX;
-    for id, x in pairs(TRexChaseState.herdX or {}) do
-        if (x > clearX) then
-            return false;
-        end
-    end
-    return true;
-end
 
 local function blendRun()
     blendAnimation(AnimationBlender.ANIM_RUN, true, 0.3);
@@ -377,7 +455,7 @@ local function startChase()
     TRexChaseState.herdAlive = setHerdVisible(true);
     trex:setVisible(true);
     sayLines(config.sightLines);
-    -- No lucky star and no bomb in this scene (Lax 2026-12-22).
+    -- No lucky star and no bomb in this scene.
     lockItems(config.itemLockLines);
     if (nil ~= cancelLuckyStar) then
         cancelLuckyStar();
@@ -393,12 +471,13 @@ local function startChase()
     biteTimer = config.biteFirstDelay;
     biteHit = false;
     dropBack = false;
+    TRexChaseState.dropBack = false;
     faceSignX = -1;
     log("[TRexChase] Chase started with " .. toString(TRexChaseState.speed) .. " m/s, herd: " .. toString(TRexChaseState.herdAlive));
 end
 
--- Falls back from biteEndX on: to the lane of the tree, slower than Lax, so he reaches the hiding place first. At the tree it waits until
--- the herd has passed it, then the tree falls.
+-- Falls back from biteEndX on: to the lane of the tree, slower than Lax, so he reaches the hiding place first. It waits treeRamDistance
+-- in front of the contact point of the tree (treeContactDistance), from there it rams the tree.
 local function updateDropBack(dt)
     local position = trex:getPosition();
     local distanceToTree = 1000;
@@ -407,9 +486,10 @@ local function updateDropBack(dt)
         distanceToTree = position.x - tree:getPosition().x;
         laneZ = tree:getPosition().z;
     end
+    local waitDistance = config.treeContactDistance + config.treeRamDistance;
 
     local speed = TRexChaseState.speed * config.trexDropBackFactor;
-    if (distanceToTree <= config.treeContactDistance) then
+    if (distanceToTree <= waitDistance) then
         speed = 0;
         blendAnimation(AnimationBlender.ANIM_IDLE_1, true, 0.3);
         animationBlender:setAnimationSpeed(1.0);
@@ -426,20 +506,80 @@ local function updateDropBack(dt)
     faceDirection(-1, 0);
     breakPassedObjects();
 
-    if ((distanceToTree <= config.treeContactDistance and true == isHerdPastTree()) or (nil ~= treePhysics and getTreeAngle() > 3)) then
+    -- The herd now runs on and on (HerdParasaurolophus.lua spawns it again), so the T-Rex no longer waits for it. At the
+    -- tree it waits for Lax: hidden for treeHiddenTime, it throws the tree over him (the herd jumps over the shelter meanwhile). Not hidden
+    -- for treeWaitMax, the herd turns into his lane and runs him over (TRexChaseState.overrun).
+    local atTree = distanceToTree <= waitDistance;
+    if (true == atTree and true == TRexChaseState.playerHidden) then
+        treeHiddenTimer = treeHiddenTimer + dt;
+    else
+        treeHiddenTimer = 0;
+    end
+    if (true == atTree and false == TRexChaseState.playerHidden) then
+        treeWaitTimer = treeWaitTimer + dt;
+        if (treeWaitTimer >= config.treeWaitMax and false == TRexChaseState.overrun) then
+            TRexChaseState.overrun = true;
+            log("[TRexChase] Lax did not hide, the herd runs him over");
+        end
+    end
+    if (true == atTree and treeHiddenTimer >= config.treeHiddenTime) then
+        -- The ram: it runs the last treeRamDistance at the tree with the ram clip, the tree falls when its head hits it.
         TRexChaseState.phase = "Tree";
-        treeOmega = config.treeStartOmega;
         phaseTimer = 0;
+        treeRamming = true;
+        treeHit = false;
+        blendAnimation(AnimationBlender.ANIM_ATTACK_1, false, 0.15);
+        animationBlender:setAnimationSpeed(1.0);
+        playSound(trex, "Call");
+    elseif (nil ~= treePhysics and getTreeAngle() > 3) then
+        -- Something else pushed the tree over: it falls at once.
+        TRexChaseState.phase = "Tree";
+        phaseTimer = 0;
+        treeRamming = false;
+        treeHit = true;
+        treeOmega = config.treeStartOmega;
         physicsComponent:setVelocity(Vector3(0, velocity.y, 0));
-        blendAnimation(AnimationBlender.ANIM_ATTACK_1, false, 0.2);
+        blendAnimation(AnimationBlender.ANIM_IDLE_1, true, 0.3);
+    end
+end
+
+-- Standing still (or ducked) beside the herd made Lax safe for good: the T-Rex bite misses a ducked Lax. Stands he stallTime s (slower than
+-- stallSpeed on x), the herd turns into his lane and runs him over (TRexChaseState.stall, HerdParasaurolophus.lua), even when he hides
+-- under a log pile. Runs he again for stallReleaseTime s, the herd goes back into its own lanes. Not while the T-Rex falls back to the
+-- tree: there hiding is the plan (treeWaitMax handles it).
+local function updateStall(dt)
+    if (true == dropBack) then
+        stallTimer = 0;
+        stallMoveTimer = 0;
+        TRexChaseState.stall = false;
+        do return end;
+    end
+    if (math.abs(playerPhysics:getVelocity().x) < config.stallSpeed) then
+        stallTimer = stallTimer + dt;
+        stallMoveTimer = 0;
+        if (false == TRexChaseState.stall and stallTimer >= config.stallTime) then
+            TRexChaseState.stall = true;
+            log("[TRexChase] Lax stands still, the herd runs into his lane");
+        end
+    else
+        stallTimer = 0;
+        stallMoveTimer = stallMoveTimer + dt;
+        if (true == TRexChaseState.stall and stallMoveTimer >= config.stallReleaseTime) then
+            TRexChaseState.stall = false;
+            log("[TRexChase] Lax runs again, the herd goes back into its lanes");
+        end
     end
 end
 
 local function updateChase(dt)
+    updateStall(dt);
     local playerPosition = player:getPosition();
     -- Only between two bites it falls back.
     if (false == dropBack and "Pace" == biteState and playerPosition.x < config.biteEndX) then
         dropBack = true;
+        TRexChaseState.dropBack = true;
+        treeHiddenTimer = 0;
+        treeWaitTimer = 0;
         blendRun();
         log("[TRexChase] Lax is near the hiding place, the T-Rex falls back to the tree");
     end
@@ -526,8 +666,31 @@ end
 -- setOrientation (see physics-setposition-per-frame).
 local function updateTree(dt)
     local velocity = physicsComponent:getVelocity();
-    physicsComponent:setVelocity(Vector3(0, velocity.y, 0));
     faceDirection(-1, 0);
+
+    -- The ram: treeRamDistance in treeRamTime towards the tree, the hit when it reached the contact point (or the time is over).
+    if (true == treeRamming) then
+        phaseTimer = phaseTimer + dt;
+        local distanceToTree = 0;
+        if (nil ~= tree) then
+            distanceToTree = trex:getPosition().x - tree:getPosition().x;
+        end
+        if (distanceToTree > config.treeContactDistance and phaseTimer < config.treeRamTime) then
+            physicsComponent:setVelocity(Vector3(-config.treeRamDistance / config.treeRamTime, velocity.y, 0));
+            do return end;
+        end
+        treeRamming = false;
+        treeHit = true;
+        treeOmega = config.treeStartOmega;
+        phaseTimer = 0;
+        physicsComponent:setVelocity(Vector3(0, velocity.y, 0));
+        shake(config.treeRamShake);
+        playSound(tree, "Crash");
+        blendAnimation(AnimationBlender.ANIM_IDLE_1, true, 0.4);
+        do return end;
+    end
+
+    physicsComponent:setVelocity(Vector3(0, velocity.y, 0));
     if (nil == treePhysics) then
         TRexChaseState.phase = "Roar";
         phaseTimer = 0;
@@ -536,7 +699,7 @@ local function updateTree(dt)
 
     local angle = getTreeAngle();
     phaseTimer = phaseTimer + dt;
-    -- Lax 2026-12-22: the tree did not fall (its collision was stuck in the ground at the foot). Should it still be blocked by something (a
+    -- The tree did not fall (its collision was stuck in the ground at the foot). Should it still be blocked by something (a
     -- slope in front of it), it is down after treeFallTimeout seconds anyway, so the scene goes on.
     if (angle < config.treeFallAngle and phaseTimer < config.treeFallTimeout) then
         local gravity = math.abs(treePhysics:getGravity().y);
@@ -578,19 +741,21 @@ end
 
 -- The run turns from -x (where it came) to -z (into the forest) in turnTime.
 local function updateLeave(dt)
+    -- The turn was hard. It ran its quarter circle at full speed and started towards -x, into the fallen tree and the
+    -- shelter. Now it turns on the spot towards -z (away from the camera, Turn clip), and only then speeds up (leaveSpeed after turnTime).
+    local wasTurning = phaseTimer < config.turnTime;
     phaseTimer = phaseTimer + dt;
-    local turn = phaseTimer / config.turnTime;
-    if (turn > 1) then
-        turn = 1;
+    local turn = math.min(phaseTimer / config.turnTime, 1.0);
+    if (true == wasTurning and turn >= 1.0) then
         blendAnimation(AnimationBlender.ANIM_RUN, true, 0.3);
     end
-    local angle = turn * math.pi * 0.5;
-    local directionX = -math.cos(angle);
-    local directionZ = -math.sin(angle);
+    local speed = config.leaveSpeed * turn * turn;
     local velocity = physicsComponent:getVelocity();
-    physicsComponent:setVelocity(Vector3(directionX * config.leaveSpeed, velocity.y, directionZ * config.leaveSpeed));
-    faceDirection(directionX, directionZ);
-    updateSteps(dt);
+    physicsComponent:setVelocity(Vector3(0, velocity.y, -speed));
+    faceDirection(0, -1);
+    if (turn >= 1.0) then
+        updateSteps(dt);
+    end
 
     if (trex:getPosition().z < config.leaveZ) then
         retire(trex);
@@ -605,8 +770,13 @@ local function updateGone(dt)
         do return end;
     end
     if (false == reliefStarted) then
-        if ((TRexChaseState.herdAlive or 0) > 0) then
-            do return end;
+        -- Only the animals near Lax count (TRexChaseState.herdX: x of every animal that still runs in its lane, the ones turning off into the
+        -- forest are not in it): none within reliefClearDistance m, he shakes and speaks.
+        local playerX = player:getPosition().x;
+        for key, herdX in pairs(TRexChaseState.herdX) do
+            if (math.abs(herdX - playerX) < config.reliefClearDistance) then
+                do return end;
+            end
         end
         reliefStarted = true;
         shiverTimer = config.shiverTime;
@@ -631,6 +801,8 @@ local function updateGone(dt)
             playerController:lockMovement("TRexChase", false);
             setWorldFlag(config.doneFlag);
             unlockItems();
+            setChaseMusic(false);
+            releaseLevelMusic(config.levelMusicFadeInTime);
             TRexChaseState.phase = "Done";
             log("[TRexChase] Survived, flag " .. config.doneFlag .. " set");
         end
@@ -667,6 +839,8 @@ TRexChase["connect"] = function(gameObject)
     TRexChaseState.herdAlive = 0;
     TRexChaseState.playerDead = false;
     TRexChaseState.overrun = false;
+    TRexChaseState.dropBack = false;
+    TRexChaseState.stall = false;
     TRexChaseState.herdX = {};
 
     farStepTimer = config.farStepInterval;
@@ -677,13 +851,23 @@ TRexChase["connect"] = function(gameObject)
     shiverTimer = 0;
     shiverSign = 1;
     reliefStarted = false;
+    musicStarted = false;
+    holdLevelMusic = false;
+    levelMusicFadeTimer = 0;
     biteState = "Pace";
     biteTimer = 0;
     biteX = 0;
     biteHit = false;
     dropBack = false;
+    treeHiddenTimer = 0;
+    treeWaitTimer = 0;
     faceSignX = -1;
     axisReleased = false;
+    currentLoopAnimationId = nil;
+    treeRamming = false;
+    treeHit = false;
+    stallTimer = 0;
+    stallMoveTimer = 0;
     obstacleIds = {};
     breakableIds = {};
     brokenIds = {};
@@ -705,6 +889,8 @@ TRexChase["connect"] = function(gameObject)
 
     trex:setVisible(false);
     setHerdVisible(false);
+    -- No level music until the stampede is survived.
+    holdLevelMusic = true;
 
     playerDeadListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.PlayerDeadEvent, TRexChase["onPlayerDead"]);
 end
@@ -719,6 +905,9 @@ TRexChase["disconnect"] = function()
         playerController:lockMovement("TRexChase", false);
     end
     unlockItems();
+    setChaseMusic(false);
+    -- Left the scene (or the editor stops): the level music must not stay off, the next scene may go on with the same piece.
+    releaseLevelMusic(0.5);
     TRexChaseState.phase = "Done";
     trex = nil;
     trexId = nil;
@@ -741,6 +930,8 @@ TRexChase["update"] = function(dt)
         do return end;
     end
 
+    updateHoldLevelMusic(dt);
+
     local phase = TRexChaseState.phase;
     if ("Done" == phase) then
         do return end;
@@ -748,7 +939,7 @@ TRexChase["update"] = function(dt)
 
     TRexChaseState.playerHidden = isPlayerHidden();
 
-    -- Lax 2026-12-22: he ran past the hiding place to the left: the herd gets faster and runs him over (HerdParasaurolophus.lua), so he
+    -- He ran past the hiding place to the left: the herd gets faster and runs him over (HerdParasaurolophus.lua), so he
     -- never reaches the left edge of the level.
     if ("Idle" ~= phase and false == TRexChaseState.overrun and false == TRexChaseState.playerHidden and player:getPosition().x < config.overrunX) then
         TRexChaseState.overrun = true;
@@ -764,6 +955,10 @@ TRexChase["update"] = function(dt)
             farStepTimer = config.farStepInterval;
             playSound(trex, "StepsFar");
             shake(config.farStepShake);
+        end
+        -- The music begins well before the herd comes, only once per visit.
+        if (false == musicStarted and player:getPosition().x >= config.musicStartX) then
+            setChaseMusic(true);
         end
         if (player:getPosition().x >= config.triggerX) then
             startChase();
