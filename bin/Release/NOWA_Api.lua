@@ -5829,7 +5829,7 @@ return {
 	CompositorEffectFogComponent =
 	{
 		type = "class",
-		description = "Requirements: A camera component and a workspace component on the game object of 'WorkspaceGameObjectId'. Volumetric fog: the view ray of every pixel is marched through the fog up to the scene depth.  Depth Fog Density: fog everywhere, the higher the less you can see. Starts at 'Depth Fog Start' camera distance. Height Fog: extra ground fog, full below 'Height Fog Start', none above 'Height Fog End'. Noise Amount / Noise Scale / Wind Velocity: drifting wisps of fog. Fog Sky Blend: how much fog the sky / background gets (0 = none, 1 = full). Steps: quality of the ray march, more steps cost more performance.  Cloud layer: drifting fog banks in front of the play plane that hide blocks and enemies in places. 'Cloud Density' > 0 switches it on. The banks live between 'Cloud Z Start' and 'Cloud Z End' (world Z), optionally only between 'Cloud Min Y' and 'Cloud Max Y'. 'Cloud Coverage' sets the gaps between the banks, 'Cloud Scale' their size, 'Cloud Wind Velocity' how they drift.  Works with and without MSAA. Changes are visible in the editor right away.",
+		description = "Requirements: A camera component and a workspace component on the game object of 'WorkspaceGameObjectId'. Volumetric fog: the view ray of every pixel is marched through the fog up to the scene depth.  Depth Fog Density: fog everywhere, the higher the less you can see. Starts at 'Depth Fog Start' camera distance. Height Fog: extra ground fog, full below 'Height Fog Start', none above 'Height Fog End'. Noise Amount / Noise Scale / Wind Velocity: drifting wisps of fog. Fog Sky Blend: how much fog the sky / background gets (0 = none, 1 = full). Steps: quality of the ray march, more steps cost more performance.  Cloud layer: drifting fog banks in front of the play plane that hide blocks and enemies in places. 'Cloud Density' > 0 switches it on. The banks live between 'Cloud Z Start' and 'Cloud Z End' (world Z), optionally only between 'Cloud Min Y' and 'Cloud Max Y'. 'Cloud Coverage' sets the gaps between the banks, 'Cloud Scale' their size, 'Cloud Wind Velocity' how they drift.  Multi scatter: 'Scatter Intensity' > 0 lets bright things glow inside the fog (halo) and 'Scatter Blur Weight' makes everything behind the fog soft. 'Scatter Base' > 0 adds it even without fog (soft bloom).  Light glow: 'Light Glow Intensity' > 0 gives every point light (LightPointComponent) a glowing halo, e.g. torches. It works without fog too: set both fog densities to 0 to only get the glow.  Works with and without MSAA. Changes are visible in the editor right away.",
 		inherits = "GameObjectComponent",
 		childs = 
 		{
@@ -6197,6 +6197,166 @@ return {
 			{
 				type = "function",
 				description = "Gets the value of 'Cloud Steps'.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setScatterIntensity =
+			{
+				type = "method",
+				description = "Multi scatter: strength of the halo that bright things get inside the fog. 0 = multi scatter off (also no blur). E.g. 0.5 soft, 2 strong.",
+				args = "(number intensity)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getScatterIntensity =
+			{
+				type = "function",
+				description = "Gets the value of 'Scatter Intensity'.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setScatterRadius =
+			{
+				type = "method",
+				description = "Multi scatter: size of the blur in percent of the screen height.",
+				args = "(number radius)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getScatterRadius =
+			{
+				type = "function",
+				description = "Gets the value of 'Scatter Radius'.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setScatterBlurWeight =
+			{
+				type = "method",
+				description = "Multi scatter: how much of what lies behind the fog is replaced by the blurred image (0..1).",
+				args = "(number weight)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getScatterBlurWeight =
+			{
+				type = "function",
+				description = "Gets the value of 'Scatter Blur Weight'.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setScatterThreshold =
+			{
+				type = "method",
+				description = "Multi scatter: brightness (luminance, HDR units) below which nothing glows. 0 = all light scatters.",
+				args = "(number threshold)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getScatterThreshold =
+			{
+				type = "function",
+				description = "Gets the value of 'Scatter Threshold'.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setScatterTint =
+			{
+				type = "method",
+				description = "Multi scatter: colour the halo is multiplied with.",
+				args = "(Vector3 tint)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getScatterTint =
+			{
+				type = "function",
+				description = "Gets the value of 'Scatter Tint'.",
+				args = "()",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			setScatterFade =
+			{
+				type = "method",
+				description = "Multi scatter: how fast the scatter grows with the fog amount (exponent). 1 = linear, smaller = halos already in thin fog.",
+				args = "(number fade)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getScatterFade =
+			{
+				type = "function",
+				description = "Gets the value of 'Scatter Fade'.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setScatterBase =
+			{
+				type = "method",
+				description = "Multi scatter: amount that is always there, even without fog (0..1), like a soft bloom.",
+				args = "(number base)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getScatterBase =
+			{
+				type = "function",
+				description = "Gets the value of 'Scatter Base'.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setLightGlowIntensity =
+			{
+				type = "method",
+				description = "Light glow: halo around every point light (LightPointComponent), e.g. torches. Peak = light colour * power scale * intensity. 0 = off.",
+				args = "(number intensity)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getLightGlowIntensity =
+			{
+				type = "function",
+				description = "Gets the value of 'Light Glow Intensity'.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setLightGlowSize =
+			{
+				type = "method",
+				description = "Light glow: size of the bright core of the halo in world units.",
+				args = "(number size)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getLightGlowSize =
+			{
+				type = "function",
+				description = "Gets the value of 'Light Glow Size'.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setLightGlowRange =
+			{
+				type = "method",
+				description = "Light glow: world distance from the light at which the halo has faded out.",
+				args = "(number range)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getLightGlowRange =
+			{
+				type = "function",
+				description = "Gets the value of 'Light Glow Range'.",
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
@@ -44848,7 +45008,7 @@ return {
 			setBackgroundBrightness =
 			{
 				type = "method",
-				description = "Sets the brightness of all background layers (multiplies their colour), e.g. for a level that gets dark. 0 = black, 1 = as the pictures are (default), up to 4. Can be called every frame for a fade. Not saved, every new scene starts with 1.",
+				description = "Sets the brightness of all background layers (multiplies their colour), e.g. for a level that gets dark. 0 = black, 1 = as the pictures are (default), up to 4. Can be called every frame for a fade. Not saved, every scene starts with its attribute 'Background Brightness'.",
 				args = "(number brightness)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -44857,6 +45017,22 @@ return {
 			{
 				type = "function",
 				description = "Gets the brightness of the background layers.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setDefaultBackgroundBrightness =
+			{
+				type = "method",
+				description = "Sets the saved start brightness of the background layers of this scene (attribute 'Background Brightness') and applies it. 0 = black, 1 = as the pictures are.",
+				args = "(number brightness)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getDefaultBackgroundBrightness =
+			{
+				type = "function",
+				description = "Gets the saved start brightness of the background layers of this scene.",
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"

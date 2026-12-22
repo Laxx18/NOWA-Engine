@@ -34760,7 +34760,7 @@
 					<property type="7" name="ScriptFile" data="HerdParasaurolophus.lua"/>
 					<property type="12" name="CloneScript" data="false"/>
 					<property type="12" name="HasCommonScript" data="true"/>
-					<property type="12" name="ScriptGlobal" data="true"/>
+					<property type="12" name="ScriptGlobal" data="false"/>
 					<property type="2" name="OrderIndex" data="10"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Call"/>
@@ -34852,7 +34852,7 @@
 					<property type="7" name="ScriptFile" data="HerdParasaurolophus.lua"/>
 					<property type="12" name="CloneScript" data="false"/>
 					<property type="12" name="HasCommonScript" data="true"/>
-					<property type="12" name="ScriptGlobal" data="true"/>
+					<property type="12" name="ScriptGlobal" data="false"/>
 					<property type="2" name="OrderIndex" data="10"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Call"/>
@@ -34944,7 +34944,7 @@
 					<property type="7" name="ScriptFile" data="HerdParasaurolophus.lua"/>
 					<property type="12" name="CloneScript" data="false"/>
 					<property type="12" name="HasCommonScript" data="true"/>
-					<property type="12" name="ScriptGlobal" data="true"/>
+					<property type="12" name="ScriptGlobal" data="false"/>
 					<property type="2" name="OrderIndex" data="10"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Call"/>
@@ -35036,7 +35036,7 @@
 					<property type="7" name="ScriptFile" data="HerdParasaurolophus.lua"/>
 					<property type="12" name="CloneScript" data="false"/>
 					<property type="12" name="HasCommonScript" data="true"/>
-					<property type="12" name="ScriptGlobal" data="true"/>
+					<property type="12" name="ScriptGlobal" data="false"/>
 					<property type="2" name="OrderIndex" data="10"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Call"/>
@@ -35128,7 +35128,7 @@
 					<property type="7" name="ScriptFile" data="HerdParasaurolophus.lua"/>
 					<property type="12" name="CloneScript" data="false"/>
 					<property type="12" name="HasCommonScript" data="true"/>
-					<property type="12" name="ScriptGlobal" data="true"/>
+					<property type="12" name="ScriptGlobal" data="false"/>
 					<property type="2" name="OrderIndex" data="10"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Call"/>
@@ -35220,7 +35220,7 @@
 					<property type="7" name="ScriptFile" data="HerdParasaurolophus.lua"/>
 					<property type="12" name="CloneScript" data="false"/>
 					<property type="12" name="HasCommonScript" data="true"/>
-					<property type="12" name="ScriptGlobal" data="true"/>
+					<property type="12" name="ScriptGlobal" data="false"/>
 					<property type="2" name="OrderIndex" data="10"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Call"/>
@@ -35312,7 +35312,7 @@
 					<property type="7" name="ScriptFile" data="HerdParasaurolophus.lua"/>
 					<property type="12" name="CloneScript" data="false"/>
 					<property type="12" name="HasCommonScript" data="true"/>
-					<property type="12" name="ScriptGlobal" data="true"/>
+					<property type="12" name="ScriptGlobal" data="false"/>
 					<property type="2" name="OrderIndex" data="10"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Call"/>
@@ -35423,7 +35423,7 @@
 					<property type="7" name="ScriptFile" data="HerdParasaurolophus.lua"/>
 					<property type="12" name="CloneScript" data="false"/>
 					<property type="12" name="HasCommonScript" data="true"/>
-					<property type="12" name="ScriptGlobal" data="true"/>
+					<property type="12" name="ScriptGlobal" data="false"/>
 					<property type="2" name="OrderIndex" data="10"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Call"/>
@@ -35515,7 +35515,7 @@
 					<property type="7" name="ScriptFile" data="HerdParasaurolophus.lua"/>
 					<property type="12" name="CloneScript" data="false"/>
 					<property type="12" name="HasCommonScript" data="true"/>
-					<property type="12" name="ScriptGlobal" data="true"/>
+					<property type="12" name="ScriptGlobal" data="false"/>
 					<property type="2" name="OrderIndex" data="10"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Call"/>
@@ -35607,7 +35607,7 @@
 					<property type="7" name="ScriptFile" data="HerdParasaurolophus.lua"/>
 					<property type="12" name="CloneScript" data="false"/>
 					<property type="12" name="HasCommonScript" data="true"/>
-					<property type="12" name="ScriptGlobal" data="true"/>
+					<property type="12" name="ScriptGlobal" data="false"/>
 					<property type="2" name="OrderIndex" data="10"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Call"/>
@@ -35699,7 +35699,7 @@
 					<property type="7" name="ScriptFile" data="HerdParasaurolophus.lua"/>
 					<property type="12" name="CloneScript" data="false"/>
 					<property type="12" name="HasCommonScript" data="true"/>
-					<property type="12" name="ScriptGlobal" data="true"/>
+					<property type="12" name="ScriptGlobal" data="false"/>
 					<property type="2" name="OrderIndex" data="10"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Call"/>
@@ -35791,7 +35791,7 @@
 					<property type="7" name="ScriptFile" data="HerdParasaurolophus.lua"/>
 					<property type="12" name="CloneScript" data="false"/>
 					<property type="12" name="HasCommonScript" data="true"/>
-					<property type="12" name="ScriptGlobal" data="true"/>
+					<property type="12" name="ScriptGlobal" data="false"/>
 					<property type="2" name="OrderIndex" data="10"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Call"/>
@@ -36096,33 +36096,21 @@
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
 					<property type="7" name="CollisionType" data="Tree"/>
-					<property type="7" name="ComponentPhysicsActiveDestructableComponent" data="PhysicsActiveDestructableComponent"/>
+					<property type="7" name="ComponentPhysicsCrumbleComponent" data="PhysicsCrumbleComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0 0 0"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
-					<property type="9" name="OffsetDirection" data="0 0 0"/>
-					<property type="6" name="Mass" data="10"/>
-					<property type="9" name="MassOrigin" data="0 0 0"/>
-					<property type="6" name="LinearDamping" data="1"/>
-					<property type="9" name="AngularDamping" data="1 1 1"/>
-					<property type="6" name="Density" data="1"/>
+					<property type="6" name="Energy" data="1"/>
+					<property type="2" name="PieceCount" data="10"/>
+					<property type="6" name="PieceDensity" data="300"/>
+					<property type="6" name="BurstSpeed" data="6"/>
+					<property type="6" name="PieceLifeTime" data="6"/>
+					<property type="6" name="FadeTime" data="1"/>
 					<property type="9" name="Gravity" data="0 -16.9 0"/>
-					<property type="7" name="GravitySourceCategory" data=""/>
-					<property type="9" name="ConstraintDirection" data="0 0 0"/>
-					<property type="6" name="Speed" data="1"/>
-					<property type="6" name="MinSpeed" data="1"/>
-					<property type="6" name="MaxSpeed" data="5"/>
-					<property type="7" name="CollisionType" data="ConvexHull"/>
-					<property type="9" name="ConstraintAxis" data="0 0 0"/>
-					<property type="12" name="EnableGyroscopicTorque" data="false"/>
-					<property type="12" name="Collidable" data="true"/>
-					<property type="6" name="MeshBreakForce" data="85"/>
-					<property type="6" name="MeshBreakTorque" data="85"/>
-					<property type="6" name="MeshDensity" data="60"/>
-					<property type="12" name="MeshMotionless" data="true"/>
+					<property type="7" name="InnerDatablock" data="M_wood_06"/>
+					<property type="7" name="DamageTextures" data=""/>
+					<property type="2" name="Seed" data="0"/>
 				</userData>
 			</item>
 		</node>
@@ -36163,33 +36151,21 @@
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
 					<property type="7" name="CollisionType" data="Tree"/>
-					<property type="7" name="ComponentPhysicsActiveDestructableComponent" data="PhysicsActiveDestructableComponent"/>
+					<property type="7" name="ComponentPhysicsCrumbleComponent" data="PhysicsCrumbleComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0 0 0"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
-					<property type="9" name="OffsetDirection" data="0 0 0"/>
-					<property type="6" name="Mass" data="10"/>
-					<property type="9" name="MassOrigin" data="0 0 0"/>
-					<property type="6" name="LinearDamping" data="1"/>
-					<property type="9" name="AngularDamping" data="1 1 1"/>
-					<property type="6" name="Density" data="1"/>
+					<property type="6" name="Energy" data="1"/>
+					<property type="2" name="PieceCount" data="10"/>
+					<property type="6" name="PieceDensity" data="300"/>
+					<property type="6" name="BurstSpeed" data="6"/>
+					<property type="6" name="PieceLifeTime" data="6"/>
+					<property type="6" name="FadeTime" data="1"/>
 					<property type="9" name="Gravity" data="0 -16.9 0"/>
-					<property type="7" name="GravitySourceCategory" data=""/>
-					<property type="9" name="ConstraintDirection" data="0 0 0"/>
-					<property type="6" name="Speed" data="1"/>
-					<property type="6" name="MinSpeed" data="1"/>
-					<property type="6" name="MaxSpeed" data="5"/>
-					<property type="7" name="CollisionType" data="ConvexHull"/>
-					<property type="9" name="ConstraintAxis" data="0 0 0"/>
-					<property type="12" name="EnableGyroscopicTorque" data="false"/>
-					<property type="12" name="Collidable" data="true"/>
-					<property type="6" name="MeshBreakForce" data="85"/>
-					<property type="6" name="MeshBreakTorque" data="85"/>
-					<property type="6" name="MeshDensity" data="60"/>
-					<property type="12" name="MeshMotionless" data="true"/>
+					<property type="7" name="InnerDatablock" data="M_wood_06"/>
+					<property type="7" name="DamageTextures" data=""/>
+					<property type="2" name="Seed" data="0"/>
 				</userData>
 			</item>
 		</node>

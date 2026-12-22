@@ -597,14 +597,22 @@ namespace NOWA
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+    namespace
+    {
+        // Counts every stop of a running simulation (GameObjectController::stop). Only touched on the logic thread.
+        unsigned long simulationStopCount = 0;
+    }
+
     class DeleteDelayedProcess : public NOWA::Process
     {
     public:
-        explicit DeleteDelayedProcess(const Ogre::String& appStateName, const unsigned long id) : appStateName(appStateName), id(id), scenePath(Core::getSingletonPtr()->getCurrentScenePath())
+        explicit DeleteDelayedProcess(const Ogre::String& appStateName, const unsigned long id) : appStateName(appStateName), id(id), scenePath(Core::getSingletonPtr()->getCurrentScenePath()), stopCount(simulationStopCount)
         {
             // Attention: A scene change inside the same app state (e.g. Level1 -> Level2) does not abort running processes. Game objects
             // copied from scene to scene keep their id, so a delete that was requested in the old scene removed the game object with
             // the same id in the new scene. Hence the scene is remembered and the delete is skipped, if it changed meanwhile.
+            // The same for stopping the simulation in the editor: an enemy killed shortly before stop (corpse deleted after deathDeleteDelay) was
+            // recreated by the snapshot restore with the same id and then deleted by this process for good. Hence the stop count is remembered too.
         }
 
     protected:
@@ -620,6 +628,13 @@ namespace NOWA
                 return;
             }
 
+            if (simulationStopCount != this->stopCount)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
+                    "[GameObjectController] Delayed delete of game object id: " + Ogre::StringConverter::toString(this->id) + " skipped, because the simulation has been stopped meanwhile.");
+                return;
+            }
+
             AppStateManager::getSingletonPtr()->getGameObjectController(this->appStateName)->deleteGameObjectImmediately(this->id);
         }
 
@@ -632,6 +647,7 @@ namespace NOWA
         Ogre::String appStateName;
         unsigned long id;
         Ogre::String scenePath;
+        unsigned long stopCount;
     };
 
     ////////////////////////////////////////////////////////////////////////////////////////////
@@ -2626,6 +2642,12 @@ namespace NOWA
         {
             const bool wasSimulating = this->isSimulating;
             this->isSimulating = false;
+
+            // Pending delayed deletes (deleteDelayedGameObject) of this run must not hit the game objects, which the snapshot restore recreates
+            if (true == wasSimulating)
+            {
+                ++simulationStopCount;
+            }
 
             // Resets the command, so that deletion of game object can be processed again.
             // See @deleteGameObjectWithUndo for more information

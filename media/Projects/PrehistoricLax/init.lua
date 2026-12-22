@@ -1191,7 +1191,7 @@ TREX_CHASE =
     treeName = "tree_jng3_0",
     -- The animals of the herd: TagName.
     herdTagName = "Parasaurolophus",
-    -- Animals of this TagName are broken with an impulse by the passing herd / T-Rex (PhysicsActiveDestructableComponent), e.g. the posts.
+    -- Game objects of these TagNames crumble when the herd / T-Rex passes (PhysicsCrumbleComponent), e.g. the posts.
     breakableTagNames = { "Obstacle", "Breakable" },
     breakReachX = 1.6,
     breakReachZ = 1.2,
@@ -1211,7 +1211,8 @@ TREX_CHASE =
     stepInterval = 0.4,
     stepShakeMax = 0.45,
     stepShakeDistance = 40,
-    trexAnimationSpeed = 1.0,
+    -- Lax 2026-12-22: the Run clip played too fast for the speed of the chase.
+    trexAnimationSpeed = 0.7,
     herdAnimationSpeed = 1.2,
 
     -- 3. Hits. x: from the middle of the animal, y: above the feet of the animal, z: how far the lane of the animal may be away from Lax.
@@ -1265,12 +1266,33 @@ TREX_CHASE =
     shiverTime = 2.0,
     shiverSpeed = 0.6,
     shiverFrequency = 15,
-    reliefLines = { "Olek, I'm shaking like a fish! Phew, that was close." }
+    reliefLines = { "Olek, I'm shaking like a fish! Phew, that was close." },
+
+    -- 6. Lax 2026-12-22: no items during the chase (no lucky star, no bomb). From the trigger on 'Use' on an item only gets one of these
+    -- lines, a lucky star that still runs is taken away (cancelLuckyStar in PrehistoricLax.lua). Free again when the scene is over.
+    itemLockLines = { "I'm way too nervous to dig through my pockets now!", "No time to rummage for items!" },
+    -- 7. Lax runs past the hiding place to the left (x of Lax < overrunX, not hidden): the herd gets faster by overrunSpeedFactor and runs
+    -- him over, instead of him reaching the left edge of the level. Then it is only retired left of overrunDespawnMinX.
+    overrunX = 73,
+    overrunSpeedFactor = 1.6,
+    overrunDespawnMinX = 25
 };
 
 -- What TRexChase.lua and HerdParasaurolophus.lua share. Attention: 'or', init.lua runs several times per scene start, see Session.
 -- TRexChase.lua sets it up again in its connect.
 TRexChaseState = TRexChaseState or {};
+
+-- Lax 2026-12-22: items locked by a scene (e.g. the stampede of Level42): 'Use' on an item in the inventory only says one of 'lines'
+-- (useSelectedItemOnSelf in PrehistoricLax.lua). nil = free. Attention: 'or', init.lua runs several times per scene start.
+ItemLock = ItemLock or { lines = nil };
+
+function lockItems(lines)
+    ItemLock.lines = lines;
+end
+
+function unlockItems()
+    ItemLock.lines = nil;
+end
 
 ---------------------------------------------------------------------------------------------------
 -- Boredom (BoredState in PrehistoricLax.lua, Lax 2026-12-07, like the units in Warcraft 2): Lax stands still without input for firstDelay

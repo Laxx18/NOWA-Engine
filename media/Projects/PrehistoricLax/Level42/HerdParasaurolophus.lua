@@ -13,7 +13,7 @@ require("init");
 --     Herd/Obstacle, so a jump that is a bit short never gets it stuck.)
 --   - hurts Lax in its lane (|z| <= herdReachZ) on contact, unless he hides (TRexChaseState.playerHidden)
 --   - calls (dino2.wav) now and then, the animal TREX_CHASE.herdSoundName plays the herd sound (herdMoving.wav, loop)
---   - breaks what it passes (TREX_CHASE.breakableTagNames with a PhysicsActiveDestructableComponent, e.g. the posts) by an impulse
+--   - breaks what it passes (TREX_CHASE.breakableTagNames with a PhysicsCrumbleComponent, e.g. the posts)
 --   - far behind Lax (despawnBehind) it is hidden and stopped, and counts TRexChaseState.herdAlive down
 --
 -- Needs: PhysicsActiveComponent (Category Herd, TagName Parasaurolophus, ConstraintAxis 0 0 1, ConstraintDirection 0 1 0),
@@ -227,9 +227,10 @@ local function updateBreak(position)
                 local delta = gameObject:getPosition() - position;
                 if (math.abs(delta.x) <= config.breakReachX and math.abs(delta.z) <= config.breakReachZ) then
                     brokenIds[id] = true;
-                    local destructable = gameObject:getPhysicsActiveDestructibleComponent();
-                    if (nil ~= destructable) then
-                        destructable:addImpulse(Vector3(-config.breakImpulse, config.breakImpulse * 0.5, 0));
+                    -- Lax 2026-12-22: PhysicsCrumbleComponent (Voronoi pieces) instead of the old MeshSplitter of PhysicsActiveDestructableComponent.
+                    local crumble = gameObject:getPhysicsCrumbleComponent();
+                    if (nil ~= crumble and false == crumble:isCrumbled()) then
+                        crumble:hitFrom(crumble:getRemainingEnergy() + 1, Vector3(-config.breakImpulse, config.breakImpulse * 0.5, 0));
                     end
                 end
             end
@@ -254,7 +255,7 @@ local function start()
         -- Attention: the table from C++ starts at index 0, pairs() does not care.
         for key, object in pairs(gameObjects) do
             local gameObject = controller:castGameObject(object);
-            if (nil ~= gameObject:getPhysicsActiveDestructibleComponent()) then
+            if (nil ~= gameObject:getPhysicsCrumbleComponent()) then
                 breakableIds[#breakableIds + 1] = gameObject:getId();
             end
         end
@@ -320,12 +321,21 @@ HerdParasaurolophus["update"] = function(dt)
 
     local position = physicsComponent:getPosition();
     local playerX = player:getPosition().x;
-    if (position.x < playerX - config.despawnBehind or position.x < config.despawnMinX) then
+    -- Lax ran past the hiding place (TRexChaseState.overrun, TRexChase.lua): faster, and on until near the left edge.
+    local overrun = (true == TRexChaseState.overrun);
+    local despawnMinX = config.despawnMinX;
+    if (true == overrun) then
+        despawnMinX = config.overrunDespawnMinX;
+    end
+    if (position.x < playerX - config.despawnBehind or position.x < despawnMinX) then
         retire();
         do return end;
     end
 
     local speed = (TRexChaseState.speed or 0) * speedFactor;
+    if (true == overrun) then
+        speed = speed * config.overrunSpeedFactor;
+    end
     local velocity = physicsComponent:getVelocity();
     physicsComponent:setVelocity(Vector3(-speed, velocity.y, 0));
 

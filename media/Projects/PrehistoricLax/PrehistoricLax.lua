@@ -2326,6 +2326,14 @@ function useSelectedItemOnSelf()
         return false;
     end
 
+    -- Locked by a scene (lockItems in init.lua, e.g. the stampede of Level42): he only says why.
+    if (nil ~= ItemLock and nil ~= ItemLock.lines) then
+        selectedResourceName = "";
+        say(randomLine(ItemLock.lines));
+        leaveUiModeAfterJumpRelease();
+        return true;
+    end
+
     if (nil ~= currentPointOfInterest) then
         local uses = CLICK2POINT_USE_ITEM[getInteractionTag(currentPointOfInterest)];
         if (nil ~= uses and nil ~= uses[selectedResourceName]) then
@@ -6828,6 +6836,17 @@ function endLuckyStar()
     LuckyStar.seconds = 0;
     setLevelMusicPitch(getLevelMusicSpeed());
 end
+
+-- Lax 2026-12-22: a scene that must hurt him (the stampede of Level42, TRexChase.lua) takes a running star away.
+function cancelLuckyStar()
+    if (false == isLuckyStarActive()) then
+        do return end;
+    end
+    invulnerableTimer = 0;
+    setPlayerVisible(true);
+    endLuckyStar();
+end
+_G.cancelLuckyStar = cancelLuckyStar;
 
 -- Called every frame in update. Without the star the music plays at its speed from LEVEL_MUSIC_SPEED (every frame, so a piece the
 -- GameState starts after the scene load or as the next of a list gets it too).

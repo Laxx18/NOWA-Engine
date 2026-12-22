@@ -1369,6 +1369,15 @@ namespace NOWA
             NOWA::GraphicsModule::getInstance()->updateTrackedClosure(this->gameObjectPtr->getName() + this->getClassName() + "::autoShadowDistance" + Ogre::StringConverter::toString(this->index), autoShadowClosure, false);
         }
 
+        // The ocean underwater effect is only allowed after connect() (canUseOcean). But connect() returns early while the camera of this
+        // workspace is not active yet: the GameCamera of PrehistoricLax is activated by the Lua connect AFTER this connect, so canUseOcean
+        // stayed false for the whole simulation and the underwater compositor never switched (Level40). Allow it as soon as the camera
+        // is really active. disconnect() sets it back to false.
+        if (false == notSimulating && false == this->canUseOcean && true == this->useOcean && nullptr != this->cameraComponent && true == this->cameraComponent->isActivated())
+        {
+            this->canUseOcean = true;
+        }
+
         if (false == notSimulating)
         {
             auto closureFunction = [this](Ogre::Real renderDt)
@@ -1404,6 +1413,7 @@ namespace NOWA
                 if (underwaterNow != this->oceanUnderwaterActive)
                 {
                     this->oceanUnderwaterActive = underwaterNow;
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[WorkspaceBaseComponent] Ocean underwater effect " + Ogre::String(true == underwaterNow ? "on" : "off") + " for: " + this->gameObjectPtr->getName());
                     this->createWorkspace();
                 }
 
@@ -5366,9 +5376,17 @@ namespace NOWA
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
-    WorkspaceBackgroundComponent::WorkspaceBackgroundComponent() : WorkspaceBaseComponent(), hardwareGammaEnabled(new Variant(WorkspaceBackgroundComponent::AttrHardwareGammaEnabled(), true, this->attributes)), activeLayerCount(0),
+    WorkspaceBackgroundComponent::WorkspaceBackgroundComponent() :
+        WorkspaceBaseComponent(),
+        hardwareGammaEnabled(new Variant(WorkspaceBackgroundComponent::AttrHardwareGammaEnabled(), true, this->attributes)),
+        defaultBackgroundBrightness(new Variant(WorkspaceBackgroundComponent::AttrBackgroundBrightness(), 1.0f, this->attributes)),
+        activeLayerCount(0),
         backgroundBrightness(1.0f)
     {
+        this->defaultBackgroundBrightness->setConstraints(0.0f, 4.0f);
+        this->defaultBackgroundBrightness->setDescription("Brightness of the background layers in this scene. 0 = black, 1 = as the pictures are, up to 4 brighter. "
+                                                          "E.g. 0.75 for a level that is slightly darker (lower sun / HDR), so the background fits the light.");
+
         for (size_t i = 0; i < 9; i++)
         {
             this->layerEnabled[i] = 0.0f;
@@ -5391,6 +5409,14 @@ namespace NOWA
             this->hardwareGammaEnabled->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        // Optional, older scenes do not have it.
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "BackgroundBrightness")
+        {
+            this->defaultBackgroundBrightness->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 1.0f), 0.0f, 4.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        // The workspace is created later (postInit) and writes this value into the background material.
+        this->backgroundBrightness = this->defaultBackgroundBrightness->getReal();
 
         return success;
     }
@@ -5417,6 +5443,9 @@ namespace NOWA
             Ogre::String closureId = this->gameObjectPtr->getName() + this->getClassName() + "::setBackgroundScrollSpeedY" + Ogre::StringConverter::toString(i);
             NOWA::GraphicsModule::getInstance()->removeTrackedClosure(closureId);
         }
+
+        // A script may have faded the background (e.g. Level39 darkness): back to the brightness of the scene.
+        this->setBackgroundBrightness(this->defaultBackgroundBrightness->getReal());
         return true;
     }
 
@@ -5427,6 +5456,10 @@ namespace NOWA
         if (WorkspaceBackgroundComponent::AttrHardwareGammaEnabled() == attribute->getName())
         {
             this->setHardwareGammaEnabled(attribute->getBool());
+        }
+        else if (WorkspaceBackgroundComponent::AttrBackgroundBrightness() == attribute->getName())
+        {
+            this->setDefaultBackgroundBrightness(attribute->getReal());
         }
     }
 
@@ -5445,6 +5478,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "HardwareGammaEnabled"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->hardwareGammaEnabled->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "BackgroundBrightness"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->defaultBackgroundBrightness->getReal())));
         propertiesXML->append_node(propertyXML);
     }
 
@@ -6285,6 +6324,18 @@ namespace NOWA
         return this->backgroundBrightness;
     }
 
+    void WorkspaceBackgroundComponent::setDefaultBackgroundBrightness(Ogre::Real defaultBackgroundBrightness)
+    {
+        defaultBackgroundBrightness = Ogre::Math::Clamp(defaultBackgroundBrightness, 0.0f, 4.0f);
+        this->defaultBackgroundBrightness->setValue(defaultBackgroundBrightness);
+        this->setBackgroundBrightness(defaultBackgroundBrightness);
+    }
+
+    Ogre::Real WorkspaceBackgroundComponent::getDefaultBackgroundBrightness(void) const
+    {
+        return this->defaultBackgroundBrightness->getReal();
+    }
+
     // Lua registration part
 
     WorkspaceBackgroundComponent* getWorkspaceBackgroundComponent(GameObject* gameObject)
@@ -6296,13 +6347,18 @@ namespace NOWA
     {
         luabind::module(lua)[luabind::class_<WorkspaceBackgroundComponent, GameObjectComponent>("WorkspaceBackgroundComponent")
                 .def("setBackgroundBrightness", &WorkspaceBackgroundComponent::setBackgroundBrightness)
-                .def("getBackgroundBrightness", &WorkspaceBackgroundComponent::getBackgroundBrightness)];
+                .def("getBackgroundBrightness", &WorkspaceBackgroundComponent::getBackgroundBrightness)
+                .def("setDefaultBackgroundBrightness", &WorkspaceBackgroundComponent::setDefaultBackgroundBrightness)
+                .def("getDefaultBackgroundBrightness", &WorkspaceBackgroundComponent::getDefaultBackgroundBrightness)];
 
         LuaScriptApi::getInstance()->addClassToCollection("WorkspaceBackgroundComponent", "class inherits GameObjectComponent", WorkspaceBackgroundComponent::getStaticInfoText());
         LuaScriptApi::getInstance()->addClassToCollection("WorkspaceBackgroundComponent", "void setBackgroundBrightness(float brightness)",
             "Sets the brightness of all background layers (multiplies their colour), e.g. for a level that gets dark. 0 = black, 1 = as the pictures are (default), up to 4. "
-            "Can be called every frame for a fade. Not saved, every new scene starts with 1.");
+            "Can be called every frame for a fade. Not saved, every scene starts with its attribute 'Background Brightness'.");
         LuaScriptApi::getInstance()->addClassToCollection("WorkspaceBackgroundComponent", "float getBackgroundBrightness()", "Gets the brightness of the background layers.");
+        LuaScriptApi::getInstance()->addClassToCollection("WorkspaceBackgroundComponent", "void setDefaultBackgroundBrightness(float brightness)",
+            "Sets the saved start brightness of the background layers of this scene (attribute 'Background Brightness') and applies it. 0 = black, 1 = as the pictures are.");
+        LuaScriptApi::getInstance()->addClassToCollection("WorkspaceBackgroundComponent", "float getDefaultBackgroundBrightness()", "Gets the saved start brightness of the background layers of this scene.");
 
         gameObjectClass.def("getWorkspaceBackgroundComponent", &getWorkspaceBackgroundComponent);
         LuaScriptApi::getInstance()->addClassToCollection("GameObject", "WorkspaceBackgroundComponent getWorkspaceBackgroundComponent()", "Gets the component. This can be used if the game object this component just once.");

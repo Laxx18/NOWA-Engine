@@ -216,7 +216,7 @@ local function strikePlayer(source, profile)
     AppStateManager:getScriptEventManager():queueEvent(EventType.BossStrikeEvent, eventData);
 end
 
--- Everything breakable the T-Rex passes gets an impulse once (its PhysicsActiveDestructableComponent).
+-- Everything breakable the T-Rex passes crumbles once (its PhysicsCrumbleComponent), the pieces fly to -x.
 local function breakPassedObjects()
     local controller = AppStateManager:getGameObjectController();
     local position = trex:getPosition();
@@ -228,9 +228,10 @@ local function breakPassedObjects()
                 local delta = gameObject:getPosition() - position;
                 if (math.abs(delta.x) <= config.breakReachX + config.trexReachX and math.abs(delta.z) <= config.breakReachZ + config.trexReachZ) then
                     brokenIds[id] = true;
-                    local destructable = gameObject:getPhysicsActiveDestructibleComponent();
-                    if (nil ~= destructable) then
-                        destructable:addImpulse(Vector3(-config.breakImpulse, config.breakImpulse * 0.5, 0));
+                    -- Lax 2026-12-22: PhysicsCrumbleComponent (Voronoi pieces) instead of the old MeshSplitter of PhysicsActiveDestructableComponent.
+                    local crumble = gameObject:getPhysicsCrumbleComponent();
+                    if (nil ~= crumble and false == crumble:isCrumbled()) then
+                        crumble:hitFrom(crumble:getRemainingEnergy() + 1, Vector3(-config.breakImpulse, config.breakImpulse * 0.5, 0));
                     end
                 end
             end
@@ -278,6 +279,11 @@ local function startChase()
     TRexChaseState.herdAlive = setHerdVisible(true);
     trex:setVisible(true);
     sayLines(config.sightLines);
+    -- No lucky star and no bomb in this scene (Lax 2026-12-22).
+    lockItems(config.itemLockLines);
+    if (nil ~= cancelLuckyStar) then
+        cancelLuckyStar();
+    end
     playSound(trex, "Call");
     blendAnimation(AnimationBlender.ANIM_RUN, true, 0.2);
     animationBlender:setAnimationSpeed(config.trexAnimationSpeed);
@@ -303,6 +309,9 @@ local function updateChase(dt)
 
     local velocity = physicsComponent:getVelocity();
     physicsComponent:setVelocity(Vector3(-speed, velocity.y, 0));
+    -- Lax 2026-12-22: nothing held its yaw, the contacts on the slope turned it slowly to the right until it ran backwards. Every frame,
+    -- applyOmegaForceRotateTo lets go only when aligned.
+    faceDirection(-1, 0);
     breakPassedObjects();
 
     -- Lax caught.
@@ -326,6 +335,7 @@ end
 local function updateTree(dt)
     local velocity = physicsComponent:getVelocity();
     physicsComponent:setVelocity(Vector3(0, velocity.y, 0));
+    faceDirection(-1, 0);
     if (nil == treePhysics) then
         TRexChaseState.phase = "Roar";
         phaseTimer = 0;
@@ -355,6 +365,7 @@ end
 local function updateRoar(dt)
     local velocity = physicsComponent:getVelocity();
     physicsComponent:setVelocity(Vector3(0, velocity.y, 0));
+    faceDirection(-1, 0);
     phaseTimer = phaseTimer + dt;
     if (phaseTimer < config.roarTime) then
         do return end;
@@ -420,6 +431,7 @@ local function updateGone(dt)
             playerPhysics:setVelocity(Vector3(0, stillVelocity.y, 0));
             playerController:lockMovement("TRexChase", false);
             setWorldFlag(config.doneFlag);
+            unlockItems();
             TRexChaseState.phase = "Done";
             log("[TRexChase] Survived, flag " .. config.doneFlag .. " set");
         end
@@ -455,6 +467,7 @@ TRexChase["connect"] = function(gameObject)
     TRexChaseState.playerHidden = false;
     TRexChaseState.herdAlive = 0;
     TRexChaseState.playerDead = false;
+    TRexChaseState.overrun = false;
 
     farStepTimer = config.farStepInterval;
     stepTimer = 0;
@@ -498,6 +511,7 @@ TRexChase["disconnect"] = function()
     if (true == reliefStarted and shiverTimer > 0 and nil ~= playerController) then
         playerController:lockMovement("TRexChase", false);
     end
+    unlockItems();
     TRexChaseState.phase = "Done";
     trex = nil;
     trexId = nil;
@@ -526,6 +540,13 @@ TRexChase["update"] = function(dt)
     end
 
     TRexChaseState.playerHidden = isPlayerHidden();
+
+    -- Lax 2026-12-22: he ran past the hiding place to the left: the herd gets faster and runs him over (HerdParasaurolophus.lua), so he
+    -- never reaches the left edge of the level.
+    if ("Idle" ~= phase and false == TRexChaseState.overrun and false == TRexChaseState.playerHidden and player:getPosition().x < config.overrunX) then
+        TRexChaseState.overrun = true;
+        log("[TRexChase] Lax ran past the hiding place, the herd runs him over");
+    end
 
     if ("Idle" == phase) then
         -- Standing hidden behind the hill, it holds still.

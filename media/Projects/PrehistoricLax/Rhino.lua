@@ -100,7 +100,7 @@ Rhino["onEnemyHit"] = function(eventData)
     if (eventData["enemyId"] ~= rhinoId) then
         do return end;
     end
-	
+    
     -- Restarted on every hit, so a second blow extends the reaction instead of cutting it off.
     damageTimer = startEnemyDamageAnimation(animationBlender, profile, rhino);
 
@@ -133,8 +133,8 @@ Rhino["onEnemyDead"] = function(eventData)
     if (eventData["hitDirection"].x < 0) then
         directionX = -1;
     end
-	
-	rhino:getSimpleSoundComponentFromName("Death"):setActivated(true);
+    
+    rhino:getSimpleSoundComponentFromName("Death"):setActivated(true);
 
     local ragDollComponent = rhino:getPhysicsRagDollComponentV2();
     ragDollComponent:setState("Ragdolling");

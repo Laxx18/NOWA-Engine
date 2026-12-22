@@ -917,11 +917,21 @@ namespace NOWA
          * @brief		Sets the brightness of all background layers (multiplies their colour), e.g. for a level that gets dark.
          *				Can be called every frame for a fade: only a changed value is sent to the render thread, without waiting.
          * @param[in]	backgroundBrightness	0 = black, 1 = as the pictures are (default), up to 4 brighter.
-         * @note		Not saved in the scene: every new scene starts with 1.
+         * @note		This is the runtime value, it is not saved. Every scene starts with its attribute 'Background Brightness' (saved) and
+         *				goes back to it when the simulation stops.
          */
         void setBackgroundBrightness(Ogre::Real backgroundBrightness);
 
         Ogre::Real getBackgroundBrightness(void) const;
+
+        /**
+         * @brief		Sets the attribute 'Background Brightness' (saved in the scene): the brightness the background layers of this level start with,
+         *				e.g. 0.75 for a level that is slightly darker, so the background fits the darker light. Also sets the runtime value.
+         * @param[in]	defaultBackgroundBrightness	0 = black, 1 = as the pictures are (default), up to 4 brighter.
+         */
+        void setDefaultBackgroundBrightness(Ogre::Real defaultBackgroundBrightness);
+
+        Ogre::Real getDefaultBackgroundBrightness(void) const;
 
     protected:
         virtual void internalCreateCompositorNode(void) override;
@@ -946,11 +956,17 @@ namespace NOWA
         {
             return "Hardware Gamma Enabled";
         }
+        static const Ogre::String AttrBackgroundBrightness(void)
+        {
+            return "Background Brightness";
+        }
 
     private:
         Ogre::MaterialPtr materialBackgroundPtr;
         Ogre::Pass* passBackground;
         Variant* hardwareGammaEnabled;
+        // Saved start brightness of the background layers of this scene, see setDefaultBackgroundBrightness.
+        Variant* defaultBackgroundBrightness;
         Ogre::Real layerEnabled[9];
         int activeLayerCount;
         Ogre::Real speedsXValues[9];

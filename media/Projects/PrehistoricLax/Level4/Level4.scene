@@ -217,6 +217,7 @@
 					<property type="6" name="ShadowSplitPadding" data="1"/>
 					<property type="12" name="AutoShadowDistance" data="false"/>
 					<property type="12" name="HardwareGammaEnabled" data="true"/>
+					<property type="6" name="BackgroundBrightness" data="0.75"/>
 					<property type="7" name="ComponentBackgroundScrollComponent" data="BackgroundScrollComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -296,12 +297,12 @@
 					<property type="12" name="Activated" data="false"/>
 					<property type="7" name="EffectName" data="Custom"/>
 					<property type="10" name="SkyColor" data="1.2 2.4 3.6 6"/>
-					<property type="10" name="UpperHemisphere" data="0.45 0.6 0.75 1"/>
-					<property type="10" name="LowerHemisphere" data="0.4 0.32 0.25 1"/>
-					<property type="6" name="SunPower" data="10"/>
+					<property type="10" name="UpperHemisphere" data="0.315 0.42 0.525 1"/>
+					<property type="10" name="LowerHemisphere" data="0.28 0.224 0.175 1"/>
+					<property type="6" name="SunPower" data="7"/>
 					<property type="6" name="Exposure" data="0.5"/>
 					<property type="6" name="MinAutoExposure" data="0"/>
-					<property type="6" name="MaxAutoExposure" data="2.5"/>
+					<property type="6" name="MaxAutoExposure" data="1.8"/>
 					<property type="6" name="Bloom" data="2.5"/>
 					<property type="6" name="EnvMapScale" data="1"/>
 					<property type="7" name="ComponentWindEffectComponent" data="WindEffectComponent"/>
@@ -325,6 +326,42 @@
 					<property type="6" name="Gust Push Strength" data="1.6"/>
 					<property type="6" name="Gust Radius" data="14"/>
 					<property type="6" name="Gust Travel Speed" data="6.5"/>
+					<property type="7" name="ComponentCompositorEffectFogComponent" data="CompositorEffectFogComponent"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="WorkspaceGameObjectId" data="1255209972"/>
+					<property type="6" name="Depth Fog Density" data="0"/>
+					<property type="6" name="Depth Fog Start" data="2"/>
+					<property type="6" name="Height Fog Density" data="0"/>
+					<property type="6" name="Height Fog Start" data="0"/>
+					<property type="6" name="Height Fog End" data="10"/>
+					<property type="9" name="Fog Color" data="0.7 0.75 0.8"/>
+					<property type="6" name="Fog Sky Blend" data="0.7"/>
+					<property type="6" name="Max Distance" data="60"/>
+					<property type="6" name="Noise Amount" data="0.5"/>
+					<property type="6" name="Noise Scale" data="0.25"/>
+					<property type="9" name="Wind Velocity" data="0.5 0.05 0.2"/>
+					<property type="2" name="Steps" data="8"/>
+					<property type="6" name="Cloud Density" data="0"/>
+					<property type="6" name="Cloud Z Start" data="-3"/>
+					<property type="6" name="Cloud Z End" data="-8"/>
+					<property type="6" name="Cloud Min Y" data="0"/>
+					<property type="6" name="Cloud Max Y" data="0"/>
+					<property type="6" name="Cloud Coverage" data="0.55"/>
+					<property type="6" name="Cloud Softness" data="0.15"/>
+					<property type="6" name="Cloud Scale" data="0.12"/>
+					<property type="9" name="Cloud Wind Velocity" data="1 0 0.3"/>
+					<property type="9" name="Cloud Color" data="0.85 0.88 0.92"/>
+					<property type="2" name="Cloud Steps" data="8"/>
+					<property type="6" name="Scatter Intensity" data="0"/>
+					<property type="6" name="Scatter Radius" data="6"/>
+					<property type="6" name="Scatter Blur Weight" data="0.5"/>
+					<property type="6" name="Scatter Threshold" data="0"/>
+					<property type="9" name="Scatter Tint" data="1 1 1"/>
+					<property type="6" name="Scatter Fade" data="1"/>
+					<property type="6" name="Scatter Base" data="0"/>
+					<property type="6" name="Light Glow Intensity" data="0.35"/>
+					<property type="6" name="Light Glow Size" data="0.3"/>
+					<property type="6" name="Light Glow Range" data="3.5"/>
 				</userData>
 			</item>
 		</node>
@@ -4980,6 +5017,54 @@
 				</userData>
 			</item>
 		</node>
+		<node name="TorchLight_0" id="308548920">
+			<position x="44.5" y="40.6" z="-4.2538"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="DummyItem" meshFile="LightPoint.mesh" castShadows="false" visible="true">
+				<subitem index="0" datablockName="WhiteLine"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1389048381"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="TorchLight"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="WhiteLine"/>
+					<property type="7" name="ComponentLightPointComponent" data="LightPointComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="9" name="Diffuse" data="1 0.55 0.2"/>
+					<property type="9" name="Specular" data="1 0.7 0.4"/>
+					<property type="6" name="PowerScale" data="4"/>
+					<property type="7" name="AttenuationMode" data="Radius"/>
+					<property type="6" name="AttenuationRange" data="23"/>
+					<property type="6" name="AttenuationConstant" data="0.5"/>
+					<property type="6" name="AttenuationLinear" data="0"/>
+					<property type="6" name="AttenuationQuadratic" data="0.5"/>
+					<property type="6" name="AttenuationRadius" data="0.8"/>
+					<property type="6" name="AttenuationLumThreshold" data="0.02"/>
+					<property type="12" name="CastShadows" data="false"/>
+					<property type="12" name="ShowDummyEntity" data="false"/>
+					<property type="6" name="FlickerStrength" data="0.3"/>
+					<property type="6" name="FlickerSpeed" data="10"/>
+				</userData>
+			</item>
+		</node>
 		<node name="Torch_01_185_1" id="3567425086">
 			<position x="45.5" y="41.2" z="-4.75377"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
@@ -5024,6 +5109,54 @@
 					<property type="6" name="FadeInTime" data="1000"/>
 					<property type="12" name="FadeOut" data="false"/>
 					<property type="6" name="FadeOutTime" data="1000"/>
+				</userData>
+			</item>
+		</node>
+		<node name="TorchLight_1" id="192492847">
+			<position x="45.5" y="41.6" z="-4.2538"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="DummyItem" meshFile="LightPoint.mesh" castShadows="false" visible="true">
+				<subitem index="0" datablockName="WhiteLine"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1943953818"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="TorchLight"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="WhiteLine"/>
+					<property type="7" name="ComponentLightPointComponent" data="LightPointComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="9" name="Diffuse" data="1 0.55 0.2"/>
+					<property type="9" name="Specular" data="1 0.7 0.4"/>
+					<property type="6" name="PowerScale" data="4"/>
+					<property type="7" name="AttenuationMode" data="Radius"/>
+					<property type="6" name="AttenuationRange" data="23"/>
+					<property type="6" name="AttenuationConstant" data="0.5"/>
+					<property type="6" name="AttenuationLinear" data="0"/>
+					<property type="6" name="AttenuationQuadratic" data="0.5"/>
+					<property type="6" name="AttenuationRadius" data="0.8"/>
+					<property type="6" name="AttenuationLumThreshold" data="0.02"/>
+					<property type="12" name="CastShadows" data="false"/>
+					<property type="12" name="ShowDummyEntity" data="false"/>
+					<property type="6" name="FlickerStrength" data="0.3"/>
+					<property type="6" name="FlickerSpeed" data="10"/>
 				</userData>
 			</item>
 		</node>
@@ -5074,6 +5207,54 @@
 				</userData>
 			</item>
 		</node>
+		<node name="TorchLight_2" id="3054988232">
+			<position x="46.5" y="42.6" z="-4.2538"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="DummyItem" meshFile="LightPoint.mesh" castShadows="false" visible="true">
+				<subitem index="0" datablockName="WhiteLine"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1528621868"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="TorchLight"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="WhiteLine"/>
+					<property type="7" name="ComponentLightPointComponent" data="LightPointComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="9" name="Diffuse" data="1 0.55 0.2"/>
+					<property type="9" name="Specular" data="1 0.7 0.4"/>
+					<property type="6" name="PowerScale" data="4"/>
+					<property type="7" name="AttenuationMode" data="Radius"/>
+					<property type="6" name="AttenuationRange" data="23"/>
+					<property type="6" name="AttenuationConstant" data="0.5"/>
+					<property type="6" name="AttenuationLinear" data="0"/>
+					<property type="6" name="AttenuationQuadratic" data="0.5"/>
+					<property type="6" name="AttenuationRadius" data="0.8"/>
+					<property type="6" name="AttenuationLumThreshold" data="0.02"/>
+					<property type="12" name="CastShadows" data="false"/>
+					<property type="12" name="ShowDummyEntity" data="false"/>
+					<property type="6" name="FlickerStrength" data="0.3"/>
+					<property type="6" name="FlickerSpeed" data="10"/>
+				</userData>
+			</item>
+		</node>
 		<node name="Torch_01_185_3" id="3567424216">
 			<position x="47.5" y="43.2" z="-4.75377"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
@@ -5121,6 +5302,54 @@
 				</userData>
 			</item>
 		</node>
+		<node name="TorchLight_3" id="3214605407">
+			<position x="47.5" y="43.6" z="-4.2538"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="DummyItem" meshFile="LightPoint.mesh" castShadows="false" visible="true">
+				<subitem index="0" datablockName="WhiteLine"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3113169665"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="TorchLight"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="WhiteLine"/>
+					<property type="7" name="ComponentLightPointComponent" data="LightPointComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="9" name="Diffuse" data="1 0.55 0.2"/>
+					<property type="9" name="Specular" data="1 0.7 0.4"/>
+					<property type="6" name="PowerScale" data="4"/>
+					<property type="7" name="AttenuationMode" data="Radius"/>
+					<property type="6" name="AttenuationRange" data="23"/>
+					<property type="6" name="AttenuationConstant" data="0.5"/>
+					<property type="6" name="AttenuationLinear" data="0"/>
+					<property type="6" name="AttenuationQuadratic" data="0.5"/>
+					<property type="6" name="AttenuationRadius" data="0.8"/>
+					<property type="6" name="AttenuationLumThreshold" data="0.02"/>
+					<property type="12" name="CastShadows" data="false"/>
+					<property type="12" name="ShowDummyEntity" data="false"/>
+					<property type="6" name="FlickerStrength" data="0.3"/>
+					<property type="6" name="FlickerSpeed" data="10"/>
+				</userData>
+			</item>
+		</node>
 		<node name="Torch_01_185_4" id="3567427261">
 			<position x="28.5" y="16" z="-4.62368"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
@@ -5165,6 +5394,54 @@
 					<property type="6" name="FadeInTime" data="1000"/>
 					<property type="12" name="FadeOut" data="false"/>
 					<property type="6" name="FadeOutTime" data="1000"/>
+				</userData>
+			</item>
+		</node>
+		<node name="TorchLight_4" id="1423035225">
+			<position x="28.5" y="16.4" z="-4.1237"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="DummyItem" meshFile="LightPoint.mesh" castShadows="false" visible="true">
+				<subitem index="0" datablockName="WhiteLine"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3112474140"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="TorchLight"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="WhiteLine"/>
+					<property type="7" name="ComponentLightPointComponent" data="LightPointComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="9" name="Diffuse" data="1 0.55 0.2"/>
+					<property type="9" name="Specular" data="1 0.7 0.4"/>
+					<property type="6" name="PowerScale" data="4"/>
+					<property type="7" name="AttenuationMode" data="Radius"/>
+					<property type="6" name="AttenuationRange" data="23"/>
+					<property type="6" name="AttenuationConstant" data="0.5"/>
+					<property type="6" name="AttenuationLinear" data="0"/>
+					<property type="6" name="AttenuationQuadratic" data="0.5"/>
+					<property type="6" name="AttenuationRadius" data="0.8"/>
+					<property type="6" name="AttenuationLumThreshold" data="0.02"/>
+					<property type="12" name="CastShadows" data="false"/>
+					<property type="12" name="ShowDummyEntity" data="false"/>
+					<property type="6" name="FlickerStrength" data="0.3"/>
+					<property type="6" name="FlickerSpeed" data="10"/>
 				</userData>
 			</item>
 		</node>

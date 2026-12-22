@@ -2342,3 +2342,7 @@ EN: Run, Lax!
 DE: Lauf, Lax!
 EN: Olek, I'm shaking like a fish! Phew, that was close.
 DE: Olek, ich zittere wie ein Fisch! Pui, das war knapp.
+EN: I'm way too nervous to dig through my pockets now!
+DE: Ich bin viel zu nervös, um jetzt in meinen Taschen zu wühlen!
+EN: No time to rummage for items!
+DE: Keine Zeit, nach Items zu kramen!
