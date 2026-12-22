@@ -12,6 +12,18 @@
 // between cloudMinY and cloudMaxY). The noise is cut at cloudCoverage, so separate fog banks drift with cloudWindVelocity
 // and hide parts of the level (blocks, enemies) in places. It is composited in front of the regular fog.
 //
+// Multi scatter (scatterIntensity > 0): ScatterTex is the scene in quarter resolution, blurred twice
+// (FogScatterDown_ps, FogScatterBlur_ps). Light that travels through fog arrives spread out, so where there is fog the scene behind
+// it is mixed with the blurred image (scatterBlurWeight) and bright things add a halo (scatterIntensity, above scatterThreshold).
+// The amount follows the fog: pow(1 - transmittance, scatterFade), plus scatterBase that is always there (soft bloom).
+//
+// Light glow (glowIntensity > 0): up to 16 point lights (glowLightPos xyz = position, w = fade range; glowLightColor rgb = colour *
+// power, w = core size). The light in-scattered along the view ray from the camera to the surface is integrated exactly:
+//   integral 1 / (h^2 + size^2 + (t - t0)^2) dt = (atan((tEnd - t0) / a) - atan(-t0 / a)) / a,  a = sqrt(h^2 + size^2)
+// with h = distance of the light to the ray and t0 = ray distance of the point closest to the light. The halo therefore stops at
+// walls and characters in front of the light and costs only a few instructions per light. Normalised so that a ray straight
+// through the light gets colour * glowIntensity.
+//
 // MSAA: the material Postprocess/FogMsaa compiles this file with MSAA=1, the depth buffer is then read as Texture2DMS
 // (sample 0). The component picks the node (Fog / FogMsaa) that matches the workspace.
 //
@@ -24,6 +36,7 @@ Texture2DMS<float> DepthTex : register(t1);
 #else
 Texture2D<float> DepthTex : register(t1);
 #endif
+Texture2D<float4> ScatterTex : register(t2);  // blurred scene, quarter resolution (multi scatter)
 
 SamplerState samplerBilinear : register(s0);
 
@@ -76,6 +89,32 @@ static float fogNoise(float3 p)
     return (valueNoise(p) * 0.65f + valueNoise(p * 2.13f + 17.3f) * 0.35f);
 }
 
+// Halo of all glow lights along the view ray (camera -> rayEnd), see the description at the top.
+static float3 lightGlow(float3 cameraPos, float3 rayDir, float rayEnd, float glowIntensity, float glowLightCount, float4 glowLightPos[16], float4 glowLightColor[16])
+{
+    float3 glow = float3(0.0f, 0.0f, 0.0f);
+    int count = clamp((int)glowLightCount, 0, 16);
+
+    [loop]
+    for (int i = 0; i < count; ++i)
+    {
+        float3 toLight = glowLightPos[i].xyz - cameraPos;
+        float t0 = dot(toLight, rayDir);
+        float h2 = max(dot(toLight, toLight) - t0 * t0, 0.0f);
+        float range = max(glowLightPos[i].w, 0.001f);
+        float fade = saturate(1.0f - sqrt(h2) / range);
+        if (fade <= 0.0f)
+        {
+            continue;
+        }
+        float size = max(glowLightColor[i].w, 0.001f);
+        float a = sqrt(h2 + size * size);
+        float integral = (atan((rayEnd - t0) / a) - atan(-t0 / a)) / a;
+        glow += glowLightColor[i].rgb * (integral * size * 0.3183099f * fade * fade);
+    }
+    return glow * glowIntensity;
+}
+
 // Per pixel jitter of the march start, hides the banding of few steps.
 static float interleavedGradientNoise(float2 pixel)
 {
@@ -117,7 +156,19 @@ float4 main
     uniform float    cloudScale,
     uniform float3   cloudWindVelocity,
     uniform float3   cloudColor,
-    uniform float    cloudStepCount
+    uniform float    cloudStepCount,
+
+    uniform float    scatterIntensity,
+    uniform float    scatterBlurWeight,
+    uniform float    scatterThreshold,
+    uniform float3   scatterTint,
+    uniform float    scatterFade,
+    uniform float    scatterBase,
+
+    uniform float    glowIntensity,
+    uniform float    glowLightCount,
+    uniform float4   glowLightPos[16],
+    uniform float4   glowLightColor[16]
 ) : SV_Target
 {
     float3 sceneColor = RT.Sample(samplerBilinear, inPs.uv0).rgb;
@@ -138,9 +189,15 @@ float4 main
     float startDistance = min(depthFogStart, endDistance);
     float marchLength = endDistance - startDistance;
     float jitter = interleavedGradientNoise(gl_FragCoord.xy);
-    float3 color = sceneColor;
 
-    if (marchLength > 0.0f)
+    // Fog and cloud layer are kept apart (transmittance + in-scattered light), so the multi scatter can be put in between.
+    float fogTransmittance = 1.0f;
+    float3 fogInScatter = float3(0.0f, 0.0f, 0.0f);
+    float cloudTransmittance = 1.0f;
+    float3 cloudLight = float3(0.0f, 0.0f, 0.0f);
+
+    // Without any density the march is skipped (e.g. only light glow or multi scatter wanted).
+    if (marchLength > 0.0f && (depthFogDensity > 0.0f || heightFogDensity > 0.0f))
     {
         int steps = clamp((int)stepCount, 1, 64);
         float stepLength = marchLength / (float)steps;
@@ -175,7 +232,8 @@ float4 main
             inScatter *= fogSkyBlend;
         }
 
-        color = sceneColor * transmittance + inScatter;
+        fogTransmittance = transmittance;
+        fogInScatter = inScatter;
     }
 
     // Cloud layer: drifting fog banks inside a world-Z slab (e.g. between the camera and the play plane). The banks have
@@ -207,8 +265,6 @@ float4 main
             float3 cloudFrequency = float3(cloudScale, cloudScale * 1.6f, cloudScale);
             bool useHeight = cloudMaxY > cloudMinY;
             float heightFade = max((cloudMaxY - cloudMinY) * 0.25f, 0.001f);
-            float cloudTransmittance = 1.0f;
-            float3 cloudLight = float3(0.0f, 0.0f, 0.0f);
 
             [loop]
             for (int c = 0; c < cloudSteps; ++c)
@@ -236,9 +292,33 @@ float4 main
                     break;
                 }
             }
-
-            color = color * cloudTransmittance + cloudLight;
         }
+    }
+
+    // Multi scatter: where there is fog, the scene behind it is spread (blurred) and bright light glows into the fog.
+    float3 sceneBehindFog = sceneColor;
+    float3 scatterGlow = float3(0.0f, 0.0f, 0.0f);
+    if (scatterIntensity > 0.0f)
+    {
+        float3 blurred = ScatterTex.Sample(samplerBilinear, inPs.uv0).rgb;
+        float fogAmount = saturate(1.0f - fogTransmittance * cloudTransmittance);
+        float amount = saturate(scatterBase + pow(fogAmount, max(scatterFade, 0.05f)));
+
+        sceneBehindFog = lerp(sceneColor, blurred, saturate(scatterBlurWeight * amount));
+
+        // Only the part above the threshold glows, the colour of the light is kept.
+        float luminance = dot(blurred, float3(0.2126f, 0.7152f, 0.0722f));
+        float bright = max(luminance - scatterThreshold, 0.0f) / max(luminance, 0.0001f);
+        scatterGlow = blurred * bright * scatterTint * (scatterIntensity * amount);
+    }
+
+    float3 color = (sceneBehindFog * fogTransmittance + fogInScatter) * cloudTransmittance + cloudLight + scatterGlow;
+
+    // Light glow: halos of the point lights, along the view ray up to the surface.
+    if (glowIntensity > 0.0f && glowLightCount > 0.5f)
+    {
+        float rayEnd = isSky ? maxDistance : surfaceDistance;
+        color += lightGlow(cameraPosition, rayDir, rayEnd, glowIntensity, glowLightCount, glowLightPos, glowLightColor);
     }
 
     return float4(color, 1.0f);

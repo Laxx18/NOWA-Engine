@@ -11,6 +11,7 @@ uniform sampler2DMS DepthTex;
 #else
 vulkan_layout( ogre_t1 ) uniform texture2D DepthTex;
 #endif
+vulkan_layout( ogre_t2 ) uniform texture2D ScatterTex;   // blurred scene, quarter resolution (multi scatter)
 
 vulkan( layout( ogre_s0 ) uniform sampler samplerBilinear );
 vulkan( layout( ogre_s1 ) uniform sampler samplerPoint   );
@@ -47,6 +48,18 @@ vulkan( layout( ogre_P0 ) uniform Params { )
     uniform vec3  cloudWindVelocity;
     uniform vec3  cloudColor;
     uniform float cloudStepCount;
+
+    uniform float scatterIntensity;
+    uniform float scatterBlurWeight;
+    uniform float scatterThreshold;
+    uniform vec3  scatterTint;
+    uniform float scatterFade;
+    uniform float scatterBase;
+
+    uniform float glowIntensity;
+    uniform float glowLightCount;
+    uniform vec4  glowLightPos[16];
+    uniform vec4  glowLightColor[16];
 vulkan( }; )
 
 vulkan_layout( location = 0 )
@@ -100,6 +113,31 @@ float fogNoise(vec3 p)
     return valueNoise(p) * 0.65 + valueNoise(p * 2.13 + 17.3) * 0.35;
 }
 
+// Halo of all glow lights along the view ray (camera -> rayEnd), see Fog_ps.hlsl for the description.
+vec3 lightGlow(vec3 rayDir, float rayEnd)
+{
+    vec3 glow = vec3(0.0);
+    int count = clamp(int(glowLightCount), 0, 16);
+
+    for (int i = 0; i < count; ++i)
+    {
+        vec3 toLight = glowLightPos[i].xyz - cameraPosition;
+        float t0 = dot(toLight, rayDir);
+        float h2 = max(dot(toLight, toLight) - t0 * t0, 0.0);
+        float range = max(glowLightPos[i].w, 0.001);
+        float fade = clamp(1.0 - sqrt(h2) / range, 0.0, 1.0);
+        if (fade <= 0.0)
+        {
+            continue;
+        }
+        float size = max(glowLightColor[i].w, 0.001);
+        float a = sqrt(h2 + size * size);
+        float integral = (atan((rayEnd - t0) / a) - atan(-t0 / a)) / a;
+        glow += glowLightColor[i].rgb * (integral * size * 0.3183099 * fade * fade);
+    }
+    return glow * glowIntensity;
+}
+
 float interleavedGradientNoise(vec2 pixel)
 {
     return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
@@ -125,9 +163,15 @@ void main()
     float startDistance = min(depthFogStart, endDistance);
     float marchLength = endDistance - startDistance;
     float jitter = interleavedGradientNoise(gl_FragCoord.xy);
-    vec3 color = sceneColor;
 
-    if (marchLength > 0.0)
+    // Fog and cloud layer are kept apart (transmittance + in-scattered light), so the multi scatter can be put in between.
+    float fogTransmittance = 1.0;
+    vec3 fogInScatter = vec3(0.0);
+    float cloudTransmittance = 1.0;
+    vec3 cloudLight = vec3(0.0);
+
+    // Without any density the march is skipped (e.g. only light glow or multi scatter wanted).
+    if (marchLength > 0.0 && (depthFogDensity > 0.0 || heightFogDensity > 0.0))
     {
         int steps = clamp(int(stepCount), 1, 64);
         float stepLength = marchLength / float(steps);
@@ -160,7 +204,8 @@ void main()
             inScatter *= fogSkyBlend;
         }
 
-        color = sceneColor * transmittance + inScatter;
+        fogTransmittance = transmittance;
+        fogInScatter = inScatter;
     }
 
     // Cloud layer: drifting fog banks inside a world-Z slab (e.g. between the camera and the play plane). The banks have
@@ -192,9 +237,6 @@ void main()
             vec3 cloudFrequency = vec3(cloudScale, cloudScale * 1.6, cloudScale);
             bool useHeight = cloudMaxY > cloudMinY;
             float heightFade = max((cloudMaxY - cloudMinY) * 0.25, 0.001);
-            float cloudTransmittance = 1.0;
-            vec3 cloudLight = vec3(0.0, 0.0, 0.0);
-
             for (int c = 0; c < cloudSteps; ++c)
             {
                 float t = tEnter + (float(c) + jitter) * cloudStepLength;
@@ -220,9 +262,33 @@ void main()
                     break;
                 }
             }
-
-            color = color * cloudTransmittance + cloudLight;
         }
+    }
+
+    // Multi scatter: where there is fog, the scene behind it is spread (blurred) and bright light glows into the fog.
+    vec3 sceneBehindFog = sceneColor;
+    vec3 scatterGlow = vec3(0.0);
+    if (scatterIntensity > 0.0)
+    {
+        vec3 blurred = texture( vkSampler2D( ScatterTex, samplerBilinear ), inPs.uv0 ).rgb;
+        float fogAmount = clamp(1.0 - fogTransmittance * cloudTransmittance, 0.0, 1.0);
+        float amount = clamp(scatterBase + pow(fogAmount, max(scatterFade, 0.05)), 0.0, 1.0);
+
+        sceneBehindFog = mix(sceneColor, blurred, clamp(scatterBlurWeight * amount, 0.0, 1.0));
+
+        // Only the part above the threshold glows, the colour of the light is kept.
+        float luminance = dot(blurred, vec3(0.2126, 0.7152, 0.0722));
+        float bright = max(luminance - scatterThreshold, 0.0) / max(luminance, 0.0001);
+        scatterGlow = blurred * bright * scatterTint * (scatterIntensity * amount);
+    }
+
+    vec3 color = (sceneBehindFog * fogTransmittance + fogInScatter) * cloudTransmittance + cloudLight + scatterGlow;
+
+    // Light glow: halos of the point lights, along the view ray up to the surface.
+    if (glowIntensity > 0.0 && glowLightCount > 0.5)
+    {
+        float rayEnd = isSky ? maxDistance : surfaceDistance;
+        color += lightGlow(rayDir, rayEnd);
     }
 
     fragColour = vec4(color, 1.0);
