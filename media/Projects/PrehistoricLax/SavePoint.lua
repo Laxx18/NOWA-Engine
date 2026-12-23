@@ -83,7 +83,7 @@ end
 Savepoint = {}
 
 Savepoint["connect"] = function(gameObject)
-	savepoint = AppStateManager:getGameObjectController():castGameObject(gameObject);
+    savepoint = AppStateManager:getGameObjectController():castGameObject(gameObject);
 
     customVolume = savepoint:getCustomVolumeComponent();
     musicFileName = nil;

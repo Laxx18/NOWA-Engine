@@ -2346,3 +2346,17 @@ EN: I'm way too nervous to dig through my pockets now!
 DE: Ich bin viel zu nervös, um jetzt in meinen Taschen zu wühlen!
 EN: No time to rummage for items!
 DE: Keine Zeit, nach Items zu kramen!
+
+# ===== Level42: the lucky star in the wooden wall and the elder builds a save point (init.lua ELDER_SAVEPOINT, ITEM_PICKUP_SPEECHES) =====
+EN: A lucky star! Who hides something like that inside a wooden wall?
+DE: Ein Glücksstern! Wer versteckt denn sowas in einer Holzwand?
+EN: Use it, and nothing can hurt me for a while.
+DE: Wenn ich ihn benutze, kann mir eine Weile nichts etwas anhaben.
+EN: It is not finished yet. Better not touch it.
+DE: Der ist noch nicht fertig. Lieber nicht anfassen.
+EN: Interesting... how does the elder know how to build something like that?
+DE: Interessant... woher weiß der Älteste, wie man sowas baut?
+EN: Oh, Lax, how long have you been standing there?
+DE: Oh Lax, wie lange bist du schon hier...?
+EN: Well, never mind. Something is wrong with Emma. Go and have a look...
+DE: Ach egal. Irgendwas stimmt mit Emma nicht. Geh du mal schauen...

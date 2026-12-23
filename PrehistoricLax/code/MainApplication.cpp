@@ -91,8 +91,6 @@ void MainApplication::startSimulation(const Ogre::String& graphicsConfigName)
 	MenuState::create(NOWA::AppStateManager::getSingletonPtr(), "MenuState", "MenuState");
 	LoadMenuState::create(NOWA::AppStateManager::getSingletonPtr(), "LoadMenuState", "LoadMenuState");
 	ConfigurationState::create(NOWA::AppStateManager::getSingletonPtr(), "ConfigurationState", "ConfigurationState");
-	// LoadMenuState::create(NOWA::AppStateManager::getSingletonPtr(), "LoadMenuState", "LoadMenuState");
-	// SaveMenuState::create(NOWA::AppStateManager::getSingletonPtr(), "SaveMenuState", "SaveMenuState");
 	PrehistoryState::create(NOWA::AppStateManager::getSingletonPtr(), "PrehistoryState", "PrehistoryState");
 	Level1SectorState::create(NOWA::AppStateManager::getSingletonPtr(), "Level1SectorState", "Level1SectorState");
 	EvilMagicState::create(NOWA::AppStateManager::getSingletonPtr(), "EvilMagicState", "EvilMagicState");

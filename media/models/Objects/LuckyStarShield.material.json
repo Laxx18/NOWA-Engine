@@ -1,0 +1,65 @@
+{
+	"macroblocks" :
+	{
+		"LuckyStarShield_Macroblock" :
+		{
+			"scissor_test" : false,
+			"depth_check" : true,
+			"depth_write" : false,
+			"depth_function" : "less_equal",
+			"depth_bias_constant" : 0,
+			"depth_bias_slope_scale" : 0,
+			"cull_mode" : "clockwise",
+			"polygon_mode" : "solid"
+		}
+	},
+
+	"blendblocks" :
+	{
+		"LuckyStarShield_Blendblock" :
+		{
+			"alpha_to_coverage" : false,
+			"blendmask" : "rgba",
+			"separate_blend" : false,
+			"transparent" : true,
+			"src_blend_factor" : "src_alpha",
+			"dst_blend_factor" : "one_minus_src_alpha",
+			"blend_operation" : "add"
+		}
+	},
+
+	"pbs" :
+	{
+		"LuckyStarShield" :
+		{
+			"macroblock" : "LuckyStarShield_Macroblock",
+			"blendblock" : "LuckyStarShield_Blendblock",
+			"shadow_const_bias" : 0.001,
+			"workflow" : "specular_fresnel",
+			"brdf" : "blinn_phong",
+			"transparency" :
+			{
+				"value" : 0.3,
+				"mode" : "Fade",
+				"use_alpha_from_textures" : false
+			},
+			"diffuse" :
+			{
+				"value" : [1, 0.8, 0.25],
+				"background" : [1, 0.8, 0.25, 0.3]
+			},
+			"emissive" :
+			{
+				"value" : [0.5, 0.38, 0.08]
+			},
+			"specular" :
+			{
+				"value" : [1, 0.9, 0.6]
+			},
+			"fresnel" :
+			{
+				"value" : 0.8
+			}
+		}
+	}
+}

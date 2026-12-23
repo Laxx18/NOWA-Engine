@@ -2006,6 +2006,12 @@ function performAction(actionName, pointOfInterest)
             do return end;
         end
 
+        -- A save point that is still being built (SavepointLock in init.lua).
+        if (nil ~= SavepointLock and true == SavepointLock[pointOfInterest:getName()]) then
+            say(SAVEPOINT_LOCKED_LINE);
+            do return end;
+        end
+
         playSaveEffects(pointOfInterest);
         say("Saved. Carved in stone.");
 
@@ -2725,6 +2731,7 @@ PrehistoricLax["connect"] = function(gameObject)
     initTeleport();
     initShop();
     initHelmetLamp();
+    initLuckyStar();
     initBomb();
     initWeapons();
     initPyramidPuzzle();
@@ -6748,8 +6755,9 @@ end
 -- The energy tank and the lucky star (bought in Emma's shop), see ENERGY_TANK and LUCKY_STAR in init.lua
 ---------------------------------------------------------------------------------------------------
 
--- seconds: the star still shines this long.
-LuckyStar = { seconds = 0 };
+-- seconds: the star still shines this long. shield: the golden capsule around him (LUCKY_STAR.shieldName in global.scene), shieldVisible
+-- whether it is shown right now, shieldTime runs for its breathing.
+LuckyStar = { seconds = 0, shield = nil, shieldVisible = false, shieldTime = 0 };
 
 -- The item is used up: out of the inventory and out of what the next scene brings back (restoreInventory in init.lua).
 local function consumeItem(resourceName)
@@ -6837,7 +6845,45 @@ function getLevelMusicSpeed()
     return baseSpeed;
 end
 
--- performAction "useLuckyStar": nothing hurts him for LUCKY_STAR.seconds, he blinks (updateHitReaction) and the music plays faster.
+-- The shield is a global game object without physics, so its scene node may follow him every frame.
+local function showLuckyStarShield(visible)
+    if (nil == LuckyStar.shield or LuckyStar.shieldVisible == visible) then
+        do return end;
+    end
+    LuckyStar.shieldVisible = visible;
+    LuckyStar.shield:setVisible(visible);
+end
+
+local function updateLuckyStarShield(dt)
+    if (nil == LuckyStar.shield or nil == prehistoricLax) then
+        do return end;
+    end
+    LuckyStar.shieldTime = LuckyStar.shieldTime + dt;
+    local node = LuckyStar.shield:getSceneNode();
+    node:setPosition(prehistoricLax:getPosition() + LUCKY_STAR.shieldOffset);
+    local scale = 1.0 + LUCKY_STAR.shieldPulse * math.sin(LuckyStar.shieldTime * LUCKY_STAR.shieldPulseSpeed);
+    node:setScale(Vector3(scale, scale, scale));
+    -- The star is about to go out: the shield flickers.
+    local visible = true;
+    if (LuckyStar.seconds <= LUCKY_STAR.shieldWarnTime) then
+        visible = 0 == math.floor(LuckyStar.seconds / LUCKY_STAR.shieldWarnInterval) % 2;
+    end
+    showLuckyStarShield(visible);
+end
+
+-- Called in connect: the shield as it was in the scene before (HideOnConnect hid it). Optional, without it the star works as before.
+function initLuckyStar()
+    LuckyStar.shield = AppStateManager:getGameObjectController():getGameObjectFromName(LUCKY_STAR.shieldName);
+    LuckyStar.shieldVisible = true;
+    LuckyStar.shieldTime = 0;
+    if (nil == LuckyStar.shield) then
+        log("[PrehistoricLax] Lucky star: the shield '" .. LUCKY_STAR.shieldName .. "' is missing in global.scene.");
+    end
+    showLuckyStarShield(false);
+end
+
+-- performAction "useLuckyStar": nothing hurts him for LUCKY_STAR.seconds, he blinks (updateHitReaction), a golden shield surrounds him and
+-- the music plays faster.
 function useLuckyStar()
     if (true == isLuckyStarActive()) then
         say(randomLine(LUCKY_STAR.activeLines));
@@ -6849,6 +6895,8 @@ function useLuckyStar()
     invulnerableTimer = LUCKY_STAR.seconds;
     blinkTimer = LUCKY_STAR.blinkInterval;
     setLevelMusicPitch(getLevelMusicSpeed() * LUCKY_STAR.musicPitch);
+    LuckyStar.shieldTime = 0;
+    updateLuckyStarShield(0);
     playPlayerMagic(true);
     say(randomLine(LUCKY_STAR.usedLines));
     log("[PrehistoricLax] Lucky star for " .. toString(LUCKY_STAR.seconds) .. " s");
@@ -6857,6 +6905,7 @@ end
 -- Also called in disconnect: setLevelMusicPitch only touches the music, if its pitch differs.
 function endLuckyStar()
     LuckyStar.seconds = 0;
+    showLuckyStarShield(false);
     setLevelMusicPitch(getLevelMusicSpeed());
 end
 
@@ -6886,11 +6935,13 @@ function updateLuckyStar(dt)
         do return end;
     end
     setLevelMusicPitch(getLevelMusicSpeed() * LUCKY_STAR.musicPitch);
+    updateLuckyStarShield(dt);
 end
 
 -- Called in disconnect: the star does not go through a door, the music of the next scene plays normally.
 function resetLuckyStar()
     endLuckyStar();
+    LuckyStar.shield = nil;
 end
 
 ---------------------------------------------------------------------------------------------------

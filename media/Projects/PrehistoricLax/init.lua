@@ -1372,6 +1372,35 @@ TREX_CHASE =
     overrunSpeedFactor = 1.6
 };
 
+-- Level42, right of the wooden wall SM_PROP_wall_wood_0: the elder builds a save point (ElderSavepointLevel42.lua on the game object
+-- SavepointElder). He stands turned sideways to the sphere SavepointBuild_Level42 (MeshConstructionComponent, axis Y, buildTime seconds)
+-- and works on it with buildClips (the first one his mesh has). The real save point Savepoint_Level42 (beats with the music, see
+-- SavePoint.lua) is hidden and locked (SavepointLock) until the sphere is complete.
+-- The first time the player reaches triggerX (below triggerMaxY):
+--   1. The player is locked and thinks laxThought (after laxThoughtDelay seconds).
+--   2. The sphere builds up from the bottom to the top in buildTime seconds, then the real save point takes its place.
+--   3. The elder turns to Lax and says elderLines, one after the other.
+--   4. The player is free again and can save, the elder flies up and away (flyOutTime).
+-- Only once (world flag 'flag', part of the save game): afterwards the save point stands there complete and the elder is gone.
+ELDER_SAVEPOINT =
+{
+    flag = "SavepointElder_Level42",
+    savepointName = "Savepoint_Level42",
+    buildName = "SavepointBuild_Level42",
+    triggerX = 538.5,
+    triggerMaxY = 32.0,
+    buildTime = 30.0,
+    buildClips = { "fixing", "cast-01", "spell-01" },
+    laxThoughtDelay = 1.5,
+    laxThought = "Interesting... how does the elder know how to build something like that?",
+    elderLines =
+    {
+        "Oh, Lax, how long have you been standing there?",
+        "Well, never mind. Something is wrong with Emma. Go and have a look..."
+    },
+    flyOutTime = 2.5
+};
+
 -- What TRexChase.lua and HerdParasaurolophus.lua share. Attention: 'or', init.lua runs several times per scene start, see Session.
 -- TRexChase.lua sets it up again in its connect.
 TRexChaseState = TRexChaseState or {};
@@ -3085,7 +3114,7 @@ SAVEPOINTS =
     -- Level40, the ocean: on the land before the first boat (right) and on the island in the middle of the sea.
     { name = "Savepoint_Level40", scene = "Level40" },
     { name = "Savepoint_Level40_2", scene = "Level40" },
-    -- Level42, far right on the small pedestal below the ice ramp.
+    -- Level42, right of the wooden wall SM_PROP_wall_wood_0: the elder builds it in front of Lax (ElderSavepointLevel42.lua, ELDER_SAVEPOINT).
     { name = "Savepoint_Level42", scene = "Level42" },
     -- Level41, the ice shaft: on the stone block in the upper part (x 28..33, top y 90).
     { name = "Savepoint_Level41", scene = "Level41" },
@@ -3094,6 +3123,11 @@ SAVEPOINTS =
     -- For the exploration map also add a SavePoint marker in global.scene (ExplorationMapComponent). Pattern:
     -- { name = "Savepoint_Level7", scene = "Level7" },
 };
+
+-- Save points that can not be used yet, key = NAME of the save point game object, e.g. the one the elder of Level42 is still building
+-- (ElderSavepointLevel42.lua). 'Use' on it only says SAVEPOINT_LOCKED_LINE. Attention: 'or', init.lua runs several times per scene start.
+SavepointLock = SavepointLock or {};
+SAVEPOINT_LOCKED_LINE = "It is not finished yet. Better not touch it.";
 
 -- true = additionally the whole scene as a snapshot. Only for one huge world where a lot changes, it
 -- makes the save game big and freezes the layout of the level at the time of saving.
@@ -4185,6 +4219,12 @@ ITEM_PICKUP_SPEECHES =
         "Now I can slide! And maybe also slide away some enemies, haha!",
         "When I duck on a slope, I slide down.",
         "And whoever stands in my way at full speed gets mowed down."
+    },
+    -- Level42: the lucky star hidden inside the wooden wall SM_PROP_wall_wood_0 (InvincibleStarItem, like the one from Emma's shop).
+    LuckyStar_Level42 =
+    {
+        "A lucky star! Who hides something like that inside a wooden wall?",
+        "Use it, and nothing can hurt me for a while."
     },
     -- TODO (Content): captions for the next items (game object NAME). Without an entry Lax only says "Got it.". Pattern:
     -- <MyItemName> =
@@ -7768,6 +7808,15 @@ LUCKY_STAR =
     seconds = 20.0,
     blinkInterval = 0.06,
     musicPitch = 1.5,
+    -- The golden capsule around him while the star shines (LuckyStarShield in global.scene: ProceduralGeometry Capsule, datablock
+    -- LuckyStarShield). It follows him every frame at shieldOffset over his feet and breathes with shieldPulse (scale) at shieldPulseSpeed.
+    -- In the last shieldWarnTime seconds it flickers every shieldWarnInterval, the star is about to go out.
+    shieldName = "LuckyStarShield",
+    shieldOffset = Vector3(0, 0.95, 0),
+    shieldPulse = 0.05,
+    shieldPulseSpeed = 6.0,
+    shieldWarnTime = 3.0,
+    shieldWarnInterval = 0.15,
     usedLines = { "Nothing can stop me now!" },
     activeLines = { "I am still shining. One star at a time." }
 };
