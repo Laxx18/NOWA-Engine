@@ -1401,6 +1401,71 @@ ELDER_SAVEPOINT =
     flyOutTime = 2.5
 };
 
+-- Level42, the fight against the hypnotized Emma (Level42/EmmaFightLevel42.lua on EmmaFight_Level42, TagName EmmaHypnotized, see
+-- EnemyProfiles.EmmaHypnotized). Lax comes down into the pit right of the SlideUp stairs:
+--   1. At triggerX (and below triggerMaxY) the gate 'gateName' closes the way back to the SlideUp, Lax stands still (talk) and says
+--      introLaxLine. Emma runs to him (navmesh, AiNavChaseComponent2D), her first blow misses: Lax jumps away with a salto
+--      (playerDodgeJump, dodge*), Emma cries emmaIntroLine, Lax says introLaxAnswer. Then he is free and the fight begins.
+--   2. She can not be beaten (energy), she chases him and strikes at random with the clips of attackClips (strength 20 in the profile).
+--      Every Lax hit pushes her pushDistance away from him (in pushTime) and she flinches (damageTime). Hurt = Argh.ogg with a pitch
+--      between hurtPitchMin and hurtPitchMax.
+--   3. Every pauseInterval seconds she stops for pauseTime, stands normally and says pauseLine.
+--   4. Lax in the water: she waits at the edge. After hintTime seconds of the fight Lax has the idea (hintLine), once.
+--   5. Lax at the gate: he says one of gateLines (gateLineCooldown).
+--   6. Pushed over the edge of Platform Block_63 into the pool (x > waterX, y < waterMaxY): splash, she floats (floatDepth under
+--      surfaceY) and comes to (waterLines). The screen fades out, she is gone, the gate opens, it fades in.
+-- Lax dies: the scene starts again, the whole fight too. Once Emma is in the water (world flag 'flag', part of the save game) she never
+-- appears in Level42 again.
+EMMA_FIGHT =
+{
+    flag = "Level42_EmmaFightDone",
+    gateName = "EmmaFightGate",
+    triggerX = 581.0,
+    triggerMaxY = 6.0,
+    chaseSpeed = 5.5,
+    introLaxLine = "Hey Emma, what's up??",
+    introApproachTimeout = 12.0,
+    dodgeStartDistance = 1.8,
+    dodgeDelay = 0.25,
+    dodgeVelocityX = 5.0,
+    dodgeVelocityUp = 9.0,
+    dodgeTime = 0.45,
+    emmaIntroLine = "Ahhh!",
+    introLaxAnswer = "Whoa, what's going on? Did I make you angry?",
+    introAnswerDelay = 0.9,
+    introAnswerTime = 2.5,
+    attackClips = { "Girl 1 Punch", "Girl 1 Light Kick", "Girl 1 Heavy Kick" },
+    pushDistance = 0.5,
+    pushTime = 0.15,
+    damageTime = 0.45,
+    hurtPitchMin = 0.88,
+    hurtPitchMax = 1.15,
+    pauseInterval = 10.0,
+    pauseTime = 3.0,
+    pauseLine = "What is wrong with me??",
+    hintTime = 30.0,
+    hintLine = "Ah, maybe a cold shower will bring Emma back to her senses!",
+    gateLines =
+    {
+        "First I have to bring Emma back to normal.",
+        "What is wrong with Emma?",
+        "Emma needs help!"
+    },
+    gateLineDistance = 1.5,
+    gateLineCooldown = 6.0,
+    waterX = 640.3,
+    waterMaxY = 6.5,
+    surfaceY = 3.0,
+    floatDepth = 1.15,
+    splashDelay = 1.2,
+    waterLines =
+    {
+        "Ahh... what happened?",
+        "Why am I swimming in my clothes?"
+    },
+    itemLockLines = { "No time for items, Emma is after me!", "Not now, Emma is attacking me!" }
+};
+
 -- What TRexChase.lua and HerdParasaurolophus.lua share. Attention: 'or', init.lua runs several times per scene start, see Session.
 -- TRexChase.lua sets it up again in its connect.
 TRexChaseState = TRexChaseState or {};
@@ -6238,6 +6303,22 @@ EnemyProfiles.TRex =
     canSleep = false
 };
 
+-- Level42, the hypnotized Emma (EMMA_FIGHT, Level42/EmmaFightLevel42.lua): she can not be beaten (the energy never runs out, no energy bar,
+-- no experience), Lax has to push her into the water. Her blows go the normal way (EnemyNearPlayerEvent, wind-up with the "Telegraph"
+-- sound = whoosh). attackDuration is about the length of her punch and kicks.
+EnemyProfiles.EmmaHypnotized =
+{
+    level = 5, energy = 1000000, strength = 20, experience = 0,
+    attackImpactDelay = 0.45, attackDuration = 1.0, attackCooldown = 0.8, damageDuration = 0.45,
+    attackReach = 1.5, attackReachVertical = 1.2,
+    telegraphTime = 0.15, activeTime = 0.15,
+    playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
+    deathKnockbackHorizontal = 0, deathKnockbackUp = 0, deathDeleteDelay = 0,
+    locomotionAnimation = "ANIM_IDLE_1",
+    energyBarOffsetY = 2.0,
+    canSleep = false
+};
+
 ---------------------------------------------------------------------------------------------------
 -- Difficulty
 --
@@ -7357,6 +7438,11 @@ LOOK_ENEMY_TEXTS =
     {
         "A lion. One good blow and it runs home to its mommy.",
         "But I bet it comes back. Again and again. Until I finish it off."
+    },
+    EmmaHypnotized =
+    {
+        "Emma... her eyes look so strange.",
+        "Someone has done something to her. I must not hurt her!"
     },
     -- TODO (Content): 'Look' texts of the next creatures (TagName). Pattern:
     -- <MyTagName> = { "<First bubble>", "<Second bubble>" },

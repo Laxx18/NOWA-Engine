@@ -2360,3 +2360,33 @@ EN: Oh, Lax, how long have you been standing there?
 DE: Oh Lax, wie lange bist du schon hier...?
 EN: Well, never mind. Something is wrong with Emma. Go and have a look...
 DE: Ach egal. Irgendwas stimmt mit Emma nicht. Geh du mal schauen...
+
+# ===== Level42: the fight against the hypnotized Emma (init.lua EMMA_FIGHT, LOOK_ENEMY_TEXTS.EmmaHypnotized) =====
+EN: Hey Emma, what's up??
+DE: Eh Emma, was geht ab??
+EN: Ahhh!
+DE: Ahhh!
+EN: Whoa, what's going on? Did I make you angry?
+DE: Boah, was ist denn jetzt los? Habe ich dich verärgert?
+EN: What is wrong with me??
+DE: Was ist nur los mit mir??
+EN: Ah, maybe a cold shower will bring Emma back to her senses!
+DE: Ah, vielleicht bringt eine kalte Dusche Emma wieder zur Besinnung!
+EN: First I have to bring Emma back to normal.
+DE: Ich muss erst Emma wieder fit machen.
+EN: What is wrong with Emma?
+DE: Was ist mit Emma?
+EN: Emma needs help!
+DE: Emma braucht Hilfe!
+EN: Ahh... what happened?
+DE: Ahh... was ist passiert?
+EN: Why am I swimming in my clothes?
+DE: Warum schwimme ich in Klamotten?
+EN: No time for items, Emma is after me!
+DE: Keine Zeit für Items, Emma ist hinter mir her!
+EN: Not now, Emma is attacking me!
+DE: Nicht jetzt, Emma greift mich an!
+EN: Emma... her eyes look so strange.
+DE: Emma... ihre Augen sehen so seltsam aus.
+EN: Someone has done something to her. I must not hurt her!
+DE: Jemand hat ihr etwas angetan. Ich darf ihr nicht wehtun!

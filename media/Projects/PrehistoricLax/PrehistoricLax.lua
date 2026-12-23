@@ -716,6 +716,21 @@ function hitPlayer(sourcePosition, profile)
     playerController:requestState("KnockbackState");
 end
 
+-- A jump away without damage, done by a scene script (Level42/EmmaFightLevel42.lua: Lax dodges Emma's first blow). The KnockbackState
+-- throws him like a hit, but with the salto instead of the damage clip. directionX +1 / -1, the velocities in m/s, time in seconds.
+-- Returns false, if the player can not jump now (no player, ragdoll, portal, already thrown).
+function playerDodgeJump(directionX, velocityX, velocityUp, time)
+    if (nil == playerController or false == playerController:isInState("WalkingStateJumpNRun")) then
+        return false;
+    end
+    knockbackVelocityX = directionX * velocityX;
+    knockbackVelocityUp = velocityUp;
+    knockbackTime = time;
+    KnockbackState.animation = AnimationBlender.ANIM_SALTO;
+    playerController:requestState("KnockbackState");
+    return true;
+end
+
 -- Poisoned water (Level40, the 'Sea' mode of Water.lua, see SEA in init.lua): a nip without knockback. The knockback state would fight the
 -- floating of the water, and the player has to swim back to the boat anyway. A short blink shows it, the interval comes from Water.lua.
 -- Returns true, if the player was hurt (not during the i-frames of an enemy hit, a ragdoll or a portal, see canPlayerBeHit).
@@ -4201,7 +4216,10 @@ local knockbackTimer = 0;
 
 KnockbackState["enter"] = function(gameObject)
     knockbackTimer = knockbackTime;
-    animationBlender:blend5(AnimationBlender.ANIM_TAKE_DAMAGE, AnimationBlender.BLEND_WHILE_ANIMATING, 0.05, false);
+    -- The damage clip after a hit, the salto after playerDodgeJump.
+    local animationId = KnockbackState.animation or AnimationBlender.ANIM_TAKE_DAMAGE;
+    KnockbackState.animation = nil;
+    animationBlender:blend5(animationId, AnimationBlender.BLEND_WHILE_ANIMATING, 0.05, false);
     playerController:getPhysicsComponent():applyRequiredForceForVelocity(Vector3(knockbackVelocityX, knockbackVelocityUp, 0));
 end
 
@@ -4634,6 +4652,8 @@ _G.getSpeechSequenceTime = getSpeechSequenceTime;
 -- For object scripts that let the player speak by themselves (Level39/DarkMachine.lua).
 _G.playerSay = say;
 _G.playerSayLines = sayLines;
+-- For scene scripts that let the player jump away by himself (Level42/EmmaFightLevel42.lua).
+_G.playerDodgeJump = playerDodgeJump;
 
 -- For NPC scripts with an exchange of several lines (AgatheLevel36.lua): true while the player is held in a talk. False once he
 -- skipped it (B) or it ran out, then the NPC script stops its exchange.

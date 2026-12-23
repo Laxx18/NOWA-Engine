@@ -1,0 +1,716 @@
+module("EmmaFightLevel42", package.seeall);
+-- Scene: Level42
+
+require("init");
+
+-- The hypnotized Emma in the pit right of the SlideUp stairs. Put this script on EmmaFight_Level42 (PrehistoricEmma.mesh, Category Enemy,
+-- TagName EmmaHypnotized, see EnemyProfiles.EmmaHypnotized). Needs on the game object: PhysicsRagDollComponentV2 (PrehistoricEmma.rag,
+-- state Inactive), AnimationComponentV2, AiNavChaseComponent2D (the scene has an OgreRecast navmesh over the arena blocks),
+-- SpeechBubbleComponent, two FadeComponents (index 0 FadeOut, index 1 FadeIn) and the SimpleSoundComponents "Speech", "Hurt" (Argh.ogg),
+-- "Telegraph" (whoosh at the start of every blow, played by the player's script) and "Splash".
+-- The sequence, the texts and all values: see EMMA_FIGHT in init.lua.
+--
+-- Phases:
+--   waiting   she stands at her place until Lax comes down to the gate (triggerX)
+--   approach  Lax stands still and greets her, she runs to him
+--   dodge     her first blow misses, Lax jumps away (playerDodgeJump)
+--   answer    Lax asks what is going on, then he is free
+--   fight     she chases him and strikes, a hit pushes her away (push), every pauseInterval she stops (pause)
+--   fell      pushed into the pool: splash, she floats and comes to
+--   fadeOut   the screen goes dark, she is gone, the gate opens, the screen comes back
+--   done      nothing more
+
+local LOCK_OWNER = "EmmaFightLevel42";
+-- The SpeechBubbleComponent holds every finished caption this long on top of its duration (typewriter).
+local SPEECH_HOLD_AFTER_REVEAL = 3.0;
+local BLEND_TIME = 0.2;
+-- Lax is in the pool (also without Water.lua knowing it yet): right of the edge and below the top of Platform Block_63.
+local PLAYER_IN_WATER_MAX_Y = 4.5;
+-- How quickly she is pulled up to her floating height (1 / s), and the largest velocity of that.
+local FLOAT_GAIN = 4.0;
+local FLOAT_MAX_SPEED = 3.0;
+
+-- Candidates for each clip, the first one the skeleton has is taken. Missing all of them: a clip whose name ends with the last candidate
+-- without the "Girl 1 " prefix (see findClip). Locomotion must be an in place clip, the physics moves her.
+local CLIPS =
+{
+    fightStance = { "Girl 1 Fight Stance", "Girl 1 Idle" },
+    idle = { "Girl 1 Idle" },
+    run = { "Girl 1 Run In Place", "Girl 1 Run" },
+    jumpStart = { "Girl 1 Air Flip", "Girl 1 Jump Up" },
+    fall = { "Girl 1 Fall" },
+    land = { "Girl 1 Land" },
+    damage = { "Girl 1 Damage" },
+    lookAround = { "Girl 1 Look Side", "Girl 1 Look Back", "Girl 1 Idle" }
+};
+
+-- Everything of the fight in one table: the module functions would otherwise run into the upvalue limit of Lua 5.1.
+local s = {};
+
+local function resetState()
+    s.emma = nil;
+    s.player = nil;
+    s.playerController = nil;
+    s.chase = nil;
+    s.physics = nil;
+    s.animationBlender = nil;
+    s.speechBubble = nil;
+    s.gate = nil;
+    s.gatePhysics = nil;
+    s.hurtSound = nil;
+    s.splashSound = nil;
+    s.fadeOut = nil;
+    s.fadeIn = nil;
+    s.phase = "waiting";
+    s.phaseTimer = 0;
+    s.fightTimer = 0;
+    s.pauseTimer = 0;
+    s.pushTimer = 0;
+    s.damageTimer = 0;
+    s.pushVelocityX = 0;
+    s.gateLineTimer = 0;
+    s.hintSaid = false;
+    s.dodged = false;
+    s.answered = false;
+    s.splashed = false;
+    s.speechDone = false;
+    s.waitTime = 0;
+    s.lineIndex = 0;
+    s.movementLocked = false;
+    s.itemsLocked = false;
+    s.waitingAtWater = false;
+    s.paused = false;
+    s.nextPauseTimer = 0;
+    s.lineTimer = 0;
+    s.profile = nil;
+    s.wasAttacking = false;
+    s.attackClips = {};
+    s.currentAnimation = nil;
+    s.originalGravity = nil;
+    s.startPosition = nil;
+    s.startOrientation = nil;
+end
+
+resetState();
+
+local enemyHitListenerId = nil;
+
+---------------------------------------------------------------------------------------------------
+-- Helpers
+---------------------------------------------------------------------------------------------------
+
+local function log42(text)
+    log("[EmmaFightLevel42] " .. text);
+end
+
+local function findClip(available, candidates)
+    for i = 1, #candidates do
+        if (true == available[candidates[i]]) then
+            return candidates[i];
+        end
+    end
+    -- The exact name is not there: a clip that ends with the same words, e.g. "Girl 1 Air Flip" for "Air Flip".
+    local wanted = string.lower(string.gsub(candidates[#candidates], "^Girl 1 ", ""));
+    for clipName, present in pairs(available) do
+        local lowerName = string.lower(clipName);
+        if (string.len(lowerName) >= string.len(wanted) and wanted == string.sub(lowerName, -string.len(wanted))) then
+            return clipName;
+        end
+    end
+    return nil;
+end
+
+local function registerClip(available, animationId, candidates)
+    local clipName = findClip(available, candidates);
+    if (nil ~= clipName) then
+        s.animationBlender:registerAnimation(animationId, clipName);
+    else
+        log42("No clip for " .. candidates[1]);
+    end
+    return clipName;
+end
+
+local function setupAnimations()
+    local available = {};
+    local clipNames = s.animationBlender:getAllAvailableAnimationNames(true);
+    for key, clipName in pairs(clipNames) do
+        available[clipName] = true;
+    end
+
+    -- Blended by the AiNavChaseComponent2D itself (Auto Animation): ANIM_RUN, ANIM_IDLE_1, ANIM_JUMP_START (the salto on every jump),
+    -- ANIM_FALL, ANIM_JUMP_END.
+    registerClip(available, AnimationBlender.ANIM_IDLE_1, CLIPS.fightStance);
+    registerClip(available, AnimationBlender.ANIM_RUN, CLIPS.run);
+    registerClip(available, AnimationBlender.ANIM_JUMP_START, CLIPS.jumpStart);
+    registerClip(available, AnimationBlender.ANIM_FALL, CLIPS.fall);
+    registerClip(available, AnimationBlender.ANIM_JUMP_END, CLIPS.land);
+    registerClip(available, AnimationBlender.ANIM_HIGH_JUMP_END, CLIPS.land);
+    -- Hers, the chase component does not blend over ANIM_ATTACK_1 and ANIM_TAKE_DAMAGE.
+    registerClip(available, AnimationBlender.ANIM_TAKE_DAMAGE, CLIPS.damage);
+    registerClip(available, AnimationBlender.ANIM_IDLE_2, CLIPS.idle);
+    registerClip(available, AnimationBlender.ANIM_IDLE_3, CLIPS.lookAround);
+
+    -- The player's script always blends ANIM_ATTACK_1, the clip behind it is picked at random after every blow (updateAttackClip).
+    s.attackClips = {};
+    for i = 1, #EMMA_FIGHT.attackClips do
+        local clipName = findClip(available, { EMMA_FIGHT.attackClips[i] });
+        if (nil ~= clipName) then
+            s.attackClips[#s.attackClips + 1] = clipName;
+        end
+    end
+    if (#s.attackClips > 0) then
+        s.animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_1, s.attackClips[math.random(#s.attackClips)]);
+    else
+        log42("None of the attack clips found.");
+    end
+end
+
+local function playAnimation(animationId, loop)
+    s.currentAnimation = animationId;
+    s.animationBlender:blend5(animationId, AnimationBlender.BLEND_WHILE_ANIMATING, BLEND_TIME, loop);
+end
+
+local function updateAttackClip()
+    local attacking = true == s.animationBlender:isAnimationActive(AnimationBlender.ANIM_ATTACK_1);
+    if (true == s.wasAttacking and false == attacking and #s.attackClips > 1) then
+        s.animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_1, s.attackClips[math.random(#s.attackClips)]);
+    end
+    s.wasAttacking = attacking;
+    return attacking;
+end
+
+local function setPhase(newPhase)
+    s.phase = newPhase;
+    s.phaseTimer = 0;
+end
+
+local function lockPlayer(lock)
+    if (nil == s.playerController or s.movementLocked == lock) then
+        do return end;
+    end
+    s.movementLocked = lock;
+    s.playerController:lockMovement(LOCK_OWNER, lock);
+end
+
+local function setItemsLocked(lock)
+    if (s.itemsLocked == lock) then
+        do return end;
+    end
+    s.itemsLocked = lock;
+    if (true == lock) then
+        lockItems(EMMA_FIGHT.itemLockLines);
+    else
+        unlockItems();
+    end
+end
+
+local function setGateClosed(closed)
+    if (nil ~= s.gatePhysics) then
+        s.gatePhysics:setCollidable(closed);
+    end
+end
+
+local function laxSays(text)
+    if (nil ~= playerSay) then
+        playerSay(text);
+    end
+end
+
+local function emmaSays(text)
+    if (nil == s.speechBubble) then
+        do return end;
+    end
+    s.speechDone = false;
+    s.speechBubble:setActivated(false);
+    s.speechBubble:setCaptionCount(1);
+    s.speechBubble:setCaptionAt(0, text);
+    s.speechBubble:setSpeechDurationAt(0, speechDurationFor(text));
+    s.speechBubble:restartSequence();
+    s.speechBubble:setActivated(true);
+    -- Fallback, should reactOnSpeechDone not come
+    s.waitTime = speechDurationFor(text) + SPEECH_HOLD_AFTER_REVEAL + 1.0;
+end
+
+local function playSound(sound)
+    if (nil ~= sound) then
+        sound:setActivated(false);
+        sound:setActivated(true);
+    end
+end
+
+local function isPlayerInWater()
+    if (nil ~= isPlayerSwimming and true == isPlayerSwimming()) then
+        return true;
+    end
+    local position = s.player:getPosition();
+    return position.x > EMMA_FIGHT.waterX and position.y < PLAYER_IN_WATER_MAX_Y;
+end
+
+local function isPlayerInReach(profile)
+    local delta = s.player:getPosition() - s.emma:getPosition();
+    return math.abs(delta.x) <= profile.attackReach and math.abs(delta.y) <= profile.attackReachVertical;
+end
+
+local function directionToPlayerX()
+    if (s.player:getPosition().x >= s.emma:getPosition().x) then
+        return 1;
+    end
+    return -1;
+end
+
+-- The chase component steers again, straight to Lax.
+local function resumeChase()
+    -- Is Lax still in the water, the fight update stops her at the edge again.
+    s.waitingAtWater = false;
+    s.chase:setActivated(true);
+    s.chase:setPaused(false);
+    s.chase:chaseTarget();
+end
+
+-- Gone for good: invisible, not hit any more, no AI. Also used at connect, when the fight is over already.
+local function removeEmma()
+    if (nil ~= s.speechBubble) then
+        s.speechBubble:setActivated(false);
+    end
+    if (nil ~= s.chase) then
+        s.chase:setActivated(false);
+    end
+    if (nil ~= s.physics) then
+        s.physics:setGravity(Vector3(0, 0, 0));
+        s.physics:applyRequiredForceForVelocity(Vector3(0, 0, 0));
+        s.physics:setCollidable(false);
+    end
+    s.emma:setVisible(false);
+end
+
+local function finishFight()
+    removeEmma();
+    setGateClosed(false);
+    setItemsLocked(false);
+    lockPlayer(false);
+    setPhase("done");
+end
+
+---------------------------------------------------------------------------------------------------
+-- Phases
+---------------------------------------------------------------------------------------------------
+
+local function updateWaiting(dt)
+    local position = s.player:getPosition();
+    if (position.x < EMMA_FIGHT.triggerX or position.y > EMMA_FIGHT.triggerMaxY) then
+        do return end;
+    end
+    -- From now on the way back to the SlideUp is closed until Emma is in the water.
+    setGateClosed(true);
+    setItemsLocked(true);
+    lockPlayer(true);
+    laxSays(EMMA_FIGHT.introLaxLine);
+    s.chase:setChaseSpeed(EMMA_FIGHT.chaseSpeed);
+    resumeChase();
+    setPhase("approach");
+end
+
+local function updateApproach(dt)
+    local delta = s.player:getPosition() - s.emma:getPosition();
+    local arrived = math.abs(delta.x) <= EMMA_FIGHT.dodgeStartDistance and math.abs(delta.y) <= 1.5 and false == s.chase:isJumping();
+    if (false == arrived and s.phaseTimer < EMMA_FIGHT.introApproachTimeout) then
+        do return end;
+    end
+    if (false == arrived) then
+        -- She did not get to him: the fight starts without the first blow.
+        log42("Emma did not reach Lax in time, the fight starts.");
+        lockPlayer(false);
+        setPhase("fight");
+        do return end;
+    end
+    -- Her first blow: started here, not by the player's script, it misses on purpose.
+    s.chase:setPaused(true);
+    s.chase:faceTarget();
+    playAnimation(AnimationBlender.ANIM_ATTACK_1, true);
+    playSound(s.emma:getSimpleSoundComponentFromName("Telegraph"));
+    s.dodged = false;
+    setPhase("dodge");
+end
+
+local function updateDodge(dt)
+    if (false == s.dodged and s.phaseTimer >= EMMA_FIGHT.dodgeDelay) then
+        s.dodged = true;
+        -- Away from her.
+        if (nil == playerDodgeJump or false == playerDodgeJump(directionToPlayerX(), EMMA_FIGHT.dodgeVelocityX, EMMA_FIGHT.dodgeVelocityUp, EMMA_FIGHT.dodgeTime)) then
+            log42("Lax could not jump away.");
+        end
+        emmaSays(EMMA_FIGHT.emmaIntroLine);
+    end
+    if (s.phaseTimer >= EMMA_FIGHT.introAnswerDelay) then
+        playAnimation(AnimationBlender.ANIM_IDLE_1, true);
+        s.chase:faceTarget();
+        laxSays(EMMA_FIGHT.introLaxAnswer);
+        setPhase("answer");
+    end
+end
+
+local function updateAnswer(dt)
+    s.chase:faceTarget();
+    if (s.phaseTimer < EMMA_FIGHT.introAnswerTime) then
+        do return end;
+    end
+    lockPlayer(false);
+    s.fightTimer = 0;
+    s.pauseTimer = 0;
+    resumeChase();
+    setPhase("fight");
+end
+
+local function updateGateLine(dt)
+    if (s.gateLineTimer > 0) then
+        s.gateLineTimer = s.gateLineTimer - dt;
+        do return end;
+    end
+    if (nil == s.gate) then
+        do return end;
+    end
+    -- The gate is one block wide, its position is its left side.
+    local gateRight = s.gate:getPosition().x + 1.0;
+    if (s.player:getPosition().x <= gateRight + EMMA_FIGHT.gateLineDistance) then
+        laxSays(EMMA_FIGHT.gateLines[math.random(#EMMA_FIGHT.gateLines)]);
+        s.gateLineTimer = EMMA_FIGHT.gateLineCooldown;
+    end
+end
+
+-- After a hit: pushed away in pushTime, she flinches until damageTime is over. Returns true while that runs.
+local function updatePush(dt)
+    if (s.damageTimer <= 0) then
+        return false;
+    end
+    local velocityX = 0;
+    if (s.pushTimer > 0) then
+        s.pushTimer = s.pushTimer - dt;
+        velocityX = s.pushVelocityX;
+    end
+    s.physics:applyRequiredForceForVelocity(Vector3(velocityX, s.physics:getVelocity().y, 0));
+    s.damageTimer = s.damageTimer - dt;
+    if (s.damageTimer <= 0) then
+        playAnimation(AnimationBlender.ANIM_IDLE_1, true);
+        resumeChase();
+    end
+    return true;
+end
+
+local function hasFallenIntoWater()
+    local position = s.emma:getPosition();
+    return position.x > EMMA_FIGHT.waterX and position.y < EMMA_FIGHT.waterMaxY;
+end
+
+local function startFell()
+    -- From now on she never appears again, also if the level is left in the middle of the lines.
+    setWorldFlag(EMMA_FIGHT.flag);
+    s.damageTimer = 0;
+    s.pushTimer = 0;
+    s.chase:setActivated(false);
+    lockPlayer(true);
+    s.splashed = false;
+    s.lineIndex = 0;
+    playAnimation(AnimationBlender.ANIM_IDLE_3, true);
+    setPhase("fell");
+end
+
+-- The chase component is off meanwhile (its auto animation would blend the fight stance over the normal idle), so she is held here.
+local function updatePause(dt)
+    s.physics:applyRequiredForceForVelocity(Vector3(0, s.physics:getVelocity().y, 0));
+    s.pauseTimer = s.pauseTimer + dt;
+    if (s.pauseTimer < EMMA_FIGHT.pauseTime) then
+        return true;
+    end
+    s.pauseTimer = 0;
+    s.paused = false;
+    playAnimation(AnimationBlender.ANIM_IDLE_1, true);
+    resumeChase();
+    return false;
+end
+
+local function updateFight(dt)
+    if (true == hasFallenIntoWater()) then
+        startFell();
+        do return end;
+    end
+
+    s.fightTimer = s.fightTimer + dt;
+    updateGateLine(dt);
+
+    if (false == s.hintSaid and s.fightTimer >= EMMA_FIGHT.hintTime) then
+        s.hintSaid = true;
+        laxSays(EMMA_FIGHT.hintLine);
+    end
+
+    local attacking = updateAttackClip();
+
+    if (true == updatePush(dt)) then
+        do return end;
+    end
+
+    if (true == s.paused) then
+        if (true == updatePause(dt)) then
+            do return end;
+        end
+    end
+
+    -- Lax swims: she waits at the edge and watches him.
+    if (true == isPlayerInWater()) then
+        if (false == s.waitingAtWater) then
+            s.waitingAtWater = true;
+            s.chase:setPaused(true);
+            playAnimation(AnimationBlender.ANIM_IDLE_1, true);
+        end
+        s.chase:faceTarget();
+        do return end;
+    elseif (true == s.waitingAtWater) then
+        s.waitingAtWater = false;
+        resumeChase();
+    end
+
+    -- Every pauseInterval she stops for a moment, not in the middle of a blow or a jump.
+    s.nextPauseTimer = s.nextPauseTimer + dt;
+    if (s.nextPauseTimer >= EMMA_FIGHT.pauseInterval and false == attacking and false == s.chase:isJumping()) then
+        s.nextPauseTimer = 0;
+        s.paused = true;
+        s.pauseTimer = 0;
+        s.chase:faceTarget();
+        s.chase:setActivated(false);
+        playAnimation(AnimationBlender.ANIM_IDLE_2, true);
+        emmaSays(EMMA_FIGHT.pauseLine);
+        do return end;
+    end
+
+    -- Tells the player's script every frame while Lax is within her reach. That script decides whether the blow may start (cooldown,
+    -- i-frames, trade rule) and blends ANIM_ATTACK_1.
+    if (false == s.chase:isJumping() and true == isPlayerInReach(s.profile)) then
+        s.chase:faceTarget();
+        local eventData = {};
+        eventData["enemyId"] = s.emma:getId();
+        AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyNearPlayerEvent, eventData);
+    end
+end
+
+local function updateFell(dt)
+    local position = s.emma:getPosition();
+    if (false == s.splashed and (position.y <= EMMA_FIGHT.surfaceY or s.phaseTimer >= EMMA_FIGHT.splashDelay)) then
+        s.splashed = true;
+        playSound(s.splashSound);
+        -- She floats, the water of the pool only carries the player.
+        s.physics:setGravity(Vector3(0, 0, 0));
+        s.lineIndex = 1;
+        emmaSays(EMMA_FIGHT.waterLines[1]);
+        s.lineTimer = 0;
+    end
+
+    if (true == s.splashed) then
+        local targetY = EMMA_FIGHT.surfaceY - EMMA_FIGHT.floatDepth;
+        local velocityY = math.max(-FLOAT_MAX_SPEED, math.min(FLOAT_MAX_SPEED, (targetY - position.y) * FLOAT_GAIN));
+        s.physics:applyRequiredForceForVelocity(Vector3(0, velocityY, 0));
+
+        s.lineTimer = s.lineTimer + dt;
+        if (true == s.speechDone or s.lineTimer >= s.waitTime) then
+            s.lineIndex = s.lineIndex + 1;
+            s.lineTimer = 0;
+            if (s.lineIndex <= #EMMA_FIGHT.waterLines) then
+                emmaSays(EMMA_FIGHT.waterLines[s.lineIndex]);
+            else
+                s.speechBubble:setActivated(false);
+                setPhase("fadeOut");
+                if (nil == s.fadeOut or nil == s.fadeIn) then
+                    finishFight();
+                    do return end;
+                end
+                s.fadeOut:reactOnFadeCompleted(function()
+                    finishFight();
+                    s.fadeIn:setActivated(true);
+                end);
+                s.fadeOut:setActivated(true);
+            end
+        end
+    end
+end
+
+EmmaFightLevel42 = {}
+
+---------------------------------------------------------------------------------------------------
+-- Events
+---------------------------------------------------------------------------------------------------
+
+-- Every Lax hit (WeaponStick.lua): she is pushed away from him and flinches. She can not be beaten, the energy of her profile does not run
+-- out.
+EmmaFightLevel42["onEnemyHit"] = function(eventData)
+    if (nil == s.emma or eventData["enemyId"] ~= s.emma:getId() or "fight" ~= s.phase) then
+        do return end;
+    end
+
+    local directionX = 0;
+    if (nil ~= eventData["hitDirection"]) then
+        directionX = eventData["hitDirection"].x;
+    end
+    if (0 == directionX) then
+        directionX = -directionToPlayerX();
+    elseif (directionX > 0) then
+        directionX = 1;
+    else
+        directionX = -1;
+    end
+
+    if (nil ~= s.hurtSound) then
+        s.hurtSound:setPitch(EMMA_FIGHT.hurtPitchMin + math.random() * (EMMA_FIGHT.hurtPitchMax - EMMA_FIGHT.hurtPitchMin));
+        playSound(s.hurtSound);
+    end
+
+    -- A hit during her pause ends it.
+    s.paused = false;
+    s.pauseTimer = 0;
+    if (nil ~= s.speechBubble) then
+        s.speechBubble:setActivated(false);
+    end
+
+    s.chase:setActivated(false);
+    s.pushVelocityX = directionX * EMMA_FIGHT.pushDistance / EMMA_FIGHT.pushTime;
+    s.pushTimer = EMMA_FIGHT.pushTime;
+    s.damageTimer = math.max(EMMA_FIGHT.pushTime, EMMA_FIGHT.damageTime);
+    playAnimation(AnimationBlender.ANIM_TAKE_DAMAGE, true);
+end
+
+---------------------------------------------------------------------------------------------------
+-- Script
+---------------------------------------------------------------------------------------------------
+
+EmmaFightLevel42["connect"] = function(gameObject)
+    resetState();
+    local controller = AppStateManager:getGameObjectController();
+    s.emma = controller:castGameObject(gameObject);
+    s.player = controller:getGameObjectFromName(PLAYER_NAME);
+    if (nil ~= s.player) then
+        s.playerController = s.player:getPlayerControllerJumpNRunComponent();
+    end
+    s.startPosition = s.emma:getPosition();
+    s.startOrientation = s.emma:getOrientation();
+
+    s.physics = s.emma:getPhysicsRagDollComponentV2();
+    if (nil ~= s.physics) then
+        s.originalGravity = s.physics:getGravity();
+    end
+    s.chase = s.emma:getAiNavChaseComponent2D();
+    s.speechBubble = s.emma:getSpeechBubbleComponent();
+    s.hurtSound = s.emma:getSimpleSoundComponentFromName("Hurt");
+    s.splashSound = s.emma:getSimpleSoundComponentFromName("Splash");
+    s.fadeOut = s.emma:getFadeComponentFromIndex(0);
+    s.fadeIn = s.emma:getFadeComponentFromIndex(1);
+
+    s.gate = controller:getGameObjectFromName(EMMA_FIGHT.gateName);
+    if (nil ~= s.gate) then
+        s.gatePhysics = s.gate:getPhysicsArtifactComponent();
+    else
+        log42("The gate '" .. EMMA_FIGHT.gateName .. "' is missing.");
+    end
+
+    if (nil == s.player or nil == s.playerController or nil == s.physics or nil == s.chase) then
+        log42("The player, the PhysicsRagDollComponentV2 or the AiNavChaseComponent2D is missing.");
+        s.phase = "done";
+        do return end;
+    end
+
+    -- Open until Lax comes down, so nothing is in his way before.
+    setGateClosed(false);
+
+    if (true == isWorldFlagSet(EMMA_FIGHT.flag)) then
+        removeEmma();
+        setPhase("done");
+        do return end;
+    end
+
+    local animationComponent = s.emma:getAnimationComponentV2();
+    if (nil ~= animationComponent) then
+        s.animationBlender = animationComponent:getAnimationBlender();
+        setupAnimations();
+    end
+
+    s.chase:setTargetId(s.player:getId());
+    -- This script decides when she runs.
+    s.chase:setAutoChase(false);
+    s.chase:setAlwaysTrack(true);
+    s.chase:setChaseSpeed(EMMA_FIGHT.chaseSpeed);
+    -- With the difficulty applied.
+    s.profile = getEnemyProfile(s.emma:getTagName());
+    -- She stands still a bit inside her reach, so she strikes instead of pushing him away.
+    s.chase:setStopDistance(s.profile.attackReach * 0.8);
+    -- Off until Lax comes: its auto animation would blend the fight stance over her normal idle.
+    s.chase:setActivated(false);
+
+    if (nil ~= s.speechBubble) then
+        s.speechBubble:setActivated(false);
+        s.speechBubble:setKeepCaption(false);
+        local cameraGameObject = controller:getGameObjectFromName("GameCamera");
+        if (nil ~= cameraGameObject) then
+            s.speechBubble:setOrientationTargetId(cameraGameObject:getId());
+        end
+        s.speechBubble:reactOnSpeechDone(function()
+            s.speechDone = true;
+        end);
+    end
+
+    if (nil ~= enemyHitListenerId) then
+        AppStateManager:getScriptEventManager():removeEventListener(enemyHitListenerId);
+    end
+    enemyHitListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyHitEvent, EmmaFightLevel42["onEnemyHit"]);
+
+    playAnimation(AnimationBlender.ANIM_IDLE_2, true);
+    setPhase("waiting");
+end
+
+EmmaFightLevel42["disconnect"] = function()
+    if (nil ~= enemyHitListenerId) then
+        AppStateManager:getScriptEventManager():removeEventListener(enemyHitListenerId);
+        enemyHitListenerId = nil;
+    end
+    lockPlayer(false);
+    setItemsLocked(false);
+    -- Back as in the editor.
+    if (nil ~= s.gatePhysics) then
+        s.gatePhysics:setCollidable(true);
+    end
+    if (nil ~= s.speechBubble) then
+        s.speechBubble:setActivated(false);
+    end
+    if (nil ~= s.physics) then
+        if (nil ~= s.originalGravity) then
+            s.physics:setGravity(s.originalGravity);
+        end
+        s.physics:setCollidable(true);
+    end
+    if (nil ~= s.emma) then
+        s.emma:setVisible(true);
+        if (nil ~= s.startPosition) then
+            s.emma:getSceneNode():setPosition(s.startPosition);
+        end
+        if (nil ~= s.startOrientation) then
+            s.emma:getSceneNode():setOrientation(s.startOrientation);
+        end
+    end
+    resetState();
+end
+
+EmmaFightLevel42["update"] = function(dt)
+    if (nil == s.emma or nil == s.player or "done" == s.phase or "fadeOut" == s.phase) then
+        do return end;
+    end
+    s.phaseTimer = s.phaseTimer + dt;
+
+    if ("waiting" == s.phase) then
+        updateWaiting(dt);
+    elseif ("approach" == s.phase) then
+        updateApproach(dt);
+    elseif ("dodge" == s.phase) then
+        updateDodge(dt);
+    elseif ("answer" == s.phase) then
+        updateAnswer(dt);
+    elseif ("fight" == s.phase) then
+        updateFight(dt);
+    elseif ("fell" == s.phase) then
+        updateFell(dt);
+    end
+end
