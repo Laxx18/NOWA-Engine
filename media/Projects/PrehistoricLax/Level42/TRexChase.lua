@@ -13,10 +13,13 @@ require("init");
 --   herdAlive      how many animals still run (HerdParasaurolophus.lua counts itself down)
 --   playerDead     Lax died: no relief, no flag, the next visit plays it again
 --   herdX          x of every animal that still runs to -x (key: its id), the T-Rex waits at the tree until all are past it
+--   wrongWay       Lax ran on to the right against the herd (TREX_CHASE.wrongWayDistance past the trigger): the herd runs him down
 --
 -- During the chase the T-Rex runs BESIDE Lax in the background (TREX_CHASE.trexLaneZ), so it is on screen, and bites in from
 -- the side now and then: warning (roar), lunge into the lane of Lax, bite. Ducking or running back out of the bite dodges it. From
 -- TREX_CHASE.biteEndX on it falls back, waits at the tree until the herd has passed it and then pushes it over.
+-- Lax ducked too long (TREX_CHASE.eatTime) before that: the T-Rex eats him (killPlayerSwallowed in PrehistoricLax.lua, he is gone).
+-- Its clip follows its speed: Idle standing or only turning, Walk slow, Run fast.
 --
 -- Needs on the T-Rex: PhysicsActiveComponent (Category Herd, ConstraintAxis 0 0 1, ConstraintDirection 0 1 0), AnimationComponentV2, the
 -- SimpleSoundComponents "StepsFar" (dinosteps1.wav, DistanceVolume off), "Steps" (dinosteps1.wav, DistanceVolume on), "Call" (trexCall.ogg),
@@ -74,6 +77,15 @@ local treeHit = false;
 -- Standing still during the chase: how long Lax has stood (stallTimer) / runs again (stallMoveTimer), see updateStall.
 local stallTimer = 0;
 local stallMoveTimer = 0;
+-- How long Lax has been ducked during the chase, the T-Rex eats him after TREX_CHASE.eatTime.
+local eatTimer = 0;
+-- Dust: at the feet of the T-Rex (ParticleFxComponent "Dust") and the brown cloud over the herd lanes (TREX_CHASE.dustCloudName,
+-- FogCloudComponent). Both optional.
+local trexDust = nil;
+local trexDustOn = false;
+local dustCloud = nil;
+local dustCloudComponent = nil;
+local dustCloudOn = false;
 
 -- The obstacles (TagName Obstacle): Lax hides at them. And everything that breaks when the T-Rex passes (TREX_CHASE.breakableTagNames).
 local obstacleIds = {};
@@ -229,6 +241,8 @@ local function registerAnimations()
     -- The ram at the tree (TREX_CHASE.treeRamClip: "Bite" = with the head, "Stomp" = a kick).
     registerClip(available, AnimationBlender.ANIM_ATTACK_1, { config.treeRamClip, "Bite", "Stomp" });
     registerClip(available, AnimationBlender.ANIM_ATTACK_2, { "Bite" });
+    -- Eating the ducked Lax (TREX_CHASE.eatClip, a bite low to the ground, if the mesh has it; else the normal bite).
+    registerClip(available, AnimationBlender.ANIM_ATTACK_3, { config.eatClip, "Bite" });
     -- From -x to -z is a turn to the RIGHT (seen from above). The Turn_Left clip turned the feet the other way, that looked like twitching.
     -- The in place clip has no root motion, so it can loop while the body turns.
     registerClip(available, AnimationBlender.ANIM_ACTION_1, { "Walk_Turn_Right_InPlace", "Walk_Turn_Right", "Turn_Right" });
@@ -352,8 +366,14 @@ local function breakPassedObjects()
     end
 end
 
--- The steps of the running T-Rex: shake by the distance to Lax, the sound every second step.
+-- The steps of the running T-Rex: shake by the distance to Lax, the sound every second step. Standing or only turning (slower than
+-- trexIdleSpeed, the Idle clip) there are no steps: the ground shook while it stood beside the ducked Lax.
 local function updateSteps(dt)
+    local velocity = physicsComponent:getVelocity();
+    if (math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z) < config.trexIdleSpeed) then
+        stepTimer = 0;
+        do return end;
+    end
     stepTimer = stepTimer - dt;
     if (stepTimer > 0) then
         do return end;
@@ -368,6 +388,38 @@ local function updateSteps(dt)
     if (0 == stepCount % 2) then
         playSound(trex, "Steps");
     end
+end
+
+-- The dust of the stampede. The T-Rex kicks up dust while it walks or runs (like its steps). The cloud fades in while animals of the herd
+-- run in their lanes (TRexChaseState.herdX) and fades out when the last one is gone. Its box follows Lax (no physics, so setPosition per
+-- frame is fine), the herd runs through it and stirs it (Categories Herd).
+local function updateDust(phase)
+    local active = ("Idle" ~= phase and "Done" ~= phase);
+    if (nil ~= trexDust) then
+        local moving = false;
+        if (true == active and nil ~= physicsComponent) then
+            local velocity = physicsComponent:getVelocity();
+            moving = math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z) >= config.trexIdleSpeed;
+        end
+        if (moving ~= trexDustOn) then
+            trexDustOn = moving;
+            trexDust:setActivated(moving);
+        end
+    end
+    if (nil == dustCloudComponent) then
+        do return end;
+    end
+    local herdRunning = (true == active and nil ~= TRexChaseState.herdX and nil ~= next(TRexChaseState.herdX));
+    if (herdRunning ~= dustCloudOn) then
+        dustCloudOn = herdRunning;
+        if (true == herdRunning) then
+            dustCloudComponent:fadeDensity(config.dustCloudDensity, config.dustCloudFadeInTime);
+        else
+            dustCloudComponent:fadeDensity(0, config.dustCloudFadeOutTime);
+        end
+    end
+    local playerPosition = player:getPosition();
+    dustCloud:getSceneNode():setPosition(Vector3(playerPosition.x, playerPosition.y + config.dustCloudOffsetY, config.dustCloudZ));
 end
 
 -- The tilt of the tree from the up axis in degrees.
@@ -429,6 +481,20 @@ end
 local function blendRun()
     blendAnimation(AnimationBlender.ANIM_RUN, true, 0.3);
     animationBlender:setAnimationSpeed(config.trexAnimationSpeed);
+end
+
+-- The clip by its speed on x: standing or only turning Idle (it ran on the spot when Lax stood ducked), slow Walk, fast Run.
+local function blendLocomotion(velocityX)
+    local speed = math.abs(velocityX);
+    if (speed < config.trexIdleSpeed) then
+        blendAnimation(AnimationBlender.ANIM_IDLE_1, true, 0.3);
+        animationBlender:setAnimationSpeed(1.0);
+    elseif (speed < config.trexWalkSpeed) then
+        blendAnimation(AnimationBlender.ANIM_WALK_NORTH, true, 0.3);
+        animationBlender:setAnimationSpeed(1.0);
+    else
+        blendRun();
+    end
 end
 
 local function nextBiteDelay()
@@ -595,10 +661,69 @@ local function updateChase(dt)
     local velocity = physicsComponent:getVelocity();
     biteTimer = biteTimer - dt;
 
-    if ("Pace" == biteState) then
+    -- Ducked too long: it eats him. Warning (roar), lunge into his lane, then he is gone. Only between two bites.
+    if (true == isPlayerDucked() and true ~= TRexChaseState.playerDead) then
+        eatTimer = eatTimer + dt;
+    else
+        eatTimer = 0;
+    end
+    if (eatTimer >= config.eatTime and ("Pace" == biteState or "Recover" == biteState)) then
+        biteState = "EatWarn";
+        biteTimer = config.eatWarnTime;
+        biteX = playerPosition.x;
+        playSound(trex, "Call");
+        blendAnimation(AnimationBlender.ANIM_ROAR, false, 0.2);
+        animationBlender:setAnimationSpeed(1.0);
+        log("[TRexChase] Lax ducked too long, the T-Rex eats him");
+    end
+
+    if ("EatWarn" == biteState) then
+        biteX = playerPosition.x;
+        physicsComponent:setVelocity(Vector3(velocityXFollow(biteX, 0, maxSpeed), velocity.y, velocityZTowards(config.trexLaneZ, config.trexLaneMaxSpeed)));
+        faceDirection(0, 1);
+        if (biteTimer <= 0) then
+            biteState = "EatLunge";
+            biteTimer = config.biteLungeTime;
+            blendAnimation(AnimationBlender.ANIM_ATTACK_3, false, 0.1);
+            animationBlender:setAnimationSpeed(1.0);
+        end
+    elseif ("EatLunge" == biteState) then
+        -- Into his lane like the bite, but it follows him to the end: he can not dodge it anymore.
+        biteX = playerPosition.x;
+        local targetZ = playerPosition.z - config.biteHeadOffsetZ;
+        local timeLeft = math.max(biteTimer, 0.05);
+        local velocityZ = clamp((targetZ - trex:getPosition().z) / timeLeft, -config.biteLungeMaxSpeed, config.biteLungeMaxSpeed);
+        physicsComponent:setVelocity(Vector3(velocityXFollow(biteX, playerVelocityX, maxSpeed), velocity.y, velocityZ));
+        faceDirection(0, 1);
+        if (biteTimer <= 0) then
+            physicsComponent:setVelocity(Vector3(0, velocity.y, 0));
+            if (nil ~= killPlayerSwallowed and true == killPlayerSwallowed()) then
+                TRexChaseState.playerDead = true;
+                biteState = "Ate";
+                shake(config.crashShake);
+                -- Lax's own recording (SimpleSoundComponent "Eat"), without it the call.
+                if (nil ~= trex:getSimpleSoundComponentFromName("Eat")) then
+                    playSound(trex, "Eat");
+                else
+                    playSound(trex, "Call");
+                end
+                blendAnimation(AnimationBlender.ANIM_ROAR, false, 0.2);
+            else
+                -- He could not be eaten now (e.g. the lucky star): back to its lane, the next try comes soon.
+                biteState = "Recover";
+                biteTimer = config.biteRecoverTime;
+                eatTimer = config.eatTime - config.eatRetryTime;
+            end
+        end
+    elseif ("Ate" == biteState) then
+        -- Full. It stays where it ate him until the scene starts again at the save point.
+        physicsComponent:setVelocity(Vector3(0, velocity.y, 0));
+        faceDirection(0, 1);
+    elseif ("Pace" == biteState) then
         local velocityX = velocityXFollow(paceX, playerVelocityX, maxSpeed);
         physicsComponent:setVelocity(Vector3(velocityX, velocity.y, velocityZTowards(config.trexLaneZ, config.trexLaneMaxSpeed)));
         faceRun(velocityX);
+        blendLocomotion(velocityX);
         updateSteps(dt);
         if (biteTimer <= 0 and math.abs(trex:getPosition().x - paceX) <= config.biteStartRange and false == TRexChaseState.playerHidden) then
             -- The warning: it roars and turns to Lax. Running on dodges nothing (the bite x follows him), turning back or stopping does.
@@ -647,12 +772,12 @@ local function updateChase(dt)
         if (biteTimer <= 0) then
             biteState = "Recover";
             biteTimer = config.biteRecoverTime;
-            blendRun();
         end
     elseif ("Recover" == biteState) then
         local velocityX = velocityXFollow(paceX, playerVelocityX, maxSpeed);
         physicsComponent:setVelocity(Vector3(velocityX, velocity.y, velocityZTowards(config.trexLaneZ, config.trexLaneMaxSpeed)));
         faceRun(velocityX);
+        blendLocomotion(velocityX);
         if (biteTimer <= 0) then
             biteState = "Pace";
             biteTimer = nextBiteDelay();
@@ -841,6 +966,7 @@ TRexChase["connect"] = function(gameObject)
     TRexChaseState.overrun = false;
     TRexChaseState.dropBack = false;
     TRexChaseState.stall = false;
+    TRexChaseState.wrongWay = false;
     TRexChaseState.herdX = {};
 
     farStepTimer = config.farStepInterval;
@@ -868,6 +994,21 @@ TRexChase["connect"] = function(gameObject)
     treeHit = false;
     stallTimer = 0;
     stallMoveTimer = 0;
+    eatTimer = 0;
+    trexDust = trex:getParticleFxComponentFromName("Dust");
+    trexDustOn = false;
+    if (nil ~= trexDust) then
+        trexDust:setActivated(false);
+    end
+    dustCloud = AppStateManager:getGameObjectController():getGameObjectFromName(config.dustCloudName);
+    dustCloudComponent = nil;
+    dustCloudOn = false;
+    if (nil ~= dustCloud) then
+        dustCloudComponent = dustCloud:getFogCloudComponent();
+        if (nil ~= dustCloudComponent) then
+            dustCloudComponent:setDensity(0);
+        end
+    end
     obstacleIds = {};
     breakableIds = {};
     brokenIds = {};
@@ -909,6 +1050,17 @@ TRexChase["disconnect"] = function()
     -- Left the scene (or the editor stops): the level music must not stay off, the next scene may go on with the same piece.
     releaseLevelMusic(0.5);
     TRexChaseState.phase = "Done";
+    if (nil ~= trexDust and true == trexDustOn) then
+        trexDust:setActivated(false);
+    end
+    trexDust = nil;
+    trexDustOn = false;
+    if (nil ~= dustCloudComponent) then
+        dustCloudComponent:setDensity(0);
+    end
+    dustCloud = nil;
+    dustCloudComponent = nil;
+    dustCloudOn = false;
     trex = nil;
     trexId = nil;
     physicsComponent = nil;
@@ -933,6 +1085,7 @@ TRexChase["update"] = function(dt)
     updateHoldLevelMusic(dt);
 
     local phase = TRexChaseState.phase;
+    updateDust(phase);
     if ("Done" == phase) then
         do return end;
     end
@@ -944,6 +1097,13 @@ TRexChase["update"] = function(dt)
     if ("Idle" ~= phase and false == TRexChaseState.overrun and false == TRexChaseState.playerHidden and player:getPosition().x < config.overrunX) then
         TRexChaseState.overrun = true;
         log("[TRexChase] Lax ran past the hiding place, the herd runs him over");
+    end
+
+    -- He ran on to the right against the herd instead of back to the hiding place: the herd runs him down at once and its hit is deadly
+    -- (HerdParasaurolophus.lua), so he never reaches the elder with the T-Rex still behind him.
+    if ("Chase" == phase and true ~= TRexChaseState.wrongWay and player:getPosition().x > config.triggerX + config.wrongWayDistance) then
+        TRexChaseState.wrongWay = true;
+        log("[TRexChase] Lax runs the wrong way (to the right), the herd runs him down");
     end
 
     if ("Idle" == phase) then

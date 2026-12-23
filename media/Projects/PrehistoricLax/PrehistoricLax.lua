@@ -16,6 +16,8 @@ local playerController = nil;
 local animationBlender = nil;
 local moneySound = nil;
 local hurtSound = nil;
+-- The death cry (SimpleSoundComponent "Die", Die.wav). Without it the hurt sound with a deeper pitch.
+local dieSound = nil;
 -- Player attributes (main game object, saved) and the status bar texts that show them.
 local energy = nil;
 local strength = nil;
@@ -336,7 +338,6 @@ local attackTime = 0;
 -- True while the swing is the heavy blow of the black belt ("Boy 1 Punch 2", second attack key) instead of the punch.
 -- It has its own speed and damage window, and sends more damage and knockback to the cudgel (see init.lua).
 local isHeavyAttack = false;
-local heavyAttackKeyWasDown = false;
 -- The use key (gamepad LB / Steam Deck L1, keyboard U), read on its rising edge in updateUseKey.
 local useKeyWasDown = false;
 -- The camera key (gamepad R3, keyboard V), read on its rising edge in updateCameraModeKey.
@@ -645,6 +646,29 @@ function killPlayerByStone()
     -- isInvulnerable is set in RagDollState enter: until then requestState only queues the same state again.
     playerController:requestState("RagDollState");
 end
+
+-- Swallowed whole by a big enemy (the T-Rex in Level42, TRexChase.lua): the player is gone at once, no ragdoll, no knockback, no blood,
+-- like in a cartoon. Back to the save point like every death (RagDollState with RagDollState.swallowed). Also during the i-frames of an
+-- enemy hit, only not with the lucky star, a second time or while the run is already over.
+-- Returns true, if the player was swallowed.
+function killPlayerSwallowed()
+    if (true == isInvulnerable or true == isRespawning or true == isLuckyStarActive()) then
+        return false;
+    end
+
+    stopAttack();
+    invulnerableTimer = 0;
+    dangerContactActive = false;
+    dangerContactPosition = nil;
+    setEnergy(0);
+    RagDollState.swallowed = true;
+    log("[PrehistoricLax] Player swallowed");
+    -- isInvulnerable is set in RagDollState enter: until then requestState only queues the same state again.
+    playerController:requestState("RagDollState");
+    return true;
+end
+-- The scripts of the scenes are modules of their own (TRexChase.lua), see the note at _G.holdTalk.
+_G.killPlayerSwallowed = killPlayerSwallowed;
 
 -- Whether an enemy attack may hurt the player right now.
 function canPlayerBeHit()
@@ -2394,8 +2418,8 @@ end
 -- gamepad. For MyGUI both are the same click.
 function handleVerb(verb)
     verbDiag("handleVerb " .. verb);
-    -- Not while the player is lying in the ragdoll, walking through a portal or pulling a lever.
-    if (false == playerController:isInState("WalkingStateJumpNRun")) then
+    -- Not while the player is lying in the ragdoll, walking through a portal or pulling a lever, and not in Emma's lesson (Level42).
+    if (false == playerController:isInState("WalkingStateJumpNRun") or true == isKarateLesson()) then
         do return end;
     end
 
@@ -2562,7 +2586,6 @@ function resetCombatState()
     attackTime = 0;
     attackHitActive = false;
     isHeavyAttack = false;
-    heavyAttackKeyWasDown = false;
     useKeyWasDown = false;
     isInvulnerable = false;
     isRespawning = false;
@@ -2624,6 +2647,7 @@ PrehistoricLax["connect"] = function(gameObject)
     moneySound = prehistoricLax:getSimpleSoundComponentFromName("Money");
     initDragSound();
     hurtSound = prehistoricLax:getSimpleSoundComponentFromName("Hurt");
+    dieSound = prehistoricLax:getSimpleSoundComponentFromName("Die");
 
     -- Abilities that have been unlocked during the game
     applyAbilities(prehistoricLax);
@@ -2747,6 +2771,7 @@ PrehistoricLax["connect"] = function(gameObject)
     initShop();
     initHelmetLamp();
     initLuckyStar();
+    resetKarate();
     initBomb();
     initWeapons();
     initPyramidPuzzle();
@@ -2841,8 +2866,8 @@ PrehistoricLax["connect"] = function(gameObject)
             end
         end
 
-        -- One swing at a time, and it always finishes.
-        if (true == isAttacking) then
+        -- One swing at a time, and it always finishes. Not into a kick, and not in Emma's lesson (only the kicks count there).
+        if (true == isAttacking or true == isKicking() or true == isKarateLesson()) then
             do return end;
         end
 
@@ -3030,7 +3055,7 @@ PrehistoricLax["update"] = function(dt)
     -- Toggles the gamepad navigation on the rising edge, NOT while the key is held down - otherwise
     -- the mode would switch on and off again in every frame.
     local uiKeyDown = inputDeviceComponent:isActionDown(NOWA_A_INVENTORY);
-    if (true == uiKeyDown and false == uiKeyWasDown and false == isMapViewOpen() and false == playerController:isInState("NumpadState") and false == playerController:isInState("PianoState")
+    if (true == uiKeyDown and false == uiKeyWasDown and false == isKarateLesson() and false == isMapViewOpen() and false == playerController:isInState("NumpadState") and false == playerController:isInState("PianoState")
         and false == playerController:isInState("TeleportState") and false == playerController:isInState("DialState")
         and false == playerController:isInState("ShopState")) then
         setUiMode(false == isUiModeActive);
@@ -3039,7 +3064,7 @@ PrehistoricLax["update"] = function(dt)
 
     updateUiRelease();
     updateMapKey();
-    updateHeavyAttackKey();
+    updateKarateKeys(dt);
     updateUseKey();
     updateCameraModeKey();
     updateVerbPopup(dt);
@@ -3050,6 +3075,9 @@ PrehistoricLax["update"] = function(dt)
     updateHelmetLamp(dt);
     updateEnemyCombat(dt);
     updateAttack(dt);
+    updateKick(dt);
+    updateEnemyStun(dt);
+    updateKarateBar(dt);
     updateCarry(dt);
     updateBomb(dt);
     updateWeapons(dt);
@@ -3164,7 +3192,9 @@ end
 -- The scraping of a pushed crate (category Object, see Push Categories of the player controller in global.scene). The SimpleSoundComponent
 -- "Drag" (Drag1.wav, looping) sits on the player, so it works for every crate in every level. It plays while the push animation runs and
 -- the player really moves: a crate stuck at a wall is silent. Switched only on a change, so the loop is not restarted every frame.
-DragSound = { sound = nil, isPlaying = false };
+-- The same scraping while he slides ducked down a slope (slide shoes, ice): duck pose, on the ground and faster than slideMinSpeed m/s.
+-- The crouched walk (Duck Walk Speed 1.5) stays below it and is silent.
+DragSound = { sound = nil, isPlaying = false, slideMinSpeed = 2.0 };
 
 function initDragSound()
     DragSound.sound = prehistoricLax:getSimpleSoundComponentFromName("Drag");
@@ -3188,9 +3218,11 @@ function updateDragSound()
     end
 
     local isDragging = false;
+    local horizontalSpeed = math.abs(prehistoricLax:getPhysicsActiveComponent():getVelocity().x);
     if (true == animationBlender:isAnimationActive(AnimationBlender.ANIM_PUSH)) then
-        local horizontalSpeed = math.abs(prehistoricLax:getPhysicsActiveComponent():getVelocity().x);
         isDragging = horizontalSpeed > 0.3;
+    elseif (true == animationBlender:isAnimationActive(AnimationBlender.ANIM_DUCK) and false == animationBlender:isAnimationActive(AnimationBlender.ANIM_SNEAK)) then
+        isDragging = horizontalSpeed > DragSound.slideMinSpeed and false == isPlayerAirborne();
     end
 
     if (isDragging ~= DragSound.isPlaying) then
@@ -3343,35 +3375,371 @@ function updatePlayTime(dt)
     end
 end
 
--- The heavy blow is on the second attack key (keyboard Y, gamepad Y) and only there once the black belt is taken.
--- The punch comes through the action key of the player controller (reactOnActionPressed), this key is read here on its
--- rising edge, so holding it down does not hit again and again.
-function updateHeavyAttackKey()
-    local keyDown = inputDeviceComponent:isActionDown(NOWA_A_ATTACK_2);
-    local pressed = (true == keyDown and false == heavyAttackKeyWasDown);
-    heavyAttackKeyWasDown = keyDown;
+---------------------------------------------------------------------------------------------------
+-- Karate of the black belt (KARATE in init.lua, Emma teaches it in Level42, see EmmaFightLevel42.lua):
+--   heavy kick  the action key (gamepad B), tapped: much damage, throws the enemy away and goes through its armor. Then the leg has to
+--               recover (rechargeTime), the bar KarateWindow of the MainGameObject in global.scene shows it filling up.
+--               Held down with the sword it stays the charged spin (PlayerWeapons.lua), so only a short tap kicks.
+--   light kick  the second attack key (gamepad Y): little damage, but the enemy is stunned (stunTime): it does not move and does not
+--               attack. A short cooldown, so nobody can be held for good.
+-- The kick is a non looping overlay from the pelvis down and up (KARATE.overlayBone), so the walking state keeps running. On the ground
+-- he stands still meanwhile. The hit is checked once, when the clip reaches hitStart: every enemy in front of him within reach. The
+-- damage is done by WeaponStick.lua (ThrownObjectHitEvent, like the spin of the sword).
+---------------------------------------------------------------------------------------------------
+Karate =
+{
+    kick = nil,              -- the config of the running kick (KARATE.heavyKick / lightKick), nil = no kick
+    kickTime = 0,
+    kickHitDone = false,
+    kickNoHits = false,      -- the lesson: only the movement
+    kickLocked = false,
+    lightCooldown = 0,
+    actionWasDown = false,
+    actionPressTime = 0,
+    actionArmed = false,
+    attack2WasDown = false,
+    barWindow = nil,
+    barText = nil,
+    barProgress = nil,
+    barShown = false,
+    barTimer = 0,
+    barPercent = -1,
+    barReady = nil,
+    stunTimers = {}
+};
 
-    if (false == pressed) then
-        do return end;
-    end
+local KICK_LOCK_OWNER = "karate";
 
-    -- Not in the ui mode (the gamepad navigates the buttons and the inventory there), not while ragdolling, in a portal
-    -- or pulling a lever, and one swing at a time.
-    if (true == isUiModeActive or true == isAttacking or false == playerController:isInState("WalkingStateJumpNRun")) then
-        do return end;
-    end
-
-    -- The hands hold an object, see CARRY.
-    if (true == isCarrying()) then
-        do return end;
-    end
-
-    if (false == isWorldFlagSet(ABILITY_BLACK_BELT)) then
-        do return end;
-    end
-
-    startAttack(true);
+function isKarateLesson()
+    return nil ~= KarateLesson and true == KarateLesson.active;
 end
+
+function isKicking()
+    return nil ~= Karate.kick;
+end
+
+-- Seconds until the heavy kick can be used again. In the Session, so a level change does not refill it.
+local function getHeavyKickRecharge()
+    return Session.heavyKickRecharge or 0;
+end
+
+function stopKick()
+    if (nil == Karate.kick) then
+        do return end;
+    end
+    Karate.kick = nil;
+    Karate.kickTime = 0;
+    if (true == Karate.kickLocked) then
+        Karate.kickLocked = false;
+        playerController:lockMovement(KICK_LOCK_OWNER, false);
+    end
+    if (true == animationBlender:isOverlayAnimationActive()) then
+        animationBlender:clearOverlayAnimation(ATTACK_BLEND_IN);
+    end
+end
+
+-- The damage of the heavy kick is fixed (damage), the light kick follows the strength like the punch. WeaponStick.lua multiplies with the
+-- strength, so the heavy one is turned into a factor here. Once the strength is high, minDamageFactor keeps it above a punch.
+local function getKickDamageFactor(config)
+    if (nil == config.damage) then
+        return config.damageFactor or 1.0;
+    end
+    local strengthValue = math.max(1, getPlayerAttributeNumber("Strength") * CUDGEL_DAMAGE_FACTOR);
+    return math.max(config.minDamageFactor or 1.0, config.damage / strengthValue);
+end
+
+-- Stuns the enemy for 'seconds' (the light kick): no attack (tryStartEnemyAttack), a running attack is broken off, the chase of an
+-- AiNavChaseComponent2D is paused and its body is held (updateEnemyStun).
+function stunEnemy(enemyGameObject, seconds)
+    local enemyId = enemyGameObject:getId();
+    if (seconds <= 0 or true == deadEnemies[enemyId]) then
+        do return end;
+    end
+    local current = Karate.stunTimers[enemyId];
+    Karate.stunTimers[enemyId] = math.max(current or 0, seconds);
+
+    local state = enemyCombat[enemyId];
+    if (nil ~= state) then
+        if (true == state.slowed) then
+            endEnemyTelegraph(enemyGameObject, state);
+        end
+        enemyCombat[enemyId] = nil;
+        sendEnemyAttackEnded(enemyId, state);
+        local profile = getEnemyProfile(enemyGameObject:getTagName());
+        local animationComponent = enemyGameObject:getAnimationComponentV2();
+        if (nil ~= animationComponent and nil ~= profile and nil ~= profile.locomotionAnimation) then
+            local blender = animationComponent:getAnimationBlender();
+            if (false == blender:isAnimationActive(AnimationBlender.ANIM_TAKE_DAMAGE)) then
+                blender:blend5(AnimationBlender[profile.locomotionAnimation], AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+            end
+        end
+    end
+
+    if (nil == current) then
+        local chase = enemyGameObject:getAiNavChaseComponent2D();
+        if (nil ~= chase) then
+            chase:setPaused(true);
+        end
+    end
+end
+
+function isEnemyStunned(enemyId)
+    return nil ~= Karate.stunTimers[enemyId];
+end
+
+local function endEnemyStun(enemyId)
+    Karate.stunTimers[enemyId] = nil;
+    local enemyGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(enemyId);
+    if (nil == enemyGameObject) then
+        do return end;
+    end
+    local chase = enemyGameObject:getAiNavChaseComponent2D();
+    if (nil ~= chase) then
+        chase:setPaused(false);
+    end
+end
+
+function updateEnemyStun(dt)
+    for enemyId, timer in pairs(Karate.stunTimers) do
+        local enemyGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(enemyId);
+        timer = timer - dt;
+        if (nil == enemyGameObject or true == deadEnemies[enemyId] or timer <= 0) then
+            endEnemyStun(enemyId);
+        else
+            Karate.stunTimers[enemyId] = timer;
+            -- Held where it stands, only gravity goes on.
+            local physics = enemyGameObject:getPhysicsActiveComponent();
+            if (nil ~= physics) then
+                physics:applyRequiredForceForVelocity(Vector3(0, physics:getVelocity().y, 0));
+            end
+        end
+    end
+end
+
+-- Every enemy in front of him within the reach of the kick gets it once.
+local function hitWithKick(config)
+    local controller = AppStateManager:getGameObjectController();
+    local center = prehistoricLax:getPosition() + prehistoricLax:getCenterOffset();
+    local facing = getFacingSign();
+    local damageFactor = getKickDamageFactor(config);
+    local enemies = controller:getGameObjectsFromCategory("Enemy");
+    -- Attention: the table from C++ starts at index 0, pairs() does not care.
+    for key, object in pairs(enemies) do
+        local enemy = controller:castGameObject(object);
+        local enemyId = enemy:getId();
+        if (true ~= deadEnemies[enemyId]) then
+            local enemyCenter = enemy:getPosition() + enemy:getCenterOffset();
+            local ahead = (enemyCenter.x - center.x) * facing;
+            if (ahead >= -KARATE.behindReach and ahead <= config.reach and math.abs(enemyCenter.y - center.y) <= config.reachVertical) then
+                local eventData = {};
+                eventData["enemyId"] = enemyId;
+                eventData["hitDirection"] = Vector3(facing, 0, 0);
+                eventData["hitPosition"] = enemyCenter;
+                eventData["damageFactor"] = damageFactor;
+                eventData["knockbackFactor"] = config.knockbackFactor or 1.0;
+                eventData["pierceArmor"] = true == config.pierceArmor;
+                AppStateManager:getScriptEventManager():queueEvent(EventType.ThrownObjectHitEvent, eventData);
+
+                if (nil ~= config.stunTime) then
+                    local stunTime = config.stunTime;
+                    local profile = getEnemyProfile(enemy:getTagName());
+                    if (nil ~= profile and (true == profile.isBoss or true == profile.isFinalBoss)) then
+                        stunTime = config.bossStunTime or 0;
+                    end
+                    stunEnemy(enemy, stunTime);
+                end
+            end
+        end
+    end
+end
+
+-- Starts a kick. noHits: only the movement (the lesson of Level42). Returns true, if it started.
+function startKick(config, noHits)
+    if (nil == config or nil ~= Karate.kick or true == isAttacking or false == playerController:isInState("WalkingStateJumpNRun")) then
+        return false;
+    end
+    if (true == isCarrying()) then
+        return false;
+    end
+    -- A blow breaks the meditation.
+    interruptMonk();
+    Karate.kick = config;
+    Karate.kickTime = 0;
+    Karate.kickHitDone = false;
+    Karate.kickNoHits = true == noHits;
+    -- On the ground he stands for the kick, in the air the jump goes on.
+    if (false == isPlayerAirborne()) then
+        Karate.kickLocked = true;
+        playerController:lockMovement(KICK_LOCK_OWNER, true);
+    end
+    animationBlender:setOverlaySpeed(config.speed or 1.0);
+    animationBlender:setOverlayAnimationForBoneChain1(AnimationBlender[config.animation], KARATE.overlayBone, ATTACK_BLEND_IN, false);
+    return true;
+end
+
+-- For the lesson in Level42 (EmmaFightLevel42.lua): "heavy" or "light", only the movement.
+function playerLessonKick(kind)
+    if ("heavy" == kind) then
+        return startKick(KARATE.heavyKick, true);
+    end
+    return startKick(KARATE.lightKick, true);
+end
+_G.playerLessonKick = playerLessonKick;
+
+function updateKick(dt)
+    if (nil == Karate.kick) then
+        do return end;
+    end
+    if (false == playerController:isInState("WalkingStateJumpNRun")) then
+        stopKick();
+        do return end;
+    end
+    Karate.kickTime = Karate.kickTime + dt;
+    local config = Karate.kick;
+    if (false == Karate.kickHitDone and animationBlender:getOverlayProgress() >= config.hitStart) then
+        Karate.kickHitDone = true;
+        if (false == Karate.kickNoHits) then
+            hitWithKick(config);
+        end
+    end
+    if (false == animationBlender:isOverlayAnimationActive() or Karate.kickTime >= KARATE.kickTimeout) then
+        stopKick();
+    end
+end
+
+-- The two kick keys. The action key kicks only on a short tap (and only if it was pressed while he walked, not to skip a talk).
+function updateKarateKeys(dt)
+    if (Karate.lightCooldown > 0) then
+        Karate.lightCooldown = Karate.lightCooldown - dt;
+    end
+    if (getHeavyKickRecharge() > 0) then
+        Session.heavyKickRecharge = math.max(0, getHeavyKickRecharge() - dt);
+    end
+
+    local actionDown = inputDeviceComponent:isActionDown(NOWA_A_ACTION);
+    local attack2Down = inputDeviceComponent:isActionDown(NOWA_A_ATTACK_2);
+    local actionPressed = true == actionDown and false == Karate.actionWasDown;
+    local actionReleased = false == actionDown and true == Karate.actionWasDown;
+    local attack2Pressed = true == attack2Down and false == Karate.attack2WasDown;
+    Karate.actionWasDown = actionDown;
+    Karate.attack2WasDown = attack2Down;
+
+    local canKick = true == isWorldFlagSet(ABILITY_BLACK_BELT) and false == isKarateLesson() and false == isUiModeActive
+        and true == playerController:isInState("WalkingStateJumpNRun");
+
+    if (true == actionPressed) then
+        Karate.actionPressTime = 0;
+        Karate.actionArmed = canKick;
+    elseif (true == actionDown) then
+        Karate.actionPressTime = Karate.actionPressTime + dt;
+    end
+
+    if (false == canKick) then
+        if (true == actionReleased) then
+            Karate.actionArmed = false;
+        end
+        do return end;
+    end
+
+    if (true == actionReleased and true == Karate.actionArmed and Karate.actionPressTime <= KARATE.tapTime) then
+        Karate.actionArmed = false;
+        if (getHeavyKickRecharge() <= 0 and true == startKick(KARATE.heavyKick, false)) then
+            Session.heavyKickRecharge = KARATE.heavyKick.rechargeTime;
+            Karate.barReady = nil;
+        end
+    end
+
+    if (true == attack2Pressed and Karate.lightCooldown <= 0) then
+        if (true == startKick(KARATE.lightKick, false)) then
+            Karate.lightCooldown = KARATE.lightKick.cooldown;
+        end
+    end
+end
+
+-- The bar of the heavy kick: shown while the leg recovers and a moment after it is ready again.
+local function showKarateBar(show)
+    if (nil == Karate.barWindow or Karate.barShown == show) then
+        do return end;
+    end
+    Karate.barShown = show;
+    Karate.barWindow:setActivated(show);
+end
+
+function updateKarateBar(dt)
+    if (nil == Karate.barWindow) then
+        do return end;
+    end
+    local recharge = getHeavyKickRecharge();
+    if (recharge > 0) then
+        Karate.barTimer = KARATE.barReadyShowTime;
+    elseif (Karate.barTimer > 0) then
+        Karate.barTimer = Karate.barTimer - dt;
+    end
+    local show = Karate.barTimer > 0 and false == isKarateLesson();
+    showKarateBar(show);
+    if (false == show) then
+        do return end;
+    end
+    local ready = recharge <= 0;
+    if (ready ~= Karate.barReady) then
+        Karate.barReady = ready;
+        if (nil ~= Karate.barText) then
+            if (true == ready) then
+                Karate.barText:setCaption(tr(KARATE.barReadyCaption));
+            else
+                Karate.barText:setCaption(tr(KARATE.barCaption));
+            end
+        end
+    end
+    local percent = math.floor((1 - recharge / KARATE.heavyKick.rechargeTime) * 100 + 0.5);
+    if (percent ~= Karate.barPercent and nil ~= Karate.barProgress) then
+        Karate.barPercent = percent;
+        Karate.barProgress:setValue(percent);
+    end
+end
+
+-- Called in connect: the bar of the MainGameObject (global.scene), everything of the last scene forgotten.
+function resetKarate()
+    Karate.kick = nil;
+    Karate.kickTime = 0;
+    Karate.kickLocked = false;
+    Karate.lightCooldown = 0;
+    Karate.actionWasDown = true;
+    Karate.attack2WasDown = true;
+    Karate.actionArmed = false;
+    Karate.stunTimers = {};
+    Karate.barShown = true;
+    Karate.barTimer = 0;
+    Karate.barPercent = -1;
+    Karate.barReady = nil;
+    Karate.barWindow = mainGameObject:getMyGUIWindowComponentFromName(KARATE.barWindowName);
+    Karate.barText = mainGameObject:getMyGUITextComponentFromName(KARATE.barTextName);
+    Karate.barProgress = mainGameObject:getMyGUIProgressBarComponentFromName(KARATE.barProgressName);
+    if (nil == Karate.barWindow) then
+        log("[PrehistoricLax] The MyGUIWindowComponent '" .. KARATE.barWindowName .. "' of the MainGameObject is missing in global.scene, no heavy kick bar.");
+    end
+    showKarateBar(false);
+end
+
+-- Emma gives him the black belt at the end of her lesson (EmmaFightLevel42.lua): into the inventory, the kicks are unlocked, and he says
+-- what it does (ITEM_PICKUP_SPEECHES.BlackBelt, with the buttons of the current mapping). Returns the seconds his lines need.
+function giveBlackBelt()
+    rememberInventoryItem(KARATE.beltResource, 1);
+    inventoryComponent:addQuantity(KARATE.beltResource, 1);
+    setWorldFlag(ABILITY_BLACK_BELT);
+    moneySound:setActivated(true);
+    playPlayerMagic(true);
+
+    local lines = {};
+    local seconds = 0;
+    for i = 1, #ITEM_PICKUP_SPEECHES.BlackBelt do
+        lines[i] = resolveButtonTags(ITEM_PICKUP_SPEECHES.BlackBelt[i], inputDeviceComponent);
+        seconds = seconds + speechDurationFor(lines[i]);
+    end
+    sayLines(lines);
+    return seconds;
+end
+_G.giveBlackBelt = giveBlackBelt;
 
 -- Shortcut for the 'Use' verb (NOWA_A_USE: gamepad LB / Steam Deck L1, keyboard U): no detour through the verb buttons
 -- for lifting a crate, putting it down, pulling a lever or saving. Exactly the same as clicking 'Use', see handleVerb.
@@ -3796,8 +4164,8 @@ function tryStartEnemyAttack(enemyGameObject, isCounter, options)
         do return end;
     end
 
-    -- A killed enemy does not attack anymore.
-    if (true == deadEnemies[enemyGameObject:getId()]) then
+    -- A killed enemy does not attack anymore, a stunned one (the light kick) not for now.
+    if (true == deadEnemies[enemyGameObject:getId()] or true == isEnemyStunned(enemyGameObject:getId())) then
         do return end;
     end
 
@@ -4113,14 +4481,40 @@ RagDollState.DEATH_SOUND_PITCH = 0.75; -- tune: lower = deeper
 
 local ragDollTime = 0;
 
+-- Swallowed: the weapons hang at his hand (own game objects at a tag point, see WEAPONS in init.lua). They go with him, else the club
+-- stayed where his hand was. Hidden again every frame until the respawn, in case something shows the weapon in the hand again.
+function hideWeaponsSwallowed(logIt)
+    for weaponName, weapon in pairs(WEAPONS.list) do
+        local weaponGameObject = AppStateManager:getGameObjectController():getGameObjectFromName(weapon.objectName);
+        if (nil ~= weaponGameObject) then
+            if (true == logIt or true == weaponGameObject:isVisible()) then
+                log("[PrehistoricLax] Swallowed: hiding weapon " .. weapon.objectName);
+            end
+            weaponGameObject:setVisible(false);
+        elseif (true == logIt) then
+            log("[PrehistoricLax] Swallowed: weapon game object not found: " .. weapon.objectName);
+        end
+    end
+end
+
 RagDollState["enter"] = function(gameObject)
     ragDollTime = PLAYER_RAGDOLL_TIME;
     isInvulnerable = true;
 
-    -- Every kind of death (hit, spikes, lava, stone ...) gets the death cry. Restarted, so a hurt sound of the killing hit that is still
-    -- playing does not swallow it. setActivated(true) sets the pitch of the component, so the deeper pitch comes after it, and the next
-    -- ordinary hit sounds normal again.
-    if (nil ~= hurtSound) then
+    -- Swallowed (killPlayerSwallowed): the player is gone, no cry (the enemy that ate him makes the noise), no ragdoll, no knockback.
+    local swallowed = (true == RagDollState.swallowed);
+
+    -- Every kind of death (hit, spikes, lava, stone ...) gets the death cry Die.wav. The hurt sound of the killing hit is stopped, so both
+    -- do not play over each other.
+    -- Without the Die component: the hurt sound restarted with a deeper pitch. setActivated(true) sets the pitch of the component, so the
+    -- deeper pitch comes after it, and the next ordinary hit sounds normal again.
+    if (nil ~= dieSound and false == swallowed) then
+        if (nil ~= hurtSound) then
+            hurtSound:setActivated(false);
+        end
+        dieSound:setActivated(false);
+        dieSound:setActivated(true);
+    elseif (nil ~= hurtSound and false == swallowed) then
         hurtSound:setActivated(false);
         hurtSound:setActivated(true);
         hurtSound:setPitch(RagDollState.DEATH_SOUND_PITCH);
@@ -4129,12 +4523,22 @@ RagDollState["enter"] = function(gameObject)
     -- A swing that was still in the air when the last energy went is dropped here.
     stopAttack();
 
-    -- The ragdoll owns the body now: no blinking.
+    -- The ragdoll owns the body now: no blinking. Swallowed he stays hidden until the respawn.
     invulnerableTimer = 0;
-    setPlayerVisible(true);
+    setPlayerVisible(false == swallowed);
 
     -- No input while lying on the floor. Only the owner 'ragdoll' can release this lock again.
     playerController:lockMovement("ragdoll", true);
+
+    if (true == swallowed) then
+        hideWeaponsSwallowed(true);
+        local velocity = playerController:getPhysicsComponent():getVelocity();
+        playerController:getPhysicsComponent():setVelocity(Vector3(0, velocity.y, 0));
+        followCamera2DComponent:addShake(CameraFx.deathShake);
+        followCamera2DComponent:startHitstop(CameraFx.deathHitstop);
+        followCamera2DComponent:setZoom(CameraFx.deathZoom, CameraFx.deathZoomTime);
+        do return end;
+    end
 
     local ragDollComponent = playerController:getPhysicsRagDollComponent();
     if (nil ~= ragDollComponent) then
@@ -4161,6 +4565,10 @@ end
 RagDollState["execute"] = function(gameObject, dt)
     ragDollTime = ragDollTime - dt;
 
+    if (true == RagDollState.swallowed) then
+        hideWeaponsSwallowed(false);
+    end
+
     if (ragDollTime <= 0 and false == isRespawning) then
         -- From here on nothing of the dead player may reach the global values anymore, see disconnect.
         isRespawning = true;
@@ -4180,6 +4588,7 @@ end
 
 RagDollState["exit"] = function(gameObject)
     isInvulnerable = false;
+    RagDollState.swallowed = false;
 
     -- Attention: on a scene change (respawn, loadGame) the state machine leaves this state from the C++ disconnect, and the
     -- disconnect of this script has already cleared playerController by then. The new scene builds the player fresh anyway.
@@ -4991,7 +5400,7 @@ function updateMapKey()
         do return end;
     end
 
-    if (true == isUiModeActive or true == UiRelease.waitForJumpRelease or false == playerController:isInState("WalkingStateJumpNRun")) then
+    if (true == isUiModeActive or true == UiRelease.waitForJumpRelease or true == isKarateLesson() or false == playerController:isInState("WalkingStateJumpNRun")) then
         do return end;
     end
 
@@ -5727,7 +6136,14 @@ function updateMonk(dt)
 
     updateMonkRefill(dt);
     -- Not while a scene locks the items (the stampede of Level42): ducking is the dodge there, not a meditation.
-    local meditating = true == isWorldFlagSet(ABILITY_MONK) and true == isMonkMeditating() and getEnergy() > 0 and (nil == ItemLock or nil == ItemLock.lines);
+    local ducking = true == isWorldFlagSet(ABILITY_MONK) and true == isMonkMeditating() and getEnergy() > 0 and (nil == ItemLock or nil == ItemLock.lines);
+    -- A short duck is no meditation: he has to stay down MONK.startTime seconds before the first point comes.
+    if (true == ducking) then
+        Monk.meditateTime = (Monk.meditateTime or 0) + dt;
+    else
+        Monk.meditateTime = 0;
+    end
+    local meditating = true == ducking and Monk.meditateTime >= MONK.startTime;
     updateMonkBar(dt, meditating);
     updateMonkSpinner();
 

@@ -79,7 +79,7 @@ Blankened
 | Save.wav | Wenpire | CC0 | https://freesound.org/people/Wenpire/sounds/574819/ |
 | Click.wav | milton. | CC0 | https://freesound.org/people/milton./sounds/244450/ |
 | crickets (blender_abstract-crickets.ogg) | Pixabay | Pixabay Content License | https://pixabay.com |
-| Argh.ogg, Laugh.ogg, Levelup.wav, snore1.wav, Speak.ogg, Trallala.wav, hurt2.ogg, Money.wav, Hit2.wav, Piano_C4.wav ... Piano_B4.wav (12 piano notes), dry_sand_loose_5.wav, Frog2.wav, Yeah1.wav, Yeah2.wav, Oh1.wav, SpeechEmma.wav, SpeechLax.wav, SpeechNeutral.wav, Conveyor.wav, Slider.wav, Cash.wav | Lukas Kalinowski | own recordings (edited with Audacity) | - |
+| Argh.ogg, Laugh.ogg, Levelup.wav, snore1.wav, Speak.ogg, Trallala.wav, hurt2.ogg, Money.wav, Hit2.wav, Piano_C4.wav ... Piano_B4.wav (12 piano notes), dry_sand_loose_5.wav, Frog2.wav, Yeah1.wav, Yeah2.wav, Oh1.wav, SpeechEmma.wav, SpeechLax.wav, SpeechNeutral.wav, Conveyor.wav, Slider.wav, Cash.wav, Eat.wav, Die.wav | Lukas Kalinowski | own recordings (edited with Audacity) | - |
 | Splash1.wav | VacekH. | CC0 | https://freesound.org/people/VacekH/sounds/189499/ |
 | Swim1.wav | swordofkings128 | CC0 | https://freesound.org/people/swordofkings128/sounds/398042/ |
 | Waterfall1.wav | LilMati | CC0 | https://freesound.org/people/LilMati/sounds/444254/ |

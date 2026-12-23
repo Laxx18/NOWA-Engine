@@ -17,7 +17,11 @@ require("init");
 --   answer    Lax asks what is going on, then he is free
 --   fight     she chases him and strikes, a hit pushes her away (push), every pauseInterval she stops (pause)
 --   fell      pushed into the pool: splash, she floats and comes to
---   fadeOut   the screen goes dark, she is gone, the gate opens, the screen comes back
+--   fadeOut   the screen goes dark, Emma and Lax stand on Platform Block_63, the screen comes back
+--   lesson*   her karate lesson (EMMA_FIGHT.lesson): she shows a kick, Lax has to press the right key, then the next kick, the black belt
+--             and her goodbye. Lax can only press keys meanwhile (KarateLesson.active).
+--   leaving   the screen goes dark, she is gone, the gate opens, the screen comes back
+--   lessonWaiting  the fight is over, but the lesson was left in the middle: it starts again when Lax comes to triggerX
 --   done      nothing more
 
 local LOCK_OWNER = "EmmaFightLevel42";
@@ -41,7 +45,10 @@ local CLIPS =
     fall = { "Girl 1 Fall" },
     land = { "Girl 1 Land" },
     damage = { "Girl 1 Damage" },
-    lookAround = { "Girl 1 Look Side", "Girl 1 Look Back", "Girl 1 Idle" }
+    lookAround = { "Girl 1 Look Side", "Girl 1 Look Back", "Girl 1 Idle" },
+    heavyKick = { "Girl 1 Heavy Kick" },
+    lightKick = { "Girl 1 Light Kick" },
+    wave = { "Girl 1 Wave", "Girl 1 Idle" }
 };
 
 -- Everything of the fight in one table: the module functions would otherwise run into the upvalue limit of Lua 5.1.
@@ -87,6 +94,10 @@ local function resetState()
     s.attackClips = {};
     s.currentAnimation = nil;
     s.originalGravity = nil;
+    s.stepIndex = 0;
+    s.keysWereDown = {};
+    s.laxLineSaid = false;
+    s.beltTime = 0;
     s.startPosition = nil;
     s.startOrientation = nil;
 end
@@ -149,6 +160,10 @@ local function setupAnimations()
     registerClip(available, AnimationBlender.ANIM_TAKE_DAMAGE, CLIPS.damage);
     registerClip(available, AnimationBlender.ANIM_IDLE_2, CLIPS.idle);
     registerClip(available, AnimationBlender.ANIM_IDLE_3, CLIPS.lookAround);
+    -- The lesson: she shows the two kicks and waves goodbye.
+    registerClip(available, AnimationBlender.ANIM_ATTACK_2, CLIPS.heavyKick);
+    registerClip(available, AnimationBlender.ANIM_ATTACK_3, CLIPS.lightKick);
+    registerClip(available, AnimationBlender.ANIM_IDLE_4, CLIPS.wave);
 
     -- The player's script always blends ANIM_ATTACK_1, the clip behind it is picked at random after every blow (updateAttackClip).
     s.attackClips = {};
@@ -283,10 +298,17 @@ local function removeEmma()
     s.emma:setVisible(false);
 end
 
+local function setLessonActive(active)
+    if (nil ~= KarateLesson) then
+        KarateLesson.active = active;
+    end
+end
+
 local function finishFight()
     removeEmma();
     setGateClosed(false);
     setItemsLocked(false);
+    setLessonActive(false);
     lockPlayer(false);
     setPhase("done");
 end
@@ -521,14 +543,220 @@ local function updateFell(dt)
                     finishFight();
                     do return end;
                 end
-                s.fadeOut:reactOnFadeCompleted(function()
-                    finishFight();
-                    s.fadeIn:setActivated(true);
-                end);
-                s.fadeOut:setActivated(true);
+                startLessonFade();
             end
         end
     end
+end
+
+---------------------------------------------------------------------------------------------------
+-- The karate lesson
+---------------------------------------------------------------------------------------------------
+
+local function isSpeechOver()
+    return true == s.speechDone or s.phaseTimer >= s.waitTime;
+end
+
+local function emmaSaysWithButtons(text)
+    emmaSays(resolveButtonTags(text, s.player:getInputDeviceComponent()));
+end
+
+-- The screen goes dark and comes back. Both FadeComponents can run again and again: off, on.
+local function fade(onDark)
+    if (nil == s.fadeOut or nil == s.fadeIn) then
+        onDark();
+        do return end;
+    end
+    s.fadeIn:setActivated(false);
+    s.fadeOut:setActivated(false);
+    s.fadeOut:reactOnFadeCompleted(function()
+        onDark();
+        s.fadeIn:setActivated(false);
+        s.fadeIn:setActivated(true);
+    end);
+    s.fadeOut:setActivated(true);
+end
+
+-- In the dark: both on Platform Block_63, face to face. One shot, the physics carries on from there.
+local function placeForLesson()
+    local lesson = EMMA_FIGHT.lesson;
+    s.physics:setGravity(s.originalGravity or Vector3(0, -29.9, 0));
+    s.physics:setCollidable(true);
+    s.physics:setPosition(lesson.emmaPosition);
+    s.physics:applyRequiredForceForVelocity(Vector3(0, 0, 0));
+    s.emma:setVisible(true);
+
+    local playerPhysics = s.playerController:getPhysicsComponent();
+    playerPhysics:setPosition(lesson.laxPosition);
+    local forward = s.player:getOrientation() * s.player:getDefaultDirection();
+    local towardsEmma = lesson.emmaPosition.x - lesson.laxPosition.x;
+    if (forward.x * towardsEmma < 0) then
+        playerPhysics:setOrientation(Quaternion(Degree(180), Vector3(0, 1, 0)) * s.player:getOrientation());
+    end
+    s.chase:faceTarget();
+    playAnimation(AnimationBlender.ANIM_IDLE_2, true);
+end
+
+function startLessonFade()
+    lockPlayer(true);
+    setItemsLocked(true);
+    setLessonActive(true);
+    setPhase("fadeOut");
+    fade(function()
+        placeForLesson();
+        setPhase("lessonFade");
+    end);
+end
+
+local function startDemo(line)
+    local step = EMMA_FIGHT.lesson.steps[s.stepIndex];
+    if ("heavy" == step.kind) then
+        s.animationBlender:blend5(AnimationBlender.ANIM_ATTACK_2, AnimationBlender.BLEND_WHILE_ANIMATING, BLEND_TIME, false);
+    else
+        s.animationBlender:blend5(AnimationBlender.ANIM_ATTACK_3, AnimationBlender.BLEND_WHILE_ANIMATING, BLEND_TIME, false);
+    end
+    emmaSaysWithButtons(line);
+    setPhase("lessonDemo");
+end
+
+-- The keys Lax can press in the lesson. The step's 'action' is right, every other one is wrong.
+local function getLessonActions()
+    return
+    {
+        ACTION = NOWA_A_ACTION,
+        ATTACK_1 = NOWA_A_ATTACK_1,
+        ATTACK_2 = NOWA_A_ATTACK_2,
+        JUMP = NOWA_A_JUMP,
+        USE = NOWA_A_USE,
+        INVENTORY = NOWA_A_INVENTORY,
+        MAP = NOWA_A_MAP
+    };
+end
+
+-- The name of the action pressed in this frame (rising edge), nil if none.
+local function readLessonKey()
+    local input = s.player:getInputDeviceComponent();
+    local pressed = nil;
+    for name, action in pairs(getLessonActions()) do
+        local down = true == input:isActionDown(action);
+        if (true == down and true ~= s.keysWereDown[name] and nil == pressed) then
+            pressed = name;
+        end
+        s.keysWereDown[name] = down;
+    end
+    return pressed;
+end
+
+-- Keys held from before do not count, only a new press.
+local function armLessonKeys()
+    s.keysWereDown = {};
+    local input = s.player:getInputDeviceComponent();
+    for name, action in pairs(getLessonActions()) do
+        s.keysWereDown[name] = true == input:isActionDown(action);
+    end
+end
+
+local function updateLesson(dt)
+    local lesson = EMMA_FIGHT.lesson;
+
+    if ("lessonFade" == s.phase) then
+        if (s.phaseTimer >= lesson.startDelay) then
+            emmaSays(lesson.introLine);
+            setPhase("lessonIntro");
+        end
+    elseif ("lessonIntro" == s.phase) then
+        if (true == isSpeechOver()) then
+            s.stepIndex = 1;
+            startDemo(lesson.steps[1].demoLine);
+        end
+    elseif ("lessonDemo" == s.phase) then
+        if (s.phaseTimer >= lesson.demoTime) then
+            playAnimation(AnimationBlender.ANIM_IDLE_2, true);
+            armLessonKeys();
+            setPhase("lessonInput");
+        end
+    elseif ("lessonInput" == s.phase) then
+        local step = lesson.steps[s.stepIndex];
+        local pressed = readLessonKey();
+        if (nil == pressed) then
+            do return end;
+        end
+        if (pressed == step.action and nil ~= playerLessonKick and true == playerLessonKick(step.kind)) then
+            s.laxLineSaid = false;
+            setPhase("lessonLax");
+        elseif (pressed ~= step.action) then
+            startDemo(lesson.wrongLines[math.random(#lesson.wrongLines)]);
+        end
+    elseif ("lessonLax" == s.phase) then
+        local step = lesson.steps[s.stepIndex];
+        if (false == s.laxLineSaid and s.phaseTimer >= lesson.laxLineDelay) then
+            s.laxLineSaid = true;
+            laxSays(step.laxLine);
+        end
+        if (s.phaseTimer >= lesson.laxLineDelay + speechDurationFor(step.laxLine) + 0.5) then
+            emmaSays(step.explainLine);
+            setPhase("lessonExplain");
+        end
+    elseif ("lessonExplain" == s.phase) then
+        if (true == isSpeechOver()) then
+            if (s.stepIndex < #lesson.steps) then
+                s.stepIndex = s.stepIndex + 1;
+                startDemo(lesson.steps[s.stepIndex].demoLine);
+            else
+                emmaSays(lesson.beltLine);
+                setPhase("lessonBelt");
+            end
+        end
+    elseif ("lessonBelt" == s.phase) then
+        if (true == isSpeechOver()) then
+            s.beltTime = 2.0;
+            if (nil ~= giveBlackBelt) then
+                s.beltTime = giveBlackBelt() + 1.5;
+            end
+            setPhase("lessonBeltLax");
+        end
+    elseif ("lessonBeltLax" == s.phase) then
+        if (s.phaseTimer >= s.beltTime) then
+            playAnimation(AnimationBlender.ANIM_IDLE_4, true);
+            emmaSays(lesson.goodbyeLine);
+            setPhase("lessonGoodbye");
+        end
+    elseif ("lessonGoodbye" == s.phase) then
+        if (true == isSpeechOver() or s.phaseTimer >= lesson.goodbyeTime + s.waitTime) then
+            if (nil ~= s.speechBubble) then
+                s.speechBubble:setActivated(false);
+            end
+            setPhase("leaving");
+            fade(function()
+                finishFight();
+            end);
+        end
+    end
+end
+
+-- The fight is over, the lesson not (left in the middle): it starts again at the trigger.
+local function updateLessonWaiting(dt)
+    local position = s.player:getPosition();
+    if (position.x < EMMA_FIGHT.triggerX or position.y > EMMA_FIGHT.triggerMaxY) then
+        do return end;
+    end
+    setGateClosed(true);
+    startLessonFade();
+end
+
+local function setupSpeechBubble(controller)
+    if (nil == s.speechBubble) then
+        do return end;
+    end
+    s.speechBubble:setActivated(false);
+    s.speechBubble:setKeepCaption(false);
+    local cameraGameObject = controller:getGameObjectFromName("GameCamera");
+    if (nil ~= cameraGameObject) then
+        s.speechBubble:setOrientationTargetId(cameraGameObject:getId());
+    end
+    s.speechBubble:reactOnSpeechDone(function()
+        s.speechDone = true;
+    end);
 end
 
 EmmaFightLevel42 = {}
@@ -617,16 +845,24 @@ EmmaFightLevel42["connect"] = function(gameObject)
     -- Open until Lax comes down, so nothing is in his way before.
     setGateClosed(false);
 
-    if (true == isWorldFlagSet(EMMA_FIGHT.flag)) then
-        removeEmma();
-        setPhase("done");
-        do return end;
-    end
-
     local animationComponent = s.emma:getAnimationComponentV2();
     if (nil ~= animationComponent) then
         s.animationBlender = animationComponent:getAnimationBlender();
         setupAnimations();
+    end
+
+    if (true == isWorldFlagSet(EMMA_FIGHT.flag)) then
+        removeEmma();
+        if (true == isWorldFlagSet(ABILITY_BLACK_BELT) or nil == s.animationBlender) then
+            setPhase("done");
+            do return end;
+        end
+        -- The lesson was not finished: it comes again, see updateLessonWaiting.
+        s.chase:setTargetId(s.player:getId());
+        s.chase:setActivated(false);
+        setupSpeechBubble(controller);
+        setPhase("lessonWaiting");
+        do return end;
     end
 
     s.chase:setTargetId(s.player:getId());
@@ -641,17 +877,7 @@ EmmaFightLevel42["connect"] = function(gameObject)
     -- Off until Lax comes: its auto animation would blend the fight stance over her normal idle.
     s.chase:setActivated(false);
 
-    if (nil ~= s.speechBubble) then
-        s.speechBubble:setActivated(false);
-        s.speechBubble:setKeepCaption(false);
-        local cameraGameObject = controller:getGameObjectFromName("GameCamera");
-        if (nil ~= cameraGameObject) then
-            s.speechBubble:setOrientationTargetId(cameraGameObject:getId());
-        end
-        s.speechBubble:reactOnSpeechDone(function()
-            s.speechDone = true;
-        end);
-    end
+    setupSpeechBubble(controller);
 
     if (nil ~= enemyHitListenerId) then
         AppStateManager:getScriptEventManager():removeEventListener(enemyHitListenerId);
@@ -669,6 +895,7 @@ EmmaFightLevel42["disconnect"] = function()
     end
     lockPlayer(false);
     setItemsLocked(false);
+    setLessonActive(false);
     -- Back as in the editor.
     if (nil ~= s.gatePhysics) then
         s.gatePhysics:setCollidable(true);
@@ -712,5 +939,9 @@ EmmaFightLevel42["update"] = function(dt)
         updateFight(dt);
     elseif ("fell" == s.phase) then
         updateFell(dt);
+    elseif ("lessonWaiting" == s.phase) then
+        updateLessonWaiting(dt);
+    elseif ("leaving" ~= s.phase) then
+        updateLesson(dt);
     end
 end

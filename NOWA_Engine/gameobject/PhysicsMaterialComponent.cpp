@@ -4,6 +4,7 @@
 #include "LuaScriptComponent.h"
 #include "PhysicsActiveComponent.h"
 #include "PhysicsComponent.h"
+#include "PhysicsRagDollComponentV2.h"
 #include "SimpleSoundComponent.h"
 #include "main/AppStateManager.h"
 #include "modules/LuaScriptApi.h"
@@ -1164,6 +1165,29 @@ namespace NOWA
         return Ogre::Math::Cos(Ogre::Degree(wallSlideAngle));
     }
 
+    // Friction of a rag bone on the floor, see disableWallFriction.
+    static const Ogre::Real ragdollFloorStaticFriction = 0.9f;
+    static const Ogre::Real ragdollFloorKineticFriction = 0.6f;
+
+    // Whether the body is a rag bone of a ragdoll that is driven by the physics (a dead player or enemy).
+    static bool isRagdollingBody(OgreNewt::Body* body)
+    {
+        if (nullptr == body)
+        {
+            return false;
+        }
+
+        // Pointer any_cast: null for an empty user data or another type (a destroyed body gets Any(nullptr)).
+        NOWA::PhysicsComponent* const* physicsComponent = OgreNewt::any_cast<NOWA::PhysicsComponent*>(&body->getUserData());
+        if (nullptr == physicsComponent || nullptr == *physicsComponent)
+        {
+            return false;
+        }
+
+        NOWA::PhysicsRagDollComponentV2* ragDollComponent = dynamic_cast<NOWA::PhysicsRagDollComponentV2*>(*physicsComponent);
+        return nullptr != ragDollComponent && true == ragDollComponent->isRagdolling();
+    }
+
     void disableWallFriction(const OgreNewt::ContactJoint& contactJoint, Ogre::Real maxUpComponent)
     {
         if (maxUpComponent > 1.0f)
@@ -1173,6 +1197,12 @@ namespace NOWA
         }
 
         OgreNewt::ContactJoint& mutableJoint = const_cast<OgreNewt::ContactJoint&>(contactJoint);
+
+        // A ragdoll on the floor gets friction. The rag bones have the material of their game object, and Player | Platform has the friction
+        // 0 0 so the living player does not stick anywhere. Nothing slowed the dead player down: thrown away (the herd in Level42, the death
+        // knockback) he slid on and on, down every slope. With friction he is still swept away through the air, but brakes on the ground and
+        // stays lying there.
+        const bool ragdollContact = isRagdollingBody(mutableJoint.getBody0()) || isRagdollingBody(mutableJoint.getBody1());
 
         for (OgreNewt::Contact contact = mutableJoint.getFirstContact(); contact; contact = contact.getNext())
         {
@@ -1196,6 +1226,14 @@ namespace NOWA
             // ragdoll (Enemy | Platform) slid through half the level.
             if (upComponent > maxUpComponent || upComponent < 0.0f)
             {
+                // The normal may point down, depending on which of the two bodies is the rag bone.
+                if (true == ragdollContact && Ogre::Math::Abs(upComponent) > maxUpComponent)
+                {
+                    contact.setFriction0Enabled(true);
+                    contact.setFriction1Enabled(true);
+                    contact.setFrictionCoef(ragdollFloorStaticFriction, ragdollFloorKineticFriction, 0);
+                    contact.setFrictionCoef(ragdollFloorStaticFriction, ragdollFloorKineticFriction, 1);
+                }
                 continue;
             }
 

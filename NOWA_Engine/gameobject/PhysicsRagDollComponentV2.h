@@ -128,6 +128,16 @@ namespace NOWA
         Ogre::String getState(void) const;
 
         /**
+         * @brief		Gets whether the bodies are rag bones driven by the physics (state 'Ragdolling' or 'PartialRagdolling').
+         * @note		No string, cheap enough for contact callbacks on the Newton threads.
+         * @return		true while rag dolling.
+         */
+        bool isRagdolling(void) const
+        {
+            return PhysicsRagDollComponentV2::RAGDOLLING == this->rdState || PhysicsRagDollComponentV2::PARTIAL_RAGDOLLING == this->rdState;
+        }
+
+        /**
          *  Just For now return NULL
          */
         virtual OgreNewt::Body* getBody(void) const override;

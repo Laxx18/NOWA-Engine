@@ -3,7 +3,8 @@ module("ElderSavepointLevel42", package.seeall);
 
 require("init");
 
--- The elder (Villager1.mesh, like in Level4, Level17 and Level40) builds a save point right of the wooden wall SM_PROP_wall_wood_0. Put this
+-- The elder (Villager1.mesh, like in Level4, Level17 and Level40) builds a save point right of the wooden wall SM_PROP_wall_wood_0. The
+-- sphere and the elder are placed by the real save point (arrangeAroundSavepoint), so only the save point is moved in the editor. Put this
 -- script on the elder game object (Name SavepointElder, category Fellow, SpeechBubbleComponent, AnimationComponentV2). Next to him:
 --   ELDER_SAVEPOINT.buildName:     the sphere that grows (uv_sphere.mesh, datablock HollowSphere, MeshConstructionComponent, axis Y). The
 --                                  component starts building in its connect, this script holds it at 0 until the player comes.
@@ -22,8 +23,10 @@ local FLY_OUT_ACCELERATION = Vector3(4.0, 6.0, -2.0);
 
 local TURN_SPEED = 6.0;
 local KEEP_FACING_VIEWER = 0.35;
--- While building he stands turned sideways, his face to the sphere (+x).
-local BUILD_DIRECTION = Vector3(1, 0, 0);
+-- While building he stands turned sideways, his face to the sphere (set in arrangeAroundSavepoint).
+local buildDirection = Vector3(-1, 0, 0);
+-- x of the real save point: everything is placed by it and the player is stopped by it.
+local savepointX = nil;
 
 local ANIM_IDLE = "idle-01";
 local ANIM_TALK = { "talk-01", "talk-02" };
@@ -50,6 +53,7 @@ local speechDone = false;
 local thoughtSaid = false;
 local startPosition = nil;
 local startOrientation = nil;
+local buildStartPosition = nil;
 local flyVelocity = Vector3(0, 0, 0);
 local movementLocked = false;
 
@@ -152,9 +156,40 @@ local function faceTowardsPlayer(dt)
     face(Vector3(side, 0, KEEP_FACING_VIEWER), dt);
 end
 
+-- The player came through the wooden wall: triggerDistance m before the save point (so he sees the sphere and the elder).
 local function isPlayerThere()
     local position = player:getPosition();
-    return position.x >= ELDER_SAVEPOINT.triggerX and position.y <= ELDER_SAVEPOINT.triggerMaxY;
+    return nil ~= savepointX and position.x >= savepointX - ELDER_SAVEPOINT.triggerDistance and position.y <= ELDER_SAVEPOINT.triggerMaxY;
+end
+
+-- Everything by the real save point, wherever it was moved to in the editor: the sphere grows exactly where the save point appears
+-- afterwards, the elder stands elderOffsetX m right of it on the ground (ray down) and faces it. Once in connect, nothing of it has
+-- physics, so setPosition is fine. The editor positions come back in disconnect (startPosition).
+local function arrangeAroundSavepoint()
+    if (nil == savepoint) then
+        do return end;
+    end
+    local savepointPosition = savepoint:getPosition();
+    savepointX = savepointPosition.x;
+    if (nil ~= buildSphere) then
+        buildSphere:getSceneNode():setPosition(savepointPosition);
+    end
+    local elderPosition = elder:getPosition();
+    local elderX = savepointPosition.x + ELDER_SAVEPOINT.elderOffsetX;
+    local elderY = elderPosition.y;
+    if (nil ~= playerController) then
+        local rayTop = savepointPosition.y + 5.0;
+        local contactData = playerController:getPhysicsComponent():getContactOnLine(Vector3(elderX, rayTop, elderPosition.z), Vector3(elderX, savepointPosition.y - 10.0, elderPosition.z), "Platform+Default");
+        if (nil ~= contactData:getHitGameObject()) then
+            elderY = rayTop - contactData:getHeight();
+        end
+    end
+    elder:getSceneNode():setPosition(Vector3(elderX, elderY, elderPosition.z));
+    local side = 1.0;
+    if (savepointPosition.x < elderX) then
+        side = -1.0;
+    end
+    buildDirection = Vector3(side, 0, 0);
 end
 
 local function getBuildProgress()
@@ -191,13 +226,16 @@ ElderSavepointLevel42["connect"] = function(gameObject)
 
     buildSphere = controller:getGameObjectFromName(ELDER_SAVEPOINT.buildName);
     construction = nil;
+    buildStartPosition = nil;
     if (nil ~= buildSphere) then
         construction = buildSphere:getMeshConstructionComponent();
+        buildStartPosition = buildSphere:getPosition();
     end
     savepoint = controller:getGameObjectFromName(ELDER_SAVEPOINT.savepointName);
     if (nil == buildSphere or nil == construction or nil == savepoint) then
         log("[ElderSavepointLevel42] '" .. ELDER_SAVEPOINT.buildName .. "' with a MeshConstructionComponent or '" .. ELDER_SAVEPOINT.savepointName .. "' is missing.");
     end
+    savepointX = nil;
 
     -- He only builds, nobody talks to him meanwhile.
     setNpcAway(elder:getId(), true);
@@ -226,6 +264,7 @@ ElderSavepointLevel42["connect"] = function(gameObject)
         savepoint:setVisible(false);
     end
     lockSavepoint(true);
+    arrangeAroundSavepoint();
     playAnimation(buildClip, true);
     setPhase("start");
 end
@@ -249,10 +288,15 @@ ElderSavepointLevel42["disconnect"] = function()
     end
     if (nil ~= buildSphere) then
         buildSphere:setVisible(true);
+        if (nil ~= buildStartPosition) then
+            buildSphere:getSceneNode():setPosition(buildStartPosition);
+        end
     end
     if (nil ~= savepoint) then
         savepoint:setVisible(true);
     end
+    buildStartPosition = nil;
+    savepointX = nil;
     elderSpeechBubble = nil;
     elderAnimation = nil;
     playerController = nil;
@@ -281,7 +325,7 @@ ElderSavepointLevel42["update"] = function(dt)
     end
 
     if ("waiting" == phase) then
-        face(BUILD_DIRECTION, dt);
+        face(buildDirection, dt);
         if (true == isPlayerThere()) then
             lockPlayer(true);
             if (nil ~= construction) then
@@ -293,7 +337,7 @@ ElderSavepointLevel42["update"] = function(dt)
     end
 
     if ("building" == phase) then
-        face(BUILD_DIRECTION, dt);
+        face(buildDirection, dt);
         if (false == thoughtSaid and phaseTimer >= ELDER_SAVEPOINT.laxThoughtDelay) then
             thoughtSaid = true;
             if (nil ~= playerSay) then

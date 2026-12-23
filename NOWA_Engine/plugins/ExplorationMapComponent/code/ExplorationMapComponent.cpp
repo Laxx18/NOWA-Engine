@@ -295,6 +295,7 @@ namespace NOWA
         activated(new Variant(ExplorationMapComponent::AttrActivated(), true, this->attributes)),
         targetId(new Variant(ExplorationMapComponent::AttrTargetId(), static_cast<unsigned long>(0), this->attributes, true)),
         cellSize(new Variant(ExplorationMapComponent::AttrCellSize(), 10.0f, this->attributes)),
+        exploreSize(new Variant(ExplorationMapComponent::AttrExploreSize(), Ogre::Vector2::ZERO, this->attributes)),
         axis(new Variant(ExplorationMapComponent::AttrAxis(), std::vector<Ogre::String>{"X,Y", "X,Z"}, this->attributes)),
         miniMapPosition(new Variant(ExplorationMapComponent::AttrMiniMapPosition(), Ogre::Vector2(0.77f, 0.03f), this->attributes)),
         miniMapSize(new Variant(ExplorationMapComponent::AttrMiniMapSize(), Ogre::Vector2(0.2f, 0.24f), this->attributes)),
@@ -372,6 +373,9 @@ namespace NOWA
     {
         this->targetId->setDescription("The id of the game object that explores the map, e.g. the global player.");
         this->cellSize->setDescription("The size of one map cell in world units. A scene becomes a room of 'bounds size / cell size' cells.");
+        this->exploreSize->setDescription("Width and height of the window around the target in world units, in which cells are explored: every cell of the current room, "
+                                          "whose centre lies in the window. E.g. twice the cell size (20 20 at cell size 10) explores always the 2 x 2 cells nearest "
+                                          "to the target, also while jumping through a cell corner or a shaft. 0 0: only the cell the target stands in.");
         this->axis->setDescription("'X,Y' for a side view (Jump'n'Run), 'X,Z' for a top view (-Z is up on the map).");
         this->miniMapPosition->setDescription("Relative screen position of the mini map (top left corner).");
         this->miniMapSize->setDescription("Relative screen size of the mini map.");
@@ -478,6 +482,11 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "CellSize")
         {
             this->cellSize->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ExploreSize")
+        {
+            this->exploreSize->setValue(XMLConverter::getAttribVector2(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Axis")
@@ -650,10 +659,9 @@ namespace NOWA
         this->buildLayout();
         this->resolveAttributeMarkers();
 
-        // The cell the target starts in is explored right away.
-        int cellX = 0;
-        int cellY = 0;
-        this->exploreCurrentCell(cellX, cellY);
+        // The cells around the target are explored right away.
+        std::vector<std::pair<int, int>> newCells;
+        this->exploreCurrentCell(newCells);
 
         this->miniMapEnabled = this->showMiniMapOnStart->getBool();
         this->mapMode = MapMode::HIDDEN;
@@ -712,19 +720,26 @@ namespace NOWA
         {
             this->exploreTimer = EXPLORE_INTERVAL;
 
-            int cellX = 0;
-            int cellY = 0;
-            if (true == this->exploreCurrentCell(cellX, cellY) && MapMode::HIDDEN != this->mapMode)
+            std::vector<std::pair<int, int>> newCells;
+            if (true == this->exploreCurrentCell(newCells) && MapMode::HIDDEN != this->mapMode)
             {
                 // Attention: NOT enqueueAndWait. A blocking round trip waits for the running frame (several ms) and made the picture stutter,
                 // see GameObjectController::deleteGameObjectImmediately. Everything the render thread needs is prepared here and copied.
-                const CellDraw cellDraw = this->prepareCellDraw(static_cast<size_t>(this->currentSceneIndex), cellX, cellY, true);
+                std::vector<CellDraw> cellDraws;
+                cellDraws.reserve(newCells.size());
+                for (const std::pair<int, int>& cell : newCells)
+                {
+                    cellDraws.push_back(this->prepareCellDraw(static_cast<size_t>(this->currentSceneIndex), cell.first, cell.second, true));
+                }
                 const OverlayDraw overlayDraw = this->prepareOverlayDraw();
                 const Ogre::String completionCaption = this->getCompletionCaption();
 
-                NOWA::GraphicsModule::RenderCommand renderCommand = [this, cellDraw, overlayDraw, completionCaption]()
+                NOWA::GraphicsModule::RenderCommand renderCommand = [this, cellDraws, overlayDraw, completionCaption]()
                 {
-                    this->drawCell(cellDraw);
+                    for (const CellDraw& cellDraw : cellDraws)
+                    {
+                        this->drawCell(cellDraw);
+                    }
                     this->drawOverlays(overlayDraw);
                     this->setCompletionCaption(completionCaption);
                 };
@@ -1233,8 +1248,10 @@ namespace NOWA
         return true;
     }
 
-    bool ExplorationMapComponent::exploreCurrentCell(int& cellX, int& cellY)
+    bool ExplorationMapComponent::exploreCurrentCell(std::vector<std::pair<int, int>>& newCells)
     {
+        newCells.clear();
+
         Ogre::Vector2 cellSpace = Ogre::Vector2::ZERO;
         if (false == this->getTargetCellSpace(cellSpace))
         {
@@ -1242,13 +1259,40 @@ namespace NOWA
         }
 
         const MapScene& mapScene = this->mapScenes[static_cast<size_t>(this->currentSceneIndex)];
+        const int maxCellX = mapScene.cellX0 + mapScene.cellWidth - 1;
+        const int maxCellY = mapScene.cellY0 + mapScene.cellHeight - 1;
 
         // Clamped into the room: the target may stand a little outside the bounds, e.g. while leaving through an exit.
-        cellX = clampInt(static_cast<int>(std::floor(cellSpace.x)), mapScene.cellX0, mapScene.cellX0 + mapScene.cellWidth - 1);
-        cellY = clampInt(static_cast<int>(std::floor(cellSpace.y)), mapScene.cellY0, mapScene.cellY0 + mapScene.cellHeight - 1);
+        const int cellX = clampInt(static_cast<int>(std::floor(cellSpace.x)), mapScene.cellX0, maxCellX);
+        const int cellY = clampInt(static_cast<int>(std::floor(cellSpace.y)), mapScene.cellY0, maxCellY);
 
+        // Window around the target in cells. Cells map proportionally into the room (see toCellSpace), so the world size is scaled the same way.
+        const Ogre::Vector2 exploreSize = this->exploreSize->getVector2();
+        Ogre::Real halfX = 0.0f;
+        Ogre::Real halfY = 0.0f;
+        if (exploreSize.x > 0.0f && mapScene.worldSize.x > 0.0f)
+        {
+            halfX = 0.5f * exploreSize.x * static_cast<Ogre::Real>(mapScene.cellWidth) / mapScene.worldSize.x;
+        }
+        if (exploreSize.y > 0.0f && mapScene.worldSize.y > 0.0f)
+        {
+            halfY = 0.5f * exploreSize.y * static_cast<Ogre::Real>(mapScene.cellHeight) / mapScene.worldSize.y;
+        }
+
+        // A cell belongs to the window, if its centre (cell + 0.5) lies in it. The cell the target stands in always belongs to it.
+        int minX = clampInt(static_cast<int>(std::ceil(cellSpace.x - halfX - 0.5f)), mapScene.cellX0, maxCellX);
+        int maxX = clampInt(static_cast<int>(std::floor(cellSpace.x + halfX - 0.5f)), mapScene.cellX0, maxCellX);
+        int minY = clampInt(static_cast<int>(std::ceil(cellSpace.y - halfY - 0.5f)), mapScene.cellY0, maxCellY);
+        int maxY = clampInt(static_cast<int>(std::floor(cellSpace.y + halfY - 0.5f)), mapScene.cellY0, maxCellY);
+        minX = std::min(minX, cellX);
+        maxX = std::max(maxX, cellX);
+        minY = std::min(minY, cellY);
+        maxY = std::max(maxY, cellY);
+
+        // Without a window nothing can change, while the target stays in its cell.
         const std::pair<int, int> cell(cellX, cellY);
-        if (true == this->hasLastTargetCell && cell == this->lastTargetCell)
+        const bool withWindow = minX != maxX || minY != maxY;
+        if (false == withWindow && true == this->hasLastTargetCell && cell == this->lastTargetCell)
         {
             return false;
         }
@@ -1256,15 +1300,20 @@ namespace NOWA
         this->hasLastTargetCell = true;
 
         MiniMapModule* miniMapModule = AppStateManager::getSingletonPtr()->getMiniMapModule();
-        const int localX = cellX - mapScene.cellX0;
-        const int localY = cellY - mapScene.cellY0;
-        if (true == miniMapModule->getIsCellExplored(mapScene.sceneName, localX, localY))
+        for (int y = minY; y <= maxY; y++)
         {
-            return false;
+            for (int x = minX; x <= maxX; x++)
+            {
+                const int localX = x - mapScene.cellX0;
+                const int localY = y - mapScene.cellY0;
+                if (false == miniMapModule->getIsCellExplored(mapScene.sceneName, localX, localY))
+                {
+                    miniMapModule->setCellExplored(mapScene.sceneName, localX, localY);
+                    newCells.emplace_back(x, y);
+                }
+            }
         }
-
-        miniMapModule->setCellExplored(mapScene.sceneName, localX, localY);
-        return true;
+        return false == newCells.empty();
     }
 
     Ogre::Vector2 ExplorationMapComponent::toCellSpace(size_t sceneIndex, const Ogre::Vector3& worldPosition) const
@@ -2519,6 +2568,14 @@ namespace NOWA
             this->setCellSize(attribute->getReal());
             layoutChanged = true;
         }
+        else if (ExplorationMapComponent::AttrExploreSize() == attribute->getName())
+        {
+            Ogre::Vector2 size = attribute->getVector2();
+            size.x = std::max(size.x, 0.0f);
+            size.y = std::max(size.y, 0.0f);
+            this->exploreSize->setValue(size);
+            this->hasLastTargetCell = false;
+        }
         else if (ExplorationMapComponent::AttrAxis() == attribute->getName())
         {
             this->axis->setListSelectedValue(attribute->getListSelectedValue());
@@ -2686,6 +2743,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "CellSize"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->cellSize->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "8"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "ExploreSize"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->exploreSize->getVector2())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -3633,9 +3696,8 @@ namespace NOWA
         AppStateManager::getSingletonPtr()->getMiniMapModule()->clearExploration();
         this->hasLastTargetCell = false;
 
-        int cellX = 0;
-        int cellY = 0;
-        this->exploreCurrentCell(cellX, cellY);
+        std::vector<std::pair<int, int>> newCells;
+        this->exploreCurrentCell(newCells);
         this->rebuildView();
     }
 
@@ -3884,9 +3946,8 @@ namespace NOWA
         this->hasLastTargetCell = false;
         if (true == this->bConnected)
         {
-            int cellX = 0;
-            int cellY = 0;
-            this->exploreCurrentCell(cellX, cellY);
+            std::vector<std::pair<int, int>> newCells;
+            this->exploreCurrentCell(newCells);
         }
         this->rebuildView();
     }

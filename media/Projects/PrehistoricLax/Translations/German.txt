@@ -599,12 +599,10 @@ DE: Und mit Höchstgeschwindigkeit springe ich viel weiter!
 # == Lax
 EN: A black belt! Now I am surely as good as a real kung fu master!
 DE: Ein schwarzer Gürtel! Jetzt bin ich bestimmt so gut wie ein echter Kung-Fu-Meister!
-EN: With the second attack button I can do a mighty overhead blow now.
-DE: Mit dem zweiten Angriffsknopf kann ich jetzt einen mächtigen Hieb von oben machen.
-EN: It hits much harder and sends enemies flying much further.
-DE: Der trifft viel fester und lässt Gegner viel weiter fliegen.
-EN: But it takes longer than a normal punch. I better time it well.
-DE: Aber er dauert länger als ein normaler Schlag. Ich muss ihn gut abpassen.
+EN: Tap {ACTION} for the heavy kick: it throws enemies away, but my leg needs a while to recover.
+DE: {ACTION} kurz drücken für den Heavy Kick: Der schleudert Gegner weg, aber mein Bein braucht danach eine Weile.
+EN: {ATTACK_2} is the light kick: it stuns an enemy for a moment.
+DE: {ATTACK_2} ist der Light Kick: Der lähmt einen Gegner kurz.
 # == Lax
 EN: The yellow key! That big hairy fellow guarded it well.
 DE: Der gelbe Schlüssel! Der große haarige Kerl hat ihn gut bewacht.
@@ -2390,3 +2388,35 @@ EN: Emma... her eyes look so strange.
 DE: Emma... ihre Augen sehen so seltsam aus.
 EN: Someone has done something to her. I must not hurt her!
 DE: Jemand hat ihr etwas angetan. Ich darf ihr nicht wehtun!
+
+# ===== Level42: Emma's karate lesson and the kicks of the black belt (init.lua EMMA_FIGHT.lesson, KARATE) =====
+EN: Lax! Sorry... I was not myself. Let me make it up to you: a little karate lesson!
+DE: Lax! Tut mir leid... ich war nicht ich selbst. Lass es mich wiedergutmachen: eine kleine Karatestunde!
+EN: Cool!
+DE: Cool!
+EN: You're a natural! The heavy kick throws enemies away from you. But then your leg needs 20 seconds to recover.
+DE: Du bist ja ein Naturtalent! Der Heavy Kick schleudert Gegner von dir weg. Aber danach braucht dein Bein 20 Sekunden Erholung.
+EN: Easy!
+DE: Easy!
+EN: The light kick stuns an enemy for a moment, so it can't move and you can finish it off!
+DE: Der Light Kick lähmt einen Gegner kurz, sodass er sich nicht bewegt und du ihn fertigmachen kannst!
+EN: That was wrong!
+DE: Das war falsch!
+EN: Not like that!
+DE: Nicht so!
+EN: No, no, watch again!
+DE: Nein, nein, schau nochmal genau hin!
+EN: You have earned this: the black belt!
+DE: Den hast du dir verdient: der schwarze Gürtel!
+EN: And now I need dry clothes. See you, Lax!
+DE: Und jetzt brauche ich trockene Klamotten. Bis bald, Lax!
+EN: Heavy Kick
+DE: Heavy Kick
+EN: Heavy Kick ready
+DE: Heavy Kick bereit
+# The {TAGS} stay in both lines: the current button or key is put in after the translation.
+# == NoTTS
+EN: This is the heavy kick. Now you! Press {ACTION}!
+DE: Das ist der Heavy Kick. Jetzt du! Drücke {ACTION}!
+EN: And now the light kick. Press {ATTACK_2}!
+DE: Und jetzt zum Light Kick. Drücke {ATTACK_2}!

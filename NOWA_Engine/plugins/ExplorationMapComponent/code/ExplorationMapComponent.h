@@ -425,6 +425,10 @@ namespace NOWA
         {
             return "Cell Size";
         }
+        static const Ogre::String AttrExploreSize(void)
+        {
+            return "Explore Size";
+        }
         static const Ogre::String AttrAxis(void)
         {
             return "Axis";
@@ -635,9 +639,10 @@ namespace NOWA
         std::vector<MapMarker> getAllMarkers(void) const;
 
         /**
-         * @brief Explores the cell the target stands in. Returns true, if it was not explored before.
+         * @brief Explores the cell the target stands in and, with 'Explore Size', all cells of the room whose centre lies in the window around
+         *        the target. Returns true, if at least one of them was not explored before; newCells gets these cells (map grid).
          */
-        bool exploreCurrentCell(int& cellX, int& cellY);
+        bool exploreCurrentCell(std::vector<std::pair<int, int>>& newCells);
 
         bool getTargetCellSpace(Ogre::Vector2& cellSpace) const;
 
@@ -773,6 +778,7 @@ namespace NOWA
         Variant* activated;
         Variant* targetId;
         Variant* cellSize;
+        Variant* exploreSize;
         Variant* axis;
         Variant* miniMapPosition;
         Variant* miniMapSize;

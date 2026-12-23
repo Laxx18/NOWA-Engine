@@ -330,7 +330,8 @@ end
 -- so both share the energy of the enemies (enemyEnergies). Returns false, if the enemy is already dead (a corpse lying around).
 --   directionX:  +1 / -1, the direction of the blow (knockback direction)
 --   hitPosition: where it hit (particle, front armor)
-local function damageEnemy(enemyGameObject, directionX, hitPosition, hitDamageFactor, hitKnockbackFactor)
+--   pierceArmor: the blow goes through front, back and head armor (the heavy kick of the black belt), not through ENEMY_SHIELDED
+local function damageEnemy(enemyGameObject, directionX, hitPosition, hitDamageFactor, hitKnockbackFactor, pierceArmor)
     local enemyId = enemyGameObject:getId();
 
     -- With the difficulty applied, see getEnemyProfile in init.lua.
@@ -352,8 +353,9 @@ local function damageEnemy(enemyGameObject, directionX, hitPosition, hitDamageFa
     -- mammoth strikes back at once.
     -- ENEMY_SHIELDED (init.lua): the enemy is covered right now, e.g. a brachio head of Level35 still deep in its pit. Every blow is blocked.
     local shielded = nil ~= ENEMY_SHIELDED and true == ENEMY_SHIELDED[enemyId];
-    if (true == shielded or true == isBlockedByFrontArmor(enemyGameObject, profile, directionX, hitPosition) or true == isBlockedByHeadOnly(enemyGameObject, profile, hitPosition)
-        or true == isBlockedByBackArmor(enemyGameObject, profile, hitPosition)) then
+    local armored = true ~= pierceArmor and (true == isBlockedByFrontArmor(enemyGameObject, profile, directionX, hitPosition) or true == isBlockedByHeadOnly(enemyGameObject, profile, hitPosition)
+        or true == isBlockedByBackArmor(enemyGameObject, profile, hitPosition));
+    if (true == shielded or true == armored) then
         log("[PrehistoricLax Weapon] Blocked by the armor (front, back or head only) of " .. enemyGameObject:getName());
         local eventData = {};
         eventData["enemyId"] = enemyId;
@@ -694,7 +696,7 @@ WeaponStick["onThrownObjectHit"] = function(eventData)
 
     useEquippedWeapon();
     local hitPosition = eventData["hitPosition"] or enemyGameObject:getPosition();
-    damageEnemy(enemyGameObject, eventData["hitDirection"].x, hitPosition, eventData["damageFactor"] or 1.0, eventData["knockbackFactor"] or 1.0);
+    damageEnemy(enemyGameObject, eventData["hitDirection"].x, hitPosition, eventData["damageFactor"] or 1.0, eventData["knockbackFactor"] or 1.0, true == eventData["pierceArmor"]);
 end
 
 -- The kinematic contact of the club (this script's game object).

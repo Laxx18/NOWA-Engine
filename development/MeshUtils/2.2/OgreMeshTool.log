@@ -1,21 +1,55 @@
-21:19:14: MeshSerializer writing mesh data to stream ...
-21:19:14: File header written.
-21:19:14: Writing mesh data...
-21:19:14: Writing submesh...
-21:19:14: Submesh exported.
-21:19:14: Writing submesh...
-21:19:14: Submesh exported.
-21:19:14: Writing submesh...
-21:19:14: Submesh exported.
-21:19:14: Writing submesh...
-21:19:14: Submesh exported.
-21:19:14: Exporting LOD level thresholds....
-21:19:14: LOD level thresholds exported.
-21:19:14: Exporting bounds information....
-21:19:14: Bounds information exported.
-21:19:14: Exporting submesh name table...
-21:19:14: Submesh name table exported.
-21:19:14: Exporting hash for caches...
-21:19:14: Exporting hash for caches exported.
-21:19:14: Mesh data exported.
-21:19:14: MeshSerializer export successful.
+23:22:12: Exporting bones..
+23:22:12: Bones exported.
+23:22:12: Exporting animations, count=26
+23:22:12: Exporting animation: Bite
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Bite_Low
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Damage_A
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Damage_B
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Die
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Fall
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Get_Up
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Idle
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Jump_Up
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Land
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Look_Back
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Look_Side
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Roar
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Run
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Run_Turn_Left
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Run_Turn_Right
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Stomp
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Tail
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Turn_Left
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Turn_Right
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Walk
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Walk_InPlace
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Walk_Turn_Left
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Walk_Turn_Left_InPlace
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Walk_Turn_Right
+23:22:12: Animation exported.
+23:22:12: Exporting animation: Walk_Turn_Right_InPlace
+23:22:12: Animation exported.

@@ -15,14 +15,20 @@ require("init");
 --   - calls (dino2.wav) now and then, the animal TREX_CHASE.herdSoundName plays the herd sound (herdMoving.wav, loop)
 --   - breaks what it passes (TREX_CHASE.breakableTagNames with a PhysicsCrumbleComponent, e.g. the posts)
 --   - Runs a bit slower than Lax (TREX_CHASE.herdSpeedFactor), its yaw is held every frame (the slope turned it like the
---     T-Rex before), and left of herdExitX (before the ice slide) or far behind Lax (despawnBehind) it turns off into the forest (-z) and
+--     T-Rex before), and left of herdExitX (before the ice slide) or off the screen behind Lax it turns off into the forest (-z) and
 --     is hidden behind herdLeaveZ, then it counts TRexChaseState.herdAlive down
 --   - The herd never runs in the lane of Lax (TREX_CHASE.herdLanesZ, the axis is released, the lane is held
 --     by velocity), only the T-Rex hurts him. The herd is a bit faster than Lax and passes him in its lanes. Gone far behind Lax it comes
---     again from the right (herdSpawnMin..herdSpawnMax m right of Lax), as long as the T-Rex is not leaving: the herd runs on and on and
+--     again from the right (just off the screen, + 0..herdSpawnSpread m), as long as the T-Rex is not leaving: the herd runs on and on and
 --     jumps over every log (the logs have copies in every lane) and over the shelter where Lax hides.
---     Lax does not hide (TRexChaseState.overrun): all animals turn into his lane and run him over.
---     Lax stands still too long (TRexChaseState.stall): the same, until he runs again, then back into the own lanes.
+--     A respawned animal waits 0..herdStreamDelayMax s hidden before it comes, so the herd is a steady stream (animals come and go) and
+--     not one wave after the other. It goes and comes only off the screen: a lane further back shows more of the level (perspective),
+--     see getViewHalfWidth.
+--     Lax runs past the hiding place (TRexChaseState.overrun) or on to the right against the herd (TRexChaseState.wrongWay): the deadly
+--     chase. All animals turn into his lane, every animal that ran past him comes again at once right of him in his lane, and a hit is
+--     deadly (TREX_CHASE.deadlyStrengthFactor). They only turn off at deadlyExitX, while he is alive.
+--     Lax stands still too long (TRexChaseState.stall): single animals (stallLaneShare of them) turn into his lane and hurt him, also under
+--     a log pile, until he runs again.
 --
 -- Needs: PhysicsActiveComponent (Category Herd, TagName Parasaurolophus, ConstraintAxis 0 0 1, ConstraintDirection 0 1 0),
 -- AnimationComponentV2, SimpleSoundComponent "Call" (dino2.wav) and on the one animal "Herd" (herdMoving.wav, Loop).
@@ -58,6 +64,15 @@ local leaving = false;
 local leaveTimer = 0;
 -- Its lane (z), see TREX_CHASE.herdLanesZ.
 local laneZ = -12;
+-- Hidden until the next start of the stream (waitTimer s).
+local waiting = false;
+local waitTimer = 0;
+-- Lax stands still: this animal is one of the few that run into his lane (rolled once when the stall starts, and on every respawn).
+local stallChosen = false;
+local lastStall = false;
+-- Dust at the feet (ParticleFxComponent "Dust", template HerdDustTrail), only while it runs on the ground. Optional.
+local dust = nil;
+local dustOn = false;
 
 HerdParasaurolophus = {}
 
@@ -103,6 +118,15 @@ local function registerAnimations()
     registerClip(available, AnimationBlender.ANIM_RUN, { "Run_InPlace", "Run" });
     registerClip(available, AnimationBlender.ANIM_JUMP_START, { "Jump_Up" });
     registerClip(available, AnimationBlender.ANIM_JUMP_END, { "Land" });
+end
+
+-- Switched only on a change, setActivated starts or stops the particle system.
+local function setDust(on)
+    if (nil == dust or on == dustOn) then
+        do return end;
+    end
+    dustOn = on;
+    dust:setActivated(on);
 end
 
 local function randomRange(minimum, maximum)
@@ -154,11 +178,42 @@ local function castRay(from, to, categories)
     return contactData:getHitGameObject(), contactData:getHeight();
 end
 
+-- Half of the visible width in m at the depth z, around Lax. The camera looks along -z from herdViewDistance in front of the lane of Lax,
+-- there herdViewHalfWidth m are seen to each side. A lane further back shows proportionally more: at z -18.5 about twice as much, an
+-- animal there vanished in the middle of the picture.
+local function getViewHalfWidth(z)
+    local depth = config.herdViewDistance + (player:getPosition().z - z);
+    if (depth < 1.0) then
+        depth = 1.0;
+    end
+    return config.herdViewHalfWidth * depth / config.herdViewDistance;
+end
+
+-- How far left or right of Lax an animal at the depth z is off the screen.
+local function getOffScreenDistance(z)
+    return getViewHalfWidth(z) + config.herdOffScreenMargin;
+end
+
+-- Lax ran past the hiding place (overrun) or the wrong way (wrongWay), and lives: the herd runs him down, its hit is deadly.
+local function isDeadlyChase()
+    return true ~= TRexChaseState.playerDead and (true == TRexChaseState.overrun or true == TRexChaseState.wrongWay);
+end
+
 -- Again from the right, off the screen, in a random lane, on the ground. Once (not per frame), so setPosition is fine here.
-local function respawn()
+-- The deadly chase: closer and right in his lane.
+local function spawnNow()
     local playerPosition = player:getPosition();
-    local x = math.min(playerPosition.x + randomRange(config.herdSpawnMin, config.herdSpawnMax), config.herdSpawnMaxX);
-    laneZ = chooseLane(nil);
+    local x = 0;
+    if (true == isDeadlyChase()) then
+        laneZ = playerPosition.z;
+        x = math.min(playerPosition.x + getOffScreenDistance(laneZ) + randomRange(0, config.deadlySpawnSpread), config.deadlySpawnMaxX);
+    else
+        laneZ = chooseLane(nil);
+        x = math.min(playerPosition.x + getOffScreenDistance(laneZ) + randomRange(0, config.herdSpawnSpread), config.herdSpawnMaxX);
+    end
+    stallChosen = math.random() < config.stallLaneShare;
+    waiting = false;
+    waitTimer = 0;
     local rayTop = playerPosition.y + 30.0;
     local hitGameObject, height = castRay(Vector3(x, rayTop, laneZ), Vector3(x, playerPosition.y - 30.0, laneZ), "Platform+Default");
     local y = playerPosition.y + 2.0;
@@ -180,6 +235,25 @@ local function respawn()
     blendAnimation(AnimationBlender.ANIM_RUN, true, 0.2);
 end
 
+-- Out of the picture: hidden for a random time, then again from the right (spawnNow). So the animals come one by one. The deadly chase
+-- spawns at once. Attention: the body stays in the world and only stands still meanwhile (see the waiting branch in update).
+-- setActivated(false/true) takes it out of the world and adds it again (each a Sync of the physics), after that no animal came again.
+local function respawn()
+    if (true == isDeadlyChase() or config.herdStreamDelayMax <= 0) then
+        spawnNow();
+        do return end;
+    end
+    waiting = true;
+    waitTimer = randomRange(0, config.herdStreamDelayMax);
+    leaving = false;
+    jumping = false;
+    targetMiddleX = nil;
+    TRexChaseState.herdX[animalId] = nil;
+    setDust(false);
+    animal:setVisible(false);
+    physicsComponent:setVelocity(Vector3(0, physicsComponent:getVelocity().y, 0));
+end
+
 local function retire()
     -- While the herd keeps coming, the animal is not taken away but comes again from the right.
     if (true == isSpawning()) then
@@ -193,6 +267,7 @@ local function retire()
     if (true == hasHerdSound) then
         setSound("Herd", false);
     end
+    setDust(false);
     animal:setVisible(false);
     physicsComponent:setVelocity(Vector3(0, 0, 0));
     physicsComponent:setActivated(false);
@@ -296,20 +371,27 @@ local function updateJump(position, speed, dt)
 end
 
 -- Hurts Lax as a scripted blow (BossStrikeEvent), see TRexChase.lua.
--- Standing still too long (TRexChaseState.stall) a log pile does not protect him.
+-- Standing still too long (TRexChaseState.stall) a log pile does not protect him, running the wrong way (TRexChaseState.wrongWay) nothing.
+-- The deadly chase (overrun or wrongWay): the hit is deadly and reaches higher (no jumping over it).
 local function updateHit(position)
     if (true == TRexChaseState.playerDead) then
         do return end;
     end
-    if (true == TRexChaseState.playerHidden and true ~= TRexChaseState.stall) then
+    if (true == TRexChaseState.playerHidden and true ~= TRexChaseState.stall and true ~= TRexChaseState.wrongWay) then
         do return end;
     end
+    local reachY = config.herdReachY;
+    local strengthFactor = 1.0;
+    if (true == isDeadlyChase()) then
+        reachY = config.deadlyReachY;
+        strengthFactor = config.deadlyStrengthFactor;
+    end
     local delta = player:getPosition() - position;
-    if (math.abs(delta.x) <= config.herdReachX and delta.y >= -1.0 and delta.y <= config.herdReachY and math.abs(delta.z) <= config.herdReachZ) then
+    if (math.abs(delta.x) <= config.herdReachX and delta.y >= -1.0 and delta.y <= reachY and math.abs(delta.z) <= config.herdReachZ) then
         local eventData = {};
         eventData["enemyId"] = animalId;
         eventData["sourcePosition"] = position;
-        eventData["strengthFactor"] = 1.0;
+        eventData["strengthFactor"] = strengthFactor;
         eventData["knockbackHorizontal"] = profile.playerKnockbackHorizontal;
         eventData["knockbackUp"] = profile.playerKnockbackUp;
         eventData["onlyGrounded"] = false;
@@ -387,6 +469,15 @@ HerdParasaurolophus["connect"] = function(gameObject)
     landTimer = 0;
     leaving = false;
     leaveTimer = 0;
+    waiting = false;
+    waitTimer = 0;
+    stallChosen = false;
+    lastStall = false;
+    dust = animal:getParticleFxComponentFromName("Dust");
+    dustOn = false;
+    if (nil ~= dust) then
+        dust:setActivated(false);
+    end
 
     registerAnimations();
     blendAnimation(AnimationBlender.ANIM_IDLE_1, true, 0.1);
@@ -399,6 +490,8 @@ HerdParasaurolophus["disconnect"] = function()
     if (nil ~= animal and true == hasHerdSound) then
         setSound("Herd", false);
     end
+    setDust(false);
+    dust = nil;
     animal = nil;
     animalId = nil;
     physicsComponent = nil;
@@ -428,30 +521,63 @@ HerdParasaurolophus["update"] = function(dt)
         start();
     end
 
+    -- Hidden between two runs of the stream.
+    if (true == waiting) then
+        if (false == isSpawning()) then
+            waiting = false;
+            alive = false;
+            TRexChaseState.herdAlive = (TRexChaseState.herdAlive or 1) - 1;
+            if (true == hasHerdSound) then
+                setSound("Herd", false);
+            end
+            physicsComponent:setVelocity(Vector3(0, 0, 0));
+            physicsComponent:setActivated(false);
+            do return end;
+        end
+        -- Hidden it stands still where it went off the screen (Herd does not collide with Lax, the obstacles or the herd).
+        local waitVelocity = physicsComponent:getVelocity();
+        physicsComponent:setVelocity(Vector3(0, waitVelocity.y, 0));
+        waitTimer = waitTimer - dt;
+        if (waitTimer <= 0 or true == isDeadlyChase()) then
+            spawnNow();
+        end
+        do return end;
+    end
+
+    -- Lax just started to stand still: only some animals run into his lane.
+    local stall = (true == TRexChaseState.stall);
+    if (true == stall and false == lastStall) then
+        stallChosen = math.random() < config.stallLaneShare;
+    end
+    lastStall = stall;
+
     local position = physicsComponent:getPosition();
     local playerX = player:getPosition().x;
-    -- Lax ran past the hiding place (TRexChaseState.overrun, TRexChase.lua): faster.
-    local overrun = (true == TRexChaseState.overrun);
+    -- The deadly chase: faster, turns off only at deadlyExitX.
+    local deadly = isDeadlyChase();
     local speed = (TRexChaseState.speed or 0) * config.herdSpeedFactor * speedFactor;
-    if (true == overrun) then
+    local exitX = config.herdExitX;
+    if (true == deadly) then
         speed = speed * config.overrunSpeedFactor;
+        exitX = config.deadlyExitX;
     end
     local velocity = physicsComponent:getVelocity();
 
-    -- Before the ice slide (herdExitX) or far behind Lax it turns off into the forest (-z) in herdTurnTime and is gone
+    -- Before the ice slide (exitX) or far behind Lax it turns off into the forest (-z) in herdTurnTime and is gone
     -- behind herdLeaveZ.
-    -- Far behind Lax (off the screen) while the herd keeps coming: again from the right.
-    if (false == leaving and position.x < playerX - config.despawnBehind and position.x >= config.herdExitX and true == isSpawning()) then
+    -- Behind Lax off the screen (in its depth) while the herd keeps coming: again from the right.
+    local offScreenDistance = getOffScreenDistance(position.z);
+    if (false == leaving and position.x < playerX - offScreenDistance and position.x >= exitX and true == isSpawning()) then
         respawn();
         do return end;
     end
     -- The T-Rex is gone: an animal still off the screen right of Lax never comes. Before, the whole rest of the herd ran past him first,
     -- and his relief line (TRexChase.lua waits for the herd) came much too late.
-    if (false == leaving and false == isSpawning() and position.x > playerX + config.herdCatchUpX) then
+    if (false == leaving and false == isSpawning() and position.x > playerX + offScreenDistance) then
         retire();
         do return end;
     end
-    if (false == leaving and (position.x < config.herdExitX or position.x < playerX - config.despawnBehind)) then
+    if (false == leaving and (position.x < exitX or position.x < playerX - offScreenDistance)) then
         leaving = true;
         leaveTimer = 0;
         jumping = false;
@@ -467,6 +593,7 @@ HerdParasaurolophus["update"] = function(dt)
         local directionZ = -math.sin(angle);
         physicsComponent:setVelocity(Vector3(directionX * speed, velocity.y, directionZ * speed));
         faceDirection(directionX, directionZ);
+        setDust(true);
         updateHit(position);
         if (position.z < config.herdLeaveZ or leaveTimer > config.herdLeaveMaxTime) then
             retire();
@@ -477,16 +604,20 @@ HerdParasaurolophus["update"] = function(dt)
     -- The herd may pass Lax (in its own lanes), it is a bit faster than him (herdSpeedFactor) and comes again and again.
     local playerPosition = player:getPosition();
 
-    -- Its lane; overrun or Lax stands still (TRexChaseState.stall): the lane of Lax.
+    -- Its lane; the deadly chase, or Lax stands still and it is one of the chosen (stallChosen): the lane of Lax.
     local targetZ = laneZ;
-    if (true == overrun or true == TRexChaseState.stall) then
+    if (true == deadly or (true == stall and true == stallChosen)) then
         targetZ = playerPosition.z;
     end
-    local velocityZ = clampValue((targetZ - position.z) * config.herdLaneGain, -config.herdLaneMaxSpeed, config.herdLaneMaxSpeed);
+    local laneMaxSpeed = config.herdLaneMaxSpeed;
+    if (true == deadly) then
+        laneMaxSpeed = config.deadlyLaneMaxSpeed;
+    end
+    local velocityZ = clampValue((targetZ - position.z) * config.herdLaneGain, -laneMaxSpeed, laneMaxSpeed);
 
-    -- Off the screen behind Lax (more than herdCatchUpX right of him) it runs herdCatchUpFactor faster: only a bit faster than Lax it
+    -- Off the screen behind Lax (right of him, in its depth) it runs herdCatchUpFactor faster: only a bit faster than Lax it
     -- needed far too long until it came into the picture, the next animals came very late.
-    if (position.x > playerPosition.x + config.herdCatchUpX and false == jumping) then
+    if (position.x > playerPosition.x + offScreenDistance and false == jumping) then
         speed = speed * config.herdCatchUpFactor;
     end
 
@@ -498,6 +629,8 @@ HerdParasaurolophus["update"] = function(dt)
     updateJump(position, speed, dt);
     updateHit(position);
     updateBreak(position);
+    -- No dust in the air over an obstacle.
+    setDust(false == jumping);
 
     callTimer = callTimer - dt;
     if (callTimer <= 0) then

@@ -1270,9 +1270,33 @@ TREX_CHASE =
     biteEndX = 150,
     -- Lax stands still stallTime s (slower than stallSpeed m/s on x, ducked too): the herd runs into his lane and hurts him, hidden
     -- under a log pile too. He runs again for stallReleaseTime s: the herd goes back into its lanes. Not while the T-Rex falls back to the tree.
-    stallTime = 5.0,
+    -- Only stallLaneShare of the animals (rolled per animal) turn into his lane, single ones run at him.
+    stallTime = 4.0,
     stallSpeed = 1.0,
     stallReleaseTime = 0.6,
+    stallLaneShare = 0.4,
+    -- Lax ducked eatTime s in a row during the chase (not at the tree, there hiding is the plan): the T-Rex eats him. Warning (Roar clip +
+    -- Call, eatWarnTime s), lunge into his lane (biteLungeTime, it follows him), then he is gone (killPlayerSwallowed in PrehistoricLax.lua:
+    -- hidden, no ragdoll, no blood) and the death goes on as usual. Can he not be eaten right now (lucky star), the next try comes after
+    -- eatRetryTime s.
+    -- eatClip: the clip of TRex.mesh for it, a bite low to the ground; as long as the mesh does not have it, the normal "Bite".
+    eatTime = 10.0,
+    eatWarnTime = 0.6,
+    eatRetryTime = 1.0,
+    eatClip = "Bite_Low",
+    -- The clip of the T-Rex by its speed on x: below trexIdleSpeed m/s Idle (standing, turning), below trexWalkSpeed Walk, else Run.
+    trexIdleSpeed = 1.0,
+    trexWalkSpeed = 4.5,
+    -- Dust of the stampede (TRexChase.lua). dustCloudName: game object with the FogCloudComponent (brown puffs, stirred by Category Herd);
+    -- it fades in to dustCloudDensity in dustCloudFadeInTime s while animals run in their lanes and out in dustCloudFadeOutTime s after
+    -- the last one. Its box follows Lax: centre dustCloudOffsetY m above him, in the depth dustCloudZ (middle of the herd lanes).
+    -- The dust at the feet is the ParticleFxComponent "Dust" of every animal and of the T-Rex (template HerdDustTrail).
+    dustCloudName = "HerdDust_Level42",
+    dustCloudDensity = 0.18,
+    dustCloudFadeInTime = 1.5,
+    dustCloudFadeOutTime = 3.0,
+    dustCloudOffsetY = 2.5,
+    dustCloudZ = -14.0,
     trexDropBackFactor = 0.6,
     treeHiddenTime = 1.0,
     treeWaitMax = 6.0,
@@ -1304,13 +1328,12 @@ TREX_CHASE =
     -- The animal with the herd sound (herdMoving.wav, loop) is this one.
     herdSoundName = "Parasaurolophus_6",
     -- The herd runs herdSpeedFactor * the chase speed (it overtook Lax), its yaw is held with herdTurnStrength. Left of
-    -- herdExitX (before the ice slide) or despawnBehind m behind Lax it turns off into the forest (-z) in herdTurnTime s and is hidden
+    -- herdExitX (before the ice slide) or off the screen behind Lax it turns off into the forest (-z) in herdTurnTime s and is hidden
     -- behind herdLeaveZ (at the latest after herdLeaveMaxTime s).
     -- Faster than Lax again, the herd passes him in its own lanes.
     herdSpeedFactor = 1.15,
     herdTurnStrength = 4.0,
-    despawnBehind = 16,
-    herdExitX = 40,
+    herdExitX = 60,
     herdTurnTime = 1.0,
     herdLeaveZ = -26,
     herdLeaveMaxTime = 5.0,
@@ -1320,11 +1343,17 @@ TREX_CHASE =
     herdLanesZ = { -9.5, -12, -15.5, -18.5 },
     herdLaneGain = 3.0,
     herdLaneMaxSpeed = 6.0,
-    -- An animal despawnBehind m behind Lax comes again herdSpawnMin..herdSpawnMax m right of him (at most x herdSpawnMaxX), until the
-    -- T-Rex leaves. Off the screen right of Lax (more than herdCatchUpX) it runs herdCatchUpFactor faster, so the next animals come soon.
-    herdSpawnMin = 16,
-    herdSpawnMax = 28,
-    herdCatchUpX = 14,
+    -- The picture: herdViewHalfWidth m to each side of Lax in his lane (GameCamera Fovy 65, 16:9), the camera herdViewDistance m in front of
+    -- his lane (OffsetPosition z of CameraBehaviorFollow2DComponent). A lane further back shows proportionally more (z -18.5 about twice
+    -- as much). Off the screen = that half width + herdOffScreenMargin, in the depth of the animal.
+    herdViewHalfWidth = 12.5,
+    herdViewDistance = 11.0,
+    herdOffScreenMargin = 3.0,
+    -- An animal off the screen left of Lax waits hidden 0..herdStreamDelayMax s and comes again off the screen right of him
+    -- (+ 0..herdSpawnSpread m, at most x herdSpawnMaxX), until the T-Rex leaves. So the herd is a steady stream, about all 12 animals around
+    -- Lax, coming and going, not one wave after the other. Off the screen right of Lax it runs herdCatchUpFactor faster.
+    herdStreamDelayMax = 2.5,
+    herdSpawnSpread = 6.0,
     herdCatchUpFactor = 1.8,
     herdSpawnMaxX = 545,
 
@@ -1366,17 +1395,32 @@ TREX_CHASE =
     -- 6. No items during the chase (no lucky star, no bomb). From the trigger on 'Use' on an item only gets one of these
     -- lines, a lucky star that still runs is taken away (cancelLuckyStar in PrehistoricLax.lua). Free again when the scene is over.
     itemLockLines = { "I'm way too nervous to dig through my pockets now!", "No time to rummage for items!" },
-    -- 7. Lax runs past the hiding place to the left (x of Lax < overrunX, not hidden): the herd gets faster by overrunSpeedFactor and runs
-    -- him over. It still turns off at herdExitX, the ice slide can not be climbed anymore (no jumps uphill on slippery slopes).
-    overrunX = 73,
-    overrunSpeedFactor = 1.6
+    -- 7. Lax runs past the hiding place to the left (x of Lax < overrunX, 1 m left of the log pile, not hidden): the deadly chase (see 9.),
+    -- the herd gets faster by overrunSpeedFactor and runs him over.
+    overrunX = 75,
+    overrunSpeedFactor = 1.6,
+    -- 8. Lax runs on to the right after the trigger, against the herd (x of Lax > triggerX + wrongWayDistance): he must never get through
+    -- (the elder and the save point are over there). The deadly chase (see 9.), hiding under a log pile does not help here.
+    wrongWayDistance = 15,
+    -- 9. The deadly chase (7. and 8.): the whole herd turns into his lane (at most deadlyLaneMaxSpeed m/s on z), every animal that ran past
+    -- him off the screen comes again at once off the screen right of him (+ 0..deadlySpawnSpread m, at most x deadlySpawnMaxX), right in his lane.
+    -- A hit is deadly (strength * deadlyStrengthFactor) and reaches deadlyReachY high, so jumping over an animal does not save him. The
+    -- animals only turn off at deadlyExitX (before the ice slide), while he lives. It stays until he dies, the next visit plays it again.
+    deadlyLaneMaxSpeed = 14.0,
+    deadlySpawnSpread = 3.0,
+    deadlySpawnMaxX = 560,
+    deadlyStrengthFactor = 1000,
+    deadlyReachY = 4.5,
+    deadlyExitX = 36
 };
 
 -- Level42, right of the wooden wall SM_PROP_wall_wood_0: the elder builds a save point (ElderSavepointLevel42.lua on the game object
 -- SavepointElder). He stands turned sideways to the sphere SavepointBuild_Level42 (MeshConstructionComponent, axis Y, buildTime seconds)
 -- and works on it with buildClips (the first one his mesh has). The real save point Savepoint_Level42 (beats with the music, see
 -- SavePoint.lua) is hidden and locked (SavepointLock) until the sphere is complete.
--- The first time the player reaches triggerX (below triggerMaxY):
+-- The sphere and the elder are placed by the real save point (wherever it stands in the editor): the sphere exactly there, the elder
+-- elderOffsetX m right of it on the ground.
+-- The first time the player comes triggerDistance m near the save point (below triggerMaxY), so after he went through the wooden wall:
 --   1. The player is locked and thinks laxThought (after laxThoughtDelay seconds).
 --   2. The sphere builds up from the bottom to the top in buildTime seconds, then the real save point takes its place.
 --   3. The elder turns to Lax and says elderLines, one after the other.
@@ -1387,7 +1431,8 @@ ELDER_SAVEPOINT =
     flag = "SavepointElder_Level42",
     savepointName = "Savepoint_Level42",
     buildName = "SavepointBuild_Level42",
-    triggerX = 538.5,
+    triggerDistance = 2.0,
+    elderOffsetX = 3.0,
     triggerMaxY = 32.0,
     buildTime = 30.0,
     buildClips = { "fixing", "cast-01", "spell-01" },
@@ -1463,7 +1508,95 @@ EMMA_FIGHT =
         "Ahh... what happened?",
         "Why am I swimming in my clothes?"
     },
-    itemLockLines = { "No time for items, Emma is after me!", "Not now, Emma is attacking me!" }
+    itemLockLines = { "No time for items, Emma is after me!", "Not now, Emma is attacking me!" },
+    -- 7. After the fade out (later the cutscene comes in there) Emma teaches Lax karate on Platform Block_63, see EmmaFightLevel42.lua.
+    --    Lax can only press keys meanwhile (KarateLesson.active: no walking, no map, no verbs, no punch). For each step Emma shows the
+    --    kick and says demoLine ({ACTION} etc. become the button of the current mapping, resolveButtonTags). The right key: Lax kicks too,
+    --    says laxLine, Emma explains (explainLine). Any other key: one of wrongLines and she shows it again.
+    --    Then the black belt (giveBlackBelt, ABILITY_BLACK_BELT = the lesson is done), Emma says goodbye, fade, she is gone, the gate opens.
+    --    Left in the middle of the lesson: the next time Lax comes to triggerX it starts again (the fight does not).
+    lesson =
+    {
+        emmaPosition = Vector3(634.0, 7.0, -7.0),
+        laxPosition = Vector3(631.8, 7.0, -7.0),
+        startDelay = 1.0,
+        introLine = "Lax! Sorry... I was not myself. Let me make it up to you: a little karate lesson!",
+        demoTime = 1.3,
+        laxLineDelay = 0.9,
+        steps =
+        {
+            {
+                kind = "heavy",
+                action = "ACTION",
+                demoLine = "This is the heavy kick. Now you! Press {ACTION}!",
+                laxLine = "Cool!",
+                explainLine = "You're a natural! The heavy kick throws enemies away from you. But then your leg needs 20 seconds to recover."
+            },
+            {
+                kind = "light",
+                action = "ATTACK_2",
+                demoLine = "And now the light kick. Press {ATTACK_2}!",
+                laxLine = "Easy!",
+                explainLine = "The light kick stuns an enemy for a moment, so it can't move and you can finish it off!"
+            }
+        },
+        wrongLines = { "That was wrong!", "Not like that!", "No, no, watch again!" },
+        beltLine = "You have earned this: the black belt!",
+        goodbyeLine = "And now I need dry clothes. See you, Lax!",
+        goodbyeTime = 2.0
+    }
+};
+
+-- True while Emma's karate lesson runs (EmmaFightLevel42.lua): the player script lets only the kicks through. 'or', init.lua runs several
+-- times per scene start.
+KarateLesson = KarateLesson or { active = false };
+
+-- The karate of the black belt (PrehistoricLax.lua, Karate). The kicks are non looping overlays from overlayBone, the hit is checked once at
+-- hitStart (clip progress 0..1) for every enemy in front of Lax: up to 'reach' ahead (behindReach behind his middle) and reachVertical.
+--   heavyKick  the action key, tapped (shorter than tapTime, held longer it is the charged spin of the sword): damage fixed (the light one
+--              follows the strength like the punch, damageFactor), at least minDamageFactor times a punch. Throws far (knockbackFactor),
+--              goes through front / back / head armor (pierceArmor, not through ENEMY_SHIELDED). Then rechargeTime seconds until the next one,
+--              the bar barWindowName of the MainGameObject (global.scene) fills up meanwhile.
+--   lightKick  the second attack key: stuns stunTime seconds (bosses bossStunTime), then cooldown seconds until the next one.
+KARATE =
+{
+    beltResource = "BlackBeltItem",
+    overlayBone = "Boy 1 Pelvis",
+    tapTime = 0.3,
+    behindReach = 0.3,
+    kickTimeout = 2.5,
+    heavyKick =
+    {
+        animation = "ANIM_ATTACK_2",
+        speed = 1.0,
+        hitStart = 0.4,
+        damage = 50,
+        minDamageFactor = 2.5,
+        knockbackFactor = 2.5,
+        pierceArmor = true,
+        reach = 1.8,
+        reachVertical = 1.3,
+        rechargeTime = 20.0
+    },
+    lightKick =
+    {
+        animation = "ANIM_ATTACK_3",
+        speed = 1.2,
+        hitStart = 0.35,
+        damageFactor = 0.5,
+        knockbackFactor = 0.3,
+        stunTime = 1.5,
+        bossStunTime = 0.5,
+        reach = 1.6,
+        reachVertical = 1.2,
+        cooldown = 3.0
+    },
+    barWindowName = "KarateWindow",
+    barTextName = "KarateText",
+    barProgressName = "KarateProgress",
+    barCaption = "Heavy Kick",
+    barReadyCaption = "Heavy Kick ready",
+    barReadyShowTime = 1.5
 };
 
 -- What TRexChase.lua and HerdParasaurolophus.lua share. Attention: 'or', init.lua runs several times per scene start, see Session.
@@ -3948,6 +4081,8 @@ MONK =
     calmTime = 3.0,
     -- The resource of InventoryItemsPrehistoricLax.xml (sic, without the h), see takeEnergyItem in PrehistoricLax.lua.
     inventoryResource = "BuddaItem",
+    -- Seconds he has to stay ducked (and calm) before the meditation starts, then one heal every 'interval' seconds.
+    startTime = 5.0,
     interval = 1.0,
     heal = 1,
     healPerLevel = 20,
@@ -4236,9 +4371,8 @@ ITEM_PICKUP_SPEECHES =
     BlackBelt =
     {
         "A black belt! Now I am surely as good as a real kung fu master!",
-        "With the second attack button I can do a mighty overhead blow now.",
-        "It hits much harder and sends enemies flying much further.",
-        "But it takes longer than a normal punch. I better time it well."
+        "Tap {ACTION} for the heavy kick: it throws enemies away, but my leg needs a while to recover.",
+        "{ATTACK_2} is the light kick: it stuns an enemy for a moment."
     },
     YellowKey =
     {

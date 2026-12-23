@@ -1,0 +1,84 @@
+// ============================================================================
+// Dust kicked up by running animals (Level42 stampede: Parasaurolophus herd, T-Rex)
+//
+// HerdDustTrail -> a steady stream of brown puffs at the feet of a running animal. The puffs stay in the world where they were
+//                  emitted (no local space), so a trail stays behind the animal, grows, rises a bit and fades out.
+//
+// Usage: ParticleFxComponent on the animal, Repeat true, a long PlayTime, Activated false in the scene. The script switches it on while
+//        the animal runs on the ground and off while it jumps or waits hidden (HerdParasaurolophus.lua, TRexChase.lua). The T-Rex uses
+//        the same template with a bigger Scale.
+//
+// Uses the existing material Particle/Smoke_02 (p_smoke_brown_336x330.png, AlphaTransparent) from Particles.material.
+// All values are tuned for a scale of 1 unit == 1 meter.
+// ============================================================================
+
+particle_system HerdDustTrail
+{
+    material                Particle/Smoke_02
+    particle_width          0.9
+    particle_height         0.9
+    cull_each               false
+    quota                   70
+    billboard_type          point
+    billboard_rotation_type vertex
+    sorted                  true
+
+    // Flat box under the body. With direction 0 1 0 the width/height axes span the ground and depth is the (almost zero) vertical extent.
+    emitter Box
+    {
+        position            0 0.1 0
+        angle               70
+        emission_rate       28
+        time_to_live_min    1.2
+        time_to_live_max    2.0
+        direction           0 1 0
+        velocity_min        0.3
+        velocity_max        0.9
+        colour_range_start  0.62 0.52 0.38 0.45
+        colour_range_end    0.74 0.64 0.48 0.45
+        width               1.4
+        height              1.0
+        depth               0.05
+    }
+
+    // Fade in fast, then slowly out.
+    affector ColourInterpolator
+    {
+        time0       0.0
+        colour0     1 1 1 0
+        time1       0.12
+        colour1     1 1 1 1
+        time2       0.5
+        colour2     1 1 1 0.6
+        time3       1.0
+        colour3     1 1 1 0
+    }
+
+    // The puff grows while it hangs in the air.
+    affector Scaler
+    {
+        rate 1.1
+    }
+
+    affector Rotator
+    {
+        rotation_range_start        0
+        rotation_range_end          360
+        rotation_speed_range_start  -30
+        rotation_speed_range_end    30
+    }
+
+    // Rises a bit and drifts.
+    affector LinearForce
+    {
+        force_vector        0 0.25 0
+        force_application   add
+    }
+
+    affector DirectionRandomiser
+    {
+        randomness      0.6
+        scope           0.3
+        keep_velocity   true
+    }
+}
