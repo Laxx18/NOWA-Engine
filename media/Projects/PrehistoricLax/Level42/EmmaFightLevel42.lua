@@ -6,7 +6,7 @@ require("init");
 -- The hypnotized Emma in the pit right of the SlideUp stairs. Put this script on EmmaFight_Level42 (PrehistoricEmma.mesh, Category Enemy,
 -- TagName EmmaHypnotized, see EnemyProfiles.EmmaHypnotized). Needs on the game object: PhysicsRagDollComponentV2 (PrehistoricEmma.rag,
 -- state Inactive), AnimationComponentV2, AiNavChaseComponent2D (the scene has an OgreRecast navmesh over the arena blocks),
--- SpeechBubbleComponent, two FadeComponents (index 0 FadeOut, index 1 FadeIn) and the SimpleSoundComponents "Speech", "Hurt" (Argh.ogg),
+-- SpeechBubbleComponent, a FadeComponent (index 0, it fades out and in again, see fade) and the SimpleSoundComponents "Speech", "Hurt" (Argh.ogg),
 -- "Telegraph" (whoosh at the start of every blow, played by the player's script) and "Splash".
 -- The sequence, the texts and all values: see EMMA_FIGHT in init.lua.
 --
@@ -18,6 +18,8 @@ require("init");
 --   fight     she chases him and strikes, a hit pushes her away (push), every pauseInterval she stops (pause)
 --   fell      pushed into the pool: splash, she floats and comes to
 --   fadeOut   the screen goes dark, Emma and Lax stand on Platform Block_63, the screen comes back
+--   revelationPush / revelation  only the first time (LEVEL42_REVELATION in init.lua): in the dark the elder's revelation is pushed
+--             (BehindTheScenesLevel42State), the GameState waits paused. When it runs again, the screen comes back and the lesson starts.
 --   lesson*   her karate lesson (EMMA_FIGHT.lesson): she shows a kick, Lax has to press the right key, then the next kick, the black belt
 --             and her goodbye. Lax can only press keys meanwhile (KarateLesson.active).
 --   leaving   the screen goes dark, she is gone, the gate opens, the screen comes back
@@ -66,8 +68,10 @@ local function resetState()
     s.gatePhysics = nil;
     s.hurtSound = nil;
     s.splashSound = nil;
-    s.fadeOut = nil;
-    s.fadeIn = nil;
+    s.fade = nil;
+    s.onFadeDone = nil;
+    s.fadeClosureSet = false;
+    s.revelationShown = false;
     s.phase = "waiting";
     s.phaseTimer = 0;
     s.fightTimer = 0;
@@ -539,7 +543,7 @@ local function updateFell(dt)
             else
                 s.speechBubble:setActivated(false);
                 setPhase("fadeOut");
-                if (nil == s.fadeOut or nil == s.fadeIn) then
+                if (nil == s.fade) then
                     finishFight();
                     do return end;
                 end
@@ -561,20 +565,82 @@ local function emmaSaysWithButtons(text)
     emmaSays(resolveButtonTags(text, s.player:getInputDeviceComponent()));
 end
 
--- The screen goes dark and comes back. Both FadeComponents can run again and again: off, on.
-local function fade(onDark)
-    if (nil == s.fadeOut or nil == s.fadeIn) then
+-- The screen goes dark, onDark runs in the dark. Only ONE FadeComponent, switched between FadeOut and FadeIn: after a fade out its
+-- black widget stays up until the same component fades in again. Its closure is registered only once (reactOnFadeCompleted
+-- collects closures, it does not replace them) and calls s.onFadeDone. Registered with the first fade, the component is connected then.
+local function fadeOutThen(onDark)
+    if (nil == s.fade) then
         onDark();
         do return end;
     end
-    s.fadeIn:setActivated(false);
-    s.fadeOut:setActivated(false);
-    s.fadeOut:reactOnFadeCompleted(function()
+    if (false == s.fadeClosureSet) then
+        s.fadeClosureSet = true;
+        s.fade:reactOnFadeCompleted(function()
+            local onDone = s.onFadeDone;
+            s.onFadeDone = nil;
+            if (nil ~= onDone) then
+                onDone();
+            end
+        end);
+    end
+    s.onFadeDone = onDark;
+    s.fade:setFadeMode("FadeOut");
+    s.fade:setActivated(true);
+end
+
+-- The screen comes back.
+local function fadeBackIn()
+    if (nil == s.fade) then
+        do return end;
+    end
+    s.onFadeDone = nil;
+    s.fade:setFadeMode("FadeIn");
+    s.fade:setActivated(true);
+end
+
+-- The screen goes dark and comes back.
+local function fade(onDark)
+    fadeOutThen(function()
         onDark();
-        s.fadeIn:setActivated(false);
-        s.fadeIn:setActivated(true);
+        fadeBackIn();
     end);
-    s.fadeOut:setActivated(true);
+end
+
+-- The elder's revelation comes once, after the fight, before the lesson. Only in the real game, in the editor the lesson comes at once.
+local function wantsRevelation()
+    if (nil == LEVEL42_REVELATION or false == Core:isGame()) then
+        return false;
+    end
+    return false == isWorldFlagSet(LEVEL42_REVELATION.flag) and nil == Session.cutsceneState;
+end
+
+-- In the dark: pushes the revelation (BehindTheScenesLevel42State). The GameState is paused meanwhile, see Session.cutsceneState in
+-- PrehistoricLax.lua. Not pushed: the lesson comes at once.
+local function updateRevelationPush(dt)
+    Session.cutsceneState = "pending";
+    Session.cutsceneTimer = 0;
+    -- Nobody talks after it, the lesson is started here.
+    Session.cutsceneTalkNpcId = nil;
+    if (false == AppStateManager:pushAppState(LEVEL42_REVELATION.state)) then
+        log42("The state '" .. LEVEL42_REVELATION.state .. "' could not be pushed, the lesson comes without the revelation.");
+        Session.cutsceneState = nil;
+        fadeBackIn();
+        setPhase("lessonFade");
+        do return end;
+    end
+    setWorldFlag(LEVEL42_REVELATION.flag);
+    s.revelationShown = true;
+    setPhase("revelation");
+end
+
+-- The GameState runs again (or the state never came, CUTSCENE_PUSH_TIMEOUT): the screen comes back, Emma starts the lesson a bit later.
+local function updateRevelation(dt)
+    if ("pending" == Session.cutsceneState) then
+        do return end;
+    end
+    fadeBackIn();
+    setPhase("lessonFade");
+    s.phaseTimer = -LEVEL42_REVELATION.lessonDelay;
 end
 
 -- In the dark: both on Platform Block_63, face to face. One shot, the physics carries on from there.
@@ -602,8 +668,13 @@ function startLessonFade()
     setItemsLocked(true);
     setLessonActive(true);
     setPhase("fadeOut");
-    fade(function()
+    fadeOutThen(function()
         placeForLesson();
+        if (true == wantsRevelation()) then
+            setPhase("revelationPush");
+            do return end;
+        end
+        fadeBackIn();
         setPhase("lessonFade");
     end);
 end
@@ -661,7 +732,12 @@ local function updateLesson(dt)
 
     if ("lessonFade" == s.phase) then
         if (s.phaseTimer >= lesson.startDelay) then
-            emmaSays(lesson.introLine);
+            -- After the revelation she already promised Lax new tricks.
+            if (true == s.revelationShown and nil ~= lesson.introLineAfterRevelation) then
+                emmaSays(lesson.introLineAfterRevelation);
+            else
+                emmaSays(lesson.introLine);
+            end
             setPhase("lessonIntro");
         end
     elseif ("lessonIntro" == s.phase) then
@@ -826,8 +902,7 @@ EmmaFightLevel42["connect"] = function(gameObject)
     s.speechBubble = s.emma:getSpeechBubbleComponent();
     s.hurtSound = s.emma:getSimpleSoundComponentFromName("Hurt");
     s.splashSound = s.emma:getSimpleSoundComponentFromName("Splash");
-    s.fadeOut = s.emma:getFadeComponentFromIndex(0);
-    s.fadeIn = s.emma:getFadeComponentFromIndex(1);
+    s.fade = s.emma:getFadeComponentFromIndex(0);
 
     s.gate = controller:getGameObjectFromName(EMMA_FIGHT.gateName);
     if (nil ~= s.gate) then
@@ -939,6 +1014,10 @@ EmmaFightLevel42["update"] = function(dt)
         updateFight(dt);
     elseif ("fell" == s.phase) then
         updateFell(dt);
+    elseif ("revelationPush" == s.phase) then
+        updateRevelationPush(dt);
+    elseif ("revelation" == s.phase) then
+        updateRevelation(dt);
     elseif ("lessonWaiting" == s.phase) then
         updateLessonWaiting(dt);
     elseif ("leaving" ~= s.phase) then

@@ -57,6 +57,12 @@
     <ClCompile Include="code\BehindTheScenesLevel38State.cpp">
       <Filter>code</Filter>
     </ClCompile>
+    <ClCompile Include="code\BehindTheScenesLevel42SpaceState.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="code\BehindTheScenesLevel42State.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="code\MainApplication.h">
@@ -105,6 +111,12 @@
       <Filter>code</Filter>
     </ClInclude>
     <ClInclude Include="code\BehindTheScenesLevel38State.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="code\BehindTheScenesLevel42SpaceState.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="code\BehindTheScenesLevel42State.h">
       <Filter>code</Filter>
     </ClInclude>
   </ItemGroup>

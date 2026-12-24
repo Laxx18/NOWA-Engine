@@ -1509,7 +1509,8 @@ EMMA_FIGHT =
         "Why am I swimming in my clothes?"
     },
     itemLockLines = { "No time for items, Emma is after me!", "Not now, Emma is attacking me!" },
-    -- 7. After the fade out (later the cutscene comes in there) Emma teaches Lax karate on Platform Block_63, see EmmaFightLevel42.lua.
+    -- 7. After the fade out, the first time only, the elder's revelation (LEVEL42_REVELATION). Then Emma teaches Lax karate on Platform
+    --    Block_63, see EmmaFightLevel42.lua. After the revelation she starts with introLineAfterRevelation, else with introLine.
     --    Lax can only press keys meanwhile (KarateLesson.active: no walking, no map, no verbs, no punch). For each step Emma shows the
     --    kick and says demoLine ({ACTION} etc. become the button of the current mapping, resolveButtonTags). The right key: Lax kicks too,
     --    says laxLine, Emma explains (explainLine). Any other key: one of wrongLines and she shows it again.
@@ -1521,6 +1522,7 @@ EMMA_FIGHT =
         laxPosition = Vector3(631.8, 7.0, -7.0),
         startDelay = 1.0,
         introLine = "Lax! Sorry... I was not myself. Let me make it up to you: a little karate lesson!",
+        introLineAfterRevelation = "So, ready? Here comes the first trick!",
         demoTime = 1.3,
         laxLineDelay = 0.9,
         steps =
@@ -1544,6 +1546,92 @@ EMMA_FIGHT =
         beltLine = "You have earned this: the black belt!",
         goodbyeLine = "And now I need dry clothes. See you, Lax!",
         goodbyeTime = 2.0
+    }
+};
+
+-- Level42, the elder's revelation. After Emma fell into the pool (EMMA_FIGHT, item 7) EmmaFightLevel42.lua pushes 'state' in the dark,
+-- once per run (world flag 'flag'), only in the real game. Its script (Level42BehindTheScenes/Level42BehindTheScenes_MainGameObject.lua):
+--   partOne   the elder floats down to Lax and Emma, they talk. Then the screen goes dark and 'spaceState' is pushed on top.
+--   space     Level42Space/Level42Space_MainGameObject.lua: the planet of the elder turns in space (planetLines as subtitles), then
+--             his spaceship lifts off and flies away (shipLines). The screen goes dark and the state pops itself.
+--   partTwo   back at the pool: the rest of the talk. Then the screen goes dark, the state pops, the GameState comes back and Emma
+--             starts her karate lesson lessonDelay seconds later.
+-- Every line: speaker ("elder", "lax", "emma"), to (who he talks to, the others look at the speaker; nil = to the viewer), text
+-- (English, German.txt has the translation) and optionally gesture (a clip of the speaker, played once when the line comes up).
+LEVEL42_REVELATION =
+{
+    state = "BehindTheScenesLevel42State",
+    spaceState = "BehindTheScenesLevel42SpaceState",
+    flag = "BehindTheScenes_Level42",
+    lessonDelay = 1.5,
+    -- The elder floats down from elderStartHeight above his place on the block, in elderDescendTime seconds, starting at elderDescendDelay.
+    elderStartHeight = 8.0,
+    elderDescendDelay = 0.8,
+    elderDescendTime = 2.5,
+    -- The first line comes firstLineDelay seconds after the start, the screen goes dark lineEndHold seconds after the last line of a part.
+    firstLineDelay = 1.5,
+    lineEndHold = 0.8,
+    -- How quickly the characters turn to whoever talks, and how much they turn towards the viewer meanwhile (0 = face to face).
+    turnSpeed = 6.0,
+    lookToViewer = 0.45,
+    partOne =
+    {
+        { speaker = "lax", to = "emma", text = "Good that you're yourself again!" },
+        { speaker = "elder", to = "lax", text = "That was Luizius. He hypnotized her, the rascal." },
+        { speaker = "lax", to = "elder", text = "Elder, what is all this here, actually? Why can you build stargates and save points and all that?" },
+        { speaker = "elder", to = "lax", text = "Oh, that is a long story..." },
+        { speaker = "elder", text = "It is time for a revelation.", gesture = "joy-01" }
+    },
+    partTwo =
+    {
+        { speaker = "elder", to = "lax", text = "Then I met all of you, and you took me into your community." },
+        { speaker = "elder", to = "lax", text = "Luizius, on the other hand, is obsessed with power. He wants to make everything even more primitive, so that he can be the ruler!" },
+        { speaker = "elder", to = "lax", text = "Apparently he found the DNA of dinosaurs and other critters and brought them back." },
+        { speaker = "elder", to = "lax", text = "That is why I use my knowledge to help you with your task, Lax." },
+        { speaker = "elder", to = "lax", text = "I am too old for it, but you are being trained, so that one day you can keep law and order." },
+        { speaker = "lax", to = "elder", text = "Wow, what a story! I'm speechless!!" },
+        { speaker = "lax", to = "elder", text = "But why do you wear such old clothes?" },
+        { speaker = "elder", to = "lax", text = "I just don't want to stand out, haha.", gesture = "joke" },
+        { speaker = "lax", to = "emma", text = "Emma, did you know about this?" },
+        { speaker = "emma", to = "lax", text = "Yes! The elder let Agathe and me in on it, so that we can help him prepare you for your task." },
+        { speaker = "emma", to = "lax", text = "You fought well against me, but all you did was punch. I'll teach you a few new tricks!" },
+        { speaker = "lax", to = "emma", text = "Cool! Then I'll get the black belt...", gesture = "Boy 1 Wave" }
+    },
+    -- The space scene. Subtitles: every line stays speechDurationFor(text) + subtitleHold seconds.
+    space =
+    {
+        subtitleHold = 1.5,
+        firstLineDelay = 2.0,
+        planetLines =
+        {
+            "I am one of the last survivors of a highly advanced civilization.",
+            "But Luizius and I were banished, because our technology made more and more people superfluous.",
+            "The council was right!"
+        },
+        shipLines =
+        {
+            "So we flew to this planet with a spaceship, to lead a simpler life."
+        },
+        -- Shot 1: the camera looks at the planet from planetCameraDistance (from its centre), turned planetCameraSunAngle degrees around
+        -- the up axis away from the sun direction (so the day/night border is in the picture), lifted by planetCameraHeight.
+        planetName = "Eri",
+        planetCameraDistance = 9500.0,
+        planetCameraSunAngle = 50.0,
+        planetCameraHeight = 1500.0,
+        -- Shot 2: the camera stands beside the ship (in the frame of the turning planet: shipCameraSide along the wings, shipCameraUp along
+        -- the ship's up, shipCameraBack behind it) and follows it. The ship rises shipLiftHeight in shipLiftTime, then it speeds up
+        -- (shipStartSpeed, shipAcceleration) forward and up (shipClimb = how much up per forward). The shot lasts at least shipShotTime.
+        shipTagName = "Level42SpaceShip",
+        shipCameraSide = 70.0,
+        shipCameraUp = 25.0,
+        shipCameraBack = 90.0,
+        shipDarkTime = 1.0,
+        shipLiftHeight = 40.0,
+        shipLiftTime = 3.0,
+        shipStartSpeed = 5.0,
+        shipAcceleration = 22.0,
+        shipClimb = 0.6,
+        shipShotTime = 9.0
     }
 };
 

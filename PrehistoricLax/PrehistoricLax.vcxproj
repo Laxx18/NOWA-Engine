@@ -13,6 +13,8 @@
   <ItemGroup>
     <ClCompile Include="code\BehindTheScenesLevel10State.cpp" />
     <ClCompile Include="code\BehindTheScenesLevel38State.cpp" />
+    <ClCompile Include="code\BehindTheScenesLevel42SpaceState.cpp" />
+    <ClCompile Include="code\BehindTheScenesLevel42State.cpp" />
     <ClCompile Include="code\BehindTheScenesLevel5State.cpp" />
     <ClCompile Include="code\ConfigurationState.cpp" />
     <ClCompile Include="code\CreditsState.cpp" />
@@ -34,6 +36,8 @@
   <ItemGroup>
     <ClInclude Include="code\BehindTheScenesLevel10State.h" />
     <ClInclude Include="code\BehindTheScenesLevel38State.h" />
+    <ClInclude Include="code\BehindTheScenesLevel42SpaceState.h" />
+    <ClInclude Include="code\BehindTheScenesLevel42State.h" />
     <ClInclude Include="code\BehindTheScenesLevel5State.h" />
     <ClInclude Include="code\ConfigurationState.h" />
     <ClInclude Include="code\CreditsState.h" />

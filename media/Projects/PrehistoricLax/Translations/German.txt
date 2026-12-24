@@ -523,6 +523,54 @@ DE: Alles dient der Vorbereitung, damit Lax Luizius auf Augenhöhe entgegentrete
 EN: And his guardian will be a tough nut to crack, too.
 DE: Und sein Wächter wird auch eine harte Nuss zu knacken sein.
 
+# ===== Behind the scenes Level42 (Level42BehindTheScenes + Level42Space, the elder's revelation, init.lua LEVEL42_REVELATION) =====
+# == Part one at the pool
+EN: Good that you're yourself again!
+DE: Gut, dass du wieder du selbst bist!
+EN: That was Luizius. He hypnotized her, the rascal.
+DE: Das war Luizius. Er hat sie hypnotisiert, der Schlingel.
+EN: Elder, what is all this here, actually? Why can you build stargates and save points and all that?
+DE: Ältester, was ist das eigentlich alles hier? Warum kannst du Stargates und Savepoints bauen?
+EN: Oh, that is a long story...
+DE: Oh, das ist eine lange Geschichte...
+EN: It is time for a revelation.
+DE: Es wird Zeit für eine Offenbarung.
+# == The planet (subtitles)
+EN: I am one of the last survivors of a highly advanced civilization.
+DE: Ich bin einer der letzten Überlebenden einer hoch entwickelten Zivilisation.
+EN: But Luizius and I were banished, because our technology made more and more people superfluous.
+DE: Luizius und ich wurden aber verbannt, weil unsere Technik immer mehr Menschen überflüssig gemacht hat.
+EN: The council was right!
+DE: Der Rat hatte Recht!
+# == The spaceship (subtitle)
+EN: So we flew to this planet with a spaceship, to lead a simpler life.
+DE: Wir sind dann mit einem Raumschiff auf diesen Planeten geflogen, um unser Leben einfacher zu führen.
+# == Part two at the pool
+EN: Then I met all of you, and you took me into your community.
+DE: Dann habe ich euch kennengelernt, und ihr habt mich in eure Gemeinschaft aufgenommen.
+EN: Luizius, on the other hand, is obsessed with power. He wants to make everything even more primitive, so that he can be the ruler!
+DE: Luizius hingegen ist von Macht besessen und will alles noch primitiver gestalten, damit er Herrscher sein kann!
+EN: Apparently he found the DNA of dinosaurs and other critters and brought them back.
+DE: Er hat scheinbar DNA von Dinosauriern und anderen Viechern gefunden und sie zurückgebracht.
+EN: That is why I use my knowledge to help you with your task, Lax.
+DE: Deswegen nutze ich mein Wissen, um dir bei deiner Aufgabe zu helfen, Lax.
+EN: I am too old for it, but you are being trained, so that one day you can keep law and order.
+DE: Ich bin schon zu alt, aber du wirst so trainiert, dass du später für Recht und Ordnung sorgen kannst.
+EN: Wow, what a story! I'm speechless!!
+DE: Wow, was für eine Geschichte! Ich bin erst mal baff!!
+EN: But why do you wear such old clothes?
+DE: Warum kleidest du dich eigentlich mit solchen alten Klamotten?
+EN: I just don't want to stand out, haha.
+DE: Ich möchte halt nicht auffallen, haha.
+EN: Emma, did you know about this?
+DE: Emma, hast du das gewusst?
+EN: Yes! The elder let Agathe and me in on it, so that we can help him prepare you for your task.
+DE: Ja! Der Älteste hat mich und Agathe eingeweiht, damit wir ihm helfen können, dich besser auf deine Aufgabe vorzubereiten.
+EN: You fought well against me, but all you did was punch. I'll teach you a few new tricks!
+DE: Du hast dich gut gegen mich geschlagen, aber eben nur "geschlagen". Ich bringe dir ein paar neue Tricks bei!
+EN: Cool! Then I'll get the black belt...
+DE: Cool! Dann bekomme ich den Schwarzen Gürtel...
+
 # ===== Lax says (PrehistoricLax.lua) =====
 # == Lax
 EN: No. The wheels click back to zero.
@@ -2392,6 +2440,8 @@ DE: Jemand hat ihr etwas angetan. Ich darf ihr nicht wehtun!
 # ===== Level42: Emma's karate lesson and the kicks of the black belt (init.lua EMMA_FIGHT.lesson, KARATE) =====
 EN: Lax! Sorry... I was not myself. Let me make it up to you: a little karate lesson!
 DE: Lax! Tut mir leid... ich war nicht ich selbst. Lass es mich wiedergutmachen: eine kleine Karatestunde!
+EN: So, ready? Here comes the first trick!
+DE: So, bereit? Hier kommt der erste Trick!
 EN: Cool!
 DE: Cool!
 EN: You're a natural! The heavy kick throws enemies away from you. But then your leg needs 20 seconds to recover.

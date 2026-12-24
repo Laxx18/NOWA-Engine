@@ -1,0 +1,1193 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scene formatVersion="1.1.0" generator="NOWA-Engine" sceneName="Level42Space">
+	<resourceLocations/>
+	<environment>
+		<sceneManager name="NOWA_SceneManager" id="1980837708"/>
+		<ambient>
+			<ambientLightUpperHemisphere r="0.0108267" g="0.0108267" b="0.0208267"/>
+			<ambientLightLowerHemisphere r="0.0060334" g="0.0060334" b="0.0112401" a="1"/>
+			<hemisphereDir x="0.57735" y="0.577351" z="0.57735"/>
+			<envmapScale x="1"/>
+		</ambient>
+		<shadows>
+			<shadowFarDistance distance="500"/>
+			<shadowDirectionalLightExtrusionDistance distance="10000"/>
+			<shadowDirLightTextureOffset offset="0.6"/>
+			<shadowColor r="0.25" g="0.25" b="0.25"/>
+			<shadowQuality index="1"/>
+			<ambientLightMode index="0"/>
+		</shadows>
+		<lightFoward>
+			<forwardMode value="2"/>
+			<lightWidth value="4"/>
+			<lightHeight value="4"/>
+			<numLightSlices value="3"/>
+			<lightsPerCell value="64"/>
+			<decalsPerCell value="10"/>
+			<cubemapProbesPerCell value="10"/>
+			<minLightDistance value="1"/>
+			<maxLightDistance value="100"/>
+		</lightFoward>
+		<mainParameter>
+			<ignoreGlobalScene value="true"/>
+			<renderDistance distance="100"/>
+		</mainParameter>
+		<fog mode="none" start="0" end="0" density="0"/>
+		<bounds mostLeftNearPosition="-136735 -5002 -592092" mostRightFarPosition="268226 5028.71 165546"/>
+	</environment>
+	<OgreNewt solverModel="4" threadCount="4" desiredFps="120" defaultLinearDamping="0.1">
+		<defaultAngularDamping x="0.1" y="0.1" z="0.1"/>
+		<globalGravity x="0" y="-19.8" z="0"/>
+	</OgreNewt>
+	<nodes>
+		<node name="MainGameObject" id="1366663313">
+			<position x="0" y="0" z="0"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="MainGameObject" meshFile="Node.mesh" castShadows="true" visible="false">
+				<subitem index="0" datablockName="WhiteLine"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1111111111"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="false"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="WhiteLine"/>
+					<property type="7" name="ComponentDescriptionComponent" data="DescriptionComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="Description" data="&lt;p float='left'&gt;&lt;img width='260' height='159'&gt;pic_NOWA&lt;/img&gt; &lt;/p&gt;&lt;br/&gt;&lt;p align='center'&gt;&lt;color value='#FFFFFF'&gt;&lt;url value='https://www.lukas-kalinowski.com'&gt;https://www.lukas-kalinowski.com&lt;/url&gt;&lt;/color&gt;&lt;/p&gt;&lt;br/&gt;&lt;br/&gt;&lt;p&gt;&lt;color value='#1D6EA7'&gt;No description.&lt;/color&gt;&lt;/p&gt;"/>
+					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="ScriptFile" data="Level42Space_MainGameObject.lua"/>
+					<property type="12" name="CloneScript" data="false"/>
+					<property type="12" name="HasCommonScript" data="false"/>
+					<property type="12" name="ScriptGlobal" data="false"/>
+					<property type="2" name="OrderIndex" data="0"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="SoundName" data="AJ_theMime_CinematicRock.ogg"/>
+					<property type="6" name="Volume" data="70"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="4 4"/>
+					<property type="12" name="Stream" data="true"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="false"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentFadeComponent" data="FadeComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="FadeMode" data="FadeIn"/>
+					<property type="6" name="Duration" data="2"/>
+					<property type="7" name="EaseFunction" data="easeInSine"/>
+					<property type="7" name="ComponentFadeComponent" data="FadeComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="FadeMode" data="FadeOut"/>
+					<property type="6" name="Duration" data="2"/>
+					<property type="7" name="EaseFunction" data="easeOutSine"/>
+					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
+					<property type="7" name="Name" data="SkipButton"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="2" name="Id" data="2272319496"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="8" name="Position" data="0.81 0.9"/>
+					<property type="8" name="Size" data="0.16 0.05"/>
+					<property type="7" name="Align" data="HCenter"/>
+					<property type="7" name="Layer" data="Back"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="WoodButton"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="[Action] to Skip"/>
+					<property type="2" name="FontHeight" data="20"/>
+					<property type="7" name="TextAlign" data="HCenter"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="0.95 0.95 0.95 1"/>
+					<property type="12" name="Focusable" data="true"/>
+					<property type="7" name="ComponentMyGUITextComponent" data="MyGUITextComponent"/>
+					<property type="7" name="Name" data="Subtitle"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="2" name="Id" data="710197180"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.1 0.8"/>
+					<property type="8" name="Size" data="0.8 0.14"/>
+					<property type="7" name="Align" data="HCenter"/>
+					<property type="7" name="Layer" data="Back"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="TextBox"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data=""/>
+					<property type="2" name="FontHeight" data="26"/>
+					<property type="7" name="TextAlign" data="HCenter"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="1 1 1 1"/>
+					<property type="12" name="ReadOnly" data="true"/>
+					<property type="12" name="MultiLine" data="true"/>
+					<property type="12" name="WordWrap" data="true"/>
+				</userData>
+			</item>
+		</node>
+		<node name="MainCamera" id="4010617415">
+			<position x="301.019" y="-180.034" z="27851.9"/>
+			<rotation qw="0.87803" qx="-0.252836" qy="-0.394622" qz="-0.0970084"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
+				<subitem index="0" datablockName="WhiteLine"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1111111112"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="true"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="15"/>
+					<property type="6" name="LodDistance" data="15"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="10"/>
+					<property type="7" name="DataBlock0" data="WhiteLine"/>
+					<property type="7" name="ComponentCameraComponent" data="CameraComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Active" data="true"/>
+					<property type="9" name="CameraPosition" data="10763.7 278.597 39339.7"/>
+					<property type="9" name="CameraOrientation" data="18.9677 -102.639 66.1643"/>
+					<property type="6" name="NearClipDistance" data="0.5"/>
+					<property type="6" name="FarClipDistance" data="1e+06"/>
+					<property type="6" name="Fovy" data="50"/>
+					<property type="12" name="Orthographic" data="false"/>
+					<property type="8" name="OrthoWindowSize" data="10 10"/>
+					<property type="12" name="FixedYawAxis" data="true"/>
+					<property type="12" name="ShowDummyEntity" data="false"/>
+					<property type="6" name="DesignAspectRatio" data="1.77778"/>
+					<property type="7" name="ComponentWorkspaceSkyComponent" data="WorkspaceSkyComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="9" name="BackgroundColor" data="0 0 0"/>
+					<property type="10" name="ViewportRect" data="0 0 1 1"/>
+					<property type="6" name="SuperSampling" data="1"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="6" name="ReflectionCameraGameObjectId" data="0"/>
+					<property type="12" name="UsePlanarReflection" data="false"/>
+					<property type="12" name="UseDistortion" data="false"/>
+					<property type="12" name="UseWaterVolume" data="false"/>
+					<property type="12" name="UseCustomVolume" data="false"/>
+					<property type="12" name="UseMSAA" data="false"/>
+					<property type="12" name="UsePCC" data="false"/>
+					<property type="12" name="UseTerra" data="false"/>
+					<property type="12" name="UseOcean" data="false"/>
+					<property type="6" name="ShadowGlobalBias" data="1"/>
+					<property type="6" name="ShadowGlobalNormalOffset" data="168"/>
+					<property type="6" name="ShadowPSSMLambda" data="0.95"/>
+					<property type="6" name="ShadowSplitBlend" data="0.125"/>
+					<property type="6" name="ShadowSplitFade" data="0.313"/>
+					<property type="6" name="ShadowSplitPadding" data="1"/>
+					<property type="12" name="AutoShadowDistance" data="false"/>
+					<property type="7" name="SkyBoxName" data="blue_starfield.dds"/>
+					<property type="7" name="ComponentCloudsComponent" data="CloudsComponent"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="WorkspaceGameObjectId" data="1111111112"/>
+					<property type="7" name="Mode" data="Volumetric"/>
+					<property type="6" name="Bottom Height" data="300"/>
+					<property type="6" name="Top Height" data="700"/>
+					<property type="6" name="Coverage" data="0.45"/>
+					<property type="6" name="Cloud Type" data="0.7"/>
+					<property type="6" name="Density" data="0.06"/>
+					<property type="6" name="Billow" data="0.6"/>
+					<property type="6" name="Shape Size" data="1200"/>
+					<property type="6" name="Detail Size" data="250"/>
+					<property type="6" name="Weather Size" data="6000"/>
+					<property type="8" name="Wind Direction" data="1 0.3"/>
+					<property type="6" name="Wind Speed" data="8"/>
+					<property type="6" name="Evolution Speed" data="3"/>
+					<property type="2" name="Light GameObject Id" data="0"/>
+					<property type="6" name="Silver Lining" data="0.6"/>
+					<property type="6" name="Ambient Strength" data="1"/>
+					<property type="6" name="Brightness" data="1"/>
+					<property type="9" name="Cloud Color" data="1 1 1"/>
+					<property type="2" name="March Steps" data="32"/>
+					<property type="2" name="Light Steps" data="4"/>
+					<property type="6" name="Max Distance" data="12000"/>
+					<property type="6" name="Horizon Fade" data="0.35"/>
+					<property type="6" name="Temporal Blend" data="0.9"/>
+					<property type="12" name="Planet Only" data="true"/>
+				</userData>
+			</item>
+		</node>
+		<node name="SunLight" id="1479238507">
+			<position x="268225" y="5027.71" z="165545"/>
+			<rotation qw="-0.237327" qx="0.400103" qy="0.226368" qz="0.855775"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
+				<subitem index="0" datablockName="WhiteLine"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1111111113"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="15"/>
+					<property type="6" name="LodDistance" data="15"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="10"/>
+					<property type="7" name="DataBlock0" data="WhiteLine"/>
+					<property type="7" name="ComponentLightDirectionalComponent" data="LightDirectionalComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="9" name="Diffuse" data="1 1 1"/>
+					<property type="9" name="Specular" data="0.8 0.8 0.8"/>
+					<property type="6" name="PowerScale" data="3.14159"/>
+					<property type="9" name="Direction" data="-1 -1 -1"/>
+					<property type="12" name="AffectParentNode" data="true"/>
+					<property type="6" name="AttenuationRadius" data="10"/>
+					<property type="6" name="AttenuationLumThreshold" data="0.00192"/>
+					<property type="12" name="CastShadows" data="true"/>
+					<property type="12" name="ShowDummyEntity" data="false"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Universum_0" id="766287662">
+			<position x="0.125" y="0.1615" z="0"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Universum_0" meshFile="Node.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="WhiteLine"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="872400312"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="WhiteLine"/>
+					<property type="7" name="ComponentUniversumComponent" data="UniversumComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="2" name="Random Seed" data="12345"/>
+					<property type="2" name="Solar System Count" data="1"/>
+					<property type="6" name="Solar System Distance Min" data="1000"/>
+					<property type="6" name="Solar System Distance Max" data="2000"/>
+					<property type="2" name="Planets Per System Min" data="2"/>
+					<property type="2" name="Planets Per System Max" data="6"/>
+					<property type="12" name="Use Moons" data="false"/>
+					<property type="2" name="Moons Per Planet Min" data="0"/>
+					<property type="2" name="Moons Per Planet Max" data="3"/>
+					<property type="12" name="Use Motion" data="true"/>
+					<property type="12" name="Use Ocean" data="true"/>
+					<property type="6" name="Ocean Probability" data="0.4"/>
+					<property type="6" name="Sun Radius" data="50"/>
+					<property type="6" name="Planet Radius Min" data="8"/>
+					<property type="6" name="Planet Radius Max" data="30"/>
+					<property type="6" name="Moon Radius" data="5"/>
+					<property type="6" name="Orbital Distance Min" data="320"/>
+					<property type="6" name="Orbital Distance Max" data="800"/>
+					<property type="6" name="Moon Orbital Distance Min" data="160"/>
+					<property type="6" name="Moon Orbital Distance Max" data="320"/>
+					<property type="6" name="Orbital Speed Min" data="0.001"/>
+					<property type="6" name="Orbital Speed Max" data="0.0075"/>
+					<property type="6" name="Axial Speed Min" data="0.0005"/>
+					<property type="6" name="Axial Speed Max" data="0.0025"/>
+					<property type="2" name="Player GameObject Id" data="0"/>
+					<property type="2" name="Camera GameObject Id" data="1111111112"/>
+					<property type="2" name="Sun Light GameObject Id" data="1111111113"/>
+					<property type="6" name="Far Clip Space" data="1e+06"/>
+					<property type="6" name="Far Clip Surface" data="5000"/>
+					<property type="6" name="Far Clip Transition Speed" data="0.5"/>
+					<property type="6" name="Scale" data="2"/>
+					<property type="12" name="Auto Pause Orbit On Surface" data="false"/>
+					<property type="7" name="Landing Categories" data="ALL"/>
+					<property type="12" name="Inverse Free Flight" data="false"/>
+					<property type="2" name="Saved System Count" data="1"/>
+					<property type="2" name="Sys0_SunId" data="1546951992"/>
+					<property type="9" name="Sys0_LightColor" data="1 1 0.9"/>
+					<property type="6" name="Sys0_LightPower" data="2.82677"/>
+					<property type="2" name="Sys0_PlanetCount" data="1"/>
+					<property type="2" name="Sys0_P0_Id" data="2490287205"/>
+					<property type="6" name="Sys0_P0_OrbR" data="43441.3"/>
+					<property type="6" name="Sys0_P0_OrbS" data="0"/>
+					<property type="6" name="Sys0_P0_OrbT" data="0.140432"/>
+					<property type="6" name="Sys0_P0_Phase" data="1.28529"/>
+					<property type="6" name="Sys0_P0_AxS" data="0.03"/>
+					<property type="6" name="Sys0_P0_Grav" data="150"/>
+					<property type="6" name="Sys0_P0_OrbEl" data="0"/>
+					<property type="12" name="Sys0_P0_Paused" data="false"/>
+					<property type="2" name="Sys0_MoonCount" data="0"/>
+					<property type="2" name="LandingState" data="0"/>
+					<property type="2" name="LandedBodyId" data="0"/>
+					<property type="7" name="Owned GO Ids" data="1546951992,2490287205"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Universum_Sun_0" id="2332218395">
+			<position x="0" y="0" z="0"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Universum_Sun_0_PlanetSun" meshFile="Procedural.mesh" castShadows="false" visible="true">
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1546951992"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="true"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="1000000"/>
+					<property type="6" name="LodDistance" data="300"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="ComponentPlanetSunComponent" data="PlanetSunComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Radius" data="5000"/>
+					<property type="2" name="SegmentsH" data="32"/>
+					<property type="2" name="SegmentsV" data="32"/>
+					<property type="7" name="Datablock" data="PlanetSunDefaultMaterial"/>
+					<property type="9" name="EmissiveColour" data="1 0.6 0.1"/>
+					<property type="9" name="DiffuseColour" data="1 0.5 0.05"/>
+					<property type="6" name="Roughness" data="0.9"/>
+					<property type="6" name="AnimationSpeed" data="0.5"/>
+					<property type="6" name="PlasmaScale" data="4"/>
+					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="6" name="Mass" data="10000"/>
+					<property type="12" name="Serialize" data="false"/>
+					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Eri" id="2383878157">
+			<position x="12235" y="0" z="41682.8"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Eri_PlanetItem" meshFile="Procedural.mesh" castShadows="false" visible="true">
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="2490287205"/>
+					<property type="7" name="Category" data="Planets"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="true"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="1000000"/>
+					<property type="6" name="LodDistance" data="10472"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="ComponentPlanetTerraComponent" data="PlanetTerraComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Radius" data="2618.16"/>
+					<property type="2" name="SegmentsH" data="64"/>
+					<property type="2" name="SegmentsV" data="64"/>
+					<property type="2" name="Blend TexSize" data="1024"/>
+					<property type="7" name="Brush Name" data="AllWhite.png"/>
+					<property type="6" name="Brush Size" data="30"/>
+					<property type="6" name="Brush Intensity" data="0.5"/>
+					<property type="6" name="Brush Falloff" data="2"/>
+					<property type="6" name="Detail UV Scale" data="128"/>
+					<property type="6" name="Base UV Scale" data="128"/>
+					<property type="12" name="LOD Enabled" data="true"/>
+					<property type="6" name="LOD Target Quad Size" data="2"/>
+					<property type="6" name="LOD Split Factor" data="2"/>
+					<property type="6" name="LOD Detail Amplitude" data="1.5"/>
+					<property type="6" name="LOD Detail Wavelength" data="32"/>
+					<property type="6" name="LOD Texture Tile Size" data="4"/>
+					<property type="2" name="LOD Chunks Per Frame" data="4"/>
+					<property type="6" name="LOD Texture Detail Distance" data="40"/>
+					<property type="6" name="LOD Collision Distance" data="120"/>
+					<property type="7" name="ComponentProceduralPlanetComponent" data="ProceduralPlanetComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="6" name="HillAmplitude" data="12"/>
+					<property type="6" name="HillFrequency" data="2"/>
+					<property type="2" name="Octaves" data="6"/>
+					<property type="6" name="Persistence" data="0.5"/>
+					<property type="6" name="Lacunarity" data="2"/>
+					<property type="2" name="Seed" data="12345"/>
+					<property type="12" name="EnableIsland" data="false"/>
+					<property type="6" name="IslandFalloff" data="2"/>
+					<property type="6" name="IslandSize" data="0.7"/>
+					<property type="12" name="EnableRivers" data="false"/>
+					<property type="2" name="RiverCount" data="3"/>
+					<property type="6" name="RiverWidth" data="3"/>
+					<property type="6" name="RiverDepth" data="1.5"/>
+					<property type="6" name="RiverMeandering" data="0.5"/>
+					<property type="12" name="EnableCanyons" data="false"/>
+					<property type="2" name="CanyonCount" data="1"/>
+					<property type="6" name="CanyonWidth" data="8"/>
+					<property type="6" name="CanyonDepth" data="3"/>
+					<property type="6" name="CanyonSteepness" data="0.7"/>
+					<property type="12" name="EnableRoads" data="false"/>
+					<property type="2" name="RoadCount" data="2"/>
+					<property type="6" name="RoadWidth" data="10"/>
+					<property type="6" name="RoadDepth" data="2"/>
+					<property type="6" name="RoadSmoothness" data="2"/>
+					<property type="6" name="RoadCurviness" data="0.3"/>
+					<property type="6" name="LayerSandThresh" data="0.2"/>
+					<property type="6" name="LayerGrassThresh" data="0.5"/>
+					<property type="6" name="LayerRockThresh" data="0.75"/>
+					<property type="6" name="LayerSlopeRock" data="0.45"/>
+					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="2" name="SubItemIndex" data="0"/>
+					<property type="7" name="Workflow" data="SpecularAsFresnelWorkflow"/>
+					<property type="6" name="Metalness" data="0.02"/>
+					<property type="6" name="Roughness" data="1"/>
+					<property type="10" name="Fresnel" data="0.02 0.818 0.818 0"/>
+					<property type="10" name="IndexOfRefraction" data="0.9 0.9 0.9 0"/>
+					<property type="6" name="RefractionStrength" data="0.075"/>
+					<property type="7" name="Brdf" data="Default"/>
+					<property type="12" name="TwoSidedLighting" data="false"/>
+					<property type="7" name="OneSidedShadowCastCullingMode" data="CULL_ANTICLOCKWISE"/>
+					<property type="7" name="AlphaTest" data="CMPF_ALWAYS_PASS"/>
+					<property type="6" name="AlphaTestThreshold" data="0.5"/>
+					<property type="12" name="ReceiveShadows" data="true"/>
+					<property type="9" name="DiffuseColor" data="1 1 1"/>
+					<property type="10" name="BackgroundColor" data="1 1 1 1"/>
+					<property type="9" name="SpecularColor" data="0.04 0.04 0.04"/>
+					<property type="9" name="EmissiveColor" data="0 0 0"/>
+					<property type="7" name="DiffuseTextureName" data="jungle_mntnx_d.jpg"/>
+					<property type="7" name="NormalTextureName" data="jungle_mntnx_n.dds"/>
+					<property type="6" name="NormalMapWeight" data="1"/>
+					<property type="6" name="ClearCoat" data="0"/>
+					<property type="6" name="ClearCoatRoughness" data="0.2"/>
+					<property type="7" name="SpecularTextureName" data=""/>
+					<property type="7" name="MetallicTextureName" data=""/>
+					<property type="7" name="RoughnessTextureName" data=""/>
+					<property type="7" name="DetailWeightTextureName" data="PlanetTerraBlendDefault.png"/>
+					<property type="7" name="Detail0TextureName" data="desert_rocky_d.jpg"/>
+					<property type="7" name="BlendMode0" data="PBSM_BLEND_NORMAL_NON_PREMUL"/>
+					<property type="7" name="Detail1TextureName" data="mntn_dark_d.jpg"/>
+					<property type="7" name="BlendMode1" data="PBSM_BLEND_NORMAL_NON_PREMUL"/>
+					<property type="7" name="Detail2TextureName" data="desert_sand_bigx_d.jpg"/>
+					<property type="7" name="BlendMode2" data="PBSM_BLEND_NORMAL_NON_PREMUL"/>
+					<property type="7" name="Detail3TextureName" data="moss_ground_d.jpg"/>
+					<property type="7" name="BlendMode3" data="PBSM_BLEND_NORMAL_NON_PREMUL"/>
+					<property type="7" name="Detail0NMTextureName" data="desert_rocky_n.dds"/>
+					<property type="7" name="Detail1NMTextureName" data="mntn_dark_n.dds"/>
+					<property type="7" name="Detail2NMTextureName" data="desert_sand_bigx_n.dds"/>
+					<property type="7" name="Detail3NMTextureName" data="moss_ground_n.dds"/>
+					<property type="7" name="ReflectionTextureName" data=""/>
+					<property type="7" name="EmissiveTextureName" data=""/>
+					<property type="7" name="TransparencyMode" data="None"/>
+					<property type="7" name="Transparency" data="1"/>
+					<property type="12" name="UseAlphaFromTextures" data="true"/>
+					<property type="2" name="UVScale" data="1"/>
+					<property type="12" name="UseEmissiveAsLightMap" data="false"/>
+					<property type="7" name="ShadowConstBias" data="0.001"/>
+					<property type="12" name="BringToFront" data="false"/>
+					<property type="12" name="CutOff" data="false"/>
+					<property type="7" name="ComponentPlanetOceanComponent" data="PlanetOceanComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Radius" data="2620.16"/>
+					<property type="2" name="SegmentsH" data="32"/>
+					<property type="2" name="SegmentsV" data="32"/>
+					<property type="7" name="Datablock" data="PlanetOceanDefaultMaterial"/>
+					<property type="9" name="Deep Colour" data="0 0.03 0.07"/>
+					<property type="9" name="Shallow Colour" data="0 0.12 0.18"/>
+					<property type="6" name="Roughness" data="0.08"/>
+					<property type="6" name="Transparency" data="0.95"/>
+					<property type="7" name="Reflection Map" data=""/>
+					<property type="6" name="Wave Amplitude Scale" data="1"/>
+					<property type="6" name="Wave0 Amplitude" data="0.2"/>
+					<property type="6" name="Wave0 Frequency" data="2"/>
+					<property type="6" name="Wave0 Speed" data="0.8"/>
+					<property type="6" name="Wave0 Direction" data="0"/>
+					<property type="6" name="Wave1 Amplitude" data="0.05"/>
+					<property type="6" name="Wave1 Frequency" data="3"/>
+					<property type="6" name="Wave1 Speed" data="0.3"/>
+					<property type="6" name="Wave1 Direction" data="1.2"/>
+					<property type="6" name="Wave2 Amplitude" data="0.03"/>
+					<property type="6" name="Wave2 Frequency" data="5"/>
+					<property type="6" name="Wave2 Speed" data="0.4"/>
+					<property type="6" name="Wave2 Direction" data="2.7"/>
+					<property type="6" name="Wave3 Amplitude" data="0.02"/>
+					<property type="6" name="Wave3 Frequency" data="8"/>
+					<property type="6" name="Wave3 Speed" data="0.6"/>
+					<property type="6" name="Wave3 Direction" data="4.3"/>
+					<property type="12" name="Shore Wall" data="true"/>
+					<property type="6" name="Shore Wall Wading Depth" data="0.3"/>
+					<property type="6" name="Shore Wall Height" data="8"/>
+					<property type="7" name="BRDF" data="Default"/>
+					<property type="6" name="Shader Waves Scale" data="1"/>
+					<property type="6" name="Waves Intensity" data="0.8"/>
+					<property type="6" name="Ocean Waves Scale" data="1.6"/>
+					<property type="6" name="Wave Time Scale" data="2"/>
+					<property type="6" name="Wave Frequency Scale" data="1"/>
+					<property type="6" name="Reflection Strength" data="1"/>
+					<property type="6" name="Foam Roughness" data="0.5"/>
+					<property type="6" name="Ambient Reduction" data="0.5"/>
+					<property type="6" name="Diffuse Scale" data="1"/>
+					<property type="6" name="Foam Intensity" data="1"/>
+					<property type="6" name="Detail Fade Distance" data="600"/>
+					<property type="12" name="Near Waves" data="true"/>
+					<property type="6" name="Near Quad Size" data="1"/>
+					<property type="6" name="Wave Fade Distance" data="400"/>
+					<property type="12" name="Shore Waves" data="true"/>
+					<property type="2" name="Shore Map Resolution" data="2048"/>
+					<property type="6" name="Shore Max Depth" data="4"/>
+					<property type="6" name="Shore Max Distance" data="25"/>
+					<property type="6" name="Surf Wave Length" data="8"/>
+					<property type="6" name="Surf Speed" data="2.5"/>
+					<property type="6" name="Surf Height" data="0.35"/>
+					<property type="6" name="Shore Wave Damping" data="0.7"/>
+					<property type="6" name="Shore Foam Intensity" data="1"/>
+					<property type="6" name="Shore Foam Width" data="1.5"/>
+					<property type="6" name="Shallow Tint" data="0.6"/>
+					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="6" name="Mass" data="10000"/>
+					<property type="12" name="Serialize" data="false"/>
+					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
+				</userData>
+			</item>
+		</node>
+		<node name="MinervaHull" id="2486168057">
+			<position x="10791.1" y="290.33" z="39341.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Minerva_16" meshFile="Minerva_Exterior.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
+				<subitem index="1" datablockName="VA_Trimsheet_Transparent"/>
+				<subitem index="2" datablockName="GlassInterior"/>
+				<subitem index="3" datablockName="GlassExterior"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="620593955"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Level42SpaceShip"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="2000"/>
+					<property type="6" name="LodDistance" data="2000"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="150"/>
+					<property type="7" name="DataBlock0" data="VA_Trimsheet_Opaque"/>
+					<property type="7" name="DataBlock1" data="VA_Trimsheet_Transparent"/>
+					<property type="7" name="DataBlock2" data="GlassInterior"/>
+					<property type="7" name="DataBlock3" data="GlassExterior"/>
+				</userData>
+			</item>
+		</node>
+		<node name="MinervaLights" id="2486167622">
+			<position x="10791.1" y="290.33" z="39341.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Minerva_17" meshFile="Minerva_ExteriorLights.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
+				<subitem index="1" datablockName="Light"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="836333516"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Level42SpaceShip"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="2000"/>
+					<property type="6" name="LodDistance" data="2000"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="150"/>
+					<property type="7" name="DataBlock0" data="VA_Trimsheet_Opaque"/>
+					<property type="7" name="DataBlock1" data="Light"/>
+				</userData>
+			</item>
+		</node>
+		<node name="MinervaEngineGlow" id="2486167187">
+			<position x="10791.1" y="290.33" z="39341.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Minerva_14" meshFile="Minerva_EngineGlow.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3182828164"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Level42SpaceShip"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="2000"/>
+					<property type="6" name="LodDistance" data="2000"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="150"/>
+					<property type="7" name="DataBlock0" data="VA_Trimsheet_Opaque"/>
+				</userData>
+			</item>
+		</node>
+		<node name="MinervaBridge" id="578376316">
+			<position x="10791.1" y="290.33" z="39341.4"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Minerva_2" meshFile="Minerva_Bridge.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
+				<subitem index="1" datablockName="VA_Trimsheet_Transparent"/>
+				<subitem index="2" datablockName="GlassInterior"/>
+				<subitem index="3" datablockName="GlassExterior"/>
+				<subitem index="4" datablockName="Light"/>
+				<subitem index="5" datablockName="Screen"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1121026948"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Level42SpaceShip"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="300"/>
+					<property type="6" name="LodDistance" data="300"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="150"/>
+					<property type="7" name="DataBlock0" data="VA_Trimsheet_Opaque"/>
+					<property type="7" name="DataBlock1" data="VA_Trimsheet_Transparent"/>
+					<property type="7" name="DataBlock2" data="GlassInterior"/>
+					<property type="7" name="DataBlock3" data="GlassExterior"/>
+					<property type="7" name="DataBlock4" data="Light"/>
+					<property type="7" name="DataBlock5" data="Screen"/>
+				</userData>
+			</item>
+		</node>
+		<node name="MinervaRamp" id="2485572107">
+			<position x="10792.4756" y="291.589" z="39344.5159"/>
+			<rotation qw="0.674463" qx="-0.679392" qy="0.073966" qz="0.279383"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Minerva_25" meshFile="Minerva_Ramp.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
+				<subitem index="1" datablockName="VA_Trimsheet_Transparent"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3809302185"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Level42SpaceShip"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="300"/>
+					<property type="6" name="LodDistance" data="300"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="150"/>
+					<property type="7" name="DataBlock0" data="VA_Trimsheet_Opaque"/>
+					<property type="7" name="DataBlock1" data="VA_Trimsheet_Transparent"/>
+				</userData>
+			</item>
+		</node>
+		<node name="MinervaBlastDoor" id="578377621">
+			<position x="10790.6" y="290.888" z="39340.9"/>
+			<rotation qw="0.100404" qx="0.271007" qy="-0.736477" qz="0.611617"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Minerva_1" meshFile="Minerva_BlastDoor.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
+				<subitem index="1" datablockName="VA_Trimsheet_Transparent"/>
+				<subitem index="2" datablockName="GlassInterior"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3057301031"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Level42SpaceShip"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="300"/>
+					<property type="6" name="LodDistance" data="300"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="150"/>
+					<property type="7" name="DataBlock0" data="VA_Trimsheet_Opaque"/>
+					<property type="7" name="DataBlock1" data="VA_Trimsheet_Transparent"/>
+					<property type="7" name="DataBlock2" data="GlassInterior"/>
+				</userData>
+			</item>
+		</node>
+		<node name="MinervaCargoDoor" id="578375881">
+			<position x="10793" y="288.848" z="39343.7"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Minerva_5" meshFile="Minerva_CargoDoor.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
+				<subitem index="1" datablockName="VA_Trimsheet_Transparent"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="2546711279"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Level42SpaceShip"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="300"/>
+					<property type="6" name="LodDistance" data="300"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="150"/>
+					<property type="7" name="DataBlock0" data="VA_Trimsheet_Opaque"/>
+					<property type="7" name="DataBlock1" data="VA_Trimsheet_Transparent"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Minerva_TurretBase_L01_0" id="1231044534">
+			<position x="10802.8" y="288.804" z="39331.5"/>
+			<rotation qw="0.712399" qx="-0.503475" qy="-0.361482" qz="-0.329137"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Minerva_TurretBase_L01_0" meshFile="Minerva_TurretBase_L01_A.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="2970565703"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Level42SpaceShip"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="2000"/>
+					<property type="6" name="LodDistance" data="2000"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="150"/>
+					<property type="7" name="DataBlock0" data="VA_Trimsheet_Opaque"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Minerva_TurretBase_L01_A_0" id="2017380006">
+			<position x="10779.4" y="281.011" z="39345"/>
+			<rotation qw="0.329137" qx="-0.361482" qy="0.503475" qz="0.712399"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Minerva_TurretBase_L01_A_0" meshFile="Minerva_TurretBase_L01_A_2.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="2802504574"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Level42SpaceShip"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="2000"/>
+					<property type="6" name="LodDistance" data="2000"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="150"/>
+					<property type="7" name="DataBlock0" data="VA_Trimsheet_Opaque"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Minerva_TurretBase_L01_A_1" id="2017380441">
+			<position x="10788.9" y="285.53" z="39334.7"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Minerva_TurretBase_L01_A_1" meshFile="Minerva_TurretBase_L01_A_3.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1103765396"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Level42SpaceShip"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="2000"/>
+					<property type="6" name="LodDistance" data="2000"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="150"/>
+					<property type="7" name="DataBlock0" data="VA_Trimsheet_Opaque"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Minerva_TurretBase_L01_A_5" id="2017382181">
+			<position x="10788.9" y="305.551" z="39346.4"/>
+			<rotation qw="0.271007" qx="-0.100404" qy="-0.611617" qz="-0.736477"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Minerva_TurretBase_L01_A_5" meshFile="Minerva_TurretBase_L01_A_4.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="4001702306"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Level42SpaceShip"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="2000"/>
+					<property type="6" name="LodDistance" data="2000"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="150"/>
+					<property type="7" name="DataBlock0" data="VA_Trimsheet_Opaque"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Minerva_TurretBarrel_Base_L01_0" id="1100074211">
+			<position x="10803" y="289.472" z="39331.4"/>
+			<rotation qw="0.712399" qx="-0.503475" qy="-0.361482" qz="-0.329137"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Minerva_TurretBarrel_Base_L01_0" meshFile="Minerva_TurretBarrel_Base_L01_A.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
+				<subitem index="1" datablockName="VA_Trimsheet_Transparent"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="2013705435"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Level42SpaceShip"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="2000"/>
+					<property type="6" name="LodDistance" data="2000"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="150"/>
+					<property type="7" name="DataBlock0" data="VA_Trimsheet_Opaque"/>
+					<property type="7" name="DataBlock1" data="VA_Trimsheet_Transparent"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Minerva_TurretBarrel_Base_L01_A_0" id="3883355623">
+			<position x="10778.9" y="281.476" z="39345.4"/>
+			<rotation qw="0.329137" qx="-0.361482" qy="0.503475" qz="0.712399"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Minerva_TurretBarrel_Base_L01_A_0" meshFile="Minerva_TurretBarrel_Base_L01_A_2.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
+				<subitem index="1" datablockName="VA_Trimsheet_Transparent"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="362156448"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Level42SpaceShip"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="2000"/>
+					<property type="6" name="LodDistance" data="2000"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="150"/>
+					<property type="7" name="DataBlock0" data="VA_Trimsheet_Opaque"/>
+					<property type="7" name="DataBlock1" data="VA_Trimsheet_Transparent"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Minerva_TurretBarrel_Base_L01_A_1" id="3883355188">
+			<position x="10788.7" y="286.052" z="39334.6"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Minerva_TurretBarrel_Base_L01_A_1" meshFile="Minerva_TurretBarrel_Base_L01_A_3.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
+				<subitem index="1" datablockName="VA_Trimsheet_Transparent"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="4019864526"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Level42SpaceShip"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="2000"/>
+					<property type="6" name="LodDistance" data="2000"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="150"/>
+					<property type="7" name="DataBlock0" data="VA_Trimsheet_Opaque"/>
+					<property type="7" name="DataBlock1" data="VA_Trimsheet_Transparent"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Minerva_TurretBarrel_Base_L01_A_5" id="3883353448">
+			<position x="10789" y="305.997" z="39346.8"/>
+			<rotation qw="0.271007" qx="-0.100404" qy="-0.611617" qz="-0.736477"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Minerva_TurretBarrel_Base_L01_A_5" meshFile="Minerva_TurretBarrel_Base_L01_A_4.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
+				<subitem index="1" datablockName="VA_Trimsheet_Transparent"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1278017591"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Level42SpaceShip"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="2000"/>
+					<property type="6" name="LodDistance" data="2000"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="150"/>
+					<property type="7" name="DataBlock0" data="VA_Trimsheet_Opaque"/>
+					<property type="7" name="DataBlock1" data="VA_Trimsheet_Transparent"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Minerva_RadarSpin_0" id="526822505">
+			<position x="10785.6" y="306.868" z="39341.3"/>
+			<rotation qw="0.736477" qx="-0.611617" qy="0.100404" qz="0.271007"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Minerva_RadarSpin_0" meshFile="Minerva_RadarSpin_1.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="VA_Trimsheet_Opaque"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1545078890"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Level42SpaceShip"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="300"/>
+					<property type="6" name="LodDistance" data="300"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="150"/>
+					<property type="7" name="DataBlock0" data="VA_Trimsheet_Opaque"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Minerva_Prop_BeaconLight01_0" id="3323392372">
+			<position x="10790.5" y="293.683" z="39342.1"/>
+			<rotation qw="0.823085" qx="-0.488881" qy="0.141562" qz="0.251965"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Minerva_Prop_BeaconLight01_0" meshFile="Minerva_Prop_BeaconLight01_SpinningElement.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="Light"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="117369838"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Level42SpaceShip"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="300"/>
+					<property type="6" name="LodDistance" data="300"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="150"/>
+					<property type="7" name="DataBlock0" data="Light"/>
+				</userData>
+			</item>
+		</node>
+	</nodes>
+</scene>

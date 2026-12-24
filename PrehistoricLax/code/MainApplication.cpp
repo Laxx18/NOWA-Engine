@@ -13,6 +13,8 @@
 #include "BehindTheScenesLevel5State.h"
 #include "BehindTheScenesLevel10State.h"
 #include "BehindTheScenesLevel38State.h"
+#include "BehindTheScenesLevel42State.h"
+#include "BehindTheScenesLevel42SpaceState.h"
 #include "GameState.h"
 #include "main/Core.h"
 #include "modules/GraphicsModule.h"
@@ -97,6 +99,8 @@ void MainApplication::startSimulation(const Ogre::String& graphicsConfigName)
 	BehindTheScenesLevel5State::create(NOWA::AppStateManager::getSingletonPtr(), "BehindTheScenesLevel5State", "BehindTheScenesLevel5State");
 	BehindTheScenesLevel10State::create(NOWA::AppStateManager::getSingletonPtr(), "BehindTheScenesLevel10State", "BehindTheScenesLevel10State");
 	BehindTheScenesLevel38State::create(NOWA::AppStateManager::getSingletonPtr(), "BehindTheScenesLevel38State", "BehindTheScenesLevel38State");
+	BehindTheScenesLevel42State::create(NOWA::AppStateManager::getSingletonPtr(), "BehindTheScenesLevel42State", "BehindTheScenesLevel42State");
+	BehindTheScenesLevel42SpaceState::create(NOWA::AppStateManager::getSingletonPtr(), "BehindTheScenesLevel42SpaceState", "BehindTheScenesLevel42SpaceState");
 	GameState::create(NOWA::AppStateManager::getSingletonPtr(), "GameState", "GameState");
 
 	// Lets start with the Game
