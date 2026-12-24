@@ -910,15 +910,14 @@ EmmaFightLevel42["connect"] = function(gameObject)
     else
         log42("The gate '" .. EMMA_FIGHT.gateName .. "' is missing.");
     end
+    -- Open until Lax comes down, so nothing is in his way before. First of all, so the way stays free also when something below is missing.
+    setGateClosed(false);
 
     if (nil == s.player or nil == s.playerController or nil == s.physics or nil == s.chase) then
         log42("The player, the PhysicsRagDollComponentV2 or the AiNavChaseComponent2D is missing.");
         s.phase = "done";
         do return end;
     end
-
-    -- Open until Lax comes down, so nothing is in his way before.
-    setGateClosed(false);
 
     local animationComponent = s.emma:getAnimationComponentV2();
     if (nil ~= animationComponent) then

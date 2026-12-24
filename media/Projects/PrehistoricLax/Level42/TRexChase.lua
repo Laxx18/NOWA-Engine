@@ -86,6 +86,9 @@ local trexDustOn = false;
 local dustCloud = nil;
 local dustCloudComponent = nil;
 local dustCloudOn = false;
+-- How long the herd runs already (the cloud comes only after dustCloudDelay), and the x of the cloud box (it follows the herd).
+local dustHerdTime = 0;
+local dustCloudX = nil;
 
 -- The obstacles (TagName Obstacle): Lax hides at them. And everything that breaks when the T-Rex passes (TREX_CHASE.breakableTagNames).
 local obstacleIds = {};
@@ -390,10 +393,10 @@ local function updateSteps(dt)
     end
 end
 
--- The dust of the stampede. The T-Rex kicks up dust while it walks or runs (like its steps). The cloud fades in while animals of the herd
--- run in their lanes (TRexChaseState.herdX) and fades out when the last one is gone. Its box follows Lax (no physics, so setPosition per
--- frame is fine), the herd runs through it and stirs it (Categories Herd).
-local function updateDust(phase)
+-- The dust of the stampede. The T-Rex kicks up dust while it walks or runs (like its steps). The cloud comes only after the herd ran
+-- dustCloudDelay s in its lanes (TRexChaseState.herdX), fades in slowly and fades out when the last one is gone. Its box hangs behind the
+-- running animals and follows them (no physics, so setPosition per frame is fine), the herd runs through it and stirs it (Categories Herd).
+local function updateDust(phase, dt)
     local active = ("Idle" ~= phase and "Done" ~= phase);
     if (nil ~= trexDust) then
         local moving = false;
@@ -410,16 +413,42 @@ local function updateDust(phase)
         do return end;
     end
     local herdRunning = (true == active and nil ~= TRexChaseState.herdX and nil ~= next(TRexChaseState.herdX));
-    if (herdRunning ~= dustCloudOn) then
-        dustCloudOn = herdRunning;
-        if (true == herdRunning) then
+    -- The herd has to run a while, before it stirs up a cloud.
+    if (true == herdRunning) then
+        dustHerdTime = dustHerdTime + dt;
+    else
+        dustHerdTime = 0;
+    end
+    local cloudWanted = (true == herdRunning and dustHerdTime >= config.dustCloudDelay);
+    if (cloudWanted ~= dustCloudOn) then
+        dustCloudOn = cloudWanted;
+        if (true == cloudWanted) then
             dustCloudComponent:fadeDensity(config.dustCloudDensity, config.dustCloudFadeInTime);
         else
             dustCloudComponent:fadeDensity(0, config.dustCloudFadeOutTime);
         end
     end
+
+    -- The box hangs behind the running animals (they run to -x, the dust stays right of them), it follows them smoothly. Without
+    -- running animals it stays where it is and fades out there.
     local playerPosition = player:getPosition();
-    dustCloud:getSceneNode():setPosition(Vector3(playerPosition.x, playerPosition.y + config.dustCloudOffsetY, config.dustCloudZ));
+    if (true == herdRunning) then
+        local sumX = 0;
+        local count = 0;
+        for key, herdX in pairs(TRexChaseState.herdX) do
+            sumX = sumX + herdX;
+            count = count + 1;
+        end
+        local targetX = sumX / count + config.dustCloudTrailX;
+        if (nil == dustCloudX or false == dustCloudOn) then
+            dustCloudX = targetX;
+        else
+            dustCloudX = dustCloudX + (targetX - dustCloudX) * math.min(1, config.dustCloudFollowSpeed * dt);
+        end
+    elseif (nil == dustCloudX) then
+        dustCloudX = playerPosition.x;
+    end
+    dustCloud:getSceneNode():setPosition(Vector3(dustCloudX, playerPosition.y + config.dustCloudOffsetY, config.dustCloudZ));
 end
 
 -- The tilt of the tree from the up axis in degrees.
@@ -1003,6 +1032,8 @@ TRexChase["connect"] = function(gameObject)
     dustCloud = AppStateManager:getGameObjectController():getGameObjectFromName(config.dustCloudName);
     dustCloudComponent = nil;
     dustCloudOn = false;
+    dustHerdTime = 0;
+    dustCloudX = nil;
     if (nil ~= dustCloud) then
         dustCloudComponent = dustCloud:getFogCloudComponent();
         if (nil ~= dustCloudComponent) then
@@ -1085,7 +1116,7 @@ TRexChase["update"] = function(dt)
     updateHoldLevelMusic(dt);
 
     local phase = TRexChaseState.phase;
-    updateDust(phase);
+    updateDust(phase, dt);
     if ("Done" == phase) then
         do return end;
     end

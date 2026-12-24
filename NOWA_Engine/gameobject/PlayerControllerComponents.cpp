@@ -11,7 +11,9 @@
 #include "PhysicsRagDollComponentV2.h"
 #include "main/AppStateManager.h"
 #include "main/Core.h"
+#include "modules/GameProgressModule.h"
 #include "modules/InputDeviceModule.h"
+#include "modules/OgreALModule.h"
 
 #include "utilities/MathHelper.h"
 #include "utilities/XMLConverter.h"
@@ -36,6 +38,9 @@ namespace NOWA
 {
     namespace
     {
+        // Name of the render closure, which moves the OpenAL listener with the player (see PlayerControllerComponent::update).
+        const Ogre::String SOUND_LISTENER_CLOSURE_NAME = "PlayerControllerComponent_SoundListener";
+
         // [PlayerDIAG] TEMPORARY. The contact callback knows which game object reported the wall
         // normal, the walking state does not - it only ever receives the normal itself. Keeping
         // the name here rather than on the component avoids a header change for something that
@@ -321,6 +326,12 @@ namespace NOWA
 
         AppStateManager::getSingletonPtr()->getGameObjectController()->removePlayerController(this->gameObjectPtr->getId());
 
+        // The listener closure of the player (see update). The listener keeps its last position.
+        if (this->gameObjectPtr->getName() == AppStateManager::getSingletonPtr()->getGameProgressModule()->getPlayerName())
+        {
+            NOWA::GraphicsModule::getInstance()->removeTrackedClosure(SOUND_LISTENER_CLOSURE_NAME);
+        }
+
         // Removed BEFORE the pointer is cleared: the lambda captures 'this', so it must not
         // outlive this component on a still living physics component.
         if (nullptr != this->physicsActiveComponent)
@@ -405,6 +416,33 @@ namespace NOWA
         this->supportContact = this->supportContactTimer > 0.0f;
         this->supportContactTimer = 0.0f;
 
+        // The OpenAL listener stands at the player and looks like the active camera. Otherwise it stays at 0 0 0 for every level: OgreAL
+        // attenuates mono sounds by their distance to the listener (reference distance 150, inverse distance), so far from the origin
+        // (Level42 at x 550) the short mono speech blips got so quiet that they could not be heard anymore, while stereo sounds (e.g.
+        // construct.wav, music) are never attenuated by OpenAL. Registered again every frame, because clearAllClosures (scene load, stall)
+        // removes tracked closures. The position is copied into the closure, so the render thread never touches this game object.
+        if (false == notSimulating && this->gameObjectPtr->getName() == AppStateManager::getSingletonPtr()->getGameProgressModule()->getPlayerName())
+        {
+            const Ogre::Vector3 listenerPosition = this->gameObjectPtr->getPosition();
+            auto listenerClosure = [listenerPosition](Ogre::Real renderDt)
+            {
+                OgreAL::Listener* listener = OgreAL::Listener::getSingletonPtr();
+                if (nullptr == listener)
+                {
+                    return;
+                }
+                listener->setPosition(listenerPosition);
+
+                Ogre::Camera* camera = AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCamera();
+                if (nullptr != camera)
+                {
+                    // OgreAL takes -direction as forward (like the z axis of a scene node), the camera looks along its -z axis
+                    listener->setDirection(camera->getDerivedOrientation() * Ogre::Vector3::UNIT_Z);
+                }
+            };
+            NOWA::GraphicsModule::getInstance()->updateTrackedClosure(SOUND_LISTENER_CLOSURE_NAME, listenerClosure, false);
+        }
+
         if (false == notSimulating && nullptr != this->physicsActiveComponent /* && true == this->activated->getBool()*/)
         {
             this->setMoveWeight(1.0f);
@@ -429,15 +467,26 @@ namespace NOWA
             PhysicsActiveComponent::ContactData contactsDataBelow2 = this->physicsActiveComponent->getContactBelow(1, Ogre::Vector3(0.0f, centerBottom.y + 0.1f, playerSize.z * fraction), showDebugData, this->categoriesId, true);  // y is near feet
             PhysicsActiveComponent::ContactData contactsDataBelow3 = this->physicsActiveComponent->getContactBelow(2, Ogre::Vector3(playerSize.z * fraction, centerBottom.y + 0.1f, 0.0f), showDebugData, this->categoriesId, true);  // y is near feet
 
-            this->hitGameObjectBelow = contactsDataBelow1.getHitGameObject();
-            if (nullptr == this->hitGameObjectBelow)
+            // The game object below and the ground normal come from the ray that hit the NEAREST ground (the smallest height), the first ray
+            // wins a tie. Level41: landing on the edge of a platform after a jump over a pit, the first ray passed the edge and hit the ICE RAMP
+            // down in the pit, while another ray stood on the platform. The height (the smallest of the three) said 'on the ground', but the
+            // object and the normal were those of the ramp below: the walking state took the slippery slope as his ground and the ice slide
+            // shot him over the platform.
+            PhysicsActiveComponent::ContactData* contactsDataBelow[3] = {&contactsDataBelow1, &contactsDataBelow2, &contactsDataBelow3};
+            PhysicsActiveComponent::ContactData* nearestContactBelow = nullptr;
+            for (PhysicsActiveComponent::ContactData* contactData : contactsDataBelow)
             {
-                this->hitGameObjectBelow = contactsDataBelow2.getHitGameObject();
+                if (nullptr == contactData->getHitGameObject())
+                {
+                    continue;
+                }
+                if (nullptr == nearestContactBelow || contactData->getHeight() < nearestContactBelow->getHeight())
+                {
+                    nearestContactBelow = contactData;
+                }
             }
-            if (nullptr == this->hitGameObjectBelow)
-            {
-                this->hitGameObjectBelow = contactsDataBelow3.getHitGameObject();
-            }
+
+            this->hitGameObjectBelow = (nullptr != nearestContactBelow) ? nearestContactBelow->getHitGameObject() : nullptr;
 
             if (500.0f != this->height)
             {
@@ -461,17 +510,9 @@ namespace NOWA
             // often as a real normal. The slope handling in WalkingStateJumpNRun reads this
             // value, so a wrong normal there sends the player flying off a ramp.
             this->normal = Ogre::Vector3::ZERO;
-            if (nullptr != contactsDataBelow1.getHitGameObject())
+            if (nullptr != nearestContactBelow)
             {
-                this->normal = contactsDataBelow1.getNormal();
-            }
-            else if (nullptr != contactsDataBelow2.getHitGameObject())
-            {
-                this->normal = contactsDataBelow2.getNormal();
-            }
-            else if (nullptr != contactsDataBelow3.getHitGameObject())
-            {
-                this->normal = contactsDataBelow3.getNormal();
+                this->normal = nearestContactBelow->getNormal();
             }
 
             // Nothing found below, player must be in air!

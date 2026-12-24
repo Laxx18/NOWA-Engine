@@ -2932,6 +2932,7 @@
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="TargetId" data="3173747901"/>
 					<property type="6" name="CellSize" data="10"/>
+					<property type="8" name="ExploreSize" data="0 0"/>
 					<property type="7" name="Axis" data="X,Y"/>
 					<property type="8" name="MiniMapPosition" data="0.77 0.03"/>
 					<property type="8" name="MiniMapSize" data="0.2 0.24"/>

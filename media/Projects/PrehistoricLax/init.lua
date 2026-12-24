@@ -1288,12 +1288,16 @@ TREX_CHASE =
     trexIdleSpeed = 1.0,
     trexWalkSpeed = 4.5,
     -- Dust of the stampede (TRexChase.lua). dustCloudName: game object with the FogCloudComponent (brown puffs, stirred by Category Herd);
-    -- it fades in to dustCloudDensity in dustCloudFadeInTime s while animals run in their lanes and out in dustCloudFadeOutTime s after
-    -- the last one. Its box follows Lax: centre dustCloudOffsetY m above him, in the depth dustCloudZ (middle of the herd lanes).
+    -- once the herd ran dustCloudDelay s in its lanes, it fades in to dustCloudDensity in dustCloudFadeInTime s and out in
+    -- dustCloudFadeOutTime s after the last animal. Its box hangs dustCloudTrailX m behind the middle of the running animals (they run to
+    -- -x) and follows them with dustCloudFollowSpeed (1/s); centre dustCloudOffsetY m above Lax, in the depth dustCloudZ (herd lanes).
     -- The dust at the feet is the ParticleFxComponent "Dust" of every animal and of the T-Rex (template HerdDustTrail).
     dustCloudName = "HerdDust_Level42",
     dustCloudDensity = 0.18,
-    dustCloudFadeInTime = 1.5,
+    dustCloudDelay = 2.5,
+    dustCloudFadeInTime = 4.0,
+    dustCloudTrailX = 4.0,
+    dustCloudFollowSpeed = 3.0,
     dustCloudFadeOutTime = 3.0,
     dustCloudOffsetY = 2.5,
     dustCloudZ = -14.0,
@@ -1418,8 +1422,9 @@ TREX_CHASE =
 -- SavepointElder). He stands turned sideways to the sphere SavepointBuild_Level42 (MeshConstructionComponent, axis Y, buildTime seconds)
 -- and works on it with buildClips (the first one his mesh has). The real save point Savepoint_Level42 (beats with the music, see
 -- SavePoint.lua) is hidden and locked (SavepointLock) until the sphere is complete.
--- The sphere and the elder are placed by the real save point (wherever it stands in the editor): the sphere exactly there, the elder
--- elderOffsetX m right of it on the ground.
+-- The real save point and the sphere come exactly to the place of the elder in the editor (its height above the ground as in the
+-- editor), the elder stands directly in front of it at its edge, diagonally right and towards the camera. elderOffsetX/elderOffsetZ
+-- move him further away from the edge (x to the right, z towards the camera; negative values closer).
 -- The first time the player comes triggerDistance m near the save point (below triggerMaxY), so after he went through the wooden wall:
 --   1. The player is locked and thinks laxThought (after laxThoughtDelay seconds).
 --   2. The sphere builds up from the bottom to the top in buildTime seconds, then the real save point takes its place.
@@ -1431,8 +1436,9 @@ ELDER_SAVEPOINT =
     flag = "SavepointElder_Level42",
     savepointName = "Savepoint_Level42",
     buildName = "SavepointBuild_Level42",
-    triggerDistance = 2.0,
-    elderOffsetX = 3.0,
+    triggerDistance = 3.5,
+    elderOffsetX = 0.3,
+    elderOffsetZ = 0.3,
     triggerMaxY = 32.0,
     buildTime = 30.0,
     buildClips = { "fixing", "cast-01", "spell-01" },

@@ -6,7 +6,7 @@
 		<ambient>
 			<ambientLightUpperHemisphere r="0.3" g="0.5" b="0.7"/>
 			<ambientLightLowerHemisphere r="0.6" g="0.45" b="0.3" a="1"/>
-			<hemisphereDir x="2.98023e-08" y="0.707107" z="0.707107"/>
+			<hemisphereDir x="-5.96046e-08" y="0.707107" z="0.707107"/>
 			<envmapScale x="1"/>
 		</ambient>
 		<shadows>
@@ -44,8 +44,8 @@
 	</OgreRecast>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="550.936" y="25.7157" z="3.17631"/>
-			<rotation qw="0.992384" qx="0.00551283" qy="0.123059" qz="-0.000683611"/>
+			<position x="57.2106" y="27.8024" z="17.094"/>
+			<rotation qw="0.996362" qx="-0.0837454" qy="0.0157681" qz="0.00132533"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -75,8 +75,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="34.6926 31.6753 9.77248"/>
-					<property type="9" name="CameraOrientation" data="-0.652628 12.2665 0"/>
+					<property type="9" name="CameraPosition" data="508.72 21.4977 2.30868"/>
+					<property type="9" name="CameraOrientation" data="-11.9909 -12.3541 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -114,7 +114,7 @@
 		</node>
 		<node name="SunLight" id="1479238507">
 			<position x="659" y="49" z="-6"/>
-			<rotation qw="0.915976" qx="-0.37941" qy="-0.0499499" qz="-0.12059"/>
+			<rotation qw="0.915976" qx="-0.379409" qy="-0.04995" qz="-0.12059"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -540,7 +540,7 @@
 		<node name="Platform Block_0" id="303591228">
 			<position x="1" y="1" z="-15"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
-			<scale x="1" y="1" z="1"/>
+			<scale x="1.001" y="1" z="1"/>
 			<item name="Platform Block_0" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -7224,7 +7224,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_128" id="1941465485">
-			<position x="572.981" y="2" z="-15"/>
+			<position x="572.981" y="2" z="-15.0313"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_128" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -7353,7 +7353,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_129" id="1941465050">
-			<position x="567" y="0" z="-15.0269"/>
+			<position x="567" y="0" z="-15.0582"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_129" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -7482,7 +7482,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_130" id="1941258860">
-			<position x="575" y="0" z="-15"/>
+			<position x="575" y="0" z="-15.0313"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_130" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -7611,7 +7611,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_131" id="1941259295">
-			<position x="570.937" y="0" z="-15"/>
+			<position x="570.937" y="0" z="-15.0313"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_131" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -7740,7 +7740,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_132" id="1941259730">
-			<position x="568.991" y="2" z="-15"/>
+			<position x="568.991" y="2" z="-15.0313"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_132" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -32542,6 +32542,7 @@
 			<item name="TRex_0" meshFile="TRex.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="TRex"/>
 				<subitem index="1" datablockName="TRex_Eye"/>
+				<subitem index="2" datablockName="[Default]"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="2632030167"/>
@@ -32564,14 +32565,15 @@
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="TRex"/>
 					<property type="7" name="DataBlock1" data="TRex_Eye"/>
+					<property type="7" name="DataBlock2" data="[Default]"/>
 					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="2 6.5 2"/>
-					<property type="9" name="OffsetPosition" data="0 4.2 2"/>
-					<property type="9" name="OffsetDirection" data="45 0 90"/>
+					<property type="9" name="CollisionSize" data="1 5 1"/>
+					<property type="9" name="OffsetPosition" data="0 4 0"/>
+					<property type="9" name="OffsetDirection" data="0 0 90"/>
 					<property type="6" name="Mass" data="10000"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
 					<property type="6" name="LinearDamping" data="1"/>
@@ -36090,6 +36092,25 @@
 					<property type="12" name="Show Percentage Text" data="false"/>
 					<property type="12" name="Invert" data="false"/>
 					<property type="9" name="Construction Axis" data="Y"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Construct"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="construct.wav"/>
+					<property type="6" name="Volume" data="80"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="true"/>
+					<property type="8" name="FadeInFadeOut" data="0.2 0.6"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="false"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
 				</userData>
 			</item>
 		</node>
@@ -36724,7 +36745,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_MasterMaterial"/>
 				</userData>
 			</item>
@@ -36754,7 +36775,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_MasterMaterial"/>
 				</userData>
 			</item>
@@ -36784,7 +36805,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_MasterMaterial"/>
 				</userData>
 			</item>
@@ -36814,7 +36835,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_MasterMaterial"/>
 				</userData>
 			</item>
@@ -36844,7 +36865,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_MasterMaterial"/>
 				</userData>
 			</item>
@@ -36874,7 +36895,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_MasterMaterial"/>
 				</userData>
 			</item>
@@ -36904,7 +36925,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_MasterMaterial"/>
 				</userData>
 			</item>
@@ -36934,12 +36955,12 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_MasterMaterial"/>
 				</userData>
 			</item>
 		</node>
-		<node name="HerdDust_Level42" id="2785390952">
+		<node name="HerdDust_Level42" id="3762870903">
 			<position x="450" y="26" z="-14"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
