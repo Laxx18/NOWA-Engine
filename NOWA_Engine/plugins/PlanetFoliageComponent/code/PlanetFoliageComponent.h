@@ -274,6 +274,20 @@ namespace NOWA
 
         Ogre::Real getCollisionDistance(void) const;
 
+        /**
+         * @brief If true, no foliage grows on the streets and building lots a city registered at the planet (PlanetTerraComponent::isCityOccupied).
+         */
+        void setAvoidCity(bool avoidCity);
+
+        bool getAvoidCity(void) const;
+
+        /**
+         * @brief If true, no foliage grows below the sea level of an activated PlanetOceanComponent on the planet.
+         */
+        void setAvoidWater(bool avoidWater);
+
+        bool getAvoidWater(void) const;
+
         void setRuleCount(unsigned int ruleCount);
 
         unsigned int getRuleCount(void) const;
@@ -360,6 +374,14 @@ namespace NOWA
         static Ogre::String AttrCollisionDistance(void)
         {
             return "Collision Distance";
+        }
+        static Ogre::String AttrAvoidCity(void)
+        {
+            return "Avoid City";
+        }
+        static Ogre::String AttrAvoidWater(void)
+        {
+            return "Avoid Water";
         }
         static Ogre::String AttrRegenerate(void)
         {
@@ -467,7 +489,8 @@ namespace NOWA
         void ensureRootNode(void);
 
         /**
-         * @brief 0..1: dot of the rule's layer weights with the PlanetTerra blend weights at the planet-local direction.
+         * @brief 0..1: dot of the rule's layer weights with the PlanetTerra blend weights at the planet-local direction
+         *        (PlanetTerraComponent::sampleLayerWeights, the same query the city uses).
          */
         Ogre::Real getLayerFactor(const Ogre::Vector3& dir, const Ogre::Vector4& layerWeights);
 
@@ -492,6 +515,8 @@ namespace NOWA
         Variant* tileSize;
         Variant* tilesPerFrame;
         Variant* collisionDistance;
+        Variant* avoidCity;
+        Variant* avoidWater;
         Variant* regenerateButton;
         Variant* ruleCount;
 
@@ -529,10 +554,8 @@ namespace NOWA
         unsigned int collisionDiagCounter = 0u;
         unsigned int collisionMovedCounter = 0u;
 
-        // Copy of the PlanetTerra blend weights (RGBA8, blendTexSize^2), taken on the first use and again on regenerate
-        std::vector<uint8_t> blendData;
-        int blendTexSize;
-        bool blendDataLoaded;
+        // Occupancy version of the planet's city areas the tiles were generated with: tiles are generated again when a city changes
+        unsigned int cityOccupancyVersion;
 
         Ogre::Vector3 lastScanCameraLocal;
         bool scanRequested;

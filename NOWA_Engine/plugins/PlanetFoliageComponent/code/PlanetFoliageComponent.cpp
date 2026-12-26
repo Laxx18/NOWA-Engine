@@ -115,13 +115,14 @@ namespace NOWA
         tileSize(new Variant(PlanetFoliageComponent::AttrTileSize(), 32.0f, this->attributes)),
         tilesPerFrame(new Variant(PlanetFoliageComponent::AttrTilesPerFrame(), static_cast<unsigned int>(2), this->attributes)),
         collisionDistance(new Variant(PlanetFoliageComponent::AttrCollisionDistance(), 40.0f, this->attributes)),
+        avoidCity(new Variant(PlanetFoliageComponent::AttrAvoidCity(), true, this->attributes)),
+        avoidWater(new Variant(PlanetFoliageComponent::AttrAvoidWater(), false, this->attributes)),
         regenerateButton(new Variant(PlanetFoliageComponent::AttrRegenerate(), Ogre::String("Regenerate"), this->attributes)),
         ruleCount(new Variant(PlanetFoliageComponent::AttrRuleCount(), static_cast<unsigned int>(0), this->attributes)),
         rootNode(nullptr),
         collisionPlanetPosition(Ogre::Vector3::ZERO),
         collisionPlanetOrientation(Ogre::Quaternion::IDENTITY),
-        blendTexSize(0),
-        blendDataLoaded(false),
+        cityOccupancyVersion(0u),
         lastScanCameraLocal(Ogre::Vector3(std::numeric_limits<Ogre::Real>::max())),
         scanRequested(true),
         meshCounter(0u)
@@ -134,6 +135,8 @@ namespace NOWA
         this->tilesPerFrame->setConstraints(1u, 16u);
         this->collisionDistance->setDescription("Tiles of rules with a collision radius get physics within this distance of the camera (m). 0 = no physics at all.");
         this->collisionDistance->setConstraints(0.0f, 500.0f);
+        this->avoidCity->setDescription("No foliage on the streets and building lots of a ProceduralCityComponent standing on this planet.");
+        this->avoidWater->setDescription("No foliage below the sea level of an activated PlanetOceanComponent on this planet (e.g. for trees; water plants keep it off).");
 
         this->regenerateButton->setDescription("Destroys all tiles, they are generated again around the camera (e.g. after sculpting the planet).");
         this->regenerateButton->addUserData(GameObject::AttrActionExec());
@@ -207,6 +210,16 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrCollisionDistance())
         {
             this->collisionDistance->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrAvoidCity())
+        {
+            this->avoidCity->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrAvoidWater())
+        {
+            this->avoidWater->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrRuleCount())
@@ -726,6 +739,11 @@ namespace NOWA
         const Ogre::Real slopeCos = std::cos(Ogre::Degree(rule.maxSlope).valueRadians());
         const bool useLayers = rule.layerWeights != Ogre::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 
+        // Shared surface queries of the planet (same answers the city gets)
+        PlanetTerraComponent* planetTerraComponent = this->findPlanetTerraComponent();
+        const bool avoidCity = true == this->avoidCity->getBool() && nullptr != planetTerraComponent;
+        const Ogre::Real seaRadius = (true == this->avoidWater->getBool() && nullptr != planetTerraComponent) ? planetTerraComponent->getSeaRadius() : 0.0f;
+
         std::vector<float> grassVertices;
         std::vector<Ogre::uint32> grassIndices;
         std::vector<MeshInstance> meshInstances;
@@ -764,6 +782,14 @@ namespace NOWA
                     continue;
                 }
                 if (faceNormal.dotProduct(dir) < slopeCos)
+                {
+                    continue;
+                }
+                if (seaRadius > 0.0f && surfacePos.length() < seaRadius)
+                {
+                    continue;
+                }
+                if (true == avoidCity && true == planetTerraComponent->isCityOccupied(dir))
                 {
                     continue;
                 }
@@ -1146,6 +1172,17 @@ namespace NOWA
 
         const Ogre::Real radius = planetTerraComponent->getPlanetTerra()->getRadius();
 
+        // A city registered or changed its streets / lots: the tiles are generated again without the occupied areas
+        const unsigned int occupancyVersion = planetTerraComponent->getCityOccupancyVersion();
+        if (occupancyVersion != this->cityOccupancyVersion)
+        {
+            this->cityOccupancyVersion = occupancyVersion;
+            if (true == this->avoidCity->getBool())
+            {
+                this->destroyAllTiles(false);
+            }
+        }
+
         // Camera in planet-local coordinates: the foliage hangs below the planet node
         const Ogre::Vector3 planetScale = this->gameObjectPtr->getScale();
         Ogre::Vector3 cameraLocal = this->gameObjectPtr->getOrientation().Inverse() * (camera->getDerivedPosition() - this->gameObjectPtr->getPosition());
@@ -1186,40 +1223,15 @@ namespace NOWA
 
     Ogre::Real PlanetFoliageComponent::getLayerFactor(const Ogre::Vector3& dir, const Ogre::Vector4& layerWeights)
     {
-        if (false == this->blendDataLoaded)
+        PlanetTerraComponent* planetTerraComponent = this->findPlanetTerraComponent();
+        if (nullptr == planetTerraComponent || false == planetTerraComponent->hasLayerWeights())
         {
-            this->blendDataLoaded = true;
-            PlanetTerraComponent* planetTerraComponent = this->findPlanetTerraComponent();
-            if (nullptr != planetTerraComponent && nullptr != planetTerraComponent->getPlanetTerra())
-            {
-                this->blendData = planetTerraComponent->getPlanetTerra()->getBlendDataCopy();
-                this->blendTexSize = planetTerraComponent->getPlanetTerra()->getBlendTexSize();
-            }
-            if (this->blendTexSize <= 0 || this->blendData.size() < static_cast<size_t>(this->blendTexSize) * static_cast<size_t>(this->blendTexSize) * 4u)
-            {
-                // No painted layers (e.g. a moon without blend map): every layer counts fully
-                this->blendData.clear();
-            }
-        }
-
-        if (true == this->blendData.empty())
-        {
+            // No painted layers (e.g. a moon without blend map): every layer counts fully
             return 1.0f;
         }
 
-        // Same mapping as the PlanetTerra UV sphere: dir = (sin(phi) cos(theta), cos(phi), sin(phi) sin(theta)), u = theta / 2pi, v = phi / pi
-        Ogre::Real theta = std::atan2(dir.z, dir.x);
-        if (theta < 0.0f)
-        {
-            theta += Ogre::Math::TWO_PI;
-        }
-        const Ogre::Real phi = std::acos(Ogre::Math::Clamp(dir.y, -1.0f, 1.0f));
-        const int size = this->blendTexSize;
-        const int px = std::min(size - 1, std::max(0, static_cast<int>(theta / Ogre::Math::TWO_PI * static_cast<Ogre::Real>(size))));
-        const int py = std::min(size - 1, std::max(0, static_cast<int>(phi / Ogre::Math::PI * static_cast<Ogre::Real>(size))));
-        const size_t index = (static_cast<size_t>(py) * static_cast<size_t>(size) + static_cast<size_t>(px)) * 4u;
-
-        const Ogre::Real factor = (layerWeights.x * this->blendData[index + 0u] + layerWeights.y * this->blendData[index + 1u] + layerWeights.z * this->blendData[index + 2u] + layerWeights.w * this->blendData[index + 3u]) / 255.0f;
+        const Ogre::Vector4 weights = planetTerraComponent->sampleLayerWeights(dir);
+        const Ogre::Real factor = layerWeights.x * weights.x + layerWeights.y * weights.y + layerWeights.z * weights.z + layerWeights.w * weights.w;
         return Ogre::Math::Clamp(factor, 0.0f, 1.0f);
     }
 
@@ -1423,6 +1435,16 @@ namespace NOWA
             this->setCollisionDistance(attribute->getReal());
             return;
         }
+        if (PlanetFoliageComponent::AttrAvoidCity() == attribute->getName())
+        {
+            this->setAvoidCity(attribute->getBool());
+            return;
+        }
+        if (PlanetFoliageComponent::AttrAvoidWater() == attribute->getName())
+        {
+            this->setAvoidWater(attribute->getBool());
+            return;
+        }
         if (PlanetFoliageComponent::AttrRuleCount() == attribute->getName())
         {
             this->setRuleCount(attribute->getUInt());
@@ -1518,6 +1540,8 @@ namespace NOWA
         writeProperty("6", PlanetFoliageComponent::AttrTileSize(), Ogre::StringConverter::toString(this->tileSize->getReal()));
         writeProperty("2", PlanetFoliageComponent::AttrTilesPerFrame(), Ogre::StringConverter::toString(this->tilesPerFrame->getUInt()));
         writeProperty("6", PlanetFoliageComponent::AttrCollisionDistance(), Ogre::StringConverter::toString(this->collisionDistance->getReal()));
+        writeProperty("12", PlanetFoliageComponent::AttrAvoidCity(), Ogre::StringConverter::toString(this->avoidCity->getBool()));
+        writeProperty("12", PlanetFoliageComponent::AttrAvoidWater(), Ogre::StringConverter::toString(this->avoidWater->getBool()));
         writeProperty("2", PlanetFoliageComponent::AttrRuleCount(), Ogre::StringConverter::toString(this->ruleCount->getUInt()));
 
         const unsigned int count = std::min(this->ruleCount->getUInt(), static_cast<unsigned int>(this->ruleMeshes.size()));
@@ -1567,9 +1591,7 @@ namespace NOWA
 
     void PlanetFoliageComponent::regenerate(void)
     {
-        // Painted layers may have changed: copy them again on the next use
-        this->blendDataLoaded = false;
-        this->blendData.clear();
+        // Painted layers are read through PlanetTerraComponent::sampleLayerWeights, whose snapshot follows every paint stroke
         this->readRulesFromVariants();
         this->destroyAllTiles(false);
     }
@@ -1840,6 +1862,28 @@ namespace NOWA
     Ogre::Real PlanetFoliageComponent::getCollisionDistance(void) const
     {
         return this->collisionDistance->getReal();
+    }
+
+    void PlanetFoliageComponent::setAvoidCity(bool avoidCity)
+    {
+        this->avoidCity->setValue(avoidCity);
+        this->destroyAllTiles(false);
+    }
+
+    bool PlanetFoliageComponent::getAvoidCity(void) const
+    {
+        return this->avoidCity->getBool();
+    }
+
+    void PlanetFoliageComponent::setAvoidWater(bool avoidWater)
+    {
+        this->avoidWater->setValue(avoidWater);
+        this->destroyAllTiles(false);
+    }
+
+    bool PlanetFoliageComponent::getAvoidWater(void) const
+    {
+        return this->avoidWater->getBool();
     }
 
     // =========================================================================

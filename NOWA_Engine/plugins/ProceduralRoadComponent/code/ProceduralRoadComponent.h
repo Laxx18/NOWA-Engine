@@ -11,6 +11,8 @@ GPL v3
 #include "gameobject/RoadComponentBase.h"
 #include "main/Events.h"
 
+#include <functional>
+
 namespace NOWA
 {
     class PhysicsArtifactComponent;
@@ -449,6 +451,12 @@ namespace NOWA
 
         int getSegmentCount(void) const;
 
+        /**
+         * @brief World-space centre lines of all road segments (control points at their ground height), one polyline per segment.
+         *        Used for occupancy masks, e.g. the city registers its streets at the planet so foliage keeps away from them.
+         */
+        void getSegmentWorldPolylines(std::vector<std::vector<Ogre::Vector3>>& outPolylines) const;
+
         Ogre::Vector3 getRoadConnectionPoint(bool atStart) const;
 
         Ogre::Vector3 getRoadApproachDirection(bool atStart) const;
@@ -463,7 +471,16 @@ namespace NOWA
 
         void setRoadFrame(const Ogre::Quaternion& frame);
 
+        /**
+         * @brief Optional ground source instead of the downward raycast in getGroundHeight (e.g. a planet surface).
+         *        The function gets a point on the vertical line and the frame up axis and returns the ground point in world space,
+         *        or false if the line misses the ground (then the frame plane fallback is used). Pass nullptr to use raycasts again.
+         *        Used by ProceduralCityComponent while it builds its road network on a planet.
+         */
+        void setGroundHeightProvider(std::function<bool(const Ogre::Vector3& linePoint, const Ogre::Vector3& up, Ogre::Vector3& outWorldGround)> provider);
+
         Ogre::Quaternion deriveRoadFrame(const Ogre::Vector3& origin, const Ogre::Quaternion& currentOrientation, bool isPlanet, const Ogre::Vector3& planetCenter) const;
+
     public:
         // Static attribute names
         static Ogre::String AttrActivated(void)
@@ -599,6 +616,7 @@ namespace NOWA
         {
             return "Terrain Blend Margin";
         }
+
     protected:
         // Mouse handling for interactive road building
         virtual bool mousePressed(const OIS::MouseEvent& evt, OIS::MouseButtonID id) override;
@@ -612,11 +630,12 @@ namespace NOWA
         virtual bool keyReleased(const OIS::KeyEvent& evt) override;
 
         virtual bool executeAction(const Ogre::String& actionId, NOWA::Variant* attribute) override;
+
     private:
         void createRoadMesh(void);
 
-        void createRoadMeshInternal(const std::vector<float>& centerVerts, const std::vector<Ogre::uint32>& centerInds, size_t numCenterVerts, const std::vector<float>& edgeVerts, const std::vector<Ogre::uint32>& edgeInds,
-            size_t numEdgeVerts, const std::vector<float>& junctionVerts, const std::vector<Ogre::uint32>& junctionInds, size_t numJunctionVerts, const Ogre::Vector3& origin);
+        void createRoadMeshInternal(const std::vector<float>& centerVerts, const std::vector<Ogre::uint32>& centerInds, size_t numCenterVerts, const std::vector<float>& edgeVerts, const std::vector<Ogre::uint32>& edgeInds, size_t numEdgeVerts,
+            const std::vector<float>& junctionVerts, const std::vector<Ogre::uint32>& junctionInds, size_t numJunctionVerts, const Ogre::Vector3& origin);
 
         void destroyRoadMesh(void);
 
@@ -641,8 +660,7 @@ namespace NOWA
 
         Ogre::Real calculateSmoothedHeight(const std::vector<RoadControlPoint>& points, int index);
 
-        void addRoadQuad(const Ogre::Vector3& v0, const Ogre::Vector3& v1, const Ogre::Vector3& v2, const Ogre::Vector3& v3, const Ogre::Vector3& normal, Ogre::Real u0, Ogre::Real u1, Ogre::Real v0Val,
-                         Ogre::Real v1Val, bool isCenter);
+        void addRoadQuad(const Ogre::Vector3& v0, const Ogre::Vector3& v1, const Ogre::Vector3& v2, const Ogre::Vector3& v3, const Ogre::Vector3& normal, Ogre::Real u0, Ogre::Real u1, Ogre::Real v0Val, Ogre::Real v1Val, bool isCenter);
 
         void generateSeamQuad(const std::vector<RoadControlPoint>& points, const std::vector<PointData>& miterData, size_t idxA, size_t idxB);
 
@@ -742,16 +760,17 @@ namespace NOWA
 
         bool conformTerrainToRoadApply(void);
 
-       Ogre::Real getGroundHeightCached(const Ogre::Vector3& position);
+        Ogre::Real getGroundHeightCached(const Ogre::Vector3& position);
 
-       void invalidateGroundHeightCache(void);
+        void invalidateGroundHeightCache(void);
 
-       std::vector<RoadControlPoint> resamplePathUniformly(const std::vector<RoadControlPoint>& densePath, Ogre::Real stepMeters);
+        std::vector<RoadControlPoint> resamplePathUniformly(const std::vector<RoadControlPoint>& densePath, Ogre::Real stepMeters);
 
-       bool isEditFocusOwner(void) const;
+        bool isEditFocusOwner(void) const;
 
-       bool roadDataLayoutFits(const std::vector<unsigned char>& buffer, size_t fileSize, size_t offsetAfterHeader, uint32_t numSegments, uint32_t numCenterVerts, uint32_t numCenterIdx, uint32_t numEdgeVerts, uint32_t numEdgeIdx,
-           uint32_t numJunctionVerts, uint32_t numJunctionIdx) const;
+        bool roadDataLayoutFits(const std::vector<unsigned char>& buffer, size_t fileSize, size_t offsetAfterHeader, uint32_t numSegments, uint32_t numCenterVerts, uint32_t numCenterIdx, uint32_t numEdgeVerts, uint32_t numEdgeIdx,
+            uint32_t numJunctionVerts, uint32_t numJunctionIdx) const;
+
     private:
         static const uint32_t ROADDATA_MAGIC = 0x524F4144; // "ROAD" in hex
         static const uint32_t ROADDATA_VERSION = 1;
@@ -828,7 +847,7 @@ namespace NOWA
         bool hasRoadOrigin;
         Ogre::Plane groundPlane;
         Ogre::RaySceneQuery* groundQuery;
-        Ogre::RaySceneQuery* otherRoadQuery; 
+        Ogre::RaySceneQuery* otherRoadQuery;
 
         // Cached data for save/load
         std::vector<float> cachedCenterVertices;
@@ -847,10 +866,9 @@ namespace NOWA
         std::vector<Ogre::uint32> cachedJunctionIndices;
         size_t cachedNumJunctionVertices;
 
-
         Ogre::Vector3 cachedRoadOrigin;
         bool originPositionSet;
-        
+
         bool hasLoadedRoadEndpoint;
         Ogre::Vector3 loadedRoadEndpoint;    // XZ position
         Ogre::Real loadedRoadEndpointHeight; // World-space height
@@ -873,6 +891,7 @@ namespace NOWA
         bool roadLoadedFromScene;
         Ogre::Quaternion roadFrame;
         bool roadFrameSet;
+        std::function<bool(const Ogre::Vector3& linePoint, const Ogre::Vector3& up, Ogre::Vector3& outWorldGround)> groundHeightProvider;
         bool pendingCrossNetworkSnap;
 
         Ogre::String editFocusOwner;

@@ -5,6 +5,7 @@ GPL v3
 
 #include "NOWAPrecompiled.h"
 #include "ProceduralCityComponent.h"
+#include "../../PlanetTerraComponent/code/PlanetTerraComponent.h"
 #include "../../ProceduralRoadComponent/code/ProceduralRoadComponent.h"
 #include "CityFaceExtractor.h"
 #include "CityLotSubdivider.h"
@@ -18,9 +19,9 @@ GPL v3
 #include "main/Core.h"
 #include "main/InputDeviceCore.h"
 #include "modules/GraphicsModule.h"
+#include "utilities/Helper.h"
 #include "utilities/MathHelper.h"
 #include "utilities/XMLConverter.h"
-#include "utilities/Helper.h"
 
 #include "OgreAbiUtils.h"
 #include "OgreHlmsManager.h"
@@ -37,10 +38,13 @@ GPL v3
 #include <fstream>
 #include <functional>
 #include <future>
+#include <limits>
+#include <map>
 #include <numeric>
 #include <random>
 #include <set>
 #include <thread>
+#include <unordered_map>
 
 namespace
 {
@@ -65,6 +69,9 @@ namespace
     // no gap appears at the base on sloped ground. Foliage does the same thing
     // with alignToNormal; we just apply a fixed downward offset instead.
     static constexpr Ogre::Real CITY_SINK_DEPTH = 0.35f;
+    // Planet layout: streets, junctions and plazas float this far above the sampled surface. The samples lie exactly on the rendered triangles,
+    // the lift covers the triangle edges a street crosses between two samples and across its width.
+    static constexpr Ogre::Real PLANET_ROAD_LIFT = 0.25f;
 
     // Building geometry is split into NUM_BUILDING_VARIANTS batches, each getting a
     // different wall / roof / door datablock combination.  Each building is assigned to
@@ -77,6 +84,13 @@ namespace
     static constexpr unsigned int ROAD_SLOT = INFRA_BATCH_OFFSET + 0u;                            // 24
     static constexpr unsigned int CURB_SLOT = INFRA_BATCH_OFFSET + 1u;                            // 25
     static constexpr unsigned int TOTAL_CITY_BATCHES = INFRA_BATCH_OFFSET + 2u;                   // 26 (road + curb only)
+
+    // Planet layout: face axis and the two tangent axes of the cube faces +X, -X, +Y, -Y, +Z, -Z
+    static const Ogre::Vector3 PLANET_FACE_AXIS[6] = {Ogre::Vector3(1.0f, 0.0f, 0.0f), Ogre::Vector3(-1.0f, 0.0f, 0.0f), Ogre::Vector3(0.0f, 1.0f, 0.0f), Ogre::Vector3(0.0f, -1.0f, 0.0f), Ogre::Vector3(0.0f, 0.0f, 1.0f),
+        Ogre::Vector3(0.0f, 0.0f, -1.0f)};
+    static const Ogre::Vector3 PLANET_FACE_U[6] = {Ogre::Vector3(0.0f, 0.0f, -1.0f), Ogre::Vector3(0.0f, 0.0f, 1.0f), Ogre::Vector3(1.0f, 0.0f, 0.0f), Ogre::Vector3(1.0f, 0.0f, 0.0f), Ogre::Vector3(1.0f, 0.0f, 0.0f),
+        Ogre::Vector3(-1.0f, 0.0f, 0.0f)};
+    static const Ogre::Vector3 PLANET_FACE_V[6] = {Ogre::Vector3(0.0f, 1.0f, 0.0f), Ogre::Vector3(0.0f, 1.0f, 0.0f), Ogre::Vector3(0.0f, 0.0f, -1.0f), Ogre::Vector3(0.0f, 0.0f, 1.0f), Ogre::Vector3(0.0f, 1.0f, 0.0f), Ogre::Vector3(0.0f, 1.0f, 0.0f)};
 }
 
 namespace NOWA
@@ -152,6 +166,21 @@ namespace NOWA
         garageDatablockAttr(new Variant(AttrGarageDatablock(), Ogre::String("city_garage_01"), this->attributes)),
         generateGarageAttr(new Variant(AttrGenerateGarage(), true, this->attributes)),
         gradientAlignmentAttr(new Variant(AttrGradientAlignment(), false, this->attributes)),
+        buildingCollisionAttr(new Variant(AttrBuildingCollision(), true, this->attributes)),
+        coverageAngleAttr(new Variant(AttrCoverageAngle(), 30.0f, this->attributes)),
+        buildLayerMaskAttr(new Variant(AttrBuildLayerMask(), Ogre::Vector4(0.0f, 0.0f, 0.0f, 0.0f), this->attributes)),
+        maxBuildSlopeAttr(new Variant(AttrMaxBuildSlope(), 25.0f, this->attributes)),
+        maxRoadSlopeAttr(new Variant(AttrMaxRoadSlope(), 30.0f, this->attributes)),
+        avoidWaterAttr(new Variant(AttrAvoidWater(), true, this->attributes)),
+        tileSizeAttr(new Variant(AttrTileSize(), 128.0f, this->attributes)),
+        lod0DistanceAttr(new Variant(AttrLod0Distance(), 300.0f, this->attributes)),
+        lod1DistanceAttr(new Variant(AttrLod1Distance(), 1000.0f, this->attributes)),
+        tilesPerFrameAttr(new Variant(AttrTilesPerFrame(), 4u, this->attributes)),
+        maxVisibleDistanceAttr(new Variant(AttrMaxVisibleDistance(), 3000.0f, this->attributes)),
+        roadStyleAttr(new Variant(AttrRoadStyle(), std::vector<Ogre::String>{"Urban", "Boulevard", "Rural"}, this->attributes)),
+        flattenTerrainAttr(new Variant(AttrFlattenTerrain(), true, this->attributes)),
+        flattenFalloffAttr(new Variant(AttrFlattenFalloff(), 8.0f, this->attributes)),
+        collisionDistanceAttr(new Variant(AttrCollisionDistance(), 150.0f, this->attributes)),
         generateBtn(new Variant(AttrGenerate(), Ogre::String("Generate Now"), this->attributes)),
         clearBtn(new Variant(AttrClear(), Ogre::String("Clear"), this->attributes)),
         generateBuildingsBtn(new Variant(AttrGenerateBuildings(), Ogre::String("Generate Buildings"), this->attributes)),
@@ -162,6 +191,22 @@ namespace NOWA
         selOverlayObject(nullptr),
         selOverlayNode(nullptr),
         cityFrame(Ogre::Quaternion::IDENTITY),
+        planetTerraComponent(nullptr),
+        planetCenter(Ogre::Vector3::ZERO),
+        planetOrientation(Ogre::Quaternion::IDENTITY),
+        planetScale(Ogre::Vector3::UNIT_SCALE),
+        planetRadius(0.0f),
+        occupancyPlanetId(0ul),
+        occupancyRoadSegmentCount(-1),
+        occupancyCheckTimer(0.0f),
+        planetInfraValid(false),
+        buildingCanonicalPass(false),
+        tilePlanetId(0ul),
+        tileRadiusLocal(0.0f),
+        tileAverageScale(1.0f),
+        tileScanTimer(0.0f),
+        tileMeshCounter(0u),
+        tilesPerFaceCurrent(0),
         isTranslatingBuilding(false),
         isEditorMeshModifyMode(false)
     {
@@ -206,10 +251,48 @@ namespace NOWA
         this->garageDatablockAttr->setDescription("PBS datablock for garage doors (placed on some residential buildings as an attached garage cube). Default: 'city_garage_01'.");
         this->garageDatablockAttr->addUserData(GameObject::AttrActionFileOpenDialog(), "Models");
 
-        this->gradientAlignmentAttr->setDescription("Tilt buildings so their local Y axis aligns with the planet surface normal.\n"
-                                                    "Required when placing a city on a spherical planet to prevent buildings\n"
-                                                    "leaning outward at city edges.  Has no effect on flat terrain (planet\n"
-                                                    "centre = 0,0,0).  Performance: adds one quaternion multiply per building.");
+        this->gradientAlignmentAttr->setDescription("Planet mode: tilt buildings so their local Y axis aligns with the radial planet direction.\n"
+                                                    "The planet is found automatically (the PlanetTerraComponent whose surface is nearest to the city node),\n"
+                                                    "its centre, radius and surface are taken from it. Heights are read directly from the planet surface (no raycasts),\n"
+                                                    "lots beyond the planet horizon of the city frame stay empty.");
+        this->buildingCollisionAttr->setDescription("If true, a Newton TreeCollision is built over all buildings (needs a PhysicsArtifactComponent). "
+                                                    "For big cities this takes long; switch it off while designing the layout. "
+                                                    "Planet mode: the collision ring around the camera (see Collision Distance) instead, no PhysicsArtifactComponent needed.");
+        this->coverageAngleAttr->setDescription("Planet mode (Gradient Alignment on): angle in degrees around the city node direction that the city covers. 180 = the whole globe.\n"
+                                                "The city is laid out on an equal-angle cube sphere: the streets are great circles, Block Size is the street pitch, at the 8 cube corners plazas appear.\n"
+                                                "0 = the old flat grid on the tangent plane with City Bounds.");
+        this->coverageAngleAttr->setConstraints(0.0f, 180.0f);
+        this->buildLayerMaskAttr->setDescription("Planet mode: build rule per blend layer of the planet (x = R earth, y = G grass, z = B sand, w = A rock).\n"
+                                                 "Value > 0: at least this weight of the layer is needed. Value < 0: at most 1 + value of the layer is allowed (-1 = forbidden, -0.5 = at most half).\n"
+                                                 "0 = the layer does not matter. Example 0 -0.5 0 0: no buildings on meadows. Blocks without any buildable lot stay open (parks), foliage grows there.\n"
+                                                 "The forbidding rules (< 0) also stop streets and plazas: with 0 -0.5 0 0 the meadows stay completely free of the city.");
+        this->maxBuildSlopeAttr->setDescription("Planet mode: no building on ground steeper than this (degrees). The lot centre and its four corners are tested.");
+        this->maxBuildSlopeAttr->setConstraints(0.0f, 90.0f);
+        this->maxRoadSlopeAttr->setDescription("Planet mode: streets are interrupted where the ground is steeper than this (degrees).");
+        this->maxRoadSlopeAttr->setConstraints(0.0f, 90.0f);
+        this->avoidWaterAttr->setDescription("Planet mode: no buildings and no streets below the sea level of an activated PlanetOceanComponent on the planet.");
+        this->tileSizeAttr->setDescription("Planet mode: edge length of one streamed city tile in metres. Each tile hangs below the planet node and moves with it.");
+        this->tileSizeAttr->setConstraints(16.0f, 2048.0f);
+        this->lod0DistanceAttr->setDescription("Planet mode: tiles closer to the camera than this (metres) are shown in full detail (windows, doors, garages, sidewalks) and cast shadows.");
+        this->lod0DistanceAttr->setConstraints(0.0f, 100000.0f);
+        this->lod1DistanceAttr->setDescription("Planet mode: tiles closer than this (metres) are shown as boxes with roofs and streets. Farther tiles up to the planet horizon are plain boxes, "
+                                               "tiles behind the horizon are not created at all.");
+        this->lod1DistanceAttr->setConstraints(0.0f, 100000.0f);
+        this->tilesPerFrameAttr->setDescription("Planet mode: at most this many tiles are built per frame, the nearest first. Higher = the city appears faster, lower = smoother frame rate.");
+        this->tilesPerFrameAttr->setConstraints(1u, 64u);
+        this->maxVisibleDistanceAttr->setDescription("Planet mode: tiles farther from the camera than this (metres) are removed. When flying away from the planet the whole city disappears, "
+                                                     "on approach it streams in again. 0 = only the planet horizon limits the city.");
+        this->maxVisibleDistanceAttr->setConstraints(0.0f, 1000000.0f);
+        this->roadStyleAttr->setDescription("Planet mode street cross-section. Urban: road, kerbs, sidewalks. Boulevard: two carriageways with a raised median and wider sidewalks. "
+                                            "Rural: no kerbs, flat shoulders at road level. Road Datablock is used for the road, Curb Datablock for sidewalks, median and shoulders. "
+                                            "Press Generate Now after a change.");
+        this->flattenTerrainAttr->setDescription("Planet mode: the planet LOD terrain under streets, plazas and buildings is levelled to the editor surface the city was built on "
+                                                 "(no detail noise, no craters there), so in the game the terrain never covers streets. Takes effect immediately.");
+        this->flattenFalloffAttr->setDescription("Metres beyond streets and buildings over which the levelled ground blends back into the natural terrain.");
+        this->flattenFalloffAttr->setConstraints(0.0f, 200.0f);
+        this->collisionDistanceAttr->setDescription("Planet mode, while the game runs: tiles closer to the camera than this (metres) get a static collision of their buildings "
+                                                    "(box + roof) and streets. Built while the planet stands still (landed), removed when it moves. 0 = no collision. Needs Building Collision.");
+        this->collisionDistanceAttr->setConstraints(0.0f, 2000.0f);
         this->generateGarageAttr->setDescription("If true, ~30% of Residential and Mixed buildings get an attached garage on their right face.  Disable to build a city without garages.");
 
         this->generateBtn->setDescription("Generate or regenerate the entire city. Cache is invalidated and rewritten.");
@@ -307,6 +390,81 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrGradientAlignment())
         {
             this->gradientAlignmentAttr->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrBuildingCollision())
+        {
+            this->buildingCollisionAttr->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrCoverageAngle())
+        {
+            this->coverageAngleAttr->setValue(XMLConverter::getAttribReal(propertyElement, "data", 30.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrBuildLayerMask())
+        {
+            this->buildLayerMaskAttr->setValue(XMLConverter::getAttribVector4(propertyElement, "data", Ogre::Vector4::ZERO));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrMaxBuildSlope())
+        {
+            this->maxBuildSlopeAttr->setValue(XMLConverter::getAttribReal(propertyElement, "data", 25.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrMaxRoadSlope())
+        {
+            this->maxRoadSlopeAttr->setValue(XMLConverter::getAttribReal(propertyElement, "data", 30.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrAvoidWater())
+        {
+            this->avoidWaterAttr->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrTileSize())
+        {
+            this->tileSizeAttr->setValue(XMLConverter::getAttribReal(propertyElement, "data", 128.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrLod0Distance())
+        {
+            this->lod0DistanceAttr->setValue(XMLConverter::getAttribReal(propertyElement, "data", 300.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrLod1Distance())
+        {
+            this->lod1DistanceAttr->setValue(XMLConverter::getAttribReal(propertyElement, "data", 1000.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrTilesPerFrame())
+        {
+            this->tilesPerFrameAttr->setValue(XMLConverter::getAttribUnsignedInt(propertyElement, "data", 4u));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrMaxVisibleDistance())
+        {
+            this->maxVisibleDistanceAttr->setValue(XMLConverter::getAttribReal(propertyElement, "data", 3000.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrRoadStyle())
+        {
+            this->roadStyleAttr->setListSelectedValue(XMLConverter::getAttrib(propertyElement, "data", "Urban"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrFlattenTerrain())
+        {
+            this->flattenTerrainAttr->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrFlattenFalloff())
+        {
+            this->flattenFalloffAttr->setValue(XMLConverter::getAttribReal(propertyElement, "data", 8.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrCollisionDistance())
+        {
+            this->collisionDistanceAttr->setValue(XMLConverter::getAttribReal(propertyElement, "data", 150.0f));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrRoadComponentId())
@@ -545,6 +703,8 @@ namespace NOWA
     bool ProceduralCityComponent::disconnect(void)
     {
         GameObjectComponent::disconnect();
+        // The collision ring only exists while the game runs
+        this->destroyPlanetCollision();
         return true;
     }
 
@@ -615,6 +775,29 @@ namespace NOWA
 
     void ProceduralCityComponent::update(Ogre::Real dt, bool notSimulating)
     {
+        // Planet layout: tiles around the camera are built / swapped / removed, in the editor and in the game
+        this->updatePlanetTileStreaming(dt);
+
+        // The CityRoads game object loads its road mesh on its own after the scene is parsed, possibly after this city registered its
+        // occupied areas. About once per second the road segment count is compared and the areas are registered again when it changed.
+        if (0ul == this->occupancyPlanetId)
+        {
+            return;
+        }
+        this->occupancyCheckTimer += dt;
+        if (this->occupancyCheckTimer < 1.0f)
+        {
+            return;
+        }
+        this->occupancyCheckTimer = 0.0f;
+
+        ProceduralRoadComponent* roadComp = this->findRoadComponent();
+        const int segmentCount = nullptr != roadComp ? roadComp->getSegmentCount() : 0;
+        if (segmentCount != this->occupancyRoadSegmentCount)
+        {
+            this->updatePlanetInfo();
+            this->updatePlanetOccupancy();
+        }
     }
 
     // =========================================================================
@@ -676,6 +859,66 @@ namespace NOWA
         else if (AttrGradientAlignment() == attribute->getName())
         {
             this->gradientAlignmentAttr->setValue(attribute->getBool());
+        }
+        else if (AttrBuildingCollision() == attribute->getName())
+        {
+            this->buildingCollisionAttr->setValue(attribute->getBool());
+        }
+        else if (AttrCoverageAngle() == attribute->getName())
+        {
+            this->setCoverageAngle(attribute->getReal());
+        }
+        else if (AttrBuildLayerMask() == attribute->getName())
+        {
+            this->setBuildLayerMask(attribute->getVector4());
+        }
+        else if (AttrMaxBuildSlope() == attribute->getName())
+        {
+            this->setMaxBuildSlope(attribute->getReal());
+        }
+        else if (AttrMaxRoadSlope() == attribute->getName())
+        {
+            this->setMaxRoadSlope(attribute->getReal());
+        }
+        else if (AttrAvoidWater() == attribute->getName())
+        {
+            this->setAvoidWater(attribute->getBool());
+        }
+        else if (AttrTileSize() == attribute->getName())
+        {
+            this->setTileSize(attribute->getReal());
+        }
+        else if (AttrLod0Distance() == attribute->getName())
+        {
+            this->setLod0Distance(attribute->getReal());
+        }
+        else if (AttrLod1Distance() == attribute->getName())
+        {
+            this->setLod1Distance(attribute->getReal());
+        }
+        else if (AttrTilesPerFrame() == attribute->getName())
+        {
+            this->setTilesPerFrame(attribute->getUInt());
+        }
+        else if (AttrMaxVisibleDistance() == attribute->getName())
+        {
+            this->setMaxVisibleDistance(attribute->getReal());
+        }
+        else if (AttrRoadStyle() == attribute->getName())
+        {
+            this->setRoadStyle(attribute->getListSelectedValue());
+        }
+        else if (AttrFlattenTerrain() == attribute->getName())
+        {
+            this->setFlattenTerrain(attribute->getBool());
+        }
+        else if (AttrFlattenFalloff() == attribute->getName())
+        {
+            this->setFlattenFalloff(attribute->getReal());
+        }
+        else if (AttrCollisionDistance() == attribute->getName())
+        {
+            this->setCollisionDistance(attribute->getReal());
         }
         else if (AttrEditMode() == attribute->getName())
         {
@@ -855,6 +1098,96 @@ namespace NOWA
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(rapidxml::node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, AttrBuildingCollision())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->buildingCollisionAttr->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(rapidxml::node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, AttrCoverageAngle())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->coverageAngleAttr->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(rapidxml::node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "10"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, AttrBuildLayerMask())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->buildLayerMaskAttr->getVector4())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(rapidxml::node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, AttrMaxBuildSlope())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->maxBuildSlopeAttr->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(rapidxml::node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, AttrMaxRoadSlope())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->maxRoadSlopeAttr->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(rapidxml::node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, AttrAvoidWater())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->avoidWaterAttr->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(rapidxml::node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, AttrTileSize())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->tileSizeAttr->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(rapidxml::node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, AttrLod0Distance())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->lod0DistanceAttr->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(rapidxml::node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, AttrLod1Distance())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->lod1DistanceAttr->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(rapidxml::node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "2"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, AttrTilesPerFrame())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->tilesPerFrameAttr->getUInt())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(rapidxml::node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, AttrMaxVisibleDistance())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->maxVisibleDistanceAttr->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(rapidxml::node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, AttrRoadStyle())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->roadStyleAttr->getListSelectedValue())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(rapidxml::node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, AttrFlattenTerrain())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->flattenTerrainAttr->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(rapidxml::node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, AttrFlattenFalloff())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->flattenFalloffAttr->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(rapidxml::node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, AttrCollisionDistance())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->collisionDistanceAttr->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(rapidxml::node_element, "property");
         propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
         propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, AttrRoadComponentId())));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->roadComponentIdAttr->getString())));
@@ -1013,8 +1346,25 @@ namespace NOWA
             return;
         }
 
+        auto tLayout = std::chrono::high_resolution_clock::now();
         this->saveCityDataToFile(batches);
-        this->createCityOnRenderThread(std::move(batches));
+        auto tSave = std::chrono::high_resolution_clock::now();
+        if (true == this->isPlanetLayout())
+        {
+            // Planet layout: no unified mesh, the tiles are streamed around the camera
+            batches.clear();
+            this->buildPlanetTiles();
+        }
+        else
+        {
+            this->createCityOnRenderThread(std::move(batches));
+        }
+        this->updatePlanetOccupancy();
+        auto tCreate = std::chrono::high_resolution_clock::now();
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralCityComponent] Timing: layout total " +
+                                                                                Ogre::StringConverter::toString(static_cast<Ogre::Real>(std::chrono::duration<double, std::milli>(tLayout - t0).count())) + " ms, save " +
+                                                                                Ogre::StringConverter::toString(static_cast<Ogre::Real>(std::chrono::duration<double, std::milli>(tSave - tLayout).count())) + " ms, mesh + collision " +
+                                                                                Ogre::StringConverter::toString(static_cast<Ogre::Real>(std::chrono::duration<double, std::milli>(tCreate - tSave).count())) + " ms");
 
         auto t1 = std::chrono::high_resolution_clock::now();
         double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
@@ -1029,6 +1379,14 @@ namespace NOWA
 
     void ProceduralCityComponent::clearCity(bool deleteCacheFile)
     {
+        this->destroyPlanetCollision();
+        this->clearPlanetOccupancy();
+        this->planetInfraValid = false;
+        this->planetRoadCache = CityBatch();
+        this->planetCurbCache = CityBatch();
+        this->planetLayoutAreas.clear();
+        this->planetDockPoints.clear();
+
         // Clear the CityRoads GO road network (not the city GO's PRC).
         ProceduralRoadComponent* roadCompForClear = this->findRoadComponent();
         if (nullptr != roadCompForClear)
@@ -1039,9 +1397,14 @@ namespace NOWA
         GraphicsModule::getInstance()->enqueueAndWait(
             [this]()
             {
+                this->destroyPlanetTilesOnRenderThread();
                 this->destroyCityOnRenderThread();
             },
             "ProceduralCityComponent::ClearCity");
+        this->cityTiles.clear();
+        this->cityTileRenders.clear();
+        this->tilePlanetId = 0ul;
+        this->tilesPerFaceCurrent = 0;
 
         if (nullptr != this->physicsArtifactComponent && nullptr != this->physicsArtifactComponent->getBody())
         {
@@ -1081,6 +1444,7 @@ namespace NOWA
         // the raw node orientation here would glue the cached buildings to
         // the world with the WRONG frame on load.
         this->cityOrigin = this->gameObjectPtr->getSceneNode()->_getDerivedPositionUpdated();
+        this->updatePlanetInfo();
         this->cityFrame = this->deriveCityFrame(this->cityOrigin, this->gameObjectPtr->getSceneNode()->_getDerivedOrientationUpdated());
 
         std::vector<CityBatch> batches;
@@ -1103,7 +1467,18 @@ namespace NOWA
             return;
         }
 
-        this->createCityOnRenderThread(std::move(batches));
+        if (true == this->isPlanetLayout())
+        {
+            // Planet layout: streets and plazas are not stored in the .citydata, they are built again. Then the tiles are streamed.
+            batches.clear();
+            this->ensurePlanetInfrastructure();
+            this->buildPlanetTiles();
+        }
+        else
+        {
+            this->createCityOnRenderThread(std::move(batches));
+        }
+        this->updatePlanetOccupancy();
         this->isDirty = false;
     }
 
@@ -1129,6 +1504,7 @@ namespace NOWA
         // helper as generateCityLayout and loadOrGenerateCity, so all three
         // entry points agree on the frame for the same node transform.
         this->cityOrigin = this->gameObjectPtr->getSceneNode()->_getDerivedPositionUpdated();
+        this->updatePlanetInfo();
         this->cityFrame = this->deriveCityFrame(this->cityOrigin, this->gameObjectPtr->getSceneNode()->_getDerivedOrientationUpdated());
 
         // Keep organicRoadSegs from the previous organic generation.
@@ -1143,12 +1519,21 @@ namespace NOWA
 
         // Persist to cache and create GPU meshes
         this->saveCityDataToFile(batches);
-        GraphicsModule::getInstance()->enqueueAndWait(
-            [this, batches]() mutable
-            {
-                this->createCityOnRenderThread(std::move(batches));
-            },
-            "ProceduralCityComponent::CreateBuildingsOnly");
+        if (true == this->isPlanetLayout())
+        {
+            batches.clear();
+            this->buildPlanetTiles();
+        }
+        else
+        {
+            GraphicsModule::getInstance()->enqueueAndWait(
+                [this, batches]() mutable
+                {
+                    this->createCityOnRenderThread(std::move(batches));
+                },
+                "ProceduralCityComponent::CreateBuildingsOnly");
+        }
+        this->updatePlanetOccupancy();
 
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralCityComponent] generateBuildingsOnly: done.");
     }
@@ -1175,43 +1560,31 @@ namespace NOWA
         const unsigned int mSeed = this->masterSeedAttr->getUInt();
         const Ogre::Real variance = this->roadVarianceAttr->getReal();
 
+        auto timeStart = std::chrono::high_resolution_clock::now();
+        auto elapsedMs = [](std::chrono::high_resolution_clock::time_point& start) -> double
+        {
+            const auto now = std::chrono::high_resolution_clock::now();
+            const double ms = std::chrono::duration<double, std::milli>(now - start).count();
+            start = now;
+            return ms;
+        };
+
         // Capture the city frame ONCE, at the very top —
         // BEFORE any getGroundHeight call, because the raycast start position and
         // direction depend on cityOrigin/cityFrame.
         this->cityOrigin = this->gameObjectPtr->getSceneNode()->_getDerivedPositionUpdated();
+        this->updatePlanetInfo();
         this->cityFrame = this->deriveCityFrame(this->cityOrigin, this->gameObjectPtr->getSceneNode()->_getDerivedOrientationUpdated());
 
-        // PLANET MODE — derive the frame from the RADIAL
-        // direction at the node POSITION instead of trusting the hand-set node
-        // orientation.  A node tilted by only ~14 degrees offsets the (parallel)
-        // ground rays by planetRadius * sin(14 deg) ~ 113m sideways — on a 467m
-        // planet the rays on the tilt-averted half MISS the sphere entirely, the
-        // plane fallback returns gh=0, and those buildings float on the tilted
-        // tangent plane (exactly the scattered-buildings bug).  With the radial
-        // frame the rays are parallel to the local vertical at the origin and hit
-        // the sphere everywhere inside the bounds — same geometry that made the
-        // orientation-0 test work, but now on ANY hemisphere, chosen purely by
-        // WHERE the node is placed.  Only the node's heading (yaw around the
-        // radial axis) is kept.  Terrain mode (gradientAlignment off) keeps the
-        // node orientation unchanged.
-        if (true == this->gradientAlignmentAttr->getBool() && this->cityOrigin.squaredLength() > 1.f)
+        // Planet layout: blocks, lots and streets directly on the sphere (no City Bounds, no ground raycasts, no ProceduralRoadComponent grid)
+        if (true == this->isPlanetLayout())
         {
-            const Ogre::Vector3 radialUp = this->cityOrigin.normalisedCopy();
-            // Preserve the node's heading: project its forward axis onto the
-            // tangent plane of the planet at the node position.
-            const Ogre::Vector3 nodeForward = this->cityFrame * Ogre::Vector3::UNIT_Z;
-            Ogre::Vector3 tangentForward = nodeForward - radialUp * nodeForward.dotProduct(radialUp);
-            if (tangentForward.squaredLength() < 1e-6f)
-            {
-                // Node forward is parallel to the radial — pick any stable tangent.
-                tangentForward = radialUp.perpendicular();
-            }
-            tangentForward.normalise();
-            // Right-handed orthonormal basis: X = Y cross Z.
-            Ogre::Vector3 tangentRight = radialUp.crossProduct(tangentForward);
-            tangentRight.normalise();
-            this->cityFrame = Ogre::Quaternion(tangentRight, radialUp, tangentForward);
+            return this->generatePlanetCityLayout(true);
         }
+
+        // Planet mode: deriveCityFrame above already built the radial frame at the node position
+        // (radial axis from the real planet centre, node heading kept), so the ground lines are parallel
+        // to the local vertical at the origin on ANY hemisphere.
 
         // ---- Build the road grid (may be perturbed by variance) ----------------
         // The same grid is used for road generation AND block center/size calculation
@@ -1313,6 +1686,9 @@ namespace NOWA
             this->subdivideBlock(blocks[bi], bi);
         }
 
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+            "[ProceduralCityComponent] Timing: blocks + lots (" + Ogre::StringConverter::toString(blocks.size()) + " blocks): " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(elapsedMs(timeStart))) + " ms");
+
         // =====================================================================
         // Road build (skipped when called from generateBuildingsOnly)
         // CityOrigin is NOT recaptured after the road
@@ -1321,6 +1697,7 @@ namespace NOWA
         if (false == skipRoads && this->generateRoadsAttr->getBool())
         {
             this->buildCityRoadNetwork(blocks);
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralCityComponent] Timing: road network: " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(elapsedMs(timeStart))) + " ms");
         }
         else if (skipRoads)
         {
@@ -1473,12 +1850,12 @@ namespace NOWA
                 {
                     const Ogre::Vector3 frameUp = this->cityFrame * Ogre::Vector3::UNIT_Y;
                     const Ogre::Vector3 worldPos = this->cityOrigin + this->cityFrame * Ogre::Vector3(building.position.x, building.groundHeight, building.position.z);
-                    const Ogre::Vector3 worldNorm = worldPos.normalisedCopy();
+                    const Ogre::Vector3 worldNorm = (worldPos - this->planetCenter).normalisedCopy();
                     // Guard: the terrain hit is valid when the radial planet normal
                     // roughly agrees with the node's up direction.  Works on BOTH
                     // hemispheres — the old check (groundHeight > localOrigin.y*0.3)
                     // inverted its meaning for negative Y.
-                    const bool terrainValid = (worldPos.squaredLength() > 1.f) && (worldNorm.dotProduct(frameUp) > 0.5f);
+                    const bool terrainValid = ((worldPos - this->planetCenter).squaredLength() > 1.f) && (worldNorm.dotProduct(frameUp) > (nullptr != this->planetTerraComponent ? 0.1f : 0.5f));
                     if (terrainValid)
                     {
                         const Ogre::Vector3 surfNorm = this->cityFrame.Inverse() * worldNorm; // radial normal in LOCAL city space
@@ -1491,7 +1868,8 @@ namespace NOWA
                         else
                         {
                             Ogre::Radian tiltAngle = Ogre::Math::ACos(Ogre::Math::Clamp(dot, -1.f, 1.f));
-                            const Ogre::Radian maxTilt(Ogre::Degree(20.f));
+                            // Without a found planet the old 20 degree limit stays; on a real planet the full radial tilt is correct
+                            const Ogre::Radian maxTilt(Ogre::Degree(nullptr != this->planetTerraComponent ? 90.f : 20.f));
                             if (tiltAngle > maxTilt)
                             {
                                 tiltAngle = maxTilt;
@@ -1531,12 +1909,2160 @@ namespace NOWA
 
         // Wall generation removed — designer places walls manually
 
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+            "[ProceduralCityComponent] Timing: buildings (" + Ogre::StringConverter::toString(this->storedBuildings.size()) + "): " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(elapsedMs(timeStart))) + " ms");
+
         if (this->roadComponentId != 0)
         {
             this->connectExternalRoad(blocks);
         }
 
         return batches;
+    }
+
+    // =========================================================================
+    // Planet layout (equal-angle cube sphere)
+    // =========================================================================
+
+    bool ProceduralCityComponent::isPlanetLayout(void) const
+    {
+        return nullptr != this->planetTerraComponent && this->planetRadius > 1.0f && this->coverageAngleAttr->getReal() > 0.0f;
+    }
+
+    Ogre::Vector3 ProceduralCityComponent::planetCubeDirection(int face, Ogre::Real a, Ogre::Real b)
+    {
+        const int f = std::max(0, std::min(5, face));
+        // Equal-angle mapping: tan of the angle on the cube face. The set of points axis + u * tan(a) + v * t is a straight line of the cube face,
+        // its projection onto the sphere a great circle.
+        Ogre::Vector3 dir = PLANET_FACE_AXIS[f] + PLANET_FACE_U[f] * std::tan(a) + PLANET_FACE_V[f] * std::tan(b);
+        dir.normalise();
+        return dir;
+    }
+
+    Ogre::Vector3 ProceduralCityComponent::planetLocalToCity(const Ogre::Vector3& planetLocalPosition) const
+    {
+        const Ogre::Vector3 world = this->planetCenter + this->planetOrientation * (planetLocalPosition * this->planetScale);
+        return this->cityFrame.Inverse() * (world - this->cityOrigin);
+    }
+
+    Ogre::Vector3 ProceduralCityComponent::planetDirectionToCity(const Ogre::Vector3& planetLocalDirection) const
+    {
+        return (this->cityFrame.Inverse() * (this->planetOrientation * planetLocalDirection)).normalisedCopy();
+    }
+
+    Ogre::Vector3 ProceduralCityComponent::cityToPlanetLocal(const Ogre::Vector3& cityPosition) const
+    {
+        const Ogre::Vector3 world = this->cityOrigin + this->cityFrame * cityPosition;
+        Ogre::Vector3 local = this->planetOrientation.Inverse() * (world - this->planetCenter);
+        local.x /= (std::abs(this->planetScale.x) > 1e-6f ? this->planetScale.x : 1.0f);
+        local.y /= (std::abs(this->planetScale.y) > 1e-6f ? this->planetScale.y : 1.0f);
+        local.z /= (std::abs(this->planetScale.z) > 1e-6f ? this->planetScale.z : 1.0f);
+        return local;
+    }
+
+    bool ProceduralCityComponent::passesBuildRules(const Ogre::Vector3& dirLocal, Ogre::Real& outRadius) const
+    {
+        PlanetTerraComponent::SurfaceInfo info;
+        if (nullptr == this->planetTerraComponent || false == this->planetTerraComponent->sampleSurfaceInfo(dirLocal, info, true))
+        {
+            return false;
+        }
+        outRadius = info.localPos.length();
+
+        if (true == this->avoidWaterAttr->getBool() && true == info.underWater)
+        {
+            return false;
+        }
+        if (info.slopeDegrees > this->maxBuildSlopeAttr->getReal())
+        {
+            return false;
+        }
+
+        const Ogre::Vector4 mask = this->buildLayerMaskAttr->getVector4();
+        for (int k = 0; k < 4; ++k)
+        {
+            const Ogre::Real rule = mask[k];
+            const Ogre::Real weight = info.layerWeights[k];
+            // > 0: minimum weight of the layer, < 0: at most 1 + rule of the layer (-1 = not a trace of it), 0: layer does not matter
+            if (rule > 0.0f && weight < rule)
+            {
+                return false;
+            }
+            if (rule < 0.0f && weight > 1.0f + rule + 1e-3f)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    void ProceduralCityComponent::pushSurfaceQuad(CityBatch& batch, const Ogre::Vector3 (&positions)[4], const Ogre::Vector3 (&normals)[4], const Ogre::Vector2 (&uvs)[4])
+    {
+        const Ogre::Vector3 faceNormal = normals[0] + normals[1] + normals[2] + normals[3];
+        Ogre::Vector3 geometricNormal = (positions[1] - positions[0]).crossProduct(positions[2] - positions[0]) + (positions[2] - positions[0]).crossProduct(positions[3] - positions[0]);
+        // Counter-clockwise seen from the normal side, like every other quad of the city (pushQuad)
+        const bool flip = geometricNormal.dotProduct(faceNormal) < 0.0f;
+        static const int ORDER[2][4] = {{0, 1, 2, 3}, {0, 3, 2, 1}};
+
+        const Ogre::uint32 base = static_cast<Ogre::uint32>(batch.numVertices);
+        for (int k = 0; k < 4; ++k)
+        {
+            const int v = ORDER[flip ? 1 : 0][k];
+            batch.rawVertices.push_back(positions[v].x);
+            batch.rawVertices.push_back(positions[v].y);
+            batch.rawVertices.push_back(positions[v].z);
+            batch.rawVertices.push_back(normals[v].x);
+            batch.rawVertices.push_back(normals[v].y);
+            batch.rawVertices.push_back(normals[v].z);
+            batch.rawVertices.push_back(uvs[v].x);
+            batch.rawVertices.push_back(uvs[v].y);
+        }
+        batch.rawIndices.push_back(base + 0u);
+        batch.rawIndices.push_back(base + 1u);
+        batch.rawIndices.push_back(base + 2u);
+        batch.rawIndices.push_back(base + 0u);
+        batch.rawIndices.push_back(base + 2u);
+        batch.rawIndices.push_back(base + 3u);
+        batch.numVertices += 4u;
+    }
+
+    void ProceduralCityComponent::pushSurfaceTriangle(CityBatch& batch, const Ogre::Vector3 (&positions)[3], const Ogre::Vector3 (&normals)[3], const Ogre::Vector2 (&uvs)[3])
+    {
+        const Ogre::Vector3 faceNormal = normals[0] + normals[1] + normals[2];
+        const Ogre::Vector3 geometricNormal = (positions[1] - positions[0]).crossProduct(positions[2] - positions[0]);
+        const bool flip = geometricNormal.dotProduct(faceNormal) < 0.0f;
+        static const int ORDER[2][3] = {{0, 1, 2}, {0, 2, 1}};
+
+        const Ogre::uint32 base = static_cast<Ogre::uint32>(batch.numVertices);
+        for (int k = 0; k < 3; ++k)
+        {
+            const int v = ORDER[flip ? 1 : 0][k];
+            batch.rawVertices.push_back(positions[v].x);
+            batch.rawVertices.push_back(positions[v].y);
+            batch.rawVertices.push_back(positions[v].z);
+            batch.rawVertices.push_back(normals[v].x);
+            batch.rawVertices.push_back(normals[v].y);
+            batch.rawVertices.push_back(normals[v].z);
+            batch.rawVertices.push_back(uvs[v].x);
+            batch.rawVertices.push_back(uvs[v].y);
+        }
+        batch.rawIndices.push_back(base + 0u);
+        batch.rawIndices.push_back(base + 1u);
+        batch.rawIndices.push_back(base + 2u);
+        batch.numVertices += 3u;
+    }
+
+    void ProceduralCityComponent::appendTransformedGeometry(const std::vector<float>& srcV, const std::vector<Ogre::uint32>& srcI, size_t srcN, const Ogre::Vector3& origin, const Ogre::Quaternion& orientation, std::vector<float>& dstV,
+        std::vector<Ogre::uint32>& dstI, size_t& dstN)
+    {
+        const Ogre::uint32 base = static_cast<Ogre::uint32>(dstN);
+        dstV.reserve(dstV.size() + srcN * 8u);
+        for (size_t v = 0; v < srcN; ++v)
+        {
+            const size_t s = v * 8u;
+            const Ogre::Vector3 position = origin + orientation * Ogre::Vector3(srcV[s + 0], srcV[s + 1], srcV[s + 2]);
+            const Ogre::Vector3 normal = orientation * Ogre::Vector3(srcV[s + 3], srcV[s + 4], srcV[s + 5]);
+            dstV.push_back(position.x);
+            dstV.push_back(position.y);
+            dstV.push_back(position.z);
+            dstV.push_back(normal.x);
+            dstV.push_back(normal.y);
+            dstV.push_back(normal.z);
+            dstV.push_back(srcV[s + 6]);
+            dstV.push_back(srcV[s + 7]);
+        }
+        for (const Ogre::uint32 index : srcI)
+        {
+            dstI.push_back(index + base);
+        }
+        dstN += srcN;
+    }
+
+    std::vector<CityBatch> ProceduralCityComponent::generatePlanetCityLayout(bool emitBuildings)
+    {
+        auto timeStart = std::chrono::high_resolution_clock::now();
+        auto elapsedMs = [](std::chrono::high_resolution_clock::time_point& start) -> double
+        {
+            const auto now = std::chrono::high_resolution_clock::now();
+            const double ms = std::chrono::duration<double, std::milli>(now - start).count();
+            start = now;
+            return ms;
+        };
+
+        std::vector<CityBatch> batches(TOTAL_CITY_BATCHES);
+        for (unsigned int s = 0; s < TOTAL_CITY_BATCHES; ++s)
+        {
+            batches[s].materialSlot = s;
+        }
+
+        if (false == this->isPlanetLayout() || true == this->districts.empty())
+        {
+            return batches;
+        }
+
+        if (true == emitBuildings)
+        {
+            this->storedBuildings.clear();
+            this->selectedBuildingIdx = -1;
+        }
+
+        const Ogre::Real worldRadius = this->planetRadius;
+        const Ogre::Real averageScale = std::max(0.0001f, (std::abs(this->planetScale.x) + std::abs(this->planetScale.y) + std::abs(this->planetScale.z)) / 3.0f);
+        const Ogre::Vector3 cityDir = (this->planetOrientation.Inverse() * (this->cityOrigin - this->planetCenter)).normalisedCopy();
+        const unsigned int mSeed = this->masterSeedAttr->getUInt();
+
+        // Grid pitch: an integer number of cells per cube face, so the cells of neighbouring faces meet at the cube edges
+        const Ogre::Real blockSz = std::max(10.0f, this->blockSizeAttr->getReal());
+        const int cellsPerFace = std::max(1, std::min(4096, static_cast<int>(std::floor(Ogre::Math::HALF_PI * worldRadius / blockSz + 0.5f))));
+        const Ogre::Real step = Ogre::Math::HALF_PI / static_cast<Ogre::Real>(cellsPerFace);
+        const Ogre::Real quarterPi = Ogre::Math::HALF_PI * 0.5f;
+        const Ogre::Real coverageDegrees = Ogre::Math::Clamp(this->coverageAngleAttr->getReal(), 0.0f, 180.0f);
+        const Ogre::Real cosCoverage = std::cos(Ogre::Degree(coverageDegrees).valueRadians());
+
+        // Lots start behind the outer sidewalk border of the current Road Style
+        const Ogre::Real streetHalf = this->getPlanetStreetProfile().streetHalf;
+
+        // ---- District seeds: uniform on the covered cap, nearest seed wins (Voronoi on the sphere) ----
+        const unsigned int districtCount = static_cast<unsigned int>(this->districts.size());
+        std::vector<Ogre::Vector3> districtSeeds(districtCount, cityDir);
+        {
+            const Ogre::Vector3 tangent1 = cityDir.perpendicular().normalisedCopy();
+            const Ogre::Vector3 tangent2 = cityDir.crossProduct(tangent1).normalisedCopy();
+            std::mt19937 rng(mSeed + 55555u);
+            std::uniform_real_distribution<float> d01(0.f, 1.f);
+            for (unsigned int k = 0; k < districtCount; ++k)
+            {
+                const Ogre::Real cosT = 1.0f - d01(rng) * (1.0f - cosCoverage);
+                const Ogre::Real sinT = std::sqrt(std::max(0.0f, 1.0f - cosT * cosT));
+                const Ogre::Real phi = d01(rng) * Ogre::Math::TWO_PI;
+                districtSeeds[k] = (cityDir * cosT + (tangent1 * std::cos(phi) + tangent2 * std::sin(phi)) * sinT).normalisedCopy();
+            }
+        }
+
+        // ---- Blocks within the coverage ----
+        std::vector<PlanetBlock> blocks;
+        for (int face = 0; face < 6; ++face)
+        {
+            for (int i = 0; i < cellsPerFace; ++i)
+            {
+                for (int j = 0; j < cellsPerFace; ++j)
+                {
+                    PlanetBlock block;
+                    block.face = face;
+                    block.i = i;
+                    block.j = j;
+                    block.a0 = -quarterPi + static_cast<Ogre::Real>(i) * step;
+                    block.a1 = block.a0 + step;
+                    block.b0 = -quarterPi + static_cast<Ogre::Real>(j) * step;
+                    block.b1 = block.b0 + step;
+                    block.centreDir = planetCubeDirection(face, (block.a0 + block.a1) * 0.5f, (block.b0 + block.b1) * 0.5f);
+                    if (block.centreDir.dotProduct(cityDir) < cosCoverage)
+                    {
+                        continue;
+                    }
+                    block.corners[0] = planetCubeDirection(face, block.a0, block.b0);
+                    block.corners[1] = planetCubeDirection(face, block.a1, block.b0);
+                    block.corners[2] = planetCubeDirection(face, block.a1, block.b1);
+                    block.corners[3] = planetCubeDirection(face, block.a0, block.b1);
+
+                    // The cells at the 8 cube corners are smaller and skewed: there the three faces meet around a plaza
+                    const bool cornerI = (0 == i || cellsPerFace - 1 == i);
+                    const bool cornerJ = (0 == j || cellsPerFace - 1 == j);
+                    block.plaza = cellsPerFace >= 3 && cornerI && cornerJ;
+
+                    Ogre::Real best = -2.0f;
+                    for (unsigned int k = 0; k < districtCount; ++k)
+                    {
+                        const Ogre::Real d = block.centreDir.dotProduct(districtSeeds[k]);
+                        if (d > best)
+                        {
+                            best = d;
+                            block.districtIdx = k;
+                        }
+                    }
+                    blocks.push_back(block);
+                }
+            }
+        }
+
+        if (true == blocks.empty())
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralCityComponent] Planet layout: no blocks within the Coverage Angle (block size too big for the planet?).");
+            return batches;
+        }
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralCityComponent] Timing: planet blocks (" + Ogre::StringConverter::toString(blocks.size()) + " blocks, " + Ogre::StringConverter::toString(cellsPerFace) +
+                                                                                " cells per cube face): " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(elapsedMs(timeStart))) + " ms");
+
+        // ---- Lots and buildings ----
+        unsigned int buildingCount = 0u;
+        unsigned int parkCount = 0u;
+        for (PlanetBlock& block : blocks)
+        {
+            if (true == block.plaza)
+            {
+                block.built = true;
+                continue;
+            }
+            const CityDistrict& district = this->districts[block.districtIdx];
+
+            const Ogre::Real midA = (block.a0 + block.a1) * 0.5f;
+            const Ogre::Real midB = (block.b0 + block.b1) * 0.5f;
+            const Ogre::Real widthA = worldRadius * std::acos(Ogre::Math::Clamp(planetCubeDirection(block.face, block.a0, midB).dotProduct(planetCubeDirection(block.face, block.a1, midB)), -1.0f, 1.0f));
+            const Ogre::Real depthB = worldRadius * std::acos(Ogre::Math::Clamp(planetCubeDirection(block.face, midA, block.b0).dotProduct(planetCubeDirection(block.face, midA, block.b1)), -1.0f, 1.0f));
+            const Ogre::Real usableW = widthA - streetHalf * 2.0f;
+            const Ogre::Real usableD = depthB - streetHalf * 2.0f;
+            if (usableW <= 1.0f || usableD <= 1.0f)
+            {
+                continue;
+            }
+            const Ogre::Real anglePerMetreA = (block.a1 - block.a0) / widthA;
+            const Ogre::Real anglePerMetreB = (block.b1 - block.b0) / depthB;
+
+            // Seed from the global cell index: the same block gets the same lots for every coverage
+            const unsigned int blockKey = static_cast<unsigned int>((block.face * cellsPerFace + block.i) * cellsPerFace + block.j);
+            std::mt19937 rng(mSeed + blockKey * 7919u);
+            std::uniform_real_distribution<float> d01(0.f, 1.f);
+
+            const Ogre::Real maxFP = std::max(1.0f, std::max(district.maxFootprint.x, district.maxFootprint.y));
+            const int cols = std::max(1, static_cast<int>(std::ceil(usableW / maxFP)));
+            const int rows = std::max(1, static_cast<int>(std::ceil(usableD / maxFP)));
+            const Ogre::Real lotW = usableW / static_cast<Ogre::Real>(cols);
+            const Ogre::Real lotD = usableD / static_cast<Ogre::Real>(rows);
+
+            unsigned int lotIndex = 0u;
+            for (int row = 0; row < rows; ++row)
+            {
+                for (int col = 0; col < cols; ++col, ++lotIndex)
+                {
+                    // Always draw the random number, so the other lots keep their layout when a rule removes this one
+                    const bool dense = d01(rng) < district.density;
+                    if (false == dense)
+                    {
+                        continue;
+                    }
+
+                    // Lot centre in metres from the block corner (a0, b0), then as cube angles
+                    const Ogre::Real x = streetHalf + (static_cast<Ogre::Real>(col) + 0.5f) * lotW;
+                    const Ogre::Real z = streetHalf + (static_cast<Ogre::Real>(row) + 0.5f) * lotD;
+                    const Ogre::Real lotA = block.a0 + x * anglePerMetreA;
+                    const Ogre::Real lotB = block.b0 + z * anglePerMetreB;
+                    const Ogre::Real halfA = lotW * 0.425f * anglePerMetreA;
+                    const Ogre::Real halfB = lotD * 0.425f * anglePerMetreB;
+
+                    // The lot is built on only if its centre and all four corners pass the rules
+                    const Ogre::Vector3 sampleDirs[5] = {planetCubeDirection(block.face, lotA, lotB), planetCubeDirection(block.face, lotA - halfA, lotB - halfB), planetCubeDirection(block.face, lotA + halfA, lotB - halfB),
+                        planetCubeDirection(block.face, lotA + halfA, lotB + halfB), planetCubeDirection(block.face, lotA - halfA, lotB + halfB)};
+                    bool valid = true;
+                    Ogre::Real minRadius = std::numeric_limits<Ogre::Real>::max();
+                    for (int k = 0; k < 5 && true == valid; ++k)
+                    {
+                        Ogre::Real radius = 0.0f;
+                        valid = this->passesBuildRules(sampleDirs[k], radius);
+                        minRadius = std::min(minRadius, radius);
+                    }
+                    if (false == valid)
+                    {
+                        continue;
+                    }
+
+                    BuildingInstance building;
+                    building.archetypeIdx = block.districtIdx;
+                    building.variantSeed = mSeed ^ (blockKey * 6271u) ^ (lotIndex * 9337u);
+                    std::mt19937 buildingRng(building.variantSeed);
+                    std::uniform_real_distribution<float> b01(0.f, 1.f);
+
+                    // Upright = radial. Forward along the b streets of the cube face, snapped to 0 / 90 degrees plus a small jitter (like the flat city).
+                    const Ogre::Vector3 up = sampleDirs[0];
+                    const Ogre::Real eps = step * 0.001f;
+                    Ogre::Vector3 forward = planetCubeDirection(block.face, lotA, lotB + eps) - planetCubeDirection(block.face, lotA, lotB - eps);
+                    forward -= up * forward.dotProduct(up);
+                    if (forward.squaredLength() < 1e-12f)
+                    {
+                        forward = up.perpendicular();
+                    }
+                    forward.normalise();
+                    const Ogre::Real snapAngles[2] = {0.f, Ogre::Math::HALF_PI};
+                    const Ogre::Real baseAngle = snapAngles[building.variantSeed % 2u];
+                    const Ogre::Real jitter = (static_cast<float>(building.variantSeed % 1000u) / 1000.f * 0.35f) - 0.175f;
+                    forward = Ogre::Quaternion(Ogre::Radian(baseAngle + jitter), up) * forward;
+
+                    Ogre::Real fw = Ogre::Math::lerp(district.minFootprint.x, district.maxFootprint.x, b01(buildingRng));
+                    Ogre::Real fd = Ogre::Math::lerp(district.minFootprint.y, district.maxFootprint.y, b01(buildingRng));
+                    fw = std::min(fw, lotW * 0.85f);
+                    fd = std::min(fd, lotD * 0.85f);
+                    const Ogre::Real fh = Ogre::Math::lerp(district.minHeight, district.maxHeight, b01(buildingRng));
+                    building.footprint = Ogre::Vector3(fw, fh, fd);
+
+                    const bool isHighRise = (district.type == "Tower" || district.type == "Industrial");
+                    building.roofType = isHighRise ? 0u : (building.variantSeed % 3u);
+                    building.roofPitch = isHighRise ? 0.f : (0.2f + b01(buildingRng) * 0.55f);
+
+                    // Foundation at the lowest sampled point of the lot, so no corner floats on a slope
+                    const Ogre::Vector3 baseLocal = up * minRadius;
+                    const Ogre::Vector3 cityBase = this->planetLocalToCity(baseLocal);
+                    Ogre::Vector3 upCity = this->planetDirectionToCity(up);
+                    Ogre::Vector3 forwardCity = this->planetDirectionToCity(forward);
+                    forwardCity -= upCity * forwardCity.dotProduct(upCity);
+                    forwardCity.normalise();
+                    const Ogre::Vector3 rightCity = upCity.crossProduct(forwardCity).normalisedCopy();
+                    building.orientation = Ogre::Quaternion(rightCity, upCity, forwardCity);
+                    building.position = Ogre::Vector3(cityBase.x, 0.0f, cityBase.z);
+                    building.groundHeight = cityBase.y;
+
+                    // Distance from the lot centre to the usable block edge (garages must not reach into the street)
+                    building.lotHalfRight = std::max(0.0f, std::min({x - streetHalf, (widthA - streetHalf) - x, z - streetHalf, (depthB - streetHalf) - z}));
+
+                    // Ground height in front of the door, relative to the foundation (door / stairs of the upright building)
+                    {
+                        PlanetTerraComponent::SurfaceInfo frontInfo;
+                        const Ogre::Vector3 frontDir = (baseLocal - forward * (fd * 0.5f / averageScale)).normalisedCopy();
+                        building.cachedFrontTerrainY = (true == this->planetTerraComponent->sampleSurfaceInfo(frontDir, frontInfo, true)) ? (frontInfo.localPos.length() - minRadius) * averageScale : 0.0f;
+                        building.hasFrontTerrainCache = true;
+                    }
+
+                    block.built = true;
+                    ++buildingCount;
+
+                    if (true == emitBuildings)
+                    {
+                        // Only the instance is stored: the geometry is built per tile and LOD when the tile is streamed in
+                        const unsigned int vi = building.variantSeed % NUM_BUILDING_VARIANTS;
+                        const unsigned int base = vi * SLOTS_PER_VARIANT;
+                        this->storedBuildings.push_back(building);
+                        batches[base + 0].instances.push_back(building);
+                    }
+                }
+            }
+            if (false == block.built)
+            {
+                // No buildable lot: the block stays open ground (park / meadow), foliage may grow there
+                ++parkCount;
+            }
+        }
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralCityComponent] Timing: planet lots + buildings (" + Ogre::StringConverter::toString(buildingCount) + " buildings, " + Ogre::StringConverter::toString(parkCount) +
+                                                                                " open blocks): " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(elapsedMs(timeStart))) + " ms");
+
+        // ---- Streets, junctions, plazas ----
+        this->planetRoadCache = CityBatch();
+        this->planetRoadCache.materialSlot = ROAD_SLOT;
+        this->planetCurbCache = CityBatch();
+        this->planetCurbCache.materialSlot = CURB_SLOT;
+        this->planetLayoutAreas.clear();
+        this->buildPlanetStreets(blocks, this->planetRoadCache, this->planetCurbCache);
+        this->planetInfraValid = true;
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralCityComponent] Timing: planet streets + plazas (" + Ogre::StringConverter::toString(this->planetRoadCache.numVertices) + " road vertices, " +
+                                                                                Ogre::StringConverter::toString(this->planetLayoutAreas.size()) + " occupied areas): " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(elapsedMs(timeStart))) +
+                                                                                " ms");
+
+        return batches;
+    }
+
+    ProceduralCityComponent::PlanetStreetProfile ProceduralCityComponent::getPlanetStreetProfile(void) const
+    {
+        PlanetStreetProfile profile;
+        const Ogre::Real roadHalf = std::max(0.5f, this->roadWidthAttr->getReal() * 0.5f);
+        const Ogre::Real sidewalk = std::max(0.0f, this->sidewalkWidthAttr->getReal());
+        const Ogre::String style = this->roadStyleAttr->getListSelectedValue();
+        profile.curbHeight = std::max(0.0f, this->curbHeightAttr->getReal());
+        profile.sidewalk = sidewalk;
+        profile.raised = true;
+        profile.cornerRadius = std::max(0.5f, sidewalk);
+        if ("Boulevard" == style)
+        {
+            // Two carriageways with a raised median, wider sidewalks
+            profile.roadInner = std::max(1.0f, roadHalf * 0.3f);
+            profile.sidewalk = sidewalk * 1.5f;
+            profile.cornerRadius = std::max(1.0f, profile.sidewalk);
+            profile.boulevard = true;
+        }
+        else if ("Rural" == style)
+        {
+            // No kerb: flat shoulders at road level
+            profile.raised = false;
+            profile.curbHeight = 0.0f;
+            profile.cornerRadius = std::max(1.0f, roadHalf);
+        }
+        profile.roadOuter = profile.roadInner + roadHalf;
+        profile.streetHalf = profile.roadOuter + profile.sidewalk;
+        return profile;
+    }
+
+    std::vector<std::pair<Ogre::Vector3, Ogre::Vector3>> ProceduralCityComponent::getPlanetDockPoints(void) const
+    {
+        std::vector<std::pair<Ogre::Vector3, Ogre::Vector3>> result;
+        if (true == this->planetDockPoints.empty() || nullptr == this->planetTerraComponent || nullptr == this->planetTerraComponent->getOwner())
+        {
+            return result;
+        }
+        // Current planet transform: the docks move with the planet like the tiles
+        GameObjectPtr planetGameObject = this->planetTerraComponent->getOwner();
+        const Ogre::Vector3 position = planetGameObject->getPosition();
+        const Ogre::Quaternion orientation = planetGameObject->getOrientation();
+        const Ogre::Vector3 scale = planetGameObject->getScale();
+        result.reserve(this->planetDockPoints.size());
+        for (const PlanetDockPoint& dock : this->planetDockPoints)
+        {
+            result.emplace_back(position + orientation * (dock.localPosition * scale), (orientation * dock.localDirection).normalisedCopy());
+        }
+        return result;
+    }
+
+    void ProceduralCityComponent::buildPlanetStreets(const std::vector<PlanetBlock>& blocks, CityBatch& roadBatch, CityBatch& curbBatch)
+    {
+        const Ogre::Real worldRadius = this->planetRadius;
+        const Ogre::Real averageScale = std::max(0.0001f, (std::abs(this->planetScale.x) + std::abs(this->planetScale.y) + std::abs(this->planetScale.z)) / 3.0f);
+        const PlanetStreetProfile profile = this->getPlanetStreetProfile();
+        const Ogre::Real roadInner = profile.roadInner;
+        const Ogre::Real roadOuter = profile.roadOuter;
+        const Ogre::Real streetHalf = profile.streetHalf;
+        const Ogre::Real sidewalk = profile.sidewalk;
+        const Ogre::Real curbHeight = profile.curbHeight;
+        const Ogre::Real carriageWidth = roadOuter - roadInner;
+        const Ogre::Real raisedLift = PLANET_ROAD_LIFT + curbHeight;
+        const Ogre::Real skirtDepth = curbHeight + PLANET_ROAD_LIFT + 0.3f;
+        const Ogre::Real maxRoadSlope = this->maxRoadSlopeAttr->getReal();
+        const bool avoidWater = this->avoidWaterAttr->getBool();
+        const bool buildRoads = this->generateRoadsAttr->getBool();
+        // Forbidding layer rules (< 0) of Build Layer Mask also keep streets and plazas away (e.g. meadows stay free for foliage)
+        const Ogre::Vector4 layerMask = this->buildLayerMaskAttr->getVector4();
+        auto layerForbidsStreet = [&layerMask](const PlanetTerraComponent::SurfaceInfo& info) -> bool
+        {
+            for (int k = 0; k < 4; ++k)
+            {
+                if (layerMask[k] < 0.0f && info.layerWeights[k] > 1.0f + layerMask[k] + 1e-3f)
+                {
+                    return true;
+                }
+            }
+            return false;
+        };
+        const Ogre::Real sampleSpacing = 3.0f;
+        const Ogre::Real maxAreaLength = 16.0f;
+        const Ogre::Real crossStep = 2.5f;
+        const Ogre::Real twoPi = Ogre::Math::TWO_PI;
+
+        this->planetDockPoints.clear();
+
+        // Corner directions of neighbouring blocks (also across cube edges) are the same points: a quantised key joins them
+        auto cornerKey = [](const Ogre::Vector3& dir) -> uint64_t
+        {
+            const int64_t x = static_cast<int64_t>(std::floor(dir.x * 100000.0f + 0.5f)) + 0x100000;
+            const int64_t y = static_cast<int64_t>(std::floor(dir.y * 100000.0f + 0.5f)) + 0x100000;
+            const int64_t z = static_cast<int64_t>(std::floor(dir.z * 100000.0f + 0.5f)) + 0x100000;
+            return (static_cast<uint64_t>(x) & 0x1FFFFFull) | ((static_cast<uint64_t>(y) & 0x1FFFFFull) << 21) | ((static_cast<uint64_t>(z) & 0x1FFFFFull) << 42);
+        };
+
+        struct StreetEdge
+        {
+            Ogre::Vector3 a;
+            Ogre::Vector3 b;
+            uint64_t keyA;
+            uint64_t keyB;
+        };
+        std::map<std::pair<uint64_t, uint64_t>, StreetEdge> edges;
+        std::map<uint64_t, Ogre::Vector3> nodeDirs;
+        std::map<uint64_t, std::vector<PlanetStreetEnd>> nodeEnds;
+
+        // Every block with buildings (or a plaza) gets the streets around it, so open land is not cut into an empty grid
+        for (const PlanetBlock& block : blocks)
+        {
+            if (false == block.built)
+            {
+                continue;
+            }
+            for (int k = 0; k < 4; ++k)
+            {
+                const Ogre::Vector3& a = block.corners[k];
+                const Ogre::Vector3& b = block.corners[(k + 1) % 4];
+                const uint64_t keyA = cornerKey(a);
+                const uint64_t keyB = cornerKey(b);
+                const std::pair<uint64_t, uint64_t> edgeKey = keyA < keyB ? std::make_pair(keyA, keyB) : std::make_pair(keyB, keyA);
+                if (edges.find(edgeKey) == edges.end())
+                {
+                    edges[edgeKey] = StreetEdge{a, b, keyA, keyB};
+                }
+                nodeDirs[keyA] = a;
+                nodeDirs[keyB] = b;
+            }
+        }
+
+        auto toArea = [averageScale](const Ogre::Vector3& centreDir, const Ogre::Vector3& axisU, Ogre::Real halfU, Ogre::Real halfV) -> PlanetLayoutArea
+        {
+            PlanetLayoutArea area;
+            area.centreDir = centreDir;
+            area.axisU = axisU;
+            area.halfU = halfU / averageScale;
+            area.halfV = halfV / averageScale;
+            return area;
+        };
+
+        // Surface point of a planet-local direction in city coordinates, lifted along the surface normal
+        auto surfacePoint = [this](const Ogre::Vector3& dirLocal, Ogre::Real lift, Ogre::Vector3& outPosition, Ogre::Vector3& outNormal) -> bool
+        {
+            PlanetTerraComponent::SurfaceInfo info;
+            if (false == this->planetTerraComponent->sampleSurfaceInfo(dirLocal, info, true))
+            {
+                return false;
+            }
+            outNormal = this->planetDirectionToCity(info.localNormal);
+            outPosition = this->planetLocalToCity(info.localPos) + outNormal * lift;
+            return true;
+        };
+
+        // Offset in metres in the tangent plane of a direction -> direction on the sphere
+        auto offsetDir = [worldRadius](const Ogre::Vector3& dirLocal, const Ogre::Vector3& tangentOffset) -> Ogre::Vector3
+        {
+            return (dirLocal + tangentOffset / worldRadius).normalisedCopy();
+        };
+
+        // Kerb face between a road-level edge p0 -> p1 and the raised edge above it; the face looks towards 'towards'
+        auto pushKerb = [this, curbHeight](CityBatch& batch, const Ogre::Vector3& p0, const Ogre::Vector3& n0, const Ogre::Vector3& p1, const Ogre::Vector3& n1, const Ogre::Vector3& towards, Ogre::Real u0, Ogre::Real u1)
+        {
+            if (curbHeight <= 0.001f || p0.squaredDistance(p1) < 1e-8f)
+            {
+                return;
+            }
+            Ogre::Vector3 faceNormal = (n0 + n1).crossProduct(p1 - p0).normalisedCopy();
+            if (faceNormal.dotProduct(towards - p0) < 0.0f)
+            {
+                faceNormal = -faceNormal;
+            }
+            const Ogre::Vector3 positions[4] = {p0, p0 + n0 * curbHeight, p1 + n1 * curbHeight, p1};
+            const Ogre::Vector3 normals[4] = {faceNormal, faceNormal, faceNormal, faceNormal};
+            const Ogre::Vector2 uvs[4] = {Ogre::Vector2(u0, 0.0f), Ogre::Vector2(u0, 0.1f), Ogre::Vector2(u1, 0.1f), Ogre::Vector2(u1, 0.0f)};
+            this->pushSurfaceQuad(batch, positions, normals, uvs);
+        };
+
+        // Outer skirt from a raised edge down into the ground (closes gaps on slopes); the face looks away from 'away'
+        auto pushSkirt = [this, skirtDepth](CityBatch& batch, const Ogre::Vector3& top0, const Ogre::Vector3& n0, const Ogre::Vector3& top1, const Ogre::Vector3& n1, const Ogre::Vector3& away, Ogre::Real u0, Ogre::Real u1)
+        {
+            if (top0.squaredDistance(top1) < 1e-8f)
+            {
+                return;
+            }
+            Ogre::Vector3 faceNormal = (n0 + n1).crossProduct(top1 - top0).normalisedCopy();
+            if (faceNormal.dotProduct(top0 - away) < 0.0f)
+            {
+                faceNormal = -faceNormal;
+            }
+            const Ogre::Vector3 positions[4] = {top0 - n0 * skirtDepth, top0, top1, top1 - n1 * skirtDepth};
+            const Ogre::Vector3 normals[4] = {faceNormal, faceNormal, faceNormal, faceNormal};
+            const Ogre::Vector2 uvs[4] = {Ogre::Vector2(u0, 0.0f), Ogre::Vector2(u0, 0.2f), Ogre::Vector2(u1, 0.2f), Ogre::Vector2(u1, 0.0f)};
+            this->pushSurfaceQuad(batch, positions, normals, uvs);
+        };
+
+        // ---- Cross-section of a street: offsets from the centre line and what lies between two of them ----
+        enum SpanType
+        {
+            SPAN_ROAD = 0,
+            SPAN_RAISED = 1
+        };
+        std::vector<Ogre::Real> crossOffsets;
+        std::vector<int> spanTypes;
+        std::vector<Ogre::Real> roadU;
+        {
+            auto addCarriageway = [&](Ogre::Real from, Ogre::Real to, Ogre::Real uFrom, Ogre::Real uTo)
+            {
+                const int steps = std::max(1, static_cast<int>(std::ceil(std::abs(to - from) / crossStep)));
+                for (int k = 1; k <= steps; ++k)
+                {
+                    const Ogre::Real f = static_cast<Ogre::Real>(k) / static_cast<Ogre::Real>(steps);
+                    crossOffsets.push_back(from + (to - from) * f);
+                    roadU.push_back(uFrom + (uTo - uFrom) * f);
+                    spanTypes.push_back(SPAN_ROAD);
+                }
+            };
+            if (sidewalk > 0.01f)
+            {
+                crossOffsets.push_back(-streetHalf);
+                roadU.push_back(0.0f);
+                crossOffsets.push_back(-roadOuter);
+                roadU.push_back(0.0f);
+                spanTypes.push_back(SPAN_RAISED);
+            }
+            else
+            {
+                crossOffsets.push_back(-roadOuter);
+                roadU.push_back(0.0f);
+            }
+            if (true == profile.boulevard)
+            {
+                addCarriageway(-roadOuter, -roadInner, 0.0f, 1.0f);
+                crossOffsets.push_back(roadInner);
+                roadU.push_back(0.0f);
+                spanTypes.push_back(SPAN_RAISED);
+                addCarriageway(roadInner, roadOuter, 0.0f, 1.0f);
+            }
+            else
+            {
+                addCarriageway(-roadOuter, roadOuter, 0.0f, 1.0f);
+            }
+            if (sidewalk > 0.01f)
+            {
+                crossOffsets.push_back(streetHalf);
+                roadU.push_back(0.0f);
+                spanTypes.push_back(SPAN_RAISED);
+            }
+        }
+        const size_t crossCount = crossOffsets.size();
+
+        struct CrossSection
+        {
+            bool valid = false;
+            Ogre::Vector3 dir = Ogre::Vector3::UNIT_Y;
+            Ogre::Vector3 centre = Ogre::Vector3::ZERO;
+            std::vector<Ogre::Vector3> positions;
+            std::vector<Ogre::Vector3> normals;
+        };
+
+        if (true == buildRoads)
+        {
+            for (const auto& entry : edges)
+            {
+                const StreetEdge& edge = entry.second;
+                const Ogre::Real edgeAngle = std::acos(Ogre::Math::Clamp(edge.a.dotProduct(edge.b), -1.0f, 1.0f));
+                const Ogre::Real edgeLength = edgeAngle * worldRadius;
+                if (edgeLength < streetHalf * 2.0f + 1.0f || edgeAngle < 1e-6f)
+                {
+                    continue;
+                }
+
+                // The street stops streetHalf before the junction; the junction builds the rest
+                const Ogre::Real tStart = streetHalf / edgeLength;
+                const Ogre::Real tEnd = 1.0f - tStart;
+                const int sampleCount = std::max(2, static_cast<int>(std::ceil((tEnd - tStart) * edgeLength / sampleSpacing)) + 1);
+                const Ogre::Real sinAngle = std::sin(edgeAngle);
+                // Side of the great circle (planet-local): constant along the whole street
+                const Ogre::Vector3 side = edge.a.crossProduct(edge.b).normalisedCopy();
+
+                std::vector<CrossSection> sections(static_cast<size_t>(sampleCount));
+                for (int s = 0; s < sampleCount; ++s)
+                {
+                    const Ogre::Real t = tStart + (tEnd - tStart) * static_cast<Ogre::Real>(s) / static_cast<Ogre::Real>(sampleCount - 1);
+                    // Slerp between the corners = exactly the great circle of the street
+                    const Ogre::Vector3 dir = ((edge.a * std::sin((1.0f - t) * edgeAngle) + edge.b * std::sin(t * edgeAngle)) / sinAngle).normalisedCopy();
+
+                    CrossSection& section = sections[static_cast<size_t>(s)];
+                    section.dir = dir;
+                    PlanetTerraComponent::SurfaceInfo info;
+                    if (false == this->planetTerraComponent->sampleSurfaceInfo(dir, info, true))
+                    {
+                        continue;
+                    }
+                    if ((true == avoidWater && true == info.underWater) || info.slopeDegrees > maxRoadSlope || true == layerForbidsStreet(info))
+                    {
+                        continue;
+                    }
+
+                    // Every point of the cross-section is sampled on its own: the street follows the terrain also across its width
+                    section.positions.resize(crossCount);
+                    section.normals.resize(crossCount);
+                    section.valid = true;
+                    for (size_t k = 0; k < crossCount; ++k)
+                    {
+                        if (false == surfacePoint(offsetDir(dir, side * crossOffsets[k]), PLANET_ROAD_LIFT, section.positions[k], section.normals[k]))
+                        {
+                            section.valid = false;
+                            break;
+                        }
+                    }
+                    Ogre::Vector3 centreNormal;
+                    if (true == section.valid && false == surfacePoint(dir, PLANET_ROAD_LIFT, section.centre, centreNormal))
+                    {
+                        section.valid = false;
+                    }
+                }
+
+                // Ribbons over every run of valid cross-sections
+                Ogre::Real distance = 0.0f;
+                Ogre::Real areaStart = 0.0f;
+                Ogre::Vector3 areaStartDir = sections[0].dir;
+                bool areaOpen = false;
+                for (size_t s = 0; s + 1 < sections.size(); ++s)
+                {
+                    const CrossSection& c0 = sections[s];
+                    const CrossSection& c1 = sections[s + 1];
+                    const bool both = true == c0.valid && true == c1.valid;
+                    const Ogre::Real segmentLength = true == both ? c0.centre.distance(c1.centre) : sampleSpacing;
+
+                    if (true == both)
+                    {
+                        const Ogre::Real vRoad0 = distance / std::max(1.0f, carriageWidth);
+                        const Ogre::Real vRoad1 = (distance + segmentLength) / std::max(1.0f, carriageWidth);
+                        const Ogre::Real vSide0 = distance / std::max(0.5f, sidewalk);
+                        const Ogre::Real vSide1 = (distance + segmentLength) / std::max(0.5f, sidewalk);
+
+                        for (size_t k = 0; k + 1 < crossCount; ++k)
+                        {
+                            if (SPAN_ROAD == spanTypes[k])
+                            {
+                                const Ogre::Vector3 positions[4] = {c0.positions[k], c0.positions[k + 1], c1.positions[k + 1], c1.positions[k]};
+                                const Ogre::Vector3 normals[4] = {c0.normals[k], c0.normals[k + 1], c1.normals[k + 1], c1.normals[k]};
+                                const Ogre::Real u0 = 0 == k || SPAN_ROAD != spanTypes[k - 1] ? 0.0f : roadU[k];
+                                const Ogre::Vector2 uvs[4] = {Ogre::Vector2(u0, vRoad0), Ogre::Vector2(roadU[k + 1], vRoad0), Ogre::Vector2(roadU[k + 1], vRoad1), Ogre::Vector2(u0, vRoad1)};
+                                this->pushSurfaceQuad(roadBatch, positions, normals, uvs);
+                                continue;
+                            }
+
+                            // Raised span (sidewalk / median) or, on rural streets, a flat shoulder
+                            const Ogre::Real lift = true == profile.raised ? curbHeight : 0.0f;
+                            const Ogre::Vector3 positions[4] = {c0.positions[k] + c0.normals[k] * lift, c0.positions[k + 1] + c0.normals[k + 1] * lift, c1.positions[k + 1] + c1.normals[k + 1] * lift, c1.positions[k] + c1.normals[k] * lift};
+                            const Ogre::Vector3 normals[4] = {c0.normals[k], c0.normals[k + 1], c1.normals[k + 1], c1.normals[k]};
+                            const Ogre::Real width = std::abs(crossOffsets[k + 1] - crossOffsets[k]);
+                            const Ogre::Real uw = width / std::max(0.5f, sidewalk);
+                            const Ogre::Vector2 uvs[4] = {Ogre::Vector2(0.0f, vSide0), Ogre::Vector2(uw, vSide0), Ogre::Vector2(uw, vSide1), Ogre::Vector2(0.0f, vSide1)};
+                            this->pushSurfaceQuad(curbBatch, positions, normals, uvs);
+
+                            if (true == profile.raised)
+                            {
+                                // Kerb faces where the span meets the road, skirts at the outer street border
+                                for (int border = 0; border < 2; ++border)
+                                {
+                                    const size_t index = 0 == border ? k : k + 1;
+                                    const bool roadNeighbour = (0 == border && k > 0 && SPAN_ROAD == spanTypes[k - 1]) || (1 == border && k + 1 < spanTypes.size() && SPAN_ROAD == spanTypes[k + 1]);
+                                    if (true == roadNeighbour)
+                                    {
+                                        // The kerb looks towards the neighbouring road vertex (for a median that is away from the centre line)
+                                        const size_t roadIndex = 0 == border ? index - 1 : index + 1;
+                                        pushKerb(curbBatch, c0.positions[index], c0.normals[index], c1.positions[index], c1.normals[index], c0.positions[roadIndex], vSide0, vSide1);
+                                    }
+                                    else
+                                    {
+                                        pushSkirt(curbBatch, c0.positions[index] + c0.normals[index] * curbHeight, c0.normals[index], c1.positions[index] + c1.normals[index] * curbHeight, c1.normals[index], c0.centre, vSide0, vSide1);
+                                    }
+                                }
+                            }
+                        }
+
+                        if (false == areaOpen)
+                        {
+                            areaOpen = true;
+                            areaStart = distance;
+                            areaStartDir = c0.dir;
+                        }
+                    }
+
+                    distance += segmentLength;
+
+                    // Occupied areas in pieces of at most 16 m, closed at a gap and at the street end
+                    const bool runEnds = false == c1.valid || s + 2 == sections.size();
+                    if (true == areaOpen && (true == runEnds || distance - areaStart >= maxAreaLength))
+                    {
+                        const Ogre::Vector3 endDir = true == c1.valid ? c1.dir : c0.dir;
+                        const Ogre::Vector3 centreDir = (areaStartDir + endDir).normalisedCopy();
+                        const Ogre::Vector3 axis = (endDir - areaStartDir).squaredLength() > 1e-12f ? (endDir - areaStartDir) : (edge.b - edge.a);
+                        this->planetLayoutAreas.push_back(toArea(centreDir, axis.normalisedCopy(), (distance - areaStart) * 0.5f + streetHalf * 0.5f, streetHalf + 0.5f));
+                        areaOpen = false == runEnds;
+                        areaStart = distance;
+                        areaStartDir = endDir;
+                    }
+                }
+
+                // Street ends that reach their junction
+                if (true == sections.front().valid)
+                {
+                    nodeEnds[edge.keyA].push_back(PlanetStreetEnd{sections.front().dir});
+                }
+                if (true == sections.back().valid)
+                {
+                    nodeEnds[edge.keyB].push_back(PlanetStreetEnd{sections.back().dir});
+                }
+            }
+
+            // ---- Junctions: built in the tangent plane of the node and laid onto the surface point by point ----
+            struct JunctionEnd
+            {
+                Ogre::Real angle;
+                Ogre::Vector2 d;
+                Ogre::Vector2 l;
+                Ogre::Real e;
+            };
+            auto intersectLines = [](const Ogre::Vector2& p0, const Ogre::Vector2& d0, const Ogre::Vector2& p1, const Ogre::Vector2& d1, Ogre::Vector2& out) -> bool
+            {
+                const Ogre::Real denominator = d0.x * d1.y - d0.y * d1.x;
+                if (std::abs(denominator) < 1e-5f)
+                {
+                    return false;
+                }
+                const Ogre::Vector2 delta = p1 - p0;
+                const Ogre::Real t = (delta.x * d1.y - delta.y * d1.x) / denominator;
+                out = p0 + d0 * t;
+                return true;
+            };
+            // Points along a polyline at equal fractions of its length
+            auto resample = [](const std::vector<Ogre::Vector2>& line, size_t count) -> std::vector<Ogre::Vector2>
+            {
+                std::vector<Ogre::Vector2> result;
+                if (true == line.empty() || count < 2)
+                {
+                    return line;
+                }
+                std::vector<Ogre::Real> lengths(1, 0.0f);
+                for (size_t k = 1; k < line.size(); ++k)
+                {
+                    lengths.push_back(lengths.back() + (line[k] - line[k - 1]).length());
+                }
+                const Ogre::Real total = lengths.back();
+                for (size_t k = 0; k < count; ++k)
+                {
+                    const Ogre::Real target = total * static_cast<Ogre::Real>(k) / static_cast<Ogre::Real>(count - 1);
+                    size_t seg = 1;
+                    while (seg + 1 < line.size() && lengths[seg] < target)
+                    {
+                        ++seg;
+                    }
+                    const Ogre::Real segmentLength = lengths[seg] - lengths[seg - 1];
+                    const Ogre::Real f = segmentLength > 1e-6f ? Ogre::Math::Clamp((target - lengths[seg - 1]) / segmentLength, 0.0f, 1.0f) : 0.0f;
+                    result.push_back(line[seg - 1] + (line[seg] - line[seg - 1]) * f);
+                }
+                return result;
+            };
+
+            for (const auto& entry : nodeEnds)
+            {
+                const auto dirIt = nodeDirs.find(entry.first);
+                if (dirIt == nodeDirs.end() || true == entry.second.empty())
+                {
+                    continue;
+                }
+                const Ogre::Vector3 nodeDir = dirIt->second;
+                const Ogre::Vector3 t1 = nodeDir.perpendicular().normalisedCopy();
+                const Ogre::Vector3 t2 = nodeDir.crossProduct(t1).normalisedCopy();
+
+                std::vector<JunctionEnd> ends;
+                for (const PlanetStreetEnd& streetEnd : entry.second)
+                {
+                    const Ogre::Vector3 delta = streetEnd.dir - nodeDir * streetEnd.dir.dotProduct(nodeDir);
+                    Ogre::Vector2 d(delta.dotProduct(t1), delta.dotProduct(t2));
+                    const Ogre::Real length = d.length();
+                    if (length < 1e-9f)
+                    {
+                        continue;
+                    }
+                    d /= length;
+                    JunctionEnd junctionEnd;
+                    junctionEnd.d = d;
+                    junctionEnd.l = Ogre::Vector2(-d.y, d.x);
+                    junctionEnd.angle = std::atan2(d.y, d.x);
+                    junctionEnd.e = std::acos(Ogre::Math::Clamp(streetEnd.dir.dotProduct(nodeDir), -1.0f, 1.0f)) * worldRadius;
+                    ends.push_back(junctionEnd);
+                }
+                if (true == ends.empty())
+                {
+                    continue;
+                }
+                std::sort(ends.begin(), ends.end(),
+                    [](const JunctionEnd& lhs, const JunctionEnd& rhs)
+                    {
+                        return lhs.angle < rhs.angle;
+                    });
+
+                Ogre::Vector3 centre;
+                Ogre::Vector3 centreNormal;
+                if (false == surfacePoint(nodeDir, PLANET_ROAD_LIFT, centre, centreNormal))
+                {
+                    continue;
+                }
+                auto toSurface = [&](const Ogre::Vector2& p, Ogre::Real lift, Ogre::Vector3& outPosition, Ogre::Vector3& outNormal) -> bool
+                {
+                    return surfacePoint(offsetDir(nodeDir, t1 * p.x + t2 * p.y), lift, outPosition, outNormal);
+                };
+                auto planarUv = [](const Ogre::Vector2& p, Ogre::Real size) -> Ogre::Vector2
+                {
+                    return Ogre::Vector2(0.5f + p.x / size, 0.5f + p.y / size);
+                };
+
+                // Road outline counter-clockwise around the node
+                std::vector<Ogre::Vector2> roadOutline;
+                for (size_t i = 0; i < ends.size(); ++i)
+                {
+                    const JunctionEnd& ei = ends[i];
+                    const JunctionEnd& ej = ends[(i + 1) % ends.size()];
+                    Ogre::Real gap = ej.angle - ei.angle;
+                    if (1u == ends.size())
+                    {
+                        gap = twoPi;
+                    }
+                    else if (gap <= 0.0f)
+                    {
+                        gap += twoPi;
+                    }
+
+                    const Ogre::Vector2 rightI = ei.d * ei.e - ei.l * roadOuter;
+                    const Ogre::Vector2 leftI = ei.d * ei.e + ei.l * roadOuter;
+                    const Ogre::Vector2 outerLeftI = ei.d * ei.e + ei.l * streetHalf;
+                    const Ogre::Vector2 rightJ = ej.d * ej.e - ej.l * roadOuter;
+                    const Ogre::Vector2 outerRightJ = ej.d * ej.e - ej.l * streetHalf;
+
+                    // Inner chain = road border from the left edge of street i to the right edge of street j, outer chain = sidewalk border
+                    std::vector<Ogre::Vector2> inner;
+                    std::vector<Ogre::Vector2> outer;
+                    inner.push_back(leftI);
+                    outer.push_back(outerLeftI);
+
+                    const Ogre::Real gapDegrees = Ogre::Radian(gap).valueDegrees();
+                    if (gapDegrees >= 345.0f)
+                    {
+                        // Dead end: the street is closed behind the node, the sidewalk runs around it. Also a dock point for a road to another city.
+                        inner.push_back(-ei.d * roadOuter + ei.l * roadOuter);
+                        inner.push_back(-ei.d * roadOuter - ei.l * roadOuter);
+                        outer.push_back(-ei.d * streetHalf + ei.l * streetHalf);
+                        outer.push_back(-ei.d * streetHalf - ei.l * streetHalf);
+
+                        PlanetTerraComponent::SurfaceInfo dockInfo;
+                        if (true == this->planetTerraComponent->sampleSurfaceInfo(nodeDir, dockInfo, true))
+                        {
+                            PlanetDockPoint dock;
+                            dock.localPosition = dockInfo.localPos;
+                            dock.localDirection = -(t1 * ei.d.x + t2 * ei.d.y);
+                            this->planetDockPoints.push_back(dock);
+                        }
+                    }
+                    else if (gapDegrees > 200.0f)
+                    {
+                        // Outer side of a bend: sharp corner where both borders meet
+                        Ogre::Vector2 corner;
+                        if (true == intersectLines(leftI, ei.d, rightJ, ej.d, corner))
+                        {
+                            inner.push_back(corner);
+                        }
+                        Ogre::Vector2 outerCorner;
+                        if (true == intersectLines(outerLeftI, ei.d, outerRightJ, ej.d, outerCorner))
+                        {
+                            outer.push_back(outerCorner);
+                        }
+                    }
+                    else if (gapDegrees < 160.0f)
+                    {
+                        // Inner corner: rounded kerb
+                        Ogre::Vector2 corner;
+                        if (true == intersectLines(leftI, ei.d, rightJ, ej.d, corner))
+                        {
+                            const Ogre::Real halfGap = gap * 0.5f;
+                            const Ogre::Real available = std::max(0.0f, std::min(ei.e - corner.dotProduct(ei.d), ej.e - corner.dotProduct(ej.d)) * 0.95f);
+                            const Ogre::Real tangentLength = std::min(profile.cornerRadius / std::tan(halfGap), available);
+                            if (tangentLength > 0.05f)
+                            {
+                                const Ogre::Real radius = tangentLength * std::tan(halfGap);
+                                const Ogre::Vector2 tangentI = corner + ei.d * tangentLength;
+                                const Ogre::Vector2 tangentJ = corner + ej.d * tangentLength;
+                                Ogre::Vector2 bisector = ei.d + ej.d;
+                                bisector.normalise();
+                                const Ogre::Vector2 arcCentre = corner + bisector * (radius / std::sin(halfGap));
+                                const Ogre::Vector2 fromI = tangentI - arcCentre;
+                                const Ogre::Vector2 fromJ = tangentJ - arcCentre;
+                                const Ogre::Real startAngle = std::atan2(fromI.y, fromI.x);
+                                Ogre::Real sweep = std::atan2(fromJ.y, fromJ.x) - startAngle;
+                                while (sweep > Ogre::Math::PI)
+                                {
+                                    sweep -= twoPi;
+                                }
+                                while (sweep < -Ogre::Math::PI)
+                                {
+                                    sweep += twoPi;
+                                }
+                                const int arcSteps = 6;
+                                for (int k = 0; k <= arcSteps; ++k)
+                                {
+                                    const Ogre::Real angle = startAngle + sweep * static_cast<Ogre::Real>(k) / static_cast<Ogre::Real>(arcSteps);
+                                    inner.push_back(arcCentre + Ogre::Vector2(std::cos(angle), std::sin(angle)) * radius);
+                                }
+                            }
+                            else
+                            {
+                                inner.push_back(corner);
+                            }
+                        }
+                        Ogre::Vector2 outerCorner;
+                        if (true == intersectLines(outerLeftI, ei.d, outerRightJ, ej.d, outerCorner))
+                        {
+                            outer.push_back(outerCorner);
+                        }
+                    }
+                    // Between 160 and 200 degrees the borders simply run straight on
+
+                    inner.push_back(rightJ);
+                    outer.push_back(outerRightJ);
+
+                    // Road outline: right edge of i, then the inner chain (left edge of i ... right edge of j)
+                    roadOutline.push_back(rightI);
+                    for (const Ogre::Vector2& p : inner)
+                    {
+                        roadOutline.push_back(p);
+                    }
+                    roadOutline.pop_back();
+
+                    // Sidewalk corner between the two chains, resampled to the same point count
+                    if (sidewalk > 0.01f)
+                    {
+                        const size_t count = std::max<size_t>(inner.size(), 5u);
+                        const std::vector<Ogre::Vector2> innerPoints = resample(inner, count);
+                        const std::vector<Ogre::Vector2> outerPoints = resample(outer, count);
+                        const Ogre::Real lift = true == profile.raised ? raisedLift : PLANET_ROAD_LIFT;
+                        std::vector<Ogre::Vector3> innerLow(count), innerNormal(count), outerTop(count), outerNormal(count);
+                        bool valid = true;
+                        for (size_t k = 0; k < count && true == valid; ++k)
+                        {
+                            valid = toSurface(innerPoints[k], PLANET_ROAD_LIFT, innerLow[k], innerNormal[k]) && toSurface(outerPoints[k], lift, outerTop[k], outerNormal[k]);
+                        }
+                        if (true == valid)
+                        {
+                            const Ogre::Real raise = true == profile.raised ? curbHeight : 0.0f;
+                            for (size_t k = 0; k + 1 < count; ++k)
+                            {
+                                const Ogre::Vector3 positions[4] = {innerLow[k] + innerNormal[k] * raise, outerTop[k], outerTop[k + 1], innerLow[k + 1] + innerNormal[k + 1] * raise};
+                                const Ogre::Vector3 normals[4] = {innerNormal[k], outerNormal[k], outerNormal[k + 1], innerNormal[k + 1]};
+                                const Ogre::Real size = std::max(0.5f, sidewalk);
+                                const Ogre::Vector2 uvs[4] = {planarUv(innerPoints[k], size), planarUv(outerPoints[k], size), planarUv(outerPoints[k + 1], size), planarUv(innerPoints[k + 1], size)};
+                                this->pushSurfaceQuad(curbBatch, positions, normals, uvs);
+                                if (true == profile.raised)
+                                {
+                                    const Ogre::Real u0 = static_cast<Ogre::Real>(k) / static_cast<Ogre::Real>(count - 1);
+                                    const Ogre::Real u1 = static_cast<Ogre::Real>(k + 1) / static_cast<Ogre::Real>(count - 1);
+                                    pushKerb(curbBatch, innerLow[k], innerNormal[k], innerLow[k + 1], innerNormal[k + 1], centre, u0, u1);
+                                    pushSkirt(curbBatch, outerTop[k], outerNormal[k], outerTop[k + 1], outerNormal[k + 1], centre, u0, u1);
+                                }
+                            }
+                        }
+                    }
+
+                    // Boulevard: the median ends at the junction with a kerb face towards the node
+                    if (true == profile.boulevard && true == profile.raised)
+                    {
+                        Ogre::Vector3 p0, n0, p1, n1;
+                        if (true == toSurface(ei.d * ei.e - ei.l * roadInner, PLANET_ROAD_LIFT, p0, n0) && true == toSurface(ei.d * ei.e + ei.l * roadInner, PLANET_ROAD_LIFT, p1, n1))
+                        {
+                            pushKerb(curbBatch, p0, n0, p1, n1, centre, 0.0f, 1.0f);
+                        }
+                    }
+                }
+
+                // Road surface: fan from the node over the outline
+                if (roadOutline.size() >= 3u)
+                {
+                    std::vector<Ogre::Vector3> outlinePositions(roadOutline.size());
+                    std::vector<Ogre::Vector3> outlineNormals(roadOutline.size());
+                    bool valid = true;
+                    for (size_t k = 0; k < roadOutline.size() && true == valid; ++k)
+                    {
+                        valid = toSurface(roadOutline[k], PLANET_ROAD_LIFT, outlinePositions[k], outlineNormals[k]);
+                    }
+                    if (true == valid)
+                    {
+                        const Ogre::Real size = std::max(1.0f, carriageWidth);
+                        for (size_t k = 0; k < roadOutline.size(); ++k)
+                        {
+                            const size_t next = (k + 1) % roadOutline.size();
+                            const Ogre::Vector3 positions[3] = {centre, outlinePositions[k], outlinePositions[next]};
+                            const Ogre::Vector3 normals[3] = {centreNormal, outlineNormals[k], outlineNormals[next]};
+                            const Ogre::Vector2 uvs[3] = {planarUv(Ogre::Vector2::ZERO, size), planarUv(roadOutline[k], size), planarUv(roadOutline[next], size)};
+                            this->pushSurfaceTriangle(roadBatch, positions, normals, uvs);
+                        }
+                    }
+                }
+
+                this->planetLayoutAreas.push_back(toArea(nodeDir, t1, streetHalf * 1.2f + 0.5f, streetHalf * 1.2f + 0.5f));
+            }
+        }
+
+        // ---- Plazas at the cube corners: paved surface at sidewalk level over the inner block ----
+        for (const PlanetBlock& block : blocks)
+        {
+            if (false == block.plaza)
+            {
+                continue;
+            }
+
+            const Ogre::Real midA = (block.a0 + block.a1) * 0.5f;
+            const Ogre::Real midB = (block.b0 + block.b1) * 0.5f;
+            const Ogre::Real widthA = worldRadius * std::acos(Ogre::Math::Clamp(planetCubeDirection(block.face, block.a0, midB).dotProduct(planetCubeDirection(block.face, block.a1, midB)), -1.0f, 1.0f));
+            const Ogre::Real depthB = worldRadius * std::acos(Ogre::Math::Clamp(planetCubeDirection(block.face, midA, block.b0).dotProduct(planetCubeDirection(block.face, midA, block.b1)), -1.0f, 1.0f));
+            if (widthA <= streetHalf * 2.0f + 1.0f || depthB <= streetHalf * 2.0f + 1.0f)
+            {
+                continue;
+            }
+            const Ogre::Real insetA = streetHalf / widthA * (block.a1 - block.a0);
+            const Ogre::Real insetB = streetHalf / depthB * (block.b1 - block.b0);
+            const int grid = 8;
+
+            Ogre::Vector3 positions[grid + 1][grid + 1];
+            Ogre::Vector3 normals[grid + 1][grid + 1];
+            bool valid[grid + 1][grid + 1];
+            for (int ga = 0; ga <= grid; ++ga)
+            {
+                for (int gb = 0; gb <= grid; ++gb)
+                {
+                    const Ogre::Real a = block.a0 + insetA + (block.a1 - block.a0 - insetA * 2.0f) * static_cast<Ogre::Real>(ga) / static_cast<Ogre::Real>(grid);
+                    const Ogre::Real b = block.b0 + insetB + (block.b1 - block.b0 - insetB * 2.0f) * static_cast<Ogre::Real>(gb) / static_cast<Ogre::Real>(grid);
+                    PlanetTerraComponent::SurfaceInfo info;
+                    valid[ga][gb] = this->planetTerraComponent->sampleSurfaceInfo(planetCubeDirection(block.face, a, b), info, true) && false == (true == avoidWater && true == info.underWater) && false == layerForbidsStreet(info);
+                    if (true == valid[ga][gb])
+                    {
+                        normals[ga][gb] = this->planetDirectionToCity(info.localNormal);
+                        positions[ga][gb] = this->planetLocalToCity(info.localPos) + normals[ga][gb] * (PLANET_ROAD_LIFT + curbHeight);
+                    }
+                }
+            }
+
+            const Ogre::Real tileA = (widthA - streetHalf * 2.0f) / static_cast<Ogre::Real>(grid) / 4.0f;
+            const Ogre::Real tileB = (depthB - streetHalf * 2.0f) / static_cast<Ogre::Real>(grid) / 4.0f;
+            for (int ga = 0; ga < grid; ++ga)
+            {
+                for (int gb = 0; gb < grid; ++gb)
+                {
+                    if (false == valid[ga][gb] || false == valid[ga + 1][gb] || false == valid[ga + 1][gb + 1] || false == valid[ga][gb + 1])
+                    {
+                        continue;
+                    }
+                    const Ogre::Vector3 quadPositions[4] = {positions[ga][gb], positions[ga + 1][gb], positions[ga + 1][gb + 1], positions[ga][gb + 1]};
+                    const Ogre::Vector3 quadNormals[4] = {normals[ga][gb], normals[ga + 1][gb], normals[ga + 1][gb + 1], normals[ga][gb + 1]};
+                    const Ogre::Vector2 uvs[4] = {Ogre::Vector2(ga * tileA, gb * tileB), Ogre::Vector2((ga + 1) * tileA, gb * tileB), Ogre::Vector2((ga + 1) * tileA, (gb + 1) * tileB), Ogre::Vector2(ga * tileA, (gb + 1) * tileB)};
+                    this->pushSurfaceQuad(curbBatch, quadPositions, quadNormals, uvs);
+                }
+            }
+
+            const Ogre::Vector3 axisU = planetCubeDirection(block.face, block.a1, midB) - planetCubeDirection(block.face, block.a0, midB);
+            this->planetLayoutAreas.push_back(toArea(block.centreDir, axisU.normalisedCopy(), widthA * 0.5f, depthB * 0.5f));
+        }
+    }
+
+    void ProceduralCityComponent::ensurePlanetInfrastructure(void)
+    {
+        if (false == this->isPlanetLayout() || true == this->planetInfraValid)
+        {
+            return;
+        }
+        // Scene load: the streets are not in the .citydata, the layout is computed again (deterministic, no buildings emitted)
+        this->generatePlanetCityLayout(false);
+    }
+
+    // =========================================================================
+    // Planet tiles: streaming, LOD
+    // =========================================================================
+
+    void ProceduralCityComponent::planetCubeCoordinates(const Ogre::Vector3& dir, int& outFace, Ogre::Real& outA, Ogre::Real& outB)
+    {
+        // The face whose axis is nearest to the direction, then the angles back from the tangents (inverse of planetCubeDirection)
+        outFace = 0;
+        Ogre::Real best = -2.0f;
+        for (int f = 0; f < 6; ++f)
+        {
+            const Ogre::Real d = dir.dotProduct(PLANET_FACE_AXIS[f]);
+            if (d > best)
+            {
+                best = d;
+                outFace = f;
+            }
+        }
+        const Ogre::Real axisDot = std::max(1e-6f, best);
+        outA = std::atan(dir.dotProduct(PLANET_FACE_U[outFace]) / axisDot);
+        outB = std::atan(dir.dotProduct(PLANET_FACE_V[outFace]) / axisDot);
+    }
+
+    Ogre::String ProceduralCityComponent::getSlotDatablockName(unsigned int slot) const
+    {
+        if (ROAD_SLOT == slot)
+        {
+            return this->roadDatablockAttr->getString();
+        }
+        if (CURB_SLOT == slot)
+        {
+            return this->curbDatablockAttr->getString();
+        }
+        if (slot >= INFRA_BATCH_OFFSET)
+        {
+            return Ogre::String();
+        }
+
+        // Same assignment as createCityOnRenderThread: per variant face, roof, window, trim from district 0, then door and garage
+        const unsigned int vi = slot / SLOTS_PER_VARIANT;
+        const unsigned int s = slot % SLOTS_PER_VARIANT;
+        if (4u == s)
+        {
+            return (vi % 2u == 0u) ? this->doorDatablockAttr->getString() : Ogre::String("city_door_02");
+        }
+        if (5u == s)
+        {
+            return this->garageDatablockAttr->getString();
+        }
+        if (true == this->districts.empty())
+        {
+            return Ogre::String();
+        }
+        const CityDistrict& district = this->districts[0];
+        switch (s)
+        {
+        case 0u:
+            return district.faceDatablocks[vi % 6u];
+        case 1u:
+            return district.roofDatablocks[vi % 3u];
+        case 2u:
+            return district.windowDatablocks[vi % 4u];
+        default:
+            return district.trimDatablocks[vi % 2u];
+        }
+    }
+
+    void ProceduralCityComponent::buildCitySubMesh(Ogre::VaoManager* vaoManager, Ogre::MeshPtr& mesh, const CityBatch& batch, Ogre::Vector3& minBounds, Ogre::Vector3& maxBounds)
+    {
+        Ogre::VertexElement2Vec elements;
+        elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT3, Ogre::VES_POSITION));
+        elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT3, Ogre::VES_NORMAL));
+        elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT4, Ogre::VES_TANGENT));
+        elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT2, Ogre::VES_TEXTURE_COORDINATES));
+
+        Ogre::SubMesh* subMesh = mesh->createSubMesh();
+        const size_t numVertices = batch.numVertices;
+        float* dst = reinterpret_cast<float*>(OGRE_MALLOC_SIMD(numVertices * 12u * sizeof(float), Ogre::MEMCATEGORY_GEOMETRY));
+        for (size_t v = 0; v < numVertices; ++v)
+        {
+            const size_t s = v * 8u;
+            const size_t d = v * 12u;
+            const Ogre::Vector3 position(batch.rawVertices[s + 0], batch.rawVertices[s + 1], batch.rawVertices[s + 2]);
+            const Ogre::Vector3 normal(batch.rawVertices[s + 3], batch.rawVertices[s + 4], batch.rawVertices[s + 5]);
+            minBounds.makeFloor(position);
+            maxBounds.makeCeil(position);
+            const Ogre::Vector3 tangent = std::abs(normal.y) < 0.9f ? Ogre::Vector3::UNIT_Y.crossProduct(normal).normalisedCopy() : normal.crossProduct(Ogre::Vector3::UNIT_X).normalisedCopy();
+            dst[d + 0] = position.x;
+            dst[d + 1] = position.y;
+            dst[d + 2] = position.z;
+            dst[d + 3] = normal.x;
+            dst[d + 4] = normal.y;
+            dst[d + 5] = normal.z;
+            dst[d + 6] = tangent.x;
+            dst[d + 7] = tangent.y;
+            dst[d + 8] = tangent.z;
+            dst[d + 9] = 1.0f;
+            dst[d + 10] = batch.rawVertices[s + 6];
+            dst[d + 11] = batch.rawVertices[s + 7];
+        }
+
+        Ogre::VertexBufferPacked* vertexBuffer = nullptr;
+        try
+        {
+            vertexBuffer = vaoManager->createVertexBuffer(elements, numVertices, Ogre::BT_IMMUTABLE, dst, true);
+        }
+        catch (Ogre::Exception& e)
+        {
+            OGRE_FREE_SIMD(dst, Ogre::MEMCATEGORY_GEOMETRY);
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralCityComponent] Tile VB fail slot " + Ogre::StringConverter::toString(batch.materialSlot) + ": " + e.getDescription());
+            return;
+        }
+
+        const size_t numIndices = batch.rawIndices.size();
+        Ogre::uint32* indexData = reinterpret_cast<Ogre::uint32*>(OGRE_MALLOC_SIMD(numIndices * sizeof(Ogre::uint32), Ogre::MEMCATEGORY_GEOMETRY));
+        memcpy(indexData, batch.rawIndices.data(), numIndices * sizeof(Ogre::uint32));
+        Ogre::IndexBufferPacked* indexBuffer = nullptr;
+        try
+        {
+            indexBuffer = vaoManager->createIndexBuffer(Ogre::IndexBufferPacked::IT_32BIT, numIndices, Ogre::BT_IMMUTABLE, indexData, true);
+        }
+        catch (Ogre::Exception& e)
+        {
+            OGRE_FREE_SIMD(indexData, Ogre::MEMCATEGORY_GEOMETRY);
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralCityComponent] Tile IB fail slot " + Ogre::StringConverter::toString(batch.materialSlot) + ": " + e.getDescription());
+            return;
+        }
+
+        Ogre::VertexBufferPackedVec vertexBuffers;
+        vertexBuffers.push_back(vertexBuffer);
+        Ogre::VertexArrayObject* vao = vaoManager->createVertexArrayObject(vertexBuffers, indexBuffer, Ogre::OT_TRIANGLE_LIST);
+        subMesh->mVao[Ogre::VpNormal].push_back(vao);
+        subMesh->mVao[Ogre::VpShadow].push_back(vao);
+    }
+
+    void ProceduralCityComponent::destroyTileObjectsOnRenderThread(size_t tileIndex)
+    {
+        if (tileIndex >= this->cityTileRenders.size() || nullptr == this->gameObjectPtr)
+        {
+            return;
+        }
+        Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
+        CityTileRender& render = this->cityTileRenders[tileIndex];
+        if (nullptr != render.node)
+        {
+            render.node->detachAllObjects();
+            sceneManager->destroySceneNode(render.node);
+        }
+        if (nullptr != render.item)
+        {
+            sceneManager->destroyItem(render.item);
+        }
+        if (false == render.meshName.empty())
+        {
+            Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().getByName(render.meshName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME);
+            if (false == mesh.isNull())
+            {
+                Ogre::MeshManager::getSingleton().remove(mesh->getHandle());
+            }
+        }
+        render = CityTileRender();
+    }
+
+    void ProceduralCityComponent::destroyPlanetTilesOnRenderThread(void)
+    {
+        for (size_t i = 0; i < this->cityTileRenders.size(); ++i)
+        {
+            this->destroyTileObjectsOnRenderThread(i);
+        }
+    }
+
+    void ProceduralCityComponent::generateBuildingLodGeometry(const BuildingInstance& building, int lod, std::vector<CityBatch>& batches)
+    {
+        const unsigned int vi = building.variantSeed % NUM_BUILDING_VARIANTS;
+        const unsigned int base = vi * SLOTS_PER_VARIANT;
+
+        // Built upright at the origin (forward = +Z, up = +Y), then moved like the full building
+        const Ogre::Real hw = building.footprint.x * 0.5f;
+        const Ogre::Real hd = building.footprint.z * 0.5f;
+        const Ogre::Real wh = building.footprint.y;
+        const Ogre::Real y0 = -(CITY_SINK_DEPTH + building.extraSinkDepth);
+        const Ogre::Real wallTile = 3.0f;
+
+        const Ogre::Vector3 wallDir = Ogre::Vector3::UNIT_Z;
+        const Ogre::Vector3 up = Ogre::Vector3::UNIT_Y;
+        const Ogre::Vector3 right = wallDir.crossProduct(up);
+
+        const Ogre::Vector3 flb = Ogre::Vector3(0.0f, y0, 0.0f) - right * hw - wallDir * hd;
+        const Ogre::Vector3 frb = Ogre::Vector3(0.0f, y0, 0.0f) + right * hw - wallDir * hd;
+        const Ogre::Vector3 brb = Ogre::Vector3(0.0f, y0, 0.0f) + right * hw + wallDir * hd;
+        const Ogre::Vector3 blb = Ogre::Vector3(0.0f, y0, 0.0f) - right * hw + wallDir * hd;
+        const Ogre::Real height = wh - y0;
+        const Ogre::Vector3 flt = flb + up * height;
+        const Ogre::Vector3 frt = frb + up * height;
+        const Ogre::Vector3 brt = brb + up * height;
+        const Ogre::Vector3 blt = blb + up * height;
+
+        CityBatch walls;
+        CityBatch roof;
+        auto pushFace = [this](CityBatch& batch, const Ogre::Vector3& p0, const Ogre::Vector3& p1, const Ogre::Vector3& p2, const Ogre::Vector3& p3, const Ogre::Vector3& normal, Ogre::Real uLen, Ogre::Real vLen)
+        {
+            const Ogre::Vector3 positions[4] = {p0, p1, p2, p3};
+            const Ogre::Vector3 normals[4] = {normal, normal, normal, normal};
+            const Ogre::Vector2 uvs[4] = {Ogre::Vector2(0.0f, 0.0f), Ogre::Vector2(uLen, 0.0f), Ogre::Vector2(uLen, vLen), Ogre::Vector2(0.0f, vLen)};
+            this->pushSurfaceQuad(batch, positions, normals, uvs);
+        };
+
+        pushFace(walls, flb, frb, frt, flt, -wallDir, building.footprint.x / wallTile, height / wallTile);
+        pushFace(walls, brb, blb, blt, brt, wallDir, building.footprint.x / wallTile, height / wallTile);
+        pushFace(walls, blb, flb, flt, blt, -right, building.footprint.z / wallTile, height / wallTile);
+        pushFace(walls, frb, brb, brt, frt, right, building.footprint.z / wallTile, height / wallTile);
+
+        const bool pitched = 1 == lod && 0u != building.roofType && wh <= 15.0f;
+        if (true == pitched)
+        {
+            // Gable roof over the whole depth (the full building has a hip or a shorter ridge, at this distance the shape is enough)
+            const Ogre::Real roofH = hw * 0.5f + building.roofPitch * hw;
+            const Ogre::Vector3 ridgeF = Ogre::Vector3(0.0f, wh + roofH, -hd);
+            const Ogre::Vector3 ridgeB = Ogre::Vector3(0.0f, wh + roofH, hd);
+            const Ogre::Vector3 slopeNormalRight = (right + up).normalisedCopy();
+            const Ogre::Vector3 slopeNormalLeft = (-right + up).normalisedCopy();
+            pushFace(roof, frt, brt, ridgeB, ridgeF, slopeNormalRight, building.footprint.z / wallTile, hw / wallTile);
+            pushFace(roof, blt, flt, ridgeF, ridgeB, slopeNormalLeft, building.footprint.z / wallTile, hw / wallTile);
+            {
+                const Ogre::Vector3 positions[3] = {flt, frt, ridgeF};
+                const Ogre::Vector3 normals[3] = {-wallDir, -wallDir, -wallDir};
+                const Ogre::Vector2 uvs[3] = {Ogre::Vector2(0.0f, 0.0f), Ogre::Vector2(building.footprint.x / wallTile, 0.0f), Ogre::Vector2(hw / wallTile, roofH / wallTile)};
+                this->pushSurfaceTriangle(walls, positions, normals, uvs);
+            }
+            {
+                const Ogre::Vector3 positions[3] = {brt, blt, ridgeB};
+                const Ogre::Vector3 normals[3] = {wallDir, wallDir, wallDir};
+                const Ogre::Vector2 uvs[3] = {Ogre::Vector2(0.0f, 0.0f), Ogre::Vector2(building.footprint.x / wallTile, 0.0f), Ogre::Vector2(hw / wallTile, roofH / wallTile)};
+                this->pushSurfaceTriangle(walls, positions, normals, uvs);
+            }
+        }
+        else
+        {
+            pushFace(1 == lod ? roof : walls, flt, frt, brt, blt, up, building.footprint.x / wallTile, building.footprint.z / wallTile);
+        }
+
+        const Ogre::Vector3 origin(building.position.x, building.groundHeight, building.position.z);
+        appendTransformedGeometry(walls.rawVertices, walls.rawIndices, walls.numVertices, origin, building.orientation, batches[base + 0].rawVertices, batches[base + 0].rawIndices, batches[base + 0].numVertices);
+        appendTransformedGeometry(roof.rawVertices, roof.rawIndices, roof.numVertices, origin, building.orientation, batches[base + 1].rawVertices, batches[base + 1].rawIndices, batches[base + 1].numVertices);
+    }
+
+    std::vector<CityBatch> ProceduralCityComponent::buildTileGeometry(const CityTile& tile, int lod)
+    {
+        std::vector<CityBatch> batches(TOTAL_CITY_BATCHES);
+        for (unsigned int s = 0; s < TOTAL_CITY_BATCHES; ++s)
+        {
+            batches[s].materialSlot = s;
+        }
+
+        for (const size_t buildingIndex : tile.buildings)
+        {
+            if (buildingIndex >= this->storedBuildings.size())
+            {
+                continue;
+            }
+            const BuildingInstance& building = this->storedBuildings[buildingIndex];
+            if (building.archetypeIdx >= this->districts.size())
+            {
+                continue;
+            }
+            if (0 == lod)
+            {
+                const unsigned int vi = building.variantSeed % NUM_BUILDING_VARIANTS;
+                const unsigned int base = vi * SLOTS_PER_VARIANT;
+                this->generateBuildingGeometry(building, this->districts[building.archetypeIdx], this->cityOrigin, batches[base + 0].rawVertices, batches[base + 0].rawIndices, batches[base + 0].numVertices, batches[base + 1].rawVertices,
+                    batches[base + 1].rawIndices, batches[base + 1].numVertices, batches[base + 2].rawVertices, batches[base + 2].rawIndices, batches[base + 2].numVertices, batches[base + 3].rawVertices, batches[base + 3].rawIndices,
+                    batches[base + 3].numVertices, batches[base + 4].rawVertices, batches[base + 4].rawIndices, batches[base + 4].numVertices, batches[base + 5].rawVertices, batches[base + 5].rawIndices, batches[base + 5].numVertices);
+            }
+            else
+            {
+                this->generateBuildingLodGeometry(building, lod, batches);
+            }
+        }
+
+        // Streets and plazas up to the middle ring; beyond it they are only a few pixels wide
+        if (lod <= 1)
+        {
+            appendTransformedGeometry(tile.road.rawVertices, tile.road.rawIndices, tile.road.numVertices, Ogre::Vector3::ZERO, Ogre::Quaternion::IDENTITY, batches[ROAD_SLOT].rawVertices, batches[ROAD_SLOT].rawIndices, batches[ROAD_SLOT].numVertices);
+            appendTransformedGeometry(tile.curb.rawVertices, tile.curb.rawIndices, tile.curb.numVertices, Ogre::Vector3::ZERO, Ogre::Quaternion::IDENTITY, batches[CURB_SLOT].rawVertices, batches[CURB_SLOT].rawIndices, batches[CURB_SLOT].numVertices);
+        }
+
+        // City-local -> tile-local (small coordinates around the tile node)
+        for (CityBatch& batch : batches)
+        {
+            for (size_t v = 0; v < batch.numVertices; ++v)
+            {
+                const size_t s = v * 8u;
+                const Ogre::Vector3 position = tile.cityToTileRotation * Ogre::Vector3(batch.rawVertices[s + 0], batch.rawVertices[s + 1], batch.rawVertices[s + 2]) + tile.cityToTileOffset;
+                const Ogre::Vector3 normal = tile.cityToTileRotation * Ogre::Vector3(batch.rawVertices[s + 3], batch.rawVertices[s + 4], batch.rawVertices[s + 5]);
+                batch.rawVertices[s + 0] = position.x;
+                batch.rawVertices[s + 1] = position.y;
+                batch.rawVertices[s + 2] = position.z;
+                batch.rawVertices[s + 3] = normal.x;
+                batch.rawVertices[s + 4] = normal.y;
+                batch.rawVertices[s + 5] = normal.z;
+            }
+        }
+        return batches;
+    }
+
+    void ProceduralCityComponent::buildPlanetTiles(bool keepShown)
+    {
+        const bool planetReady = true == this->isPlanetLayout() && nullptr != this->planetTerraComponent->getOwner();
+        const Ogre::Real tileSize = std::max(16.0f, this->tileSizeAttr->getReal());
+        const int tilesPerFace = std::max(1, std::min(4096, static_cast<int>(std::floor(Ogre::Math::HALF_PI * this->planetRadius / tileSize + 0.5f))));
+        const unsigned long planetId = true == planetReady ? this->planetTerraComponent->getOwner()->getId() : 0ul;
+        // Old tiles can only be kept when the tile grid is still the same
+        keepShown = keepShown && true == planetReady && tilesPerFace == this->tilesPerFaceCurrent && planetId == this->tilePlanetId && false == this->cityTiles.empty();
+
+        std::vector<CityTile> oldTiles;
+        if (true == keepShown)
+        {
+            oldTiles.swap(this->cityTiles);
+        }
+        else
+        {
+            // Old tiles and a unified city mesh from an earlier flat / tangent generation go first, their collision too
+            this->destroyPlanetCollision();
+            GraphicsModule::getInstance()->enqueueAndWait(
+                [this]()
+                {
+                    this->destroyPlanetTilesOnRenderThread();
+                    this->destroyCityOnRenderThread();
+                },
+                "ProceduralCityComponent::BuildPlanetTiles_Destroy");
+            this->cityTileRenders.clear();
+        }
+        this->cityTiles.clear();
+        this->tilePlanetId = 0ul;
+        this->tilesPerFaceCurrent = 0;
+
+        if (false == planetReady)
+        {
+            if (true == keepShown || false == this->cityTileRenders.empty())
+            {
+                GraphicsModule::getInstance()->enqueueAndWait(
+                    [this]()
+                    {
+                        this->destroyPlanetTilesOnRenderThread();
+                    },
+                    "ProceduralCityComponent::BuildPlanetTiles_DestroyKept");
+                this->cityTileRenders.clear();
+            }
+            return;
+        }
+
+        const auto startTime = std::chrono::high_resolution_clock::now();
+
+        this->tilePlanetId = planetId;
+        this->tilesPerFaceCurrent = tilesPerFace;
+        this->tileAverageScale = std::max(0.0001f, (std::abs(this->planetScale.x) + std::abs(this->planetScale.y) + std::abs(this->planetScale.z)) / 3.0f);
+        this->tileRadiusLocal = this->planetRadius / this->tileAverageScale;
+
+        const Ogre::Real tileStep = Ogre::Math::HALF_PI / static_cast<Ogre::Real>(tilesPerFace);
+        const Ogre::Real quarterPi = Ogre::Math::HALF_PI * 0.5f;
+
+        std::unordered_map<uint64_t, size_t> tileByKey;
+        auto tileOf = [&](const Ogre::Vector3& dirLocal) -> size_t
+        {
+            int face = 0;
+            Ogre::Real a = 0.0f;
+            Ogre::Real b = 0.0f;
+            planetCubeCoordinates(dirLocal, face, a, b);
+            const int ti = std::max(0, std::min(tilesPerFace - 1, static_cast<int>(std::floor((a + quarterPi) / tileStep))));
+            const int tj = std::max(0, std::min(tilesPerFace - 1, static_cast<int>(std::floor((b + quarterPi) / tileStep))));
+            const uint64_t key = (static_cast<uint64_t>(face) * static_cast<uint64_t>(tilesPerFace) + static_cast<uint64_t>(ti)) * static_cast<uint64_t>(tilesPerFace) + static_cast<uint64_t>(tj);
+            const auto found = tileByKey.find(key);
+            if (found != tileByKey.end())
+            {
+                return found->second;
+            }
+
+            CityTile tile;
+            tile.key = key;
+            const Ogre::Real a0 = -quarterPi + static_cast<Ogre::Real>(ti) * tileStep;
+            const Ogre::Real b0 = -quarterPi + static_cast<Ogre::Real>(tj) * tileStep;
+            tile.centreDir = planetCubeDirection(face, a0 + tileStep * 0.5f, b0 + tileStep * 0.5f);
+            const Ogre::Vector3 corners[4] = {planetCubeDirection(face, a0, b0), planetCubeDirection(face, a0 + tileStep, b0), planetCubeDirection(face, a0 + tileStep, b0 + tileStep), planetCubeDirection(face, a0, b0 + tileStep)};
+            for (const Ogre::Vector3& corner : corners)
+            {
+                tile.angularRadius = std::max(tile.angularRadius, std::acos(Ogre::Math::Clamp(corner.dotProduct(tile.centreDir), -1.0f, 1.0f)));
+            }
+
+            // Tile frame: radial up at the tile centre on the base sphere
+            const Ogre::Vector3 upWorld = (this->planetOrientation * tile.centreDir).normalisedCopy();
+            const Ogre::Vector3 forwardWorld = upWorld.perpendicular().normalisedCopy();
+            const Ogre::Vector3 rightWorld = upWorld.crossProduct(forwardWorld).normalisedCopy();
+            const Ogre::Quaternion tileWorldOrientation(rightWorld, upWorld, forwardWorld);
+            const Ogre::Vector3 tileWorldPosition = this->planetCenter + this->planetOrientation * (tile.centreDir * this->tileRadiusLocal * this->planetScale);
+
+            tile.cityToTileRotation = tileWorldOrientation.Inverse() * this->cityFrame;
+            tile.cityToTileOffset = tileWorldOrientation.Inverse() * (this->cityOrigin - tileWorldPosition);
+            tile.nodePosition = tile.centreDir * this->tileRadiusLocal;
+            tile.nodeOrientation = this->planetOrientation.Inverse() * tileWorldOrientation;
+            tile.road.materialSlot = ROAD_SLOT;
+            tile.curb.materialSlot = CURB_SLOT;
+
+            this->cityTiles.push_back(tile);
+            tileByKey[key] = this->cityTiles.size() - 1u;
+            return this->cityTiles.size() - 1u;
+        };
+
+        for (size_t i = 0; i < this->storedBuildings.size(); ++i)
+        {
+            const BuildingInstance& building = this->storedBuildings[i];
+            const Ogre::Vector3 dirLocal = this->cityToPlanetLocal(Ogre::Vector3(building.position.x, building.groundHeight, building.position.z)).normalisedCopy();
+            const size_t tileIndex = tileOf(dirLocal);
+            this->cityTiles[tileIndex].buildings.push_back(i);
+        }
+
+        // Streets / plazas: every triangle goes to the tile of its centroid
+        auto splitBatch = [&](const CityBatch& source, bool curb)
+        {
+            for (size_t t = 0; t + 2u < source.rawIndices.size(); t += 3u)
+            {
+                const Ogre::uint32 indices[3] = {source.rawIndices[t], source.rawIndices[t + 1u], source.rawIndices[t + 2u]};
+                Ogre::Vector3 centroid = Ogre::Vector3::ZERO;
+                for (const Ogre::uint32 index : indices)
+                {
+                    centroid += Ogre::Vector3(source.rawVertices[index * 8u + 0u], source.rawVertices[index * 8u + 1u], source.rawVertices[index * 8u + 2u]);
+                }
+                centroid /= 3.0f;
+                const size_t tileIndex = tileOf(this->cityToPlanetLocal(centroid).normalisedCopy());
+                CityBatch& destination = true == curb ? this->cityTiles[tileIndex].curb : this->cityTiles[tileIndex].road;
+                for (const Ogre::uint32 index : indices)
+                {
+                    for (size_t k = 0; k < 8u; ++k)
+                    {
+                        destination.rawVertices.push_back(source.rawVertices[index * 8u + k]);
+                    }
+                    destination.rawIndices.push_back(static_cast<Ogre::uint32>(destination.numVertices));
+                    destination.numVertices += 1u;
+                }
+            }
+        };
+        splitBatch(this->planetRoadCache, false);
+        splitBatch(this->planetCurbCache, true);
+
+        for (CityTile& tile : this->cityTiles)
+        {
+            uint64_t hash = static_cast<uint64_t>(tile.buildings.size());
+            for (const size_t buildingIndex : tile.buildings)
+            {
+                const BuildingInstance& building = this->storedBuildings[buildingIndex];
+                cityHashCombine(hash, cityHashReal(building.position.x));
+                cityHashCombine(hash, cityHashReal(building.position.z));
+                cityHashCombine(hash, cityHashReal(building.groundHeight));
+                cityHashCombine(hash, cityHashReal(building.extraSinkDepth));
+                cityHashCombine(hash, cityHashReal(building.footprint.x));
+                cityHashCombine(hash, cityHashReal(building.footprint.y));
+                cityHashCombine(hash, cityHashReal(building.footprint.z));
+                cityHashCombine(hash, static_cast<uint64_t>(building.variantSeed));
+                cityHashCombine(hash, static_cast<uint64_t>(building.archetypeIdx));
+            }
+            cityHashCombine(hash, static_cast<uint64_t>(tile.road.numVertices));
+            cityHashCombine(hash, static_cast<uint64_t>(tile.curb.numVertices));
+            tile.contentHash = hash;
+        }
+
+        if (true == keepShown)
+        {
+            // After an edit: shown tiles move to their new index and stay visible, only tiles with other buildings are built again
+            std::unordered_map<uint64_t, size_t> oldByKey;
+            for (size_t i = 0; i < oldTiles.size(); ++i)
+            {
+                oldByKey[oldTiles[i].key] = i;
+            }
+            std::vector<size_t> oldIndexOfNew(this->cityTiles.size(), std::numeric_limits<size_t>::max());
+            for (size_t i = 0; i < this->cityTiles.size(); ++i)
+            {
+                CityTile& tile = this->cityTiles[i];
+                const auto found = oldByKey.find(tile.key);
+                if (found == oldByKey.end())
+                {
+                    continue;
+                }
+                const CityTile& oldTile = oldTiles[found->second];
+                oldIndexOfNew[i] = found->second;
+                tile.shownLod = oldTile.shownLod;
+                tile.wantedLod = oldTile.wantedLod;
+                tile.distance = oldTile.distance;
+                tile.dirty = oldTile.dirty || (oldTile.contentHash != tile.contentHash);
+            }
+            GraphicsModule::getInstance()->enqueueAndWait(
+                [this, oldIndexOfNew]()
+                {
+                    std::vector<CityTileRender> renders(oldIndexOfNew.size());
+                    std::vector<bool> taken(this->cityTileRenders.size(), false);
+                    for (size_t i = 0; i < oldIndexOfNew.size(); ++i)
+                    {
+                        const size_t oldIndex = oldIndexOfNew[i];
+                        if (oldIndex < this->cityTileRenders.size())
+                        {
+                            renders[i] = this->cityTileRenders[oldIndex];
+                            taken[oldIndex] = true;
+                        }
+                    }
+                    for (size_t i = 0; i < this->cityTileRenders.size(); ++i)
+                    {
+                        if (false == taken[i])
+                        {
+                            this->destroyTileObjectsOnRenderThread(i);
+                        }
+                    }
+                    this->cityTileRenders.swap(renders);
+                },
+                "ProceduralCityComponent::BuildPlanetTiles_Remap");
+        }
+        else
+        {
+            this->cityTileRenders.resize(this->cityTiles.size());
+        }
+        this->tileScanTimer = 0.0f;
+
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - startTime).count();
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralCityComponent] Planet tiles: " + Ogre::StringConverter::toString(this->cityTiles.size()) + " tiles (" + Ogre::StringConverter::toString(tilesPerFace) +
+                                                                                " per cube face) for " + Ogre::StringConverter::toString(this->storedBuildings.size()) + " buildings in " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(ms)) +
+                                                                                " ms. They are streamed around the camera. Building collision follows with the collision ring around the player.");
+    }
+
+    void ProceduralCityComponent::destroyCollisionBodies(std::vector<OgreNewt::Body*>& bodies)
+    {
+        if (true == bodies.empty())
+        {
+            return;
+        }
+
+        // Like PhysicsComponent::destroyBody: wait once for the running Newton update, then delete
+        OgreNewt::World* world = nullptr != AppStateManager::getSingletonPtr()->getOgreNewtModule() ? AppStateManager::getSingletonPtr()->getOgreNewtModule()->getOgreNewt() : nullptr;
+        if (nullptr != world && false == world->isShuttingDown())
+        {
+            world->Sync();
+        }
+
+        for (OgreNewt::Body* body : bodies)
+        {
+            if (nullptr == body)
+            {
+                continue;
+            }
+            boost::shared_ptr<EventDataDeleteBody> deleteBodyEvent(boost::make_shared<EventDataDeleteBody>(body));
+            AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(deleteBodyEvent);
+
+            body->removeDestructorCallback();
+            body->setUserData(OgreNewt::Any(nullptr));
+            delete body;
+        }
+        bodies.clear();
+    }
+
+    void ProceduralCityComponent::destroyPlanetCollision(void)
+    {
+        this->collisionStationaryFrames = 0;
+        if (true == this->cityCollisionTiles.empty())
+        {
+            return;
+        }
+        std::vector<OgreNewt::Body*> bodies;
+        bodies.reserve(this->cityCollisionTiles.size());
+        for (auto& entry : this->cityCollisionTiles)
+        {
+            bodies.push_back(entry.second.body);
+        }
+        this->cityCollisionTiles.clear();
+        destroyCollisionBodies(bodies);
+    }
+
+    OgreNewt::Body* ProceduralCityComponent::createPlanetCollisionBody(const CityTile& tile, GameObject* planetGameObject)
+    {
+        OgreNewt::World* world = nullptr != AppStateManager::getSingletonPtr()->getOgreNewtModule() ? AppStateManager::getSingletonPtr()->getOgreNewtModule()->getOgreNewt() : nullptr;
+        if (nullptr == world || nullptr == planetGameObject)
+        {
+            return nullptr;
+        }
+
+        // Box + gable roof per building and the streets with kerbs, in tile-local metres (the tile node does not inherit the planet scale)
+        const std::vector<CityBatch> batches = this->buildTileGeometry(tile, 1);
+        std::vector<float> vertices;
+        std::vector<int> indices;
+        for (const CityBatch& batch : batches)
+        {
+            const int base = static_cast<int>(vertices.size() / 3u);
+            for (size_t v = 0; v < batch.numVertices; ++v)
+            {
+                const size_t s = v * 8u;
+                vertices.push_back(batch.rawVertices[s + 0]);
+                vertices.push_back(batch.rawVertices[s + 1]);
+                vertices.push_back(batch.rawVertices[s + 2]);
+            }
+            for (const Ogre::uint32 index : batch.rawIndices)
+            {
+                indices.push_back(base + static_cast<int>(index));
+            }
+        }
+        if (true == vertices.empty() || true == indices.empty())
+        {
+            return nullptr;
+        }
+
+        // Category, material and owner: the city PhysicsArtifactComponent if there is one, else the planet (city ground behaves like planet ground)
+        PhysicsArtifactComponent* artifact = this->physicsArtifactComponent;
+        GameObject* physicsOwner = this->gameObjectPtr.get();
+        if (nullptr == artifact)
+        {
+            artifact = NOWA::makeStrongPtr(planetGameObject->getComponent<PhysicsArtifactComponent>()).get();
+            physicsOwner = planetGameObject;
+        }
+        const unsigned int categoryId = physicsOwner->getCategoryId();
+
+        OgreNewt::CollisionPtr collision(new OgreNewt::CollisionPrimitives::TreeCollision(world, static_cast<int>(vertices.size() / 3u), static_cast<int>(indices.size()), vertices.data(), indices.data(), false, categoryId));
+        OgreNewt::Body* body = new OgreNewt::Body(world, this->gameObjectPtr->getSceneManager(), collision, true);
+
+        // Same transform as the tile node below the planet node: the parent scale moves the node, the vertices are not scaled
+        const Ogre::Vector3 planetPosition = planetGameObject->getPosition();
+        const Ogre::Quaternion planetOrientation = planetGameObject->getOrientation();
+        const Ogre::Vector3 planetScale = planetGameObject->getScale();
+        body->setPositionOrientation(planetPosition + planetOrientation * (planetScale * tile.nodePosition), planetOrientation * tile.nodeOrientation);
+        body->setCollidable(true);
+        body->setAutoSleep(1);
+        body->setType(categoryId);
+        body->setMaterialGroupID(AppStateManager::getSingletonPtr()->getGameObjectController()->getMaterialID(physicsOwner, world));
+        if (nullptr != artifact)
+        {
+            body->setUserData(OgreNewt::Any(dynamic_cast<PhysicsComponent*>(artifact)));
+        }
+        return body;
+    }
+
+    void ProceduralCityComponent::updatePlanetCollision(GameObject* planetGameObject)
+    {
+        const Ogre::Real distance = this->collisionDistanceAttr->getReal();
+        if (false == this->bConnected || false == this->buildingCollisionAttr->getBool() || distance <= 0.0f || nullptr == planetGameObject || nullptr == AppStateManager::getSingletonPtr()->getOgreNewtModule())
+        {
+            this->destroyPlanetCollision();
+            return;
+        }
+
+        // Static bodies: removed as soon as the planet moves (orbit, rotation, teleport), built again once it stands still.
+        // The angle is taken from the normalised relative rotation (the planet orientation is never exactly unit length).
+        const Ogre::Vector3 planetPosition = planetGameObject->getPosition();
+        const Ogre::Quaternion planetOrientation = planetGameObject->getOrientation();
+        const Ogre::Quaternion relativeOrientation = this->collisionPlanetOrientation.Inverse() * planetOrientation;
+        const Ogre::Real relativeLength = Ogre::Math::Sqrt(relativeOrientation.Norm());
+        const Ogre::Real relativeSinHalfAngle = relativeLength > 1e-6f ? Ogre::Vector3(relativeOrientation.x, relativeOrientation.y, relativeOrientation.z).length() / relativeLength : 1.0f;
+        const bool planetRotated = relativeSinHalfAngle > Ogre::Math::Sin(Ogre::Radian(Ogre::Degree(0.005f)));
+        if (planetPosition.squaredDistance(this->collisionPlanetPosition) > 1e-4f || true == planetRotated)
+        {
+            this->destroyPlanetCollision();
+            this->collisionPlanetPosition = planetPosition;
+            this->collisionPlanetOrientation = planetOrientation;
+            return;
+        }
+
+        // Standing still for a while first (~0.25 s): the universe pauses the orbit when landing, then teleports
+        if (this->collisionStationaryFrames < 30)
+        {
+            ++this->collisionStationaryFrames;
+            return;
+        }
+
+        // Tiles within the ring (distances from the last streaming scan), kept up to 1.5x (hysteresis)
+        std::unordered_map<uint64_t, size_t> keep;
+        std::vector<std::pair<Ogre::Real, size_t>> missing;
+        for (size_t i = 0; i < this->cityTiles.size(); ++i)
+        {
+            const CityTile& tile = this->cityTiles[i];
+            if (tile.distance > distance * 1.5f)
+            {
+                continue;
+            }
+            keep[tile.key] = i;
+            const auto found = this->cityCollisionTiles.find(tile.key);
+            const bool outdated = found != this->cityCollisionTiles.end() && found->second.contentHash != tile.contentHash;
+            if (tile.distance <= distance && (found == this->cityCollisionTiles.end() || true == outdated))
+            {
+                missing.emplace_back(tile.distance, i);
+            }
+        }
+
+        // Out of the ring or no longer a tile: removed
+        std::vector<OgreNewt::Body*> remove;
+        for (auto it = this->cityCollisionTiles.begin(); it != this->cityCollisionTiles.end();)
+        {
+            if (keep.find(it->first) == keep.end())
+            {
+                remove.push_back(it->second.body);
+                it = this->cityCollisionTiles.erase(it);
+            }
+            else
+            {
+                ++it;
+            }
+        }
+
+        // Nearest first. Right after landing the 4 nearest at once, so the ground under the player is complete; later 1 per frame.
+        const size_t budget = true == this->cityCollisionTiles.empty() ? 4u : 1u;
+        if (missing.size() > budget)
+        {
+            std::partial_sort(missing.begin(), missing.begin() + budget, missing.end(),
+                [](const std::pair<Ogre::Real, size_t>& a, const std::pair<Ogre::Real, size_t>& b)
+                {
+                    return a.first < b.first;
+                });
+            missing.resize(budget);
+        }
+        for (const auto& entry : missing)
+        {
+            const CityTile& tile = this->cityTiles[entry.second];
+            OgreNewt::Body* body = this->createPlanetCollisionBody(tile, planetGameObject);
+            CityCollisionTile& collisionTile = this->cityCollisionTiles[tile.key];
+            // An edited tile: the new body exists before the old one goes
+            if (nullptr != collisionTile.body)
+            {
+                remove.push_back(collisionTile.body);
+            }
+            collisionTile.body = body;
+            collisionTile.contentHash = tile.contentHash;
+        }
+        destroyCollisionBodies(remove);
+    }
+
+    void ProceduralCityComponent::updatePlanetTileStreaming(Ogre::Real dt)
+    {
+        if (true == this->cityTiles.empty() || 0ul == this->tilePlanetId || nullptr == this->gameObjectPtr)
+        {
+            return;
+        }
+        GameObjectPtr planetGameObject = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->tilePlanetId);
+        if (nullptr == planetGameObject || nullptr == planetGameObject->getSceneNode())
+        {
+            return;
+        }
+        Ogre::Camera* camera = nullptr;
+        if (nullptr != AppStateManager::getSingletonPtr()->getCameraManager())
+        {
+            camera = AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCamera();
+        }
+        if (nullptr == camera)
+        {
+            return;
+        }
+
+        // Camera in planet-local units (the tiles hang below the planet node, they move with it)
+        const Ogre::Vector3 planetScaleNow = planetGameObject->getScale();
+        Ogre::Vector3 cameraLocal = planetGameObject->getOrientation().Inverse() * (camera->getDerivedPosition() - planetGameObject->getPosition());
+        cameraLocal.x /= (std::abs(planetScaleNow.x) > 1e-6f ? planetScaleNow.x : 1.0f);
+        cameraLocal.y /= (std::abs(planetScaleNow.y) > 1e-6f ? planetScaleNow.y : 1.0f);
+        cameraLocal.z /= (std::abs(planetScaleNow.z) > 1e-6f ? planetScaleNow.z : 1.0f);
+
+        const Ogre::Real lod0Distance = this->lod0DistanceAttr->getReal();
+        const Ogre::Real lod1Distance = std::max(lod0Distance, this->lod1DistanceAttr->getReal());
+        const Ogre::Real maxVisibleDistance = this->maxVisibleDistanceAttr->getReal();
+
+        // Collision ring from the tile distances of the last scan
+        this->updatePlanetCollision(planetGameObject.get());
+
+        this->tileScanTimer -= dt;
+        if (this->tileScanTimer <= 0.0f)
+        {
+            this->tileScanTimer = 0.2f;
+
+            const Ogre::Real radius = this->tileRadiusLocal * this->tileAverageScale;
+            const Ogre::Real cameraRadius = cameraLocal.length();
+            const Ogre::Vector3 cameraDir = cameraRadius > 1e-4f ? cameraLocal / cameraRadius : Ogre::Vector3::UNIT_Y;
+            const Ogre::Real cameraAltitude = std::max(2.0f, (cameraRadius - this->tileRadiusLocal) * this->tileAverageScale);
+            // Horizon of the camera plus the horizon of an 80 m building top: everything behind it is hidden by the planet
+            const Ogre::Real horizon = std::acos(radius / (radius + cameraAltitude)) + std::acos(radius / (radius + 80.0f));
+
+            for (CityTile& tile : this->cityTiles)
+            {
+                const Ogre::Real angle = std::acos(Ogre::Math::Clamp(cameraDir.dotProduct(tile.centreDir), -1.0f, 1.0f));
+                tile.distance = std::max(0.0f, (cameraLocal - tile.centreDir * this->tileRadiusLocal).length() * this->tileAverageScale - tile.angularRadius * radius);
+                const bool visible = angle - tile.angularRadius <= horizon && (maxVisibleDistance <= 0.0f || tile.distance <= maxVisibleDistance);
+
+                int wanted = -1;
+                if (true == visible)
+                {
+                    wanted = tile.distance < lod0Distance ? 0 : (tile.distance < lod1Distance ? 1 : 2);
+                }
+
+                // Hysteresis: a tile only becomes coarser / disappears a bit beyond its border, so it does not flicker on the ring
+                if (tile.shownLod >= 0 && wanted != tile.shownLod)
+                {
+                    if (-1 == wanted && angle - tile.angularRadius <= horizon + 0.02f && (maxVisibleDistance <= 0.0f || tile.distance <= maxVisibleDistance * 1.1f))
+                    {
+                        wanted = tile.shownLod;
+                    }
+                    else if (wanted > tile.shownLod)
+                    {
+                        const Ogre::Real limit = (0 == tile.shownLod ? lod0Distance : lod1Distance) * 1.1f;
+                        if (tile.distance < limit)
+                        {
+                            wanted = tile.shownLod;
+                        }
+                    }
+                }
+                tile.wantedLod = wanted;
+            }
+        }
+
+        // Removals are cheap: all at once. New / changed tiles: the nearest first, at most Tiles Per Frame.
+        std::vector<size_t> pending;
+        for (size_t i = 0; i < this->cityTiles.size(); ++i)
+        {
+            CityTile& tile = this->cityTiles[i];
+            if (tile.wantedLod == tile.shownLod && (false == tile.dirty || -1 == tile.wantedLod))
+            {
+                continue;
+            }
+            if (-1 == tile.wantedLod)
+            {
+                tile.shownLod = -1;
+                tile.dirty = false;
+                GraphicsModule::RenderCommand destroyCommand = [this, i]()
+                {
+                    this->destroyTileObjectsOnRenderThread(i);
+                };
+                GraphicsModule::getInstance()->enqueue(std::move(destroyCommand), "ProceduralCityComponent::DestroyTile");
+                continue;
+            }
+            pending.push_back(i);
+        }
+        if (true == pending.empty())
+        {
+            return;
+        }
+
+        const size_t budget = std::min(pending.size(), static_cast<size_t>(std::max(1u, this->tilesPerFrameAttr->getUInt())));
+        std::partial_sort(pending.begin(), pending.begin() + budget, pending.end(),
+            [this](size_t lhs, size_t rhs)
+            {
+                return this->cityTiles[lhs].distance < this->cityTiles[rhs].distance;
+            });
+
+        Ogre::SceneNode* planetNode = planetGameObject->getSceneNode();
+        std::vector<Ogre::String> datablockNames(TOTAL_CITY_BATCHES);
+        for (unsigned int s = 0; s < TOTAL_CITY_BATCHES; ++s)
+        {
+            datablockNames[s] = this->getSlotDatablockName(s);
+        }
+
+        for (size_t k = 0; k < budget; ++k)
+        {
+            const size_t tileIndex = pending[k];
+            CityTile& tile = this->cityTiles[tileIndex];
+            const int lod = tile.wantedLod;
+            tile.shownLod = lod;
+            tile.dirty = false;
+
+            std::vector<CityBatch> batches = this->buildTileGeometry(tile, lod);
+            const Ogre::String meshName = "CityTile_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()) + "_" + Ogre::StringConverter::toString(tileIndex) + "_" + Ogre::StringConverter::toString(this->tileMeshCounter++);
+            const Ogre::Vector3 nodePosition = tile.nodePosition;
+            const Ogre::Quaternion nodeOrientation = tile.nodeOrientation;
+
+            GraphicsModule::RenderCommand createCommand = [this, tileIndex, lod, batches = std::move(batches), meshName, nodePosition, nodeOrientation, planetNode, datablockNames]() mutable
+            {
+                this->destroyTileObjectsOnRenderThread(tileIndex);
+                if (tileIndex >= this->cityTileRenders.size())
+                {
+                    return;
+                }
+
+                Ogre::Root* root = Ogre::Root::getSingletonPtr();
+                Ogre::VaoManager* vaoManager = root->getRenderSystem()->getVaoManager();
+                Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
+                Ogre::HlmsManager* hlmsManager = root->getHlmsManager();
+
+                Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().createManual(meshName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME, &NOWA::gDummyMeshLoader);
+                Ogre::Vector3 minBounds(std::numeric_limits<float>::max());
+                Ogre::Vector3 maxBounds(-std::numeric_limits<float>::max());
+                std::vector<unsigned int> usedSlots;
+                for (unsigned int s = 0; s < TOTAL_CITY_BATCHES; ++s)
+                {
+                    if (0u == batches[s].numVertices || true == batches[s].rawIndices.empty())
+                    {
+                        continue;
+                    }
+                    buildCitySubMesh(vaoManager, mesh, batches[s], minBounds, maxBounds);
+                    usedSlots.push_back(s);
+                }
+                if (true == usedSlots.empty() || mesh->getNumSubMeshes() != usedSlots.size())
+                {
+                    Ogre::MeshManager::getSingleton().remove(mesh->getHandle());
+                    return;
+                }
+
+                Ogre::Aabb aabb;
+                aabb.setExtents(minBounds, maxBounds);
+                mesh->_setBounds(aabb, false);
+                mesh->_setBoundingSphereRadius(aabb.getRadius());
+
+                Ogre::Item* item = sceneManager->createItem(mesh, Ogre::SCENE_DYNAMIC);
+                for (size_t k = 0; k < usedSlots.size(); ++k)
+                {
+                    const Ogre::String& datablockName = datablockNames[usedSlots[k]];
+                    if (false == datablockName.empty())
+                    {
+                        Ogre::HlmsDatablock* datablock = hlmsManager->getDatablockNoDefault(datablockName);
+                        if (nullptr != datablock)
+                        {
+                            item->getSubItem(k)->setDatablock(datablock);
+                        }
+                    }
+                }
+                // Only the near ring casts shadows
+                item->setCastShadows(0 == lod);
+
+                Ogre::SceneNode* node = planetNode->createChildSceneNode(Ogre::SCENE_DYNAMIC, nodePosition, nodeOrientation);
+                // The vertices are in metres: the planet scale moves the node, it must not scale the buildings
+                node->setInheritScale(false);
+                node->attachObject(item);
+
+                CityTileRender& render = this->cityTileRenders[tileIndex];
+                render.node = node;
+                render.item = item;
+                render.meshName = meshName;
+            };
+            GraphicsModule::getInstance()->enqueue(std::move(createCommand), "ProceduralCityComponent::CreateTile");
+        }
     }
 
     void ProceduralCityComponent::assignDistricts(std::vector<CityBlock>& blocks)
@@ -1619,10 +4145,12 @@ namespace NOWA
                 CityLot lot;
                 lot.size = Ogre::Vector2(lotW, lotD);
                 lot.centre = Ogre::Vector3(baseX + (col + 0.5f) * lotW, 0.f, baseZ + (row + 0.5f) * lotD);
-                lot.groundHeight = this->getGroundHeight(lot.centre);
+                const bool hasGround = this->tryGetGroundHeight(lot.centre, lot.groundHeight);
                 lot.centre.y = lot.groundHeight;
                 lot.districtIdx = block.districtIdx;
-                lot.occupied = (d01(rng) < district.density);
+                // Always draw the random number, so the other lots keep their layout when the planet horizon cuts the city
+                const bool dense = (d01(rng) < district.density);
+                lot.occupied = dense && (true == hasGround || nullptr == this->planetTerraComponent);
                 block.lots.push_back(lot);
             }
         }
@@ -1706,6 +4234,50 @@ namespace NOWA
         // Coordinates are already local — no origin
         // subtraction anymore.  Parameter kept for header/ABI stability.
         (void)localOrigin;
+
+        // Planet layout: the building is built upright at the origin (flat ground, yaw 0) and then rotated / moved onto the sphere with its
+        // orientation. So doors, stairs and garages, which are built along the local Y axis, stand correctly on every side of the planet.
+        if (false == this->buildingCanonicalPass && true == this->isPlanetLayout())
+        {
+            const Ogre::Vector3 origin(building.position.x, building.groundHeight, building.position.z);
+            if (false == building.hasFrontTerrainCache)
+            {
+                // After a scene load: ground in front of the door relative to the foundation, measured radially on the planet
+                building.cachedFrontTerrainY = 0.0f;
+                const Ogre::Vector3 baseLocal = this->cityToPlanetLocal(origin);
+                const Ogre::Vector3 frontLocal = this->cityToPlanetLocal(origin + building.orientation * Ogre::Vector3(0.0f, 0.0f, -building.footprint.z * 0.5f));
+                PlanetTerraComponent::SurfaceInfo frontInfo;
+                if (nullptr != this->planetTerraComponent && true == this->planetTerraComponent->sampleSurfaceInfo(frontLocal, frontInfo, true))
+                {
+                    const Ogre::Real averageScale = std::max(0.0001f, (std::abs(this->planetScale.x) + std::abs(this->planetScale.y) + std::abs(this->planetScale.z)) / 3.0f);
+                    building.cachedFrontTerrainY = (frontInfo.localPos.length() - baseLocal.length()) * averageScale;
+                }
+                building.hasFrontTerrainCache = true;
+            }
+
+            BuildingInstance upright = building;
+            upright.position = Ogre::Vector3::ZERO;
+            upright.groundHeight = 0.0f;
+            upright.orientation = Ogre::Quaternion::IDENTITY;
+            upright.hasFrontTerrainCache = true;
+            upright.cachedFrontTerrainY = building.cachedFrontTerrainY;
+
+            std::vector<float> uprightV[6];
+            std::vector<Ogre::uint32> uprightI[6];
+            size_t uprightN[6] = {0u, 0u, 0u, 0u, 0u, 0u};
+            this->buildingCanonicalPass = true;
+            this->generateBuildingGeometry(upright, district, localOrigin, uprightV[0], uprightI[0], uprightN[0], uprightV[1], uprightI[1], uprightN[1], uprightV[2], uprightI[2], uprightN[2], uprightV[3], uprightI[3], uprightN[3], uprightV[4],
+                uprightI[4], uprightN[4], uprightV[5], uprightI[5], uprightN[5]);
+            this->buildingCanonicalPass = false;
+
+            appendTransformedGeometry(uprightV[0], uprightI[0], uprightN[0], origin, building.orientation, wallV, wallI, wallN);
+            appendTransformedGeometry(uprightV[1], uprightI[1], uprightN[1], origin, building.orientation, roofV, roofI, roofN);
+            appendTransformedGeometry(uprightV[2], uprightI[2], uprightN[2], origin, building.orientation, windowV, windowI, windowN);
+            appendTransformedGeometry(uprightV[3], uprightI[3], uprightN[3], origin, building.orientation, trimV, trimI, trimN);
+            appendTransformedGeometry(uprightV[4], uprightI[4], uprightN[4], origin, building.orientation, doorV, doorI, doorN);
+            appendTransformedGeometry(uprightV[5], uprightI[5], uprightN[5], origin, building.orientation, garageV, garageI, garageN);
+            return;
+        }
 
         const Ogre::Vector3 wallDir = building.orientation * Ogre::Vector3::UNIT_Z;
         // up = orientation * UNIT_Y.
@@ -1861,7 +4433,7 @@ namespace NOWA
             // Correct faceRight per face — matches v0->v1 direction of each wall pushQuad
             addWindowRow(flb, right, -wallDir, fW, availH);  // front
             addWindowRow(brb, -right, wallDir, fW, availH);  // back
-            addWindowRow(blb, -wallDir, -right, fD, availH); // left 
+            addWindowRow(blb, -wallDir, -right, fD, availH); // left
             addWindowRow(frb, wallDir, right, fD, availH);   // right
         }
 
@@ -2287,14 +4859,26 @@ namespace NOWA
             // the frame's up axis, relative to cityOrigin) — they are converted to
             // world below together with the XZ grid coordinates.
             const bool usePlanetY = this->gradientAlignmentAttr->getBool();
+            const bool onFoundPlanet = usePlanetY && nullptr != this->planetTerraComponent;
             std::vector<Ogre::Real> nodeY(pNodes.size(), 0.f);
+            std::vector<char> nodeValid(pNodes.size(), 1);
             if (usePlanetY)
             {
                 for (size_t ni = 0; ni < pNodes.size(); ++ni)
                 {
-                    nodeY[ni] = this->getGroundHeight(
-                        Ogre::Vector3(pNodes[ni].pos.x, 0.f, pNodes[ni].pos.y));
+                    const bool hasGround = this->tryGetGroundHeight(Ogre::Vector3(pNodes[ni].pos.x, 0.f, pNodes[ni].pos.y), nodeY[ni]);
+                    nodeValid[ni] = (true == hasGround || false == onFoundPlanet) ? 1 : 0;
                 }
+            }
+
+            // On a planet the road component samples its heights directly from the planet surface instead of raycasting every few metres
+            if (true == onFoundPlanet)
+            {
+                roadComp->setGroundHeightProvider(
+                    [this](const Ogre::Vector3& linePoint, const Ogre::Vector3& up, Ogre::Vector3& outWorldGround) -> bool
+                    {
+                        return this->samplePlanetAlongLine(linePoint, up, outWorldGround);
+                    });
             }
 
             roadComp->beginBatch();
@@ -2307,12 +4891,17 @@ namespace NOWA
                 {
                     continue;
                 }
+                // Road ends where the planet horizon of the city frame cuts the grid
+                if (0 == nodeValid[static_cast<size_t>(he.from)] || 0 == nodeValid[static_cast<size_t>(he.to)])
+                {
+                    continue;
+                }
                 RoadSegXZ seg;
                 seg.a = a;
                 seg.b = b;
                 this->organicRoadSegs.push_back(seg);
                 const Ogre::Real ya = usePlanetY ? nodeY[static_cast<size_t>(he.from)] : 0.f;
-                const Ogre::Real yb = usePlanetY ? nodeY[static_cast<size_t>(he.to)]   : 0.f;
+                const Ogre::Real yb = usePlanetY ? nodeY[static_cast<size_t>(he.to)] : 0.f;
                 // Grid coordinates and nodeY heights are LOCAL
                 // to the city frame — ProceduralRoadComponent expects WORLD
                 // coordinates, so this is the local→world boundary crossing.
@@ -2324,6 +4913,7 @@ namespace NOWA
                 roadComp->addRoadSegment(wa, wb);
             }
             roadComp->endBatch();
+            roadComp->setGroundHeightProvider(nullptr);
 
             Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralCityComponent] Planar graph: " + Ogre::StringConverter::toString(static_cast<unsigned int>(pNodes.size())) + " nodes, " +
                                                                                     Ogre::StringConverter::toString(static_cast<unsigned int>(pHalfEdges.size() / 2)) + " edges from " +
@@ -2811,9 +5401,12 @@ namespace NOWA
             // unaffected) lets rebuildBatchesFromStoredBuildings opt out; the
             // hull is rebuilt exactly once, when Segment mode is actually
             // left (see updateModificationState below).
-            if (false == skipCollisionRebuild && nullptr != this->physicsArtifactComponent)
+            if (false == skipCollisionRebuild && nullptr != this->physicsArtifactComponent && true == this->buildingCollisionAttr->getBool())
             {
+                const auto collisionStart = std::chrono::high_resolution_clock::now();
                 this->physicsArtifactComponent->reCreateCollision();
+                const double collisionMs = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - collisionStart).count();
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralCityComponent] Timing: building collision (TreeCollision): " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(collisionMs)) + " ms");
             }
 
             Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralCityComponent] Created unified city mesh '" + unifiedMeshName + "' with " + Ogre::StringConverter::toString(unifiedMesh->getNumSubMeshes()) +
@@ -2892,6 +5485,24 @@ namespace NOWA
         // tilt on a planet), so it must be in the checksum — otherwise toggling it hits the
         // cache and the road mesh is never rebuilt with the new tilt.
         cityHashCombine(cs, static_cast<uint64_t>(this->gradientAlignmentAttr->getBool() ? 1u : 0u));
+        // Planet mode frames are derived from the real planet centre and heights come from the planet surface,
+        // so caches written with the old (0,0,0) centre assumption must be regenerated.
+        if (true == this->gradientAlignmentAttr->getBool())
+        {
+            cityHashCombine(cs, static_cast<uint64_t>(2u));
+            // Planet layout on the cube sphere and its build rules
+            cityHashCombine(cs, static_cast<uint64_t>(3u));
+            cityHashCombine(cs, cityHashReal(this->coverageAngleAttr->getReal()));
+            const Ogre::Vector4 mask = this->buildLayerMaskAttr->getVector4();
+            cityHashCombine(cs, cityHashReal(mask.x));
+            cityHashCombine(cs, cityHashReal(mask.y));
+            cityHashCombine(cs, cityHashReal(mask.z));
+            cityHashCombine(cs, cityHashReal(mask.w));
+            cityHashCombine(cs, cityHashReal(this->maxBuildSlopeAttr->getReal()));
+            cityHashCombine(cs, cityHashReal(this->maxRoadSlopeAttr->getReal()));
+            cityHashCombine(cs, static_cast<uint64_t>(this->avoidWaterAttr->getBool() ? 1u : 0u));
+            cityHashCombine(cs, cityHashString(this->roadStyleAttr->getListSelectedValue()));
+        }
         // CRITICAL: road variance must be in checksum so the cache is invalidated when the
         // designer changes it.  Without this, changing variance from 0→0.5 hits the cache
         // and never reaches buildCityRoadNetwork/buildOrganicRoadNetwork.
@@ -3090,9 +5701,11 @@ namespace NOWA
         // Slots 0..INFRA_BATCH_OFFSET-1 are building slots (4 variants × 5 slots each),
         // regenerated from BuildingInstance data.  Infra slots (road/curb/wall) have
         // no BuildingInstances and must be regenerated from scratch if changed.
+        // Planet layout: no geometry here, the tiles build it when they are streamed in
+        const bool skipBuildingGeometry = this->isPlanetLayout();
         for (auto& batch : loaded)
         {
-            if (batch.materialSlot >= INFRA_BATCH_OFFSET)
+            if (batch.materialSlot >= INFRA_BATCH_OFFSET || true == skipBuildingGeometry)
             {
                 continue;
             }
@@ -3177,9 +5790,34 @@ namespace NOWA
 
     Ogre::Real ProceduralCityComponent::getGroundHeight(const Ogre::Vector3& position) const
     {
+        Ogre::Real height = position.y;
+        this->tryGetGroundHeight(position, height);
+        return height;
+    }
+
+    bool ProceduralCityComponent::tryGetGroundHeight(const Ogre::Vector3& position, Ogre::Real& outHeight) const
+    {
+        outHeight = position.y;
+
+        // Planet mode: read the surface directly from the planet along the vertical line of the city frame (no raycast)
+        if (true == this->gradientAlignmentAttr->getBool() && nullptr != this->planetTerraComponent)
+        {
+            const Ogre::Vector3 up = this->cityFrame * Ogre::Vector3::UNIT_Y;
+            const Ogre::Vector3 linePoint = this->cityOrigin + this->cityFrame * Ogre::Vector3(position.x, 0.0f, position.z);
+            Ogre::Vector3 worldSurface;
+            if (true == this->samplePlanetAlongLine(linePoint, up, worldSurface))
+            {
+                outHeight = up.dotProduct(worldSurface - this->cityOrigin);
+                return true;
+            }
+            // Beyond the planet horizon of the city frame: no ground, height stays on the frame plane
+            outHeight = 0.0f;
+            return false;
+        }
+
         if (nullptr == this->groundQuery)
         {
-            return position.y;
+            return false;
         }
 
         // Build the ray in the city frame.
@@ -3238,14 +5876,14 @@ namespace NOWA
                 const Ogre::Real hitDist = (rayStart - hp).dotProduct(up);
                 if (hitDist < 0.f || hitDist > 2000.f)
                 {
-                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
-                        "[ProceduralCityComponent] getGroundHeight: hit dist=" + Ogre::StringConverter::toString(hitDist) + " rejected (behind ray start or >2000m away).");
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralCityComponent] getGroundHeight: hit dist=" + Ogre::StringConverter::toString(hitDist) + " rejected (behind ray start or >2000m away).");
                 }
                 else
                 {
                     // LOCAL height along the frame's up axis,
                     // relative to cityOrigin (was: world hp.y).
-                    return up.dotProduct(hp - this->cityOrigin);
+                    outHeight = up.dotProduct(hp - this->cityOrigin);
+                    return true;
                 }
             }
             // else fall through to ground plane fallback below
@@ -3259,14 +5897,264 @@ namespace NOWA
         if (res.first && res.second > 0.f)
         {
             const Ogre::Vector3 p = ray.getPoint(res.second);
-            return up.dotProduct(p - this->cityOrigin);
+            outHeight = up.dotProduct(p - this->cityOrigin);
         }
-        return position.y;
+        return false;
+    }
+
+    void ProceduralCityComponent::updatePlanetInfo(void)
+    {
+        this->planetTerraComponent = nullptr;
+        this->planetCenter = Ogre::Vector3::ZERO;
+        this->planetOrientation = Ogre::Quaternion::IDENTITY;
+        this->planetScale = Ogre::Vector3::UNIT_SCALE;
+        this->planetRadius = 0.0f;
+
+        if (false == this->gradientAlignmentAttr->getBool() || nullptr == this->gameObjectPtr)
+        {
+            return;
+        }
+
+        const Ogre::Vector3 cityPosition = this->gameObjectPtr->getSceneNode()->_getDerivedPositionUpdated();
+
+        // The planet the city stands on = the one whose surface (radius) is nearest to the city node
+        Ogre::Real bestSurfaceDistance = std::numeric_limits<Ogre::Real>::max();
+        const auto planetGameObjects = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectsFromComponent(PlanetTerraComponent::getStaticClassName());
+        for (const auto& planetGameObject : planetGameObjects)
+        {
+            if (nullptr == planetGameObject)
+            {
+                continue;
+            }
+            auto planetCompPtr = NOWA::makeStrongPtr(planetGameObject->getComponent<PlanetTerraComponent>());
+            if (nullptr == planetCompPtr)
+            {
+                continue;
+            }
+
+            const Ogre::Vector3 center = planetGameObject->getSceneNode()->_getDerivedPositionUpdated();
+            const Ogre::Vector3 scale = planetGameObject->getSceneNode()->_getDerivedScaleUpdated();
+            const Ogre::Real averageScale = (std::abs(scale.x) + std::abs(scale.y) + std::abs(scale.z)) / 3.0f;
+            const Ogre::Real radius = planetCompPtr->getRadius() * averageScale;
+            const Ogre::Real surfaceDistance = std::abs((cityPosition - center).length() - radius);
+            if (surfaceDistance < bestSurfaceDistance)
+            {
+                bestSurfaceDistance = surfaceDistance;
+                this->planetTerraComponent = planetCompPtr.get();
+                this->planetCenter = center;
+                this->planetOrientation = planetGameObject->getSceneNode()->_getDerivedOrientationUpdated();
+                this->planetScale = scale;
+                this->planetRadius = radius;
+            }
+        }
+
+        if (nullptr != this->planetTerraComponent)
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralCityComponent] Planet mode: planet centre " + Ogre::StringConverter::toString(this->planetCenter) + ", radius " +
+                                                                                   Ogre::StringConverter::toString(this->planetRadius) + " for city '" + this->gameObjectPtr->getName() + "'.");
+        }
+        else
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                "[ProceduralCityComponent] Gradient Alignment is on, but no PlanetTerraComponent was found for city '" + this->gameObjectPtr->getName() + "'. Falling back to planet centre (0,0,0) and ground raycasts.");
+        }
+    }
+
+    bool ProceduralCityComponent::samplePlanetAlongLine(const Ogre::Vector3& linePoint, const Ogre::Vector3& up, Ogre::Vector3& outWorldSurface) const
+    {
+        if (nullptr == this->planetTerraComponent || this->planetRadius <= 0.0f)
+        {
+            return false;
+        }
+
+        const Ogre::Quaternion inversePlanetOrientation = this->planetOrientation.Inverse();
+        const Ogre::Real averageScale = (std::abs(this->planetScale.x) + std::abs(this->planetScale.y) + std::abs(this->planetScale.z)) / 3.0f;
+
+        // Intersect the line linePoint + up * t with a sphere around the planet centre, take the near (upper) hit,
+        // then refine the sphere radius with the real surface radius in that direction. Converges in a few steps.
+        const Ogre::Vector3 d = linePoint - this->planetCenter;
+        const Ogre::Real b = d.dotProduct(up);
+        const Ogre::Real dd = d.squaredLength();
+        Ogre::Real radius = this->planetRadius;
+        Ogre::Vector3 worldSurface = Ogre::Vector3::ZERO;
+        bool found = false;
+
+        for (int iteration = 0; iteration < 4; ++iteration)
+        {
+            const Ogre::Real discriminant = b * b - (dd - radius * radius);
+            if (discriminant < 0.0f)
+            {
+                return false;
+            }
+            const Ogre::Real t = -b + std::sqrt(discriminant);
+            const Ogre::Vector3 onSphere = linePoint + up * t;
+
+            const Ogre::Vector3 dirLocal = inversePlanetOrientation * ((onSphere - this->planetCenter) / this->planetScale);
+            Ogre::Vector3 localSurface;
+            if (false == this->planetTerraComponent->sampleEditorSurfaceLocal(dirLocal, localSurface))
+            {
+                return false;
+            }
+
+            worldSurface = this->planetCenter + this->planetOrientation * (localSurface * this->planetScale);
+            const Ogre::Real newRadius = localSurface.length() * averageScale;
+            found = true;
+            if (std::abs(newRadius - radius) < 0.01f)
+            {
+                break;
+            }
+            radius = newRadius;
+        }
+
+        if (false == found)
+        {
+            return false;
+        }
+
+        // Near the horizon the vertical line grazes the planet: buildings would stand at a steep angle to the frame, leave that area empty
+        const Ogre::Vector3 radial = (worldSurface - this->planetCenter).normalisedCopy();
+        if (radial.dotProduct(up) < 0.17f)
+        {
+            return false;
+        }
+
+        outWorldSurface = worldSurface;
+        return true;
     }
 
     // =========================================================================
     // findRoadComponent / event handlers
     // =========================================================================
+
+    void ProceduralCityComponent::clearPlanetOccupancy(void)
+    {
+        if (0ul == this->occupancyPlanetId || nullptr == this->gameObjectPtr)
+        {
+            this->occupancyPlanetId = 0ul;
+            return;
+        }
+
+        GameObjectPtr planetGameObject = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->occupancyPlanetId);
+        if (nullptr != planetGameObject)
+        {
+            auto planetCompPtr = NOWA::makeStrongPtr(planetGameObject->getComponent<PlanetTerraComponent>());
+            if (nullptr != planetCompPtr)
+            {
+                planetCompPtr->clearCityOccupiedAreas(this->gameObjectPtr->getId());
+            }
+        }
+        this->occupancyPlanetId = 0ul;
+        this->occupancyRoadSegmentCount = -1;
+    }
+
+    void ProceduralCityComponent::updatePlanetOccupancy(void)
+    {
+        // A city that moved to another planet (or lost planet mode) leaves nothing behind on the old one
+        const unsigned long planetId = nullptr != this->planetTerraComponent && nullptr != this->planetTerraComponent->getOwner() ? this->planetTerraComponent->getOwner()->getId() : 0ul;
+        if (this->occupancyPlanetId != planetId)
+        {
+            this->clearPlanetOccupancy();
+        }
+        if (0ul == planetId || nullptr == this->gameObjectPtr)
+        {
+            return;
+        }
+
+        // World -> planet-local (the space of the PlanetTerraComponent queries): metres are divided by the planet scale
+        const Ogre::Quaternion inversePlanetOrientation = this->planetOrientation.Inverse();
+        const Ogre::Real averageScale = std::max(0.0001f, (std::abs(this->planetScale.x) + std::abs(this->planetScale.y) + std::abs(this->planetScale.z)) / 3.0f);
+        auto toLocalDirection = [this, &inversePlanetOrientation](const Ogre::Vector3& worldPosition) -> Ogre::Vector3
+        {
+            return (inversePlanetOrientation * (worldPosition - this->planetCenter)).normalisedCopy();
+        };
+
+        std::vector<PlanetTerraComponent::OccupiedArea> areas;
+        areas.reserve(this->storedBuildings.size() + 256u);
+
+        // Every area also levels the planet terrain (planet-local metres)
+        const bool flatten = this->flattenTerrainAttr->getBool();
+        const Ogre::Real flattenFalloff = this->flattenFalloffAttr->getReal() / averageScale;
+
+        // Buildings: footprint plus a small margin, so no tree grows right against a wall
+        const Ogre::Real buildingMargin = 1.5f;
+        for (const BuildingInstance& building : this->storedBuildings)
+        {
+            const Ogre::Vector3 worldPosition = this->cityOrigin + this->cityFrame * Ogre::Vector3(building.position.x, building.groundHeight, building.position.z);
+            const Ogre::Vector3 worldAxis = this->cityFrame * (building.orientation * Ogre::Vector3::UNIT_X);
+
+            PlanetTerraComponent::OccupiedArea area;
+            area.centreDir = toLocalDirection(worldPosition);
+            area.axisU = inversePlanetOrientation * worldAxis;
+            area.halfU = (building.footprint.x * 0.5f + buildingMargin) / averageScale;
+            area.halfV = (building.footprint.z * 0.5f + buildingMargin) / averageScale;
+            area.flatten = flatten;
+            area.flattenFalloff = flattenFalloff;
+            areas.push_back(area);
+        }
+
+        // Planet layout: its own streets, junctions and plazas (already planet-local)
+        for (const PlanetLayoutArea& layoutArea : this->planetLayoutAreas)
+        {
+            PlanetTerraComponent::OccupiedArea area;
+            area.centreDir = layoutArea.centreDir;
+            area.axisU = layoutArea.axisU;
+            area.halfU = layoutArea.halfU;
+            area.halfV = layoutArea.halfV;
+            area.flatten = flatten;
+            area.flattenFalloff = flattenFalloff;
+            areas.push_back(area);
+        }
+
+        // Streets incl. sidewalks: rectangles of at most 16 m along every road segment (short pieces follow the curvature)
+        int segmentCount = 0;
+        ProceduralRoadComponent* roadComp = this->findRoadComponent();
+        if (nullptr != roadComp)
+        {
+            segmentCount = roadComp->getSegmentCount();
+            const Ogre::Real halfWidth = roadComp->getRoadWidth() * 0.5f + roadComp->getEdgeWidth() + 0.5f;
+            const Ogre::Real maxPieceLength = 16.0f;
+
+            std::vector<std::vector<Ogre::Vector3>> polylines;
+            roadComp->getSegmentWorldPolylines(polylines);
+            for (const std::vector<Ogre::Vector3>& polyline : polylines)
+            {
+                for (size_t i = 1; i < polyline.size(); ++i)
+                {
+                    const Ogre::Vector3 a = polyline[i - 1];
+                    const Ogre::Vector3 b = polyline[i];
+                    const Ogre::Real length = a.distance(b);
+                    if (length < 0.01f)
+                    {
+                        continue;
+                    }
+                    const Ogre::Vector3 worldAxis = (b - a) / length;
+                    const int pieces = std::max(1, static_cast<int>(std::ceil(length / maxPieceLength)));
+                    const Ogre::Real pieceLength = length / static_cast<Ogre::Real>(pieces);
+                    for (int p = 0; p < pieces; ++p)
+                    {
+                        const Ogre::Vector3 centre = a + worldAxis * (pieceLength * (static_cast<Ogre::Real>(p) + 0.5f));
+
+                        PlanetTerraComponent::OccupiedArea area;
+                        area.centreDir = toLocalDirection(centre);
+                        area.axisU = inversePlanetOrientation * worldAxis;
+                        // Half a road width longer at both ends: covers the junctions
+                        area.halfU = (pieceLength * 0.5f + halfWidth * 0.5f) / averageScale;
+                        area.halfV = halfWidth / averageScale;
+                        area.flatten = flatten;
+                        area.flattenFalloff = flattenFalloff;
+                        areas.push_back(area);
+                    }
+                }
+            }
+        }
+
+        this->planetTerraComponent->setCityOccupiedAreas(this->gameObjectPtr->getId(), areas);
+        this->occupancyPlanetId = planetId;
+        this->occupancyRoadSegmentCount = segmentCount;
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralCityComponent] Registered " + Ogre::StringConverter::toString(areas.size()) + " occupied areas (" + Ogre::StringConverter::toString(this->storedBuildings.size()) +
+                                                                               " buildings, " + Ogre::StringConverter::toString(segmentCount) + " road segments) at the planet for city '" + this->gameObjectPtr->getName() + "'.");
+    }
 
     ProceduralRoadComponent* ProceduralCityComponent::findRoadComponent(void) const
     {
@@ -3291,12 +6179,14 @@ namespace NOWA
     // ------------------------------------------------------------------------
     Ogre::Quaternion ProceduralCityComponent::deriveCityFrame(const Ogre::Vector3& origin, const Ogre::Quaternion& nodeOrientation) const
     {
-        if (false == this->gradientAlignmentAttr->getBool() || origin.squaredLength() <= 1.f)
+        const Ogre::Vector3 fromCenter = origin - this->planetCenter;
+        if (false == this->gradientAlignmentAttr->getBool() || fromCenter.squaredLength() <= 1.f)
         {
             return nodeOrientation;
         }
 
-        const Ogre::Vector3 radialUp = origin.normalisedCopy();
+        // Radial axis from the real planet centre (updatePlanetInfo), (0,0,0) if no planet was found
+        const Ogre::Vector3 radialUp = fromCenter.normalisedCopy();
         // Preserve the node's heading: project its forward axis onto the
         // tangent plane of the planet at the node position.
         const Ogre::Vector3 nodeForward = nodeOrientation * Ogre::Vector3::UNIT_Z;
@@ -3407,7 +6297,8 @@ namespace NOWA
             // editing. Leaving Segment mode brings it back in sync exactly
             // once, regardless of how many deletes/nudges happened in
             // between.
-            if (nullptr != this->physicsArtifactComponent)
+            // Planet layout has no unified mesh (tiles), its collision comes from the collision ring around the player
+            if (nullptr != this->physicsArtifactComponent && true == this->buildingCollisionAttr->getBool() && false == this->isPlanetLayout())
             {
                 this->physicsArtifactComponent->reCreateCollision();
             }
@@ -3561,7 +6452,8 @@ namespace NOWA
             // frame — transform to world before intersecting with the (world-space)
             // camera ray, otherwise Segment-mode picking selects thin air on a
             // placed node.
-            const Ogre::Vector3 centre = this->cityOrigin + this->cityFrame * Ogre::Vector3(b.position.x, b.groundHeight + b.footprint.y * 0.5f, b.position.z);
+            const Ogre::Vector3 upAxis = true == this->isPlanetLayout() ? b.orientation * Ogre::Vector3::UNIT_Y : Ogre::Vector3::UNIT_Y;
+            const Ogre::Vector3 centre = this->cityOrigin + this->cityFrame * (Ogre::Vector3(b.position.x, b.groundHeight, b.position.z) + upAxis * (b.footprint.y * 0.5f));
 
             // Selection radius = max(footprint half-width, half-depth) + small margin
             const float radius = std::max(b.footprint.x, b.footprint.z) * 0.6f + 1.0f;
@@ -3610,10 +6502,27 @@ namespace NOWA
 
     void ProceduralCityComponent::rebuildBatchesFromStoredBuildings(void)
     {
+        this->updatePlanetInfo();
+
         std::vector<CityBatch> batches(TOTAL_CITY_BATCHES);
         for (unsigned int s = 0; s < TOTAL_CITY_BATCHES; ++s)
         {
             batches[s].materialSlot = s;
+        }
+
+        if (true == this->isPlanetLayout())
+        {
+            // Planet layout: store the instances, then only the tiles whose buildings changed are built again (the others stay visible)
+            for (const auto& building : this->storedBuildings)
+            {
+                const unsigned int vi = building.variantSeed % NUM_BUILDING_VARIANTS;
+                batches[vi * SLOTS_PER_VARIANT].instances.push_back(building);
+            }
+            this->saveCityDataToFile(batches);
+            this->ensurePlanetInfrastructure();
+            this->buildPlanetTiles(true);
+            this->updatePlanetOccupancy();
+            return;
         }
 
         const Ogre::Vector3& localOrigin = this->cityOrigin;
@@ -3667,6 +6576,8 @@ namespace NOWA
                 this->createCityOnRenderThread(std::move(batches), true);
             },
             "ProceduralCityComponent::RebuildFromStoredBuildings");
+
+        this->updatePlanetOccupancy();
     }
 
     // =========================================================================
@@ -3686,8 +6597,7 @@ namespace NOWA
         this->districtMinFootprintAttrs.resize(count, nullptr);
         this->districtMaxFootprintAttrs.resize(count, nullptr);
         this->districtDensityAttrs.resize(count, nullptr);
-        this->districtFaceDbAttrs.resize(count),
-        this->districtRoofDbAttrs.resize(count);
+        this->districtFaceDbAttrs.resize(count), this->districtRoofDbAttrs.resize(count);
         this->districtWindowDbAttrs.resize(count);
         this->districtTrimDbAttrs.resize(count);
 
@@ -3709,14 +6619,8 @@ namespace NOWA
         // Defaults: use full HLMS datablock names from the user's asset collection.
         // 6 face variants map to the 4 roofDatablocks[] slots — each building gets
         // the wall for its variant group (variantSeed % 4).
-        static const char* faceDef[6] = {
-            "/dural/structures/moraf_stone_wall/texture",        
-            "/dural/structures/rezpa_wall/texture",              
-            "/dural/structures/ossyja_wall_cobblestone/texture", 
-            "/dural/structures/moraf_timber_wall/texture",
-            "/dural/structures/ossyja_inner_walls/texture",
-            "/dural/structures/rezpa_inner_walls/texture"
-        };
+        static const char* faceDef[6] = {"/dural/structures/moraf_stone_wall/texture", "/dural/structures/rezpa_wall/texture", "/dural/structures/ossyja_wall_cobblestone/texture", "/dural/structures/moraf_timber_wall/texture",
+            "/dural/structures/ossyja_inner_walls/texture", "/dural/structures/rezpa_inner_walls/texture"};
 
         static const char* roofDef[3] = {
             "city_roof_01",                                // from generated PNG
@@ -3777,7 +6681,6 @@ namespace NOWA
             mkV2(this->districtMinFootprintAttrs[i], AttrDistrictMinFootprint() + idx, Ogre::Vector2(t.minFP, t.minFP));
             mkV2(this->districtMaxFootprintAttrs[i], AttrDistrictMaxFootprint() + idx, Ogre::Vector2(t.maxFP, t.maxFP));
             mkR(this->districtDensityAttrs[i], AttrDistrictDensity() + idx, 0.85f, 0.f, 1.f, "Lot occupancy [0..1].");
-
 
             std::array<int, 6> faceIndices = {0, 1, 2, 3, 4, 5};
             std::shuffle(faceIndices.begin(), faceIndices.end(), std::mt19937(std::random_device{}()));
@@ -3898,6 +6801,127 @@ namespace NOWA
     bool ProceduralCityComponent::getGenerateRoads(void) const
     {
         return this->generateRoadsAttr->getBool();
+    }
+    void ProceduralCityComponent::setCoverageAngle(Ogre::Real coverageAngle)
+    {
+        this->coverageAngleAttr->setValue(Ogre::Math::Clamp(coverageAngle, 0.0f, 180.0f));
+    }
+    Ogre::Real ProceduralCityComponent::getCoverageAngle(void) const
+    {
+        return this->coverageAngleAttr->getReal();
+    }
+    void ProceduralCityComponent::setBuildLayerMask(const Ogre::Vector4& buildLayerMask)
+    {
+        this->buildLayerMaskAttr->setValue(buildLayerMask);
+    }
+    Ogre::Vector4 ProceduralCityComponent::getBuildLayerMask(void) const
+    {
+        return this->buildLayerMaskAttr->getVector4();
+    }
+    void ProceduralCityComponent::setMaxBuildSlope(Ogre::Real maxBuildSlope)
+    {
+        this->maxBuildSlopeAttr->setValue(Ogre::Math::Clamp(maxBuildSlope, 0.0f, 90.0f));
+    }
+    Ogre::Real ProceduralCityComponent::getMaxBuildSlope(void) const
+    {
+        return this->maxBuildSlopeAttr->getReal();
+    }
+    void ProceduralCityComponent::setMaxRoadSlope(Ogre::Real maxRoadSlope)
+    {
+        this->maxRoadSlopeAttr->setValue(Ogre::Math::Clamp(maxRoadSlope, 0.0f, 90.0f));
+    }
+    Ogre::Real ProceduralCityComponent::getMaxRoadSlope(void) const
+    {
+        return this->maxRoadSlopeAttr->getReal();
+    }
+    void ProceduralCityComponent::setAvoidWater(bool avoidWater)
+    {
+        this->avoidWaterAttr->setValue(avoidWater);
+    }
+    bool ProceduralCityComponent::getAvoidWater(void) const
+    {
+        return this->avoidWaterAttr->getBool();
+    }
+    void ProceduralCityComponent::setTileSize(Ogre::Real tileSize)
+    {
+        this->tileSizeAttr->setValue(Ogre::Math::Clamp(tileSize, 16.0f, 2048.0f));
+    }
+    Ogre::Real ProceduralCityComponent::getTileSize(void) const
+    {
+        return this->tileSizeAttr->getReal();
+    }
+    void ProceduralCityComponent::setLod0Distance(Ogre::Real lod0Distance)
+    {
+        this->lod0DistanceAttr->setValue(std::max(0.0f, lod0Distance));
+    }
+    Ogre::Real ProceduralCityComponent::getLod0Distance(void) const
+    {
+        return this->lod0DistanceAttr->getReal();
+    }
+    void ProceduralCityComponent::setLod1Distance(Ogre::Real lod1Distance)
+    {
+        this->lod1DistanceAttr->setValue(std::max(0.0f, lod1Distance));
+    }
+    Ogre::Real ProceduralCityComponent::getLod1Distance(void) const
+    {
+        return this->lod1DistanceAttr->getReal();
+    }
+    void ProceduralCityComponent::setTilesPerFrame(unsigned int tilesPerFrame)
+    {
+        this->tilesPerFrameAttr->setValue(std::max(1u, std::min(64u, tilesPerFrame)));
+    }
+    unsigned int ProceduralCityComponent::getTilesPerFrame(void) const
+    {
+        return this->tilesPerFrameAttr->getUInt();
+    }
+    void ProceduralCityComponent::setMaxVisibleDistance(Ogre::Real maxVisibleDistance)
+    {
+        this->maxVisibleDistanceAttr->setValue(std::max(0.0f, maxVisibleDistance));
+    }
+    Ogre::Real ProceduralCityComponent::getMaxVisibleDistance(void) const
+    {
+        return this->maxVisibleDistanceAttr->getReal();
+    }
+    void ProceduralCityComponent::setRoadStyle(const Ogre::String& roadStyle)
+    {
+        this->roadStyleAttr->setListSelectedValue(roadStyle);
+    }
+    Ogre::String ProceduralCityComponent::getRoadStyle(void) const
+    {
+        return this->roadStyleAttr->getListSelectedValue();
+    }
+    void ProceduralCityComponent::setFlattenTerrain(bool flattenTerrain)
+    {
+        this->flattenTerrainAttr->setValue(flattenTerrain);
+        // Registered areas carry the flatten flag: publish them again, the planet rebuilds its terrain
+        if (0ul != this->occupancyPlanetId && nullptr != this->planetTerraComponent)
+        {
+            this->updatePlanetOccupancy();
+        }
+    }
+    bool ProceduralCityComponent::getFlattenTerrain(void) const
+    {
+        return this->flattenTerrainAttr->getBool();
+    }
+    void ProceduralCityComponent::setFlattenFalloff(Ogre::Real flattenFalloff)
+    {
+        this->flattenFalloffAttr->setValue(Ogre::Math::Clamp(flattenFalloff, 0.0f, 200.0f));
+        if (0ul != this->occupancyPlanetId && nullptr != this->planetTerraComponent)
+        {
+            this->updatePlanetOccupancy();
+        }
+    }
+    Ogre::Real ProceduralCityComponent::getFlattenFalloff(void) const
+    {
+        return this->flattenFalloffAttr->getReal();
+    }
+    void ProceduralCityComponent::setCollisionDistance(Ogre::Real collisionDistance)
+    {
+        this->collisionDistanceAttr->setValue(Ogre::Math::Clamp(collisionDistance, 0.0f, 2000.0f));
+    }
+    Ogre::Real ProceduralCityComponent::getCollisionDistance(void) const
+    {
+        return this->collisionDistanceAttr->getReal();
     }
     void ProceduralCityComponent::setRoadDatablock(const Ogre::String& v)
     {
@@ -4216,17 +7240,19 @@ namespace NOWA
             // Build oriented corners in local space then rotate by orientation
             const Ogre::Vector3 cx = b.orientation * Ogre::Vector3(hw, 0.f, 0.f);
             const Ogre::Vector3 cz = b.orientation * Ogre::Vector3(0.f, 0.f, hd);
-            const Ogre::Vector3 ctr(b.position.x, 0.f, b.position.z);
+            // Planet layout: the building stands along its own up axis (any side of the planet), otherwise along the city Y axis
+            const Ogre::Vector3 upAxis = true == this->isPlanetLayout() ? b.orientation * Ogre::Vector3::UNIT_Y : Ogre::Vector3::UNIT_Y;
+            const Ogre::Vector3 ctr = Ogre::Vector3(b.position.x, b.groundHeight, b.position.z) + upAxis * (y0 - b.groundHeight);
 
             // 4 bottom corners, 4 top corners
-            const Ogre::Vector3 b0 = ctr - cx - cz + Ogre::Vector3(0, y0, 0);
-            const Ogre::Vector3 b1 = ctr + cx - cz + Ogre::Vector3(0, y0, 0);
-            const Ogre::Vector3 b2 = ctr + cx + cz + Ogre::Vector3(0, y0, 0);
-            const Ogre::Vector3 b3 = ctr - cx + cz + Ogre::Vector3(0, y0, 0);
-            const Ogre::Vector3 t0 = b0 + Ogre::Vector3(0, ht, 0);
-            const Ogre::Vector3 t1 = b1 + Ogre::Vector3(0, ht, 0);
-            const Ogre::Vector3 t2 = b2 + Ogre::Vector3(0, ht, 0);
-            const Ogre::Vector3 t3 = b3 + Ogre::Vector3(0, ht, 0);
+            const Ogre::Vector3 b0 = ctr - cx - cz;
+            const Ogre::Vector3 b1 = ctr + cx - cz;
+            const Ogre::Vector3 b2 = ctr + cx + cz;
+            const Ogre::Vector3 b3 = ctr - cx + cz;
+            const Ogre::Vector3 t0 = b0 + upAxis * ht;
+            const Ogre::Vector3 t1 = b1 + upAxis * ht;
+            const Ogre::Vector3 t2 = b2 + upAxis * ht;
+            const Ogre::Vector3 t3 = b3 + upAxis * ht;
 
             const Ogre::ColourValue col(1.f, 0.85f, 0.f, 1.f); // yellow selection
             // Corners above are LOCAL to the city frame —

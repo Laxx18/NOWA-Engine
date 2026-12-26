@@ -213,6 +213,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "CloudsComponent", "CloudsCo
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "PlanetFoliageComponent", "PlanetFoliageComponent\PlanetFoliageComponent.vcxproj", "{74E0AD5A-8A81-4C93-AF1B-FA626461F5E4}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "CrashDeformComponent", "CrashDeformComponent\CrashDeformComponent.vcxproj", "{0F1B2C3C-FFF3-4586-981E-99047E491BB9}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -599,6 +601,10 @@ Global
 		{74E0AD5A-8A81-4C93-AF1B-FA626461F5E4}.Debug|x64.Build.0 = Debug|x64
 		{74E0AD5A-8A81-4C93-AF1B-FA626461F5E4}.Release|x64.ActiveCfg = Release|x64
 		{74E0AD5A-8A81-4C93-AF1B-FA626461F5E4}.Release|x64.Build.0 = Release|x64
+		{0F1B2C3C-FFF3-4586-981E-99047E491BB9}.Debug|x64.ActiveCfg = Debug|x64
+		{0F1B2C3C-FFF3-4586-981E-99047E491BB9}.Debug|x64.Build.0 = Debug|x64
+		{0F1B2C3C-FFF3-4586-981E-99047E491BB9}.Release|x64.ActiveCfg = Release|x64
+		{0F1B2C3C-FFF3-4586-981E-99047E491BB9}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

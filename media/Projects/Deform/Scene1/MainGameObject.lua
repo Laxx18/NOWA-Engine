@@ -7,104 +7,74 @@ mainGameObject = nil;
 
 MainGameObject = {}
 
-local MIN_IMPACT_FOR_DEFORM = 5.0;     -- ignore very light touches
-local MAX_IMPACT_FOR_FULL_DEFORM = 30.0;
-local forceToCreateMesh = 5.0;
+-- Name of the car, which is pressed by the scrap press
+local PRESS_VICTIM_NAME = "Viper_1";
+-- Category of the two press walls
+local PRESS_CATEGORY = "ScrapPress";
+
+local pressVictimDeform = nil;
+local pressWalls = {};
+local lastLoggedPressDamage = 0.0;
 
 MainGameObject["connect"] = function(gameObject)
     mainGameObject = AppStateManager:getGameObjectController():castGameObject(gameObject);
+
+    pressVictimDeform = nil;
+    pressWalls = {};
+    lastLoggedPressDamage = 0.0;
+
     local vehicles = AppStateManager:getGameObjectController():getGameObjectsFromCategory("Vehicle");
     for key, vehicleGameObject in pairs(vehicles) do
-        local meshModify = vehicleGameObject:getMeshModifyComponent();
-        if meshModify ~= nil then
-            -- Configure brush for collision deformation
-            meshModify:setBrushMode("Push");       -- push vertices inward on impact
-            --meshModify:setBrushSize(1);           -- adjust to car mesh scale
-            --meshModify:setBrushIntensity(0.6);      -- base intensity (scaled by force)
-            meshModify:setBrushSize(2.0);   -- cuts 2 units deep — more vertices crushed per contact
-            meshModify:setBrushIntensity(0.8);
-            meshModify:setBrushFalloff(2.0);        -- smooth falloff from center
-            -- meshModify:setMaxDamage(0.7);
-            log("MeshModifyComponent ready on Vehicle");
-        else
-            log("WARNING: No MeshModifyComponent on Vehicle!");
+        local crashDeform = vehicleGameObject:getCrashDeformComponent();
+        if (crashDeform ~= nil) then
+            log("[MainGameObject] CrashDeformComponent ready on: " .. vehicleGameObject:getName());
         end
     end
+
+    local victim = AppStateManager:getGameObjectController():getGameObjectFromName(PRESS_VICTIM_NAME);
+    if (victim ~= nil) then
+        pressVictimDeform = victim:getCrashDeformComponent();
+    end
+    if (pressVictimDeform == nil) then
+        log("[MainGameObject] WARNING: " .. PRESS_VICTIM_NAME .. " has no CrashDeformComponent, the scrap press will not crush");
+    end
+
+    local walls = AppStateManager:getGameObjectController():getGameObjectsFromCategory(PRESS_CATEGORY);
+    for key, wallGameObject in pairs(walls) do
+        pressWalls[#pressWalls + 1] = wallGameObject;
+    end
+    log("[MainGameObject] Scrap press walls: " .. tostring(#pressWalls));
 end
 
 MainGameObject["disconnect"] = function()
-   
-
+    pressVictimDeform = nil;
+    pressWalls = {};
 end
 
---MainGameObject["update"] = function(dt)
-    --physicsActiveComponent:applyOmegaForce(Vector3(0, 10, 0));
---end
-
-MainGameObject["onContact"] = function(gameObject0, gameObject1, contact)
-    log("[onContactOnce] called")
-
-    gameObject0 = AppStateManager:getGameObjectController():castGameObject(gameObject0);
-    gameObject1 = AppStateManager:getGameObjectController():castGameObject(gameObject1);
-    
-    if (contact == nil) then
-        log("[onContactOnce] WARNING: contact is nil -> return")
-        return
-    end
-
-    local vehicleGameObject = nil;
-    if (gameObject0 ~= nil and gameObject0:getCategory() == "Vehicle") then
-        vehicleGameObject = gameObject0;
-    elseif (gameObject1 ~= nil and gameObject1:getCategory() == "Vehicle") then
-        vehicleGameObject = gameObject1;
-    else
-        log("[onContactOnce] WARNING: none is Vehicle -> return")
-        return
-    end
-
-    local meshModify = vehicleGameObject:getMeshModifyComponent();
-
-    if (meshModify == nil) then
-        log("[onContactOnce] WARNING: MeshModifyComponent is nil -> return")
+MainGameObject["update"] = function(dt)
+    if (pressVictimDeform == nil) then
         return;
     end
 
-    -- Get contact position and normal
-    local data = contact:getPositionAndNormal();
-
-    -- NOTE: Lua tables are usually 1-based. If your binding is 0-based, keep [0]/[1].
-    local contactWorldPos = data[0];
-    local contactNormal   = data[1];
-
-
-    -- Use max normal impact as impact strength proxy
-    --local impactForce = contact:getContactMaxNormalImpact();
-    local impactForce = contact:getNormalSpeed();
-
-    --meshModify:deformAtWorldPositionByForce(contactWorldPos, impactForce, MAX_IMPACT_FOR_FULL_DEFORM, true);
-    
-    -- In onContactOnce — deformation automatically stops at 70%
-    meshModify:deformAtWorldPositionByForceAndNormal(contactWorldPos, contactNormal, impactForce, MAX_IMPACT_FOR_FULL_DEFORM, false);
-    log("[onContactOnce] deformAtWorldPositionByForce done")
-    
-    -- Rebuild collision only if impact was significant enough to matter
-    if impactForce > 20.0 then
-        meshModify:rebuildCollision()
-        log("Vehicle rebuilding collision");
+    -- The press walls do not collide with the car, each wall face squeezes the car visually where it reaches into it
+    for i = 1, #pressWalls do
+        pressVictimDeform:crushWithGameObject(pressWalls[i]);
     end
-    
-    -- React to damage level
-    local damage = meshModify:getCurrentDamage();
-    if damage > 0.5 then
-        log("Vehicle heavily damaged: " .. tostring(damage * 100) .. "%")
+
+    local damage = pressVictimDeform:getDamage();
+    if (damage - lastLoggedPressDamage >= 0.1) then
+        lastLoggedPressDamage = damage;
+        log("[MainGameObject] " .. PRESS_VICTIM_NAME .. " pressed: " .. tostring(math.floor(damage * 100)) .. "%");
     end
 end
 
-MainGameObject["onScrapPressContact"] = function(gameObject0, gameObject1, contact)
+MainGameObject["onContactOnce"] = function(gameObject0, gameObject1, contact)
+    if (contact == nil) then
+        return;
+    end
+
     gameObject0 = AppStateManager:getGameObjectController():castGameObject(gameObject0);
     gameObject1 = AppStateManager:getGameObjectController():castGameObject(gameObject1);
-
-    if (contact == nil) then return end
 
     local vehicleGameObject = nil;
     if (gameObject0 ~= nil and gameObject0:getCategory() == "Vehicle") then
@@ -112,32 +82,22 @@ MainGameObject["onScrapPressContact"] = function(gameObject0, gameObject1, conta
     elseif (gameObject1 ~= nil and gameObject1:getCategory() == "Vehicle") then
         vehicleGameObject = gameObject1;
     else
-        return
+        return;
     end
 
-    local meshModify = vehicleGameObject:getMeshModifyComponent();
-    if (meshModify == nil) then return end
+    -- Tires are also in the category Vehicle, but have no CrashDeformComponent
+    local crashDeform = vehicleGameObject:getCrashDeformComponent();
+    if (crashDeform == nil) then
+        return;
+    end
 
     local data = contact:getPositionAndNormal();
-    local contactWorldPos = data[0];
-    local contactNormal = data[1];
+    local impactSpeed = contact:getNormalSpeed();
 
-    local impactForce = contact:getNormalSpeed();
-    forceToCreateMesh = forceToCreateMesh + math.abs(impactForce);
-    
-     log("forceToCreateMesh: " .. tostring(forceToCreateMesh))
-    --local impactForce = 5.0;
+    -- The dent goes into the car, the sign of the normal does not matter. Too slow contacts are ignored by the component (Min Impact Speed)
+    crashDeform:applyImpact(data[0], data[1], impactSpeed);
 
-    -- crushPlaneOffset is now computed internally in C++ in local space
-    -- just pass 0 — the real offset is derived from worldPos inside crushAtWorldPosition
-    meshModify:crushAtWorldPosition(contactWorldPos, contactNormal);
-
-    -- Directional dent for surface detail
-    meshModify:deformAtWorldPositionByForceAndNormal(contactWorldPos, contactNormal, impactForce, MAX_IMPACT_FOR_FULL_DEFORM, false);
-
-    if (forceToCreateMesh >= 2.0) then
-        forceToCreateMesh = 0.0;
-        meshModify:rebuildCollision();
-         log("rebuildCollision: ")
-    end
+    log("[MainGameObject] " .. vehicleGameObject:getName() .. " impact speed: " .. tostring(impactSpeed)
+        .. " front: " .. tostring(math.floor(crashDeform:getZoneDamage("Front") * 100)) .. "%"
+        .. " total: " .. tostring(math.floor(crashDeform:getDamage() * 100)) .. "%");
 end

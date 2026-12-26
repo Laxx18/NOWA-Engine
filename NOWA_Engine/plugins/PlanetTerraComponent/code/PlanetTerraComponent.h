@@ -338,6 +338,102 @@ namespace NOWA
         // outLocalPos is planet-local (planet centre = origin). Logic thread only. Returns false if no PlanetTerra is built yet.
         bool sampleEditorSurfaceLocal(const Ogre::Vector3& dirLocal, Ogre::Vector3& outLocalPos) const;
 
+        // ── Shared surface queries (ProceduralCityComponent, PlanetFoliageComponent) ────────────
+        // City and foliage ask the planet through the same functions, so they never disagree about where something may stand.
+        // All directions are planet-local (planet centre = origin, no rotation, no scale).
+
+        /**
+         * @brief Everything a placement rule needs at one point of the planet, see sampleSurfaceInfo.
+         */
+        struct SurfaceInfo
+        {
+            Ogre::Vector3 localPos = Ogre::Vector3::ZERO;      ///< Surface point, planet-local
+            Ogre::Vector3 localNormal = Ogre::Vector3::UNIT_Y; ///< Surface normal, planet-local
+            Ogre::Real height = 0.0f;                          ///< Height above the base radius in metres
+            Ogre::Real slopeDegrees = 0.0f;                    ///< Angle between the surface normal and the radial direction
+            Ogre::Vector4 layerWeights = Ogre::Vector4::ZERO;  ///< Painted layers 0..1: x = detail 0 (R), y = detail 1 (G), z = detail 2 (B), w = detail 3 (A)
+            bool underWater = false;                           ///< The surface lies below the sea radius of a PlanetOceanComponent on this game object
+            bool cityOccupied = false;                         ///< Inside an area registered with setCityOccupiedAreas (city streets and lots)
+        };
+
+        /**
+         * @brief One occupied rectangle on the planet. It lies in the tangent plane at centreDir.
+         */
+        struct OccupiedArea
+        {
+            Ogre::Vector3 centreDir = Ogre::Vector3::UNIT_Y; ///< Planet-local unit direction of the rectangle centre
+            Ogre::Vector3 axisU = Ogre::Vector3::UNIT_X;     ///< Planet-local unit tangent along the first half extent
+            Ogre::Real halfU = 0.0f;                         ///< Half extent along axisU in metres (measured on the base sphere)
+            Ogre::Real halfV = 0.0f;                         ///< Half extent along centreDir x axisU in metres
+            bool flatten = false;                            ///< Levels the LOD terrain inside the rectangle to the editor mesh (no detail noise, no craters)
+            Ogre::Real flattenFalloff = 0.0f;                ///< Metres outside the rectangle over which the levelled ground blends back into the natural terrain
+        };
+
+        /**
+         * @brief Samples all placement data at a planet-local direction: surface point and normal (LOD surface while the LOD runs,
+         *        else the editor surface), height, slope, painted layer weights, water and city occupancy.
+         * @param cityGround true: the surface point is always taken from the editor mesh, also while the LOD runs. That is the ground the
+         *        LOD levels every flatten area to (see OccupiedArea::flatten), so a city that samples it lies on the levelled terrain
+         *        no matter whether its areas are registered yet.
+         * @return false if no surface is available yet.
+         */
+        bool sampleSurfaceInfo(const Ogre::Vector3& dirLocal, SurfaceInfo& outInfo, bool cityGround = false) const;
+
+        /**
+         * @brief Exact point of the rendered editor mesh (the triangles of the lat/lon grid) along a planet-local direction, with the triangle normal.
+         *        Unlike the bilinear height sample this lies exactly on the visible surface, so meshes laid onto it (city streets) are not covered by it.
+         * @return false if the planet has no mesh yet.
+         */
+        bool sampleMeshSurfaceLocal(const Ogre::Vector3& dirLocal, Ogre::Vector3& outLocalPos, Ogre::Vector3& outLocalNormal) const;
+
+        /**
+         * @brief Painted layer weights (0..1) at a planet-local direction, bilinear from the blend map.
+         *        Without a painted blend map every layer is 1.
+         */
+        Ogre::Vector4 sampleLayerWeights(const Ogre::Vector3& dirLocal) const;
+
+        /**
+         * @brief True if the planet has a painted blend map (sampleLayerWeights returns real weights).
+         */
+        bool hasLayerWeights(void) const;
+
+        /**
+         * @brief Planet-local sea radius of an activated PlanetOceanComponent on this game object, 0 if there is no ocean.
+         */
+        Ogre::Real getSeaRadius(void) const;
+
+        /**
+         * @brief True if the surface at the planet-local direction lies below the sea radius.
+         */
+        bool isUnderWater(const Ogre::Vector3& dirLocal) const;
+
+        /**
+         * @brief Slope in degrees at the planet-local direction (0 = flat, 90 = vertical wall).
+         */
+        Ogre::Real sampleSlopeDegrees(const Ogre::Vector3& dirLocal) const;
+
+        /**
+         * @brief Registers the occupied areas (streets, lots) of one owner, e.g. a ProceduralCityComponent. Replaces the earlier areas of
+         *        this owner. Thread safe: the areas are published as one immutable snapshot. When the flatten areas changed, all LOD
+         *        chunks and collision tiles are rebuilt with the levelled terrain.
+         */
+        void setCityOccupiedAreas(unsigned long ownerId, const std::vector<OccupiedArea>& areas);
+
+        /**
+         * @brief Removes all occupied areas of one owner.
+         */
+        void clearCityOccupiedAreas(unsigned long ownerId);
+
+        /**
+         * @brief True if the planet-local direction lies inside an occupied area of any owner.
+         */
+        bool isCityOccupied(const Ogre::Vector3& dirLocal) const;
+
+        /**
+         * @brief Counts up every time the occupied areas change. Foliage compares it to rebuild its tiles.
+         */
+        unsigned int getCityOccupancyVersion(void) const;
+
     protected:
         /** @brief Left-click begins a brush stroke; captures pre-stroke snapshot for undo. */
         virtual bool mousePressed(const OIS::MouseEvent& evt, OIS::MouseButtonID id) override;
@@ -632,6 +728,8 @@ namespace NOWA
 
         Ogre::Real lodCoarseHeight(const Ogre::Vector3& dir) const;
         Ogre::Real lodDetailHeight(const Ogre::Vector3& dir) const;
+        // Height of the copied editor mesh triangles (lodMeshVertices) along dir, above lodRadius. false if the copy is missing or no triangle is hit.
+        bool lodMeshHeight(const Ogre::Vector3& dir, Ogre::Real& outHeight) const;
         Ogre::Real lodNoise3D(Ogre::Real x, Ogre::Real y, Ogre::Real z) const;
         // Edge length of a quad at the finest LOD level in metres
         Ogre::Real lodFinestQuadMetres(void) const;
@@ -799,8 +897,9 @@ namespace NOWA
         Ogre::Real lodSyncTimer = 0.0f;
         unsigned int lodHeightVersion = 1u;
         Ogre::Vector3 lodLastCameraLocal = Ogre::Vector3(std::numeric_limits<Ogre::Real>::max());
-        std::vector<float> lodCoarseHeights; // (segV+1)*(segH+1), height above radius
-        Ogre::Real lodHeightMin = 0.0f;      // min/max of lodCoarseHeights (ray march bounds)
+        std::vector<float> lodCoarseHeights;        // (segV+1)*(segH+1), height above radius
+        std::vector<Ogre::Vector3> lodMeshVertices; // copy of the editor mesh vertices: the ground of the city flatten areas
+        Ogre::Real lodHeightMin = 0.0f;             // min/max of lodCoarseHeights (ray march bounds)
         Ogre::Real lodHeightMax = 0.0f;
         // Last LOD ray (all chunk items of this planet forward the same ray to checkRayIntersect)
         mutable bool lodRayCacheValid = false;
@@ -826,6 +925,7 @@ namespace NOWA
         int lodStationaryFrames = 0;
         Ogre::Vector3 lodCollisionPlanetPosition = Ogre::Vector3::ZERO;
         Ogre::Quaternion lodCollisionPlanetOrientation = Ogre::Quaternion::IDENTITY;
+        unsigned int lodCollisionHeightVersion = 0u; // lodHeightVersion the collision tiles were built with
 
         // Shore map (logic thread)
         bool shoreActive = false;
@@ -845,6 +945,41 @@ namespace NOWA
         // Render thread only
         std::vector<LodChunkGpuPtr> lodRenderChunks;
         unsigned int lodMeshCounter = 0u;
+
+        // Shared surface queries: immutable snapshots, swapped atomically (std::atomic_load / std::atomic_store), no mutex
+        struct LayerSnapshot
+        {
+            std::vector<uint8_t> data; // RGBA8, size * size
+            int size = 0;
+        };
+
+        struct CityOccupancyGrid
+        {
+            std::unordered_map<unsigned long, std::vector<OccupiedArea>> areasByOwner;
+            std::vector<OccupiedArea> areas;
+            std::unordered_map<uint64_t, std::vector<uint32_t>> cells; // 3D cells of the surface points (cellSize metres)
+            Ogre::Real radius = 1.0f;
+            Ogre::Real cellSize = 32.0f;
+            bool hasFlatten = false; // at least one area levels the terrain
+        };
+
+        void markLayerSnapshotDirty(void);
+        std::shared_ptr<const LayerSnapshot> getLayerSnapshot(void) const;
+        void publishCityOccupancy(std::unordered_map<unsigned long, std::vector<OccupiedArea>>&& areasByOwner);
+        static uint64_t occupancyCellKey(int x, int y, int z);
+        // Ray from the planet centre along dir against the triangles of a lat/lon grid mesh (same triangles as PlanetTerra::generateBaseSphere).
+        static bool meshGridRay(const std::vector<Ogre::Vector3>& vertices, int segH, int segV, const Ogre::Vector3& dir, Ogre::Real& outT, Ogre::Vector3* outNormal);
+        // 0..1: 1 inside a flatten area, smooth back to 0 over its falloff
+        static Ogre::Real cityFlattenWeight(const CityOccupancyGrid& grid, const Ogre::Vector3& dir);
+        // Natural LOD height blended towards the editor mesh height inside the flatten areas of grid (grid may be null)
+        Ogre::Real lodApplyCityFlatten(const CityOccupancyGrid* grid, const Ogre::Vector3& dir, Ogre::Real naturalHeight) const;
+
+        mutable std::shared_ptr<const LayerSnapshot> layerSnapshot;
+        mutable std::atomic<bool> layerSnapshotDirty{true};
+        std::shared_ptr<const CityOccupancyGrid> cityOccupancy;
+        std::atomic<unsigned int> cityOccupancyVersion{0u};
+        uint64_t cityFlattenHash = 0u;               // flatten areas of the last snapshot
+        std::atomic<bool> cityFlattenChanged{false}; // set by publishCityOccupancy, consumed by lodUpdate
     };
 
     using PlanetTerraComponentPtr = boost::shared_ptr<PlanetTerraComponent>;

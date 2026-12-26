@@ -217,7 +217,7 @@
 					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
 					<property type="6" name="SpringMinDepth" data="0.05"/>
 					<property type="7" name="OverlapFunctionName" data=""/>
-					<property type="7" name="ContactFunctionName" data="onContact"/>
+					<property type="7" name="ContactFunctionName" data=""/>
 					<property type="7" name="ContactOnceFunctionName" data="onContactOnce"/>
 					<property type="7" name="ContactScratchFunctionName" data=""/>
 					<property type="7" name="ComponentPhysicsMaterialComponent" data="PhysicsMaterialComponent"/>
@@ -230,7 +230,7 @@
 					<property type="6" name="Softness" data="0.01"/>
 					<property type="6" name="Elasticity" data="0.01"/>
 					<property type="6" name="SurfaceThickness" data="0.125"/>
-					<property type="12" name="Collideable" data="true"/>
+					<property type="12" name="Collideable" data="false"/>
 					<property type="7" name="ContactBehavior" data="None"/>
 					<property type="6" name="ContactSpeed" data="10"/>
 					<property type="9" name="ContactDirection" data="0 0 -1"/>
@@ -242,7 +242,7 @@
 					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
 					<property type="6" name="SpringMinDepth" data="0.05"/>
 					<property type="7" name="OverlapFunctionName" data=""/>
-					<property type="7" name="ContactFunctionName" data="onScrapPressContact"/>
+					<property type="7" name="ContactFunctionName" data=""/>
 					<property type="7" name="ContactOnceFunctionName" data=""/>
 					<property type="7" name="ContactScratchFunctionName" data=""/>
 				</userData>
@@ -594,18 +594,21 @@
 					<property type="9" name="ConstraintAxis" data="0 0 0"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
 					<property type="12" name="Collidable" data="true"/>
-					<property type="7" name="ComponentMeshModifyComponent" data="MeshModifyComponent"/>
+					<property type="7" name="ComponentCrashDeformComponent" data="CrashDeformComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="Brush Name" data="AllWhite.png"/>
-					<property type="6" name="Brush Size" data="2"/>
-					<property type="6" name="Brush Intensity" data="0.8"/>
-					<property type="6" name="Brush Falloff" data="2"/>
-					<property type="7" name="Brush Mode" data="Push"/>
-					<property type="7" name="Category" data=""/>
-					<property type="6" name="Max Damage" data="1"/>
+					<property type="9" name="Lattice Resolution" data="6 4 8"/>
+					<property type="6" name="Impact Radius" data="1"/>
+					<property type="6" name="Max Dent Depth" data="0.35"/>
+					<property type="6" name="Min Impact Speed" data="4"/>
+					<property type="6" name="Full Dent Speed" data="25"/>
+					<property type="6" name="Stiffness Front" data="1"/>
+					<property type="6" name="Stiffness Rear" data="1"/>
+					<property type="6" name="Stiffness Side" data="1.5"/>
+					<property type="6" name="Stiffness Roof" data="2"/>
+					<property type="7" name="On Damage Function Name" data=""/>
 				</userData>
 			</item>
 		</node>
@@ -812,7 +815,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="9" name="CollisionSize" data="0 0 0"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0 -0.15 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 0"/>
 					<property type="6" name="Mass" data="1200"/>
 					<property type="9" name="MassOrigin" data="0 -0.3 0"/>
@@ -849,20 +852,23 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="DeviceName" data="Choose Device"/>
+					<property type="7" name="DeviceName" data="Auto"/>
 					<property type="12" name="IsExclusive" data="false"/>
-					<property type="7" name="ComponentMeshModifyComponent" data="MeshModifyComponent"/>
+					<property type="7" name="ComponentCrashDeformComponent" data="CrashDeformComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="Brush Name" data="AllWhite.png"/>
-					<property type="6" name="Brush Size" data="2"/>
-					<property type="6" name="Brush Intensity" data="0.8"/>
-					<property type="6" name="Brush Falloff" data="2"/>
-					<property type="7" name="Brush Mode" data="Push"/>
-					<property type="7" name="Category" data=""/>
-					<property type="6" name="Max Damage" data="-1"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="9" name="Lattice Resolution" data="6 4 8"/>
+					<property type="6" name="Impact Radius" data="1"/>
+					<property type="6" name="Max Dent Depth" data="0.35"/>
+					<property type="6" name="Min Impact Speed" data="4"/>
+					<property type="6" name="Full Dent Speed" data="25"/>
+					<property type="6" name="Stiffness Front" data="1"/>
+					<property type="6" name="Stiffness Rear" data="1"/>
+					<property type="6" name="Stiffness Side" data="1.5"/>
+					<property type="6" name="Stiffness Roof" data="2"/>
+					<property type="7" name="On Damage Function Name" data=""/>
 				</userData>
 			</item>
 		</node>

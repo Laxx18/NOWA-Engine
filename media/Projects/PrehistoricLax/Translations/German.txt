@@ -1077,6 +1077,18 @@ EN: Models
 DE: Modelle
 EN: Toon characters: dogzerx
 DE: Comic-Figuren: dogzerx
+EN: Fox-Rock
+DE: Fox-Rock
+EN: HotLoops, Thesieryj, ebunny, theMime,
+DE: HotLoops, Thesieryj, ebunny, theMime,
+EN: ShinyBirds, ProLuxeStudio (AudioJungle)
+DE: ShinyBirds, ProLuxeStudio (AudioJungle)
+EN: OISSMusic, FicusProsound (GameDev Market)
+DE: OISSMusic, FicusProsound (GameDev Market)
+EN: Lax, Emma, Agathe, dinosaurs and creatures:
+DE: Lax, Emma, Agathe, Dinosaurier und Kreaturen:
+EN: dogzerx (CGTrader)
+DE: dogzerx (CGTrader)
 EN: 3DRT and the artists of CGTrader and TurboSquid
 DE: 3DRT und die Künstler von CGTrader und TurboSquid
 EN: Date palm: evolveduk (CC BY 4.0)

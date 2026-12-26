@@ -1605,7 +1605,9 @@ namespace NOWA
 
     void ProceduralRoadComponent::clearAllSegments(void)
     {
-        if (true == this->roadSegments.empty())
+        // A road loaded from the .roaddata cache can carry a mesh without segments: it must be cleared as well,
+        // otherwise the next save writes the old mesh back and it reappears on every scene load
+        if (true == this->roadSegments.empty() && true == this->cachedCenterVertices.empty() && true == this->cachedEdgeVertices.empty() && true == this->cachedJunctionVertices.empty() && nullptr == this->roadItem)
         {
             return;
         }
@@ -1615,6 +1617,15 @@ namespace NOWA
 
         this->roadSegments.clear();
         this->destroyRoadMesh();
+        this->cachedCenterVertices.clear();
+        this->cachedCenterIndices.clear();
+        this->cachedEdgeVertices.clear();
+        this->cachedEdgeIndices.clear();
+        this->cachedJunctionVertices.clear();
+        this->cachedJunctionIndices.clear();
+        this->cachedNumCenterVertices = 0;
+        this->cachedNumEdgeVertices = 0;
+        this->cachedNumJunctionVertices = 0;
         this->hasRoadOrigin = false;
         this->hasLoadedRoadEndpoint = false;
         this->bBatchMode = false;
@@ -2292,6 +2303,17 @@ namespace NOWA
         // — the old NEGATIVE_UNIT_Y ray always hit the TOP hemisphere.
         const Ogre::Vector3 up = this->roadFrame * Ogre::Vector3::UNIT_Y;
         const Ogre::Vector3 worldXZ = this->roadFrame * Ogre::Vector3(position.x, 0.0f, position.z);
+
+        // External ground source (planet surface): no raycast needed
+        if (this->groundHeightProvider)
+        {
+            Ogre::Vector3 worldGround;
+            if (true == this->groundHeightProvider(worldXZ, up, worldGround))
+            {
+                return up.dotProduct(worldGround) + this->heightOffset->getReal();
+            }
+        }
+
         const Ogre::Vector3 rayOrigin = worldXZ + up * 1000.0f;
         Ogre::Ray downRay(rayOrigin, -up);
 
@@ -2384,6 +2406,13 @@ namespace NOWA
         }
 
         return position.y + this->heightOffset->getReal();
+    }
+
+    void ProceduralRoadComponent::setGroundHeightProvider(std::function<bool(const Ogre::Vector3& linePoint, const Ogre::Vector3& up, Ogre::Vector3& outWorldGround)> provider)
+    {
+        this->groundHeightProvider = provider;
+        // Heights from another source than before: cached raycast heights are no longer valid
+        this->invalidateGroundHeightCache();
     }
 
     bool ProceduralRoadComponent::raycastGround(Ogre::Real screenX, Ogre::Real screenY, Ogre::Vector3& hitPosition)
@@ -6499,6 +6528,26 @@ namespace NOWA
     int ProceduralRoadComponent::getSegmentCount(void) const
     {
         return static_cast<int>(this->roadSegments.size());
+    }
+
+    void ProceduralRoadComponent::getSegmentWorldPolylines(std::vector<std::vector<Ogre::Vector3>>& outPolylines) const
+    {
+        outPolylines.clear();
+        outPolylines.reserve(this->roadSegments.size());
+        for (const RoadSegment& segment : this->roadSegments)
+        {
+            std::vector<Ogre::Vector3> polyline;
+            polyline.reserve(segment.controlPoints.size());
+            for (const RoadControlPoint& controlPoint : segment.controlPoints)
+            {
+                // Control points are road-local (pure rotation by roadFrame, height along the frame up axis)
+                polyline.push_back(this->roadFrame * Ogre::Vector3(controlPoint.position.x, controlPoint.smoothedHeight, controlPoint.position.z));
+            }
+            if (polyline.size() >= 2u)
+            {
+                outPolylines.push_back(std::move(polyline));
+            }
+        }
     }
 
     void ProceduralRoadComponent::setRoadData(const std::vector<unsigned char>& data)

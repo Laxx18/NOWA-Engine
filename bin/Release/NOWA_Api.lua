@@ -7658,6 +7658,207 @@ return {
 			}
 		}
 	},
+	CrashDeformComponent =
+	{
+		type = "class",
+		description = "Usage: Crash deformation for vehicles (destruction derby) and scrap presses. The mesh is bound to a coarse lattice, impacts and press planes move the lattice, the mesh follows smoothly. The physics collision is not changed. Call applyImpact(contact position, contact normal, contact:getNormalSpeed()) from a contact once function, or crushWithGameObject(wall) every frame for a press.",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Sets whether the body can be deformed.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the body can be deformed.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setImpactRadius =
+			{
+				type = "method",
+				description = "Sets the radius in meters around the contact point, in which the body is dented.",
+				args = "(number radius)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getImpactRadius =
+			{
+				type = "function",
+				description = "Gets the impact radius in meters.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setMaxDentDepth =
+			{
+				type = "method",
+				description = "Sets the maximum dent depth in meters. Pressing is not limited by this.",
+				args = "(number depth)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getMaxDentDepth =
+			{
+				type = "function",
+				description = "Gets the maximum dent depth in meters.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setMinImpactSpeed =
+			{
+				type = "method",
+				description = "Sets the contact speed below which impacts do not dent the body.",
+				args = "(number speed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getMinImpactSpeed =
+			{
+				type = "function",
+				description = "Gets the minimum impact speed.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setFullDentSpeed =
+			{
+				type = "method",
+				description = "Sets the contact speed at which a dent gets the full depth.",
+				args = "(number speed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getFullDentSpeed =
+			{
+				type = "function",
+				description = "Gets the full dent speed.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setStiffnessFront =
+			{
+				type = "method",
+				description = "Sets the stiffness of the front zone. Higher = smaller dents.",
+				args = "(number stiffness)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getStiffnessFront =
+			{
+				type = "function",
+				description = "Gets the stiffness of the front zone.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setStiffnessRear =
+			{
+				type = "method",
+				description = "Sets the stiffness of the rear zone. Higher = smaller dents.",
+				args = "(number stiffness)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getStiffnessRear =
+			{
+				type = "function",
+				description = "Gets the stiffness of the rear zone.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setStiffnessSide =
+			{
+				type = "method",
+				description = "Sets the stiffness of the left and right zone. Higher = smaller dents.",
+				args = "(number stiffness)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getStiffnessSide =
+			{
+				type = "function",
+				description = "Gets the stiffness of the side zones.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setStiffnessRoof =
+			{
+				type = "method",
+				description = "Sets the stiffness of the roof zone. Higher = smaller dents.",
+				args = "(number stiffness)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getStiffnessRoof =
+			{
+				type = "function",
+				description = "Gets the stiffness of the roof zone.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			applyImpact =
+			{
+				type = "method",
+				description = "Dents the body at a world contact point, into the body. The depth depends on the impact speed, the stiffness of the hit zone and Max Dent Depth. Usage in a contact once function: local data = contact:getPositionAndNormal(); crashDeform:applyImpact(data[0], data[1], contact:getNormalSpeed());",
+				args = "(Vector3 worldPosition, Vector3 worldNormal, number impactSpeed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			crushWithPlane =
+			{
+				type = "method",
+				description = "Presses the body against a plane: every part behind the plane is moved onto it. The normal is turned so that it points into the body.",
+				args = "(Vector3 worldPoint, Vector3 worldNormal)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			crushWithGameObject =
+			{
+				type = "method",
+				description = "Presses the body against the face of another game object (e.g. a scrap press wall), which faces this body. Call it every frame while pressing.",
+				args = "(GameObject otherGameObject)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getDamage =
+			{
+				type = "function",
+				description = "Gets the overall damage 0 .. 1.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			getZoneDamage =
+			{
+				type = "function",
+				description = "Gets the damage 0 .. 1 of a zone: 'Front', 'Rear', 'Left', 'Right' or 'Roof'.",
+				args = "(string zoneName)",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			repair =
+			{
+				type = "method",
+				description = "Removes all dents and crushes.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			}
+		}
+	},
 	CrowdComponent =
 	{
 		type = "class",
@@ -12941,6 +13142,30 @@ return {
 				returns = "(CompositorEffectVolumetricLightComponent)",
 				valuetype = "CompositorEffectVolumetricLightComponent"
 			},
+			getCrashDeformComponent =
+			{
+				type = "function",
+				description = "Gets the component.",
+				args = "()",
+				returns = "(CrashDeformComponent)",
+				valuetype = "CrashDeformComponent"
+			},
+			getCrashDeformComponentFromIndex =
+			{
+				type = "function",
+				description = "Gets the component by occurrence index.",
+				args = "(number occurrenceIndex)",
+				returns = "(CrashDeformComponent)",
+				valuetype = "CrashDeformComponent"
+			},
+			getCrashDeformComponentFromName =
+			{
+				type = "function",
+				description = "Gets the component from name.",
+				args = "(string name)",
+				returns = "(CrashDeformComponent)",
+				valuetype = "CrashDeformComponent"
+			},
 			getCrowdComponentFromIndex =
 			{
 				type = "function",
@@ -16180,6 +16405,14 @@ return {
 				args = "(CompositorEffectVolumetricLightComponent other)",
 				returns = "(CompositorEffectVolumetricLightComponent)",
 				valuetype = "CompositorEffectVolumetricLightComponent"
+			},
+			castCrashDeformComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(CrashDeformComponent other)",
+				returns = "(CrashDeformComponent)",
+				valuetype = "CrashDeformComponent"
 			},
 			castCrowdComponent =
 			{

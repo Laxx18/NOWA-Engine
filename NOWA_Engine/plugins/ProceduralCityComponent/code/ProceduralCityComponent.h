@@ -31,12 +31,19 @@ GPL v3
 
 #include <array>
 #include <cstdint>
+#include <unordered_map>
 #include <vector>
+
+namespace OgreNewt
+{
+    class Body;
+}
 
 namespace NOWA
 {
     class PhysicsArtifactComponent;
     class ProceduralRoadComponent;
+    class PlanetTerraComponent;
 
     /**
      * @brief Procedural city generator.
@@ -129,16 +136,16 @@ namespace NOWA
      */
     struct BuildingInstance
     {
-        Ogre::Vector3 position;       ///< World-space lot centre (XYZ)
-        Ogre::Quaternion orientation; ///< Yaw only (random per lot, seeded)
-        Ogre::Vector3 footprint;      ///< X=width (local), Y=wallHeight, Z=depth (local)
-        unsigned int archetypeIdx;    ///< Which district produced this building
-        unsigned int variantSeed;     ///< Per-building RNG seed for datablock selection
-        unsigned int roofType;        ///< 0 = flat, 1 = gabled, 2 = hip
-        float roofPitch;              ///< Normalized pitch [0..1] (0=gentle, 1=steep)
-        float groundHeight;           ///< World Y of the lot's ground surface
-        float lotHalfRight;           ///< Half-width of the lot in the building's 'right' direction
-                                      ///  (used by garage generation to avoid extending into the road)
+        Ogre::Vector3 position;           ///< World-space lot centre (XYZ)
+        Ogre::Quaternion orientation;     ///< Yaw only (random per lot, seeded)
+        Ogre::Vector3 footprint;          ///< X=width (local), Y=wallHeight, Z=depth (local)
+        unsigned int archetypeIdx;        ///< Which district produced this building
+        unsigned int variantSeed;         ///< Per-building RNG seed for datablock selection
+        unsigned int roofType;            ///< 0 = flat, 1 = gabled, 2 = hip
+        float roofPitch;                  ///< Normalized pitch [0..1] (0=gentle, 1=steep)
+        float groundHeight;               ///< World Y of the lot's ground surface
+        float lotHalfRight;               ///< Half-width of the lot in the building's 'right' direction
+                                          ///  (used by garage generation to avoid extending into the road)
         Ogre::Real extraSinkDepth = 0.0f; /// < user-adjustable extra sink, meters
         mutable bool hasFrontTerrainCache = false;
         mutable Ogre::Real cachedFrontTerrainY = 0.0f;
@@ -348,6 +355,66 @@ namespace NOWA
         {
             return "Gradient Alignment";
         }
+        static Ogre::String AttrBuildingCollision(void)
+        {
+            return "Building Collision";
+        }
+        static Ogre::String AttrCoverageAngle(void)
+        {
+            return "Coverage Angle";
+        }
+        static Ogre::String AttrBuildLayerMask(void)
+        {
+            return "Build Layer Mask";
+        }
+        static Ogre::String AttrMaxBuildSlope(void)
+        {
+            return "Max Build Slope";
+        }
+        static Ogre::String AttrMaxRoadSlope(void)
+        {
+            return "Max Road Slope";
+        }
+        static Ogre::String AttrAvoidWater(void)
+        {
+            return "Avoid Water";
+        }
+        static Ogre::String AttrTileSize(void)
+        {
+            return "Tile Size";
+        }
+        static Ogre::String AttrLod0Distance(void)
+        {
+            return "Lod0 Distance";
+        }
+        static Ogre::String AttrLod1Distance(void)
+        {
+            return "Lod1 Distance";
+        }
+        static Ogre::String AttrTilesPerFrame(void)
+        {
+            return "Tiles Per Frame";
+        }
+        static Ogre::String AttrMaxVisibleDistance(void)
+        {
+            return "Max Visible Distance";
+        }
+        static Ogre::String AttrRoadStyle(void)
+        {
+            return "Road Style";
+        }
+        static Ogre::String AttrFlattenTerrain(void)
+        {
+            return "Flatten Terrain";
+        }
+        static Ogre::String AttrFlattenFalloff(void)
+        {
+            return "Flatten Falloff";
+        }
+        static Ogre::String AttrCollisionDistance(void)
+        {
+            return "Collision Distance";
+        }
         /// World-space XYZ of the planet centre.  Used for gradient alignment.
         /// Default (0,0,0) = flat world (no tilt).  Set to planet centre if on a planet.
         // External road connection (optional)
@@ -504,6 +571,104 @@ namespace NOWA
          */
         void setGenerateRoads(bool generate);
         bool getGenerateRoads(void) const;
+
+        /**
+         * @brief Planet mode (Gradient Alignment on and a PlanetTerraComponent found): angle in degrees around the city node direction that the
+         *        city covers on the sphere. 180 = the whole globe. 0 = the old flat grid on the tangent plane with City Bounds.
+         */
+        void setCoverageAngle(Ogre::Real coverageAngle);
+        Ogre::Real getCoverageAngle(void) const;
+
+        /**
+         * @brief Planet mode: build rule per blend layer (x = R earth, y = G grass, z = B sand, w = A rock).
+         *        Value > 0: at least this weight of the layer is needed. Value < 0: at most 1 + value of the layer is allowed (-1 = forbidden).
+         *        0 = the layer does not matter.
+         */
+        void setBuildLayerMask(const Ogre::Vector4& buildLayerMask);
+        Ogre::Vector4 getBuildLayerMask(void) const;
+
+        /**
+         * @brief Planet mode: no building on ground steeper than this (degrees).
+         */
+        void setMaxBuildSlope(Ogre::Real maxBuildSlope);
+        Ogre::Real getMaxBuildSlope(void) const;
+
+        /**
+         * @brief Planet mode: streets are interrupted where the ground is steeper than this (degrees).
+         */
+        void setMaxRoadSlope(Ogre::Real maxRoadSlope);
+        Ogre::Real getMaxRoadSlope(void) const;
+
+        /**
+         * @brief Planet mode: no buildings and no streets below the sea level of an activated PlanetOceanComponent.
+         */
+        void setAvoidWater(bool avoidWater);
+        bool getAvoidWater(void) const;
+
+        /**
+         * @brief Planet mode: edge length of one streamed city tile in metres. Each tile has its own node under the planet node.
+         */
+        void setTileSize(Ogre::Real tileSize);
+        Ogre::Real getTileSize(void) const;
+
+        /**
+         * @brief Planet mode: tiles closer than this (metres) are shown in full detail (windows, doors, garages, sidewalks) and cast shadows.
+         */
+        void setLod0Distance(Ogre::Real lod0Distance);
+        Ogre::Real getLod0Distance(void) const;
+
+        /**
+         * @brief Planet mode: tiles closer than this (metres) are shown as boxes with roofs and streets, farther ones up to the horizon as plain boxes.
+         */
+        void setLod1Distance(Ogre::Real lod1Distance);
+        Ogre::Real getLod1Distance(void) const;
+
+        /**
+         * @brief Planet mode: at most this many tiles are built per frame (the nearest first).
+         */
+        void setTilesPerFrame(unsigned int tilesPerFrame);
+        unsigned int getTilesPerFrame(void) const;
+
+        /**
+         * @brief Planet mode: tiles farther from the camera than this (metres) are removed, so the city disappears when flying away
+         *        from the planet and streams in again on approach. 0 = only the planet horizon limits the city.
+         */
+        void setMaxVisibleDistance(Ogre::Real maxVisibleDistance);
+        Ogre::Real getMaxVisibleDistance(void) const;
+
+        /**
+         * @brief Planet mode street cross-section: Urban (road, kerbs, sidewalks), Boulevard (two carriageways with a raised median,
+         *        wider sidewalks), Rural (no kerbs, flat shoulders at road level). Changes the layout: press Generate Now afterwards.
+         */
+        void setRoadStyle(const Ogre::String& roadStyle);
+        Ogre::String getRoadStyle(void) const;
+
+        /**
+         * @brief Planet mode: levels the planet LOD terrain under streets, plazas and buildings to the editor surface the city was built on
+         *        (no detail noise, no craters there), so the terrain never covers streets in the game. Takes effect immediately.
+         */
+        void setFlattenTerrain(bool flattenTerrain);
+        bool getFlattenTerrain(void) const;
+
+        /**
+         * @brief Metres beyond the city areas over which the levelled ground blends back into the natural terrain.
+         */
+        void setFlattenFalloff(Ogre::Real flattenFalloff);
+        Ogre::Real getFlattenFalloff(void) const;
+
+        /**
+         * @brief Planet mode, while the game runs: tiles closer to the camera than this (metres) get a static collision of their buildings
+         *        (box + roof) and streets. Built while the planet stands still (landed), removed when it moves. 0 = no collision.
+         *        Needs Building Collision.
+         */
+        void setCollisionDistance(Ogre::Real collisionDistance);
+        Ogre::Real getCollisionDistance(void) const;
+
+        /**
+         * @brief Planet mode: open street ends of the city (dead ends, mostly at the city border) where a road to another city can dock.
+         *        first = world position on the ground, second = world direction pointing away from the city street. Follows the planet transform.
+         */
+        std::vector<std::pair<Ogre::Vector3, Ogre::Vector3>> getPlanetDockPoints(void) const;
 
         /**
          * @brief PBS datablock for the road surface (asphalt / cobble / gravel).
@@ -742,7 +907,7 @@ namespace NOWA
 
             // Variance: multiple datablocks per material slot.
             // One is selected per building from BuildingInstance::variantSeed.
-             
+
             Ogre::String faceDatablocks[6];
             Ogre::String roofDatablocks[3];
             Ogre::String windowDatablocks[4];
@@ -970,6 +1135,277 @@ namespace NOWA
          */
         Ogre::Real getGroundHeight(const Ogre::Vector3& position) const;
 
+        /**
+         * @brief Like getGroundHeight, but reports whether real ground was found.
+         *        On a planet the height comes directly from the PlanetTerraComponent surface (no raycast). The vertical line through a
+         *        point beyond the planet horizon misses the planet: then false is returned and nothing may be built there.
+         */
+        bool tryGetGroundHeight(const Ogre::Vector3& position, Ogre::Real& outHeight) const;
+
+        /**
+         * @brief Planet mode: finds the planet the city stands on (the PlanetTerraComponent whose surface is nearest to the city origin)
+         *        and stores its centre, orientation and scale. Must be called on the logic thread before the city frame is derived.
+         */
+        void updatePlanetInfo(void);
+
+        /**
+         * @brief Planet mode: surface point in world space along the vertical line origin + up * t (t in local city units).
+         *        Returns false if the line misses the planet.
+         */
+        bool samplePlanetAlongLine(const Ogre::Vector3& linePoint, const Ogre::Vector3& up, Ogre::Vector3& outWorldSurface) const;
+
+        /**
+         * @brief Planet mode: registers the streets and building lots of this city at the planet (PlanetTerraComponent::setCityOccupiedAreas),
+         *        so planet foliage keeps away from them. Uses the planet found by updatePlanetInfo.
+         */
+        void updatePlanetOccupancy(void);
+
+        // ---- Planet layout (cube sphere) -------------------------------------
+
+        /**
+         * @brief Area on the sphere a street, junction or plaza of the planet layout covers (planet-local, like PlanetTerraComponent::OccupiedArea).
+         */
+        struct PlanetLayoutArea
+        {
+            Ogre::Vector3 centreDir;
+            Ogre::Vector3 axisU;
+            Ogre::Real halfU;
+            Ogre::Real halfV;
+        };
+
+        /**
+         * @brief One cell of the equal-angle cube sphere grid: a block between four great circle streets.
+         */
+        struct PlanetBlock
+        {
+            int face = 0;
+            int i = 0;
+            int j = 0;
+            Ogre::Real a0 = 0.0f;
+            Ogre::Real a1 = 0.0f;
+            Ogre::Real b0 = 0.0f;
+            Ogre::Real b1 = 0.0f;
+            Ogre::Vector3 corners[4];
+            Ogre::Vector3 centreDir = Ogre::Vector3::UNIT_Y;
+            unsigned int districtIdx = 0u;
+            bool plaza = false;
+            bool built = false;
+        };
+
+        /**
+         * @brief One end of a street at a junction (city-local), collected to close the junction with a patch.
+         */
+        struct PlanetStreetEnd
+        {
+            Ogre::Vector3 dir; ///< Planet-local direction of the last cross-section before the junction
+        };
+
+        /**
+         * @brief Planet mode street cross-section in metres from the centre line, from the Road Style.
+         */
+        struct PlanetStreetProfile
+        {
+            Ogre::Real roadInner = 0.0f;    ///< Half width of the median (0 = none)
+            Ogre::Real roadOuter = 4.0f;    ///< Distance of the road edge (kerb) from the centre line
+            Ogre::Real streetHalf = 6.0f;   ///< Distance of the outer sidewalk border from the centre line
+            Ogre::Real sidewalk = 2.0f;     ///< Sidewalk / shoulder width
+            Ogre::Real curbHeight = 0.15f;  ///< Kerb height (0 for rural streets)
+            Ogre::Real cornerRadius = 2.0f; ///< Radius of the rounded kerb at junction corners
+            bool raised = true;             ///< Sidewalks raised by the kerb height
+            bool boulevard = false;         ///< Raised median between two carriageways
+        };
+
+        /**
+         * @brief Planet mode: open street end where a road to another city can dock (planet-local).
+         */
+        struct PlanetDockPoint
+        {
+            Ogre::Vector3 localPosition = Ogre::Vector3::ZERO;
+            Ogre::Vector3 localDirection = Ogre::Vector3::UNIT_Z;
+        };
+
+        /**
+         * @brief Planet mode: street cross-section of the current Road Style, shared by the lots and the street builder.
+         */
+        PlanetStreetProfile getPlanetStreetProfile(void) const;
+
+        /**
+         * @brief True if the city is laid out on the sphere: planet found (updatePlanetInfo) and Coverage Angle > 0.
+         */
+        bool isPlanetLayout(void) const;
+
+        /**
+         * @brief Direction of the equal-angle cube sphere: face 0..5, angles a, b in [-pi/4, pi/4]. Lines of constant a or b are great circles.
+         */
+        static Ogre::Vector3 planetCubeDirection(int face, Ogre::Real a, Ogre::Real b);
+
+        /**
+         * @brief Planet-local position -> city-local position (the space of the city mesh).
+         */
+        Ogre::Vector3 planetLocalToCity(const Ogre::Vector3& planetLocalPosition) const;
+
+        /**
+         * @brief Planet-local direction -> city-local direction.
+         */
+        Ogre::Vector3 planetDirectionToCity(const Ogre::Vector3& planetLocalDirection) const;
+
+        /**
+         * @brief City-local position -> planet-local position.
+         */
+        Ogre::Vector3 cityToPlanetLocal(const Ogre::Vector3& cityPosition) const;
+
+        /**
+         * @brief Checks the build rules (layers, slope, water) of one surface sample.
+         */
+        bool passesBuildRules(const Ogre::Vector3& dirLocal, Ogre::Real& outRadius) const;
+
+        /**
+         * @brief Planet mode layout: cube sphere blocks within the Coverage Angle, lots by the build rules, great circle streets with junction patches,
+         *        plazas at the 8 cube corners. With emitBuildings false only the streets/plazas are built again (scene load from .citydata).
+         *        The street and plaza geometry and their areas are kept in the planet infrastructure cache.
+         */
+        std::vector<CityBatch> generatePlanetCityLayout(bool emitBuildings);
+
+        /**
+         * @brief Builds street ribbons, sidewalks, junction patches and plazas of the given blocks into the road / curb batches.
+         */
+        void buildPlanetStreets(const std::vector<PlanetBlock>& blocks, CityBatch& roadBatch, CityBatch& curbBatch);
+
+        /**
+         * @brief Planet mode: makes sure the street / plaza geometry cache exists (after a scene load it is built again from the layout).
+         */
+        void ensurePlanetInfrastructure(void);
+
+        /**
+         * @brief One streamed tile of the planet city: its buildings, its street pieces and where its node hangs below the planet node.
+         */
+        struct CityTile
+        {
+            uint64_t key = 0u;                                             ///< Cube face and tile row / column
+            uint64_t contentHash = 0u;                                     ///< Hash of the tile buildings (an edit rebuilds only the changed tiles)
+            bool dirty = false;                                            ///< Shown geometry is outdated, rebuild at the same LOD
+            Ogre::Vector3 centreDir = Ogre::Vector3::UNIT_Y;               ///< Planet-local direction of the tile centre
+            Ogre::Real angularRadius = 0.0f;                               ///< Angle from the centre to the farthest tile corner (radians)
+            Ogre::Vector3 nodePosition = Ogre::Vector3::ZERO;              ///< Node position relative to the planet node (planet-local units)
+            Ogre::Quaternion nodeOrientation = Ogre::Quaternion::IDENTITY; ///< Node orientation relative to the planet node
+            Ogre::Quaternion cityToTileRotation = Ogre::Quaternion::IDENTITY;
+            Ogre::Vector3 cityToTileOffset = Ogre::Vector3::ZERO;
+            std::vector<size_t> buildings; ///< Indices into storedBuildings
+            CityBatch road;                ///< Street geometry of the tile (city-local)
+            CityBatch curb;                ///< Sidewalk / plaza geometry of the tile (city-local)
+            int shownLod = -1;
+            int wantedLod = -1;
+            Ogre::Real distance = 1e30f; ///< Camera distance in metres, set by the streaming scan (far until the first scan)
+        };
+
+        /**
+         * @brief Render objects of one tile, only touched on the render thread.
+         */
+        struct CityTileRender
+        {
+            Ogre::SceneNode* node = nullptr;
+            Ogre::Item* item = nullptr;
+            Ogre::String meshName;
+        };
+
+        /**
+         * @brief Planet mode: inverse of planetCubeDirection (face and the two cube angles of a direction).
+         */
+        static void planetCubeCoordinates(const Ogre::Vector3& dir, int& outFace, Ogre::Real& outA, Ogre::Real& outB);
+
+        /**
+         * @brief Planet mode collision of one tile: a static Newton body (TreeCollision of the LOD 1 buildings and the streets).
+         */
+        struct CityCollisionTile
+        {
+            OgreNewt::Body* body = nullptr;
+            uint64_t contentHash = 0u; ///< Tile content the body was built from (an edit rebuilds it)
+        };
+
+        /**
+         * @brief Planet mode, every frame while the game runs: static collision for the tiles around the camera (collision ring).
+         *        Only while the planet stands still; when it moves all bodies go and come back once it stands still again.
+         */
+        void updatePlanetCollision(GameObject* planetGameObject);
+
+        /**
+         * @brief Static Newton body of one tile at its current world transform, nullptr if the tile has no geometry.
+         */
+        OgreNewt::Body* createPlanetCollisionBody(const CityTile& tile, GameObject* planetGameObject);
+
+        /**
+         * @brief Removes all collision ring bodies.
+         */
+        void destroyPlanetCollision(void);
+
+        /**
+         * @brief Deletes Newton bodies safely (waits once for the running Newton update).
+         */
+        static void destroyCollisionBodies(std::vector<OgreNewt::Body*>& bodies);
+
+        /**
+         * @brief Planet mode: distributes storedBuildings and the cached streets onto tiles and lets the streaming build them around the camera.
+         *        Destroys all previous tiles and the unified city mesh first. With keepShown (after an edit) tiles that already exist
+         *        stay visible and only tiles whose buildings changed are built again.
+         */
+        void buildPlanetTiles(bool keepShown = false);
+
+        /**
+         * @brief Planet mode, every frame: wanted LOD per tile from the camera distance and the planet horizon, builds / destroys a few tiles per frame.
+         */
+        void updatePlanetTileStreaming(Ogre::Real dt);
+
+        /**
+         * @brief Geometry of one tile for the given LOD (0 full, 1 boxes + roofs + streets, 2 boxes), in tile-local metres.
+         */
+        std::vector<CityBatch> buildTileGeometry(const CityTile& tile, int lod);
+
+        /**
+         * @brief Simplified building (box, with lod 1 also the roof), appended in city-local coordinates.
+         */
+        void generateBuildingLodGeometry(const BuildingInstance& building, int lod, std::vector<CityBatch>& batches);
+
+        /**
+         * @brief Datablock name of a material slot (same assignment as the unified city mesh).
+         */
+        Ogre::String getSlotDatablockName(unsigned int slot) const;
+
+        /**
+         * @brief Render thread: builds one SubMesh (pos, normal, tangent, uv) from a batch.
+         */
+        static void buildCitySubMesh(Ogre::VaoManager* vaoManager, Ogre::MeshPtr& mesh, const CityBatch& batch, Ogre::Vector3& minBounds, Ogre::Vector3& maxBounds);
+
+        /**
+         * @brief Render thread: destroys node, item and mesh of one tile.
+         */
+        void destroyTileObjectsOnRenderThread(size_t tileIndex);
+
+        /**
+         * @brief Render thread: destroys the render objects of all tiles.
+         */
+        void destroyPlanetTilesOnRenderThread(void);
+
+        /**
+         * @brief Pushes a quad with explicit vertex normals and uvs; the winding is chosen so the quad faces along its normals.
+         */
+        void pushSurfaceQuad(CityBatch& batch, const Ogre::Vector3 (&positions)[4], const Ogre::Vector3 (&normals)[4], const Ogre::Vector2 (&uvs)[4]);
+
+        /**
+         * @brief Pushes a triangle with explicit vertex normals and uvs; the winding is chosen so the triangle faces along its normals.
+         */
+        void pushSurfaceTriangle(CityBatch& batch, const Ogre::Vector3 (&positions)[3], const Ogre::Vector3 (&normals)[3], const Ogre::Vector2 (&uvs)[3]);
+
+        /**
+         * @brief Appends geometry (8 floats per vertex) rotated by orientation and moved to origin.
+         */
+        static void appendTransformedGeometry(const std::vector<float>& srcV, const std::vector<Ogre::uint32>& srcI, size_t srcN, const Ogre::Vector3& origin, const Ogre::Quaternion& orientation, std::vector<float>& dstV,
+            std::vector<Ogre::uint32>& dstI, size_t& dstN);
+
+        /**
+         * @brief Removes the occupied areas of this city from the planet they were registered at.
+         */
+        void clearPlanetOccupancy(void);
+
         // ---- Helpers ------------------------------------------------------
 
         /**
@@ -1001,7 +1437,6 @@ namespace NOWA
         void handleGameObjectSelected(NOWA::EventDataPtr eventData);
 
     private:
-
         // ---- Cache version ------------------------------------------------
 
         static constexpr uint32_t CITY_CACHE_VERSION = 1u;
@@ -1035,6 +1470,21 @@ namespace NOWA
         Variant* garageDatablockAttr; // String — garage door datablock (city_garage_01)
         Variant* generateGarageAttr;
         Variant* gradientAlignmentAttr;     ///< bool: tilt buildings to planet surface
+        Variant* buildingCollisionAttr;     ///< bool: build the Newton TreeCollision over all buildings
+        Variant* coverageAngleAttr;         ///< Real: planet mode, degrees around the node direction (0 = flat grid)
+        Variant* buildLayerMaskAttr;        ///< Vector4: planet mode, build rule per blend layer
+        Variant* maxBuildSlopeAttr;         ///< Real: planet mode, max ground slope for buildings (degrees)
+        Variant* maxRoadSlopeAttr;          ///< Real: planet mode, max ground slope for streets (degrees)
+        Variant* avoidWaterAttr;            ///< bool: planet mode, nothing below the sea level
+        Variant* tileSizeAttr;              ///< Real: planet mode, edge length of a streamed tile (m)
+        Variant* lod0DistanceAttr;          ///< Real: planet mode, full detail distance (m)
+        Variant* lod1DistanceAttr;          ///< Real: planet mode, box + roof distance (m)
+        Variant* tilesPerFrameAttr;         ///< uint: planet mode, tile build budget per frame
+        Variant* maxVisibleDistanceAttr;    ///< Real: planet mode, tiles farther away are removed (0 = horizon only)
+        Variant* roadStyleAttr;             ///< List: planet mode street cross-section (Urban, Boulevard, Rural)
+        Variant* flattenTerrainAttr;        ///< bool: level the planet terrain under the city
+        Variant* flattenFalloffAttr;        ///< Real: blend distance of the levelled terrain (m)
+        Variant* collisionDistanceAttr;     ///< Real: planet mode, collision ring radius around the camera (m)
         Variant* roadComponentIdAttr;       // String (large uint stored as string)
         Variant* roadConnectionAtStartAttr; // bool
         Variant* districtCountAttr;         // uint, triggers AttrActionNeedRefresh
@@ -1044,8 +1494,8 @@ namespace NOWA
         Variant* editModeAttr;              // "Object" | "Segment"
 
         // ---- Edit-mode state -------------------------------------------
-        int selectedBuildingIdx;      ///< -1 = nothing selected in Segment mode
-        bool isSelected;              ///< this component/GO is selected in editor
+        int selectedBuildingIdx; ///< -1 = nothing selected in Segment mode
+        bool isSelected;         ///< this component/GO is selected in editor
 
         // Per-building record kept across Generate calls so Segment mode can
         // click-select and delete individual buildings without regenerating.
@@ -1085,6 +1535,41 @@ namespace NOWA
 
         Ogre::Vector3 cityOrigin; ///< World-space XYZ origin of the city grid; all geometry is stored relative to this. Set in generateCityLayout(), used in createCityOnRenderThread() to position the SCENE_STATIC nodes.
         Ogre::Quaternion cityFrame;
+
+        // Planet mode: planet the city stands on (found in updatePlanetInfo, only valid during generation/loading)
+        PlanetTerraComponent* planetTerraComponent;
+        Ogre::Vector3 planetCenter;
+        Ogre::Quaternion planetOrientation;
+        Ogre::Vector3 planetScale;
+        Ogre::Real planetRadius;
+
+        // Planet the occupied areas were registered at (game object id, 0 = none) and the road segment count at that time
+        unsigned long occupancyPlanetId;
+        int occupancyRoadSegmentCount;
+        Ogre::Real occupancyCheckTimer;
+
+        // Planet layout: streets / plazas built by generatePlanetCityLayout, kept for rebuilds after edits (buildings are rebuilt from storedBuildings)
+        CityBatch planetRoadCache;
+        CityBatch planetCurbCache;
+        std::vector<PlanetLayoutArea> planetLayoutAreas;
+        bool planetInfraValid;
+        // Guard: generateBuildingGeometry builds a planet building upright at the origin first, then moves it onto the sphere
+        bool buildingCanonicalPass;
+
+        // Planet mode streaming
+        std::vector<CityTile> cityTiles;
+        std::vector<CityTileRender> cityTileRenders;
+        unsigned long tilePlanetId;
+        Ogre::Real tileRadiusLocal;
+        Ogre::Real tileAverageScale;
+        Ogre::Real tileScanTimer;
+        unsigned int tileMeshCounter;
+        int tilesPerFaceCurrent;
+        std::vector<PlanetDockPoint> planetDockPoints;
+        std::unordered_map<uint64_t, CityCollisionTile> cityCollisionTiles; ///< Collision ring bodies by tile key
+        Ogre::Vector3 collisionPlanetPosition = Ogre::Vector3::ZERO;
+        Ogre::Quaternion collisionPlanetOrientation = Ogre::Quaternion::IDENTITY;
+        int collisionStationaryFrames = 0;
 
         bool isDirty;
         bool cityLoadedFromScene;

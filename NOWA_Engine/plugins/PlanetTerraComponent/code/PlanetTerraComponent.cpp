@@ -28,6 +28,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <limits>
@@ -786,6 +787,8 @@ namespace NOWA
                 this->planet->uploadBlendData();
             }
 
+            this->markLayerSnapshotDirty();
+
             this->gameObjectPtr->setDoNotDestroyMovableObject(true);
             this->gameObjectPtr->init(this->planet->getItem());
         };
@@ -822,6 +825,7 @@ namespace NOWA
 
         auto* p = this->planet;
         planet = nullptr;
+        this->markLayerSnapshotDirty();
 
         NOWA::GraphicsModule::RenderCommand cmd = [p, this]()
         {
@@ -1076,6 +1080,8 @@ namespace NOWA
         if (this->isPressing && this->brushStrokeActive)
         {
             this->fireUndoEvent(this->brushStrokePreEditData);
+            // Painted layers changed: city and foliage queries read them again
+            this->markLayerSnapshotDirty();
         }
 
         this->isPressing = false;
@@ -1422,6 +1428,7 @@ namespace NOWA
 
         this->planet->restoreHeightData(heights);
         this->planet->restoreBlendData(blend);
+        this->markLayerSnapshotDirty();
 
         NOWA::GraphicsModule::RenderCommand cmd = [this]()
         {
@@ -2203,6 +2210,7 @@ namespace NOWA
         // so the mountain shape seen from orbit stays exactly the same. Copied once (logic thread) so
         // that chunk generation never touches PlanetTerra while it is being edited.
         this->lodCoarseHeights.clear();
+        this->lodMeshVertices.clear();
         if (nullptr == this->planet)
         {
             return;
@@ -2228,6 +2236,8 @@ namespace NOWA
             this->lodHeightMin = std::min(this->lodHeightMin, this->lodCoarseHeights[i]);
             this->lodHeightMax = std::max(this->lodHeightMax, this->lodCoarseHeights[i]);
         }
+        // The exact editor triangles: city flatten areas are levelled to them (the city was placed on them in the editor)
+        this->lodMeshVertices.assign(vertices.begin(), vertices.begin() + static_cast<std::ptrdiff_t>(count));
         this->lodRayCacheValid = false;
 
         // Crater cells depend on the radius and the crater attributes
@@ -2366,7 +2376,85 @@ namespace NOWA
         }
         dir.normalise();
         // Same craters as the finest chunks and the collision tiles
-        return this->lodCoarseHeight(dir) + this->lodDetailHeight(dir) + this->lodCraterHeight(dir, lodCraterMinRadius(this->lodFinestQuadMetres()));
+        const Ogre::Real naturalHeight = this->lodCoarseHeight(dir) + this->lodDetailHeight(dir) + this->lodCraterHeight(dir, lodCraterMinRadius(this->lodFinestQuadMetres()));
+        const std::shared_ptr<const CityOccupancyGrid> grid = std::atomic_load(&this->cityOccupancy);
+        return this->lodApplyCityFlatten(grid.get(), dir, naturalHeight);
+    }
+
+    bool PlanetTerraComponent::lodMeshHeight(const Ogre::Vector3& dir, Ogre::Real& outHeight) const
+    {
+        Ogre::Real t = 0.0f;
+        if (false == meshGridRay(this->lodMeshVertices, this->lodSegH, this->lodSegV, dir, t, nullptr))
+        {
+            return false;
+        }
+        outHeight = t - this->lodRadius;
+        return true;
+    }
+
+    Ogre::Real PlanetTerraComponent::cityFlattenWeight(const CityOccupancyGrid& grid, const Ogre::Vector3& dir)
+    {
+        const Ogre::Vector3 point = dir * grid.radius;
+        const int x = static_cast<int>(std::floor(point.x / grid.cellSize));
+        const int y = static_cast<int>(std::floor(point.y / grid.cellSize));
+        const int z = static_cast<int>(std::floor(point.z / grid.cellSize));
+        const auto found = grid.cells.find(occupancyCellKey(x, y, z));
+        if (found == grid.cells.end())
+        {
+            return 0.0f;
+        }
+
+        Ogre::Real weight = 0.0f;
+        for (const uint32_t areaIndex : found->second)
+        {
+            const OccupiedArea& area = grid.areas[areaIndex];
+            if (false == area.flatten || dir.dotProduct(area.centreDir) <= 0.0f)
+            {
+                continue;
+            }
+            // Distance to the rectangle in its tangent plane (0 inside)
+            const Ogre::Vector3 offset = point - area.centreDir * grid.radius;
+            const Ogre::Vector3 axisV = area.centreDir.crossProduct(area.axisU);
+            const Ogre::Real du = std::max(0.0f, std::abs(offset.dotProduct(area.axisU)) - area.halfU);
+            const Ogre::Real dv = std::max(0.0f, std::abs(offset.dotProduct(axisV)) - area.halfV);
+            const Ogre::Real distanceSquared = du * du + dv * dv;
+            if (distanceSquared <= 0.0f)
+            {
+                return 1.0f;
+            }
+            if (area.flattenFalloff <= 0.0f)
+            {
+                continue;
+            }
+            const Ogre::Real x01 = std::sqrt(distanceSquared) / area.flattenFalloff;
+            if (x01 >= 1.0f)
+            {
+                continue;
+            }
+            // Smoothstep: no kink at the rectangle border, none where the natural terrain takes over
+            const Ogre::Real s = 1.0f - x01;
+            weight = std::max(weight, s * s * (3.0f - 2.0f * s));
+        }
+        return weight;
+    }
+
+    Ogre::Real PlanetTerraComponent::lodApplyCityFlatten(const CityOccupancyGrid* grid, const Ogre::Vector3& dir, Ogre::Real naturalHeight) const
+    {
+        if (nullptr == grid || false == grid->hasFlatten)
+        {
+            return naturalHeight;
+        }
+        const Ogre::Real weight = cityFlattenWeight(*grid, dir);
+        if (weight <= 0.0f)
+        {
+            return naturalHeight;
+        }
+        Ogre::Real groundHeight = naturalHeight;
+        if (false == this->lodMeshHeight(dir, groundHeight))
+        {
+            return naturalHeight;
+        }
+        return naturalHeight + (groundHeight - naturalHeight) * weight;
     }
 
     Ogre::Real PlanetTerraComponent::lodFinestQuadMetres(void) const
@@ -2431,6 +2519,479 @@ namespace NOWA
         outLocalPos = p0;
         outLocalNormal = normal;
         return true;
+    }
+
+    // =========================================================================
+    //  Shared surface queries (ProceduralCityComponent, PlanetFoliageComponent)
+    // =========================================================================
+
+    void PlanetTerraComponent::markLayerSnapshotDirty(void)
+    {
+        this->layerSnapshotDirty.store(true);
+    }
+
+    std::shared_ptr<const PlanetTerraComponent::LayerSnapshot> PlanetTerraComponent::getLayerSnapshot(void) const
+    {
+        if (true == this->layerSnapshotDirty.exchange(false))
+        {
+            std::shared_ptr<LayerSnapshot> snapshot = std::make_shared<LayerSnapshot>();
+            if (nullptr != this->planet)
+            {
+                snapshot->size = this->planet->getBlendTexSize();
+                snapshot->data = this->planet->getBlendDataCopy();
+                const size_t expected = static_cast<size_t>(std::max(0, snapshot->size)) * static_cast<size_t>(std::max(0, snapshot->size)) * 4u;
+                if (snapshot->size <= 0 || snapshot->data.size() < expected)
+                {
+                    // No painted layers (e.g. a moon without blend map)
+                    snapshot->data.clear();
+                    snapshot->size = 0;
+                }
+            }
+            else
+            {
+                // Planet not built yet: try again on the next query
+                this->layerSnapshotDirty.store(true);
+            }
+            std::atomic_store(&this->layerSnapshot, std::shared_ptr<const LayerSnapshot>(snapshot));
+        }
+        return std::atomic_load(&this->layerSnapshot);
+    }
+
+    bool PlanetTerraComponent::hasLayerWeights(void) const
+    {
+        const std::shared_ptr<const LayerSnapshot> snapshot = this->getLayerSnapshot();
+        return nullptr != snapshot && snapshot->size > 0;
+    }
+
+    Ogre::Vector4 PlanetTerraComponent::sampleLayerWeights(const Ogre::Vector3& dirLocal) const
+    {
+        const std::shared_ptr<const LayerSnapshot> snapshot = this->getLayerSnapshot();
+        if (nullptr == snapshot || snapshot->size <= 0 || dirLocal.squaredLength() < 1e-12f)
+        {
+            return Ogre::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+        }
+
+        // Same mapping as the PlanetTerra UV sphere: dir = (sin(phi) cos(theta), cos(phi), sin(phi) sin(theta)), u = theta / 2pi, v = phi / pi
+        const Ogre::Vector3 dir = dirLocal.normalisedCopy();
+        Ogre::Real theta = std::atan2(dir.z, dir.x);
+        if (theta < 0.0f)
+        {
+            theta += Ogre::Math::TWO_PI;
+        }
+        const Ogre::Real phi = std::acos(Ogre::Math::Clamp(dir.y, -1.0f, 1.0f));
+
+        // Bilinear between the texel centres: wraps around in u, clamps at the poles in v
+        const int size = snapshot->size;
+        const Ogre::Real fx = theta / Ogre::Math::TWO_PI * static_cast<Ogre::Real>(size) - 0.5f;
+        const Ogre::Real fy = Ogre::Math::Clamp(phi / Ogre::Math::PI * static_cast<Ogre::Real>(size) - 0.5f, 0.0f, static_cast<Ogre::Real>(size - 1));
+        const int x0 = static_cast<int>(std::floor(fx));
+        const int y0 = static_cast<int>(std::floor(fy));
+        const Ogre::Real tx = fx - static_cast<Ogre::Real>(x0);
+        const Ogre::Real ty = fy - static_cast<Ogre::Real>(y0);
+        const int xa = ((x0 % size) + size) % size;
+        const int xb = (xa + 1) % size;
+        const int ya = std::min(std::max(y0, 0), size - 1);
+        const int yb = std::min(ya + 1, size - 1);
+
+        const std::vector<uint8_t>& data = snapshot->data;
+        auto texel = [&data, size](int x, int y) -> Ogre::Vector4
+        {
+            const size_t index = (static_cast<size_t>(y) * static_cast<size_t>(size) + static_cast<size_t>(x)) * 4u;
+            return Ogre::Vector4(data[index + 0u], data[index + 1u], data[index + 2u], data[index + 3u]);
+        };
+
+        const Ogre::Vector4 top = texel(xa, ya) * (1.0f - tx) + texel(xb, ya) * tx;
+        const Ogre::Vector4 bottom = texel(xa, yb) * (1.0f - tx) + texel(xb, yb) * tx;
+        return (top * (1.0f - ty) + bottom * ty) / 255.0f;
+    }
+
+    Ogre::Real PlanetTerraComponent::getSeaRadius(void) const
+    {
+        if (nullptr == this->gameObjectPtr)
+        {
+            return 0.0f;
+        }
+
+        // Reads the PlanetOceanComponent on the same game object by its attributes (no plugin link), like the shore map
+        for (auto& component : *this->gameObjectPtr->getComponents())
+        {
+            GameObjectCompPtr componentPtr = std::get<COMPONENT>(component);
+            if (nullptr == componentPtr || "PlanetOceanComponent" != componentPtr->getClassName())
+            {
+                continue;
+            }
+
+            Variant* activatedAttribute = componentPtr->getAttribute("Activated");
+            Variant* radiusAttribute = componentPtr->getAttribute("Radius");
+            if (nullptr == radiusAttribute || (nullptr != activatedAttribute && false == activatedAttribute->getBool()))
+            {
+                continue;
+            }
+            return std::max(0.0f, radiusAttribute->getReal());
+        }
+        return 0.0f;
+    }
+
+    bool PlanetTerraComponent::sampleSurfaceInfo(const Ogre::Vector3& dirLocal, SurfaceInfo& outInfo, bool cityGround) const
+    {
+        if (dirLocal.squaredLength() < 1e-12f)
+        {
+            return false;
+        }
+        const Ogre::Vector3 dir = dirLocal.normalisedCopy();
+
+        Ogre::Vector3 localPos = Ogre::Vector3::ZERO;
+        Ogre::Vector3 localNormal = dir;
+        bool found = false;
+        if (false == cityGround && true == this->isLodActive())
+        {
+            // Planet LOD running: exactly the visible chunk surface
+            found = this->sampleSurfaceLocal(dir, localPos, localNormal);
+        }
+        if (false == found && nullptr != this->planet)
+        {
+            // The exact rendered triangles first (the bilinear sample can lie up to metres below a triangle on uneven ground)
+            found = this->sampleMeshSurfaceLocal(dir, localPos, localNormal);
+            if (false == found)
+            {
+                found = this->planet->sampleHeightAndNormalAtDirection(dir, localPos, localNormal);
+            }
+        }
+        if (false == found)
+        {
+            return false;
+        }
+
+        if (localNormal.squaredLength() < 1e-12f)
+        {
+            localNormal = dir;
+        }
+        localNormal.normalise();
+
+        const Ogre::Real baseRadius = nullptr != this->planet ? this->planet->getRadius() : this->radius->getReal();
+        const Ogre::Real seaRadius = this->getSeaRadius();
+
+        outInfo.localPos = localPos;
+        outInfo.localNormal = localNormal;
+        outInfo.height = localPos.length() - baseRadius;
+        outInfo.slopeDegrees = Ogre::Radian(std::acos(Ogre::Math::Clamp(localNormal.dotProduct(dir), -1.0f, 1.0f))).valueDegrees();
+        outInfo.layerWeights = this->sampleLayerWeights(dir);
+        outInfo.underWater = seaRadius > 0.0f && localPos.length() < seaRadius;
+        outInfo.cityOccupied = this->isCityOccupied(dir);
+        return true;
+    }
+
+    bool PlanetTerraComponent::sampleMeshSurfaceLocal(const Ogre::Vector3& dirLocal, Ogre::Vector3& outLocalPos, Ogre::Vector3& outLocalNormal) const
+    {
+        if (nullptr == this->planet || dirLocal.squaredLength() < 1e-12f)
+        {
+            return false;
+        }
+        const Ogre::Vector3 dir = dirLocal.normalisedCopy();
+        Ogre::Real t = 0.0f;
+        Ogre::Vector3 normal = dir;
+        if (false == meshGridRay(this->planet->getVertices(), this->planet->getSegmentsH(), this->planet->getSegmentsV(), dir, t, &normal))
+        {
+            return false;
+        }
+        outLocalPos = dir * t;
+        outLocalNormal = normal;
+        return true;
+    }
+
+    bool PlanetTerraComponent::meshGridRay(const std::vector<Ogre::Vector3>& vertices, int segH, int segV, const Ogre::Vector3& dir, Ogre::Real& outT, Ogre::Vector3* outNormal)
+    {
+        if (segH <= 0 || segV <= 0 || vertices.size() < static_cast<size_t>((segH + 1) * (segV + 1)))
+        {
+            return false;
+        }
+
+        // Quad of the lat/lon grid (same mapping as PlanetTerra::generateBaseSphere: row v from the north pole, column h around Y)
+        const Ogre::Real phi = std::acos(Ogre::Math::Clamp(dir.y, -1.0f, 1.0f));
+        Ogre::Real theta = std::atan2(dir.z, dir.x);
+        if (theta < 0.0f)
+        {
+            theta += Ogre::Math::TWO_PI;
+        }
+        const int v0 = std::max(0, std::min(static_cast<int>(std::floor(phi / Ogre::Math::PI * static_cast<Ogre::Real>(segV))), segV - 1));
+        const int h0 = std::max(0, std::min(static_cast<int>(std::floor(theta / Ogre::Math::TWO_PI * static_cast<Ogre::Real>(segH))), segH - 1));
+
+        // Moeller-Trumbore, ray from the planet centre along dir. Returns t > 0 of the hit, or -1.
+        auto rayTriangle = [&dir](const Ogre::Vector3& a, const Ogre::Vector3& b, const Ogre::Vector3& c) -> Ogre::Real
+        {
+            const Ogre::Vector3 e1 = b - a;
+            const Ogre::Vector3 e2 = c - a;
+            const Ogre::Vector3 p = dir.crossProduct(e2);
+            const Ogre::Real det = e1.dotProduct(p);
+            if (std::abs(det) < 1e-12f)
+            {
+                return -1.0f;
+            }
+            const Ogre::Real invDet = 1.0f / det;
+            const Ogre::Vector3 s = -a;
+            const Ogre::Real u = s.dotProduct(p) * invDet;
+            if (u < -1e-5f || u > 1.0f + 1e-5f)
+            {
+                return -1.0f;
+            }
+            const Ogre::Vector3 q = s.crossProduct(e1);
+            const Ogre::Real v = dir.dotProduct(q) * invDet;
+            if (v < -1e-5f || u + v > 1.0f + 1e-5f)
+            {
+                return -1.0f;
+            }
+            const Ogre::Real t = e2.dotProduct(q) * invDet;
+            return t > 0.0f ? t : -1.0f;
+        };
+
+        // The quad itself first, then its neighbours: edges along a latitude are not great circles, a ray close to one may hit the next row
+        static const int OFFSETS[9][2] = {{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {-1, 1}, {1, -1}, {1, 1}};
+        for (int k = 0; k < 9; ++k)
+        {
+            const int v = v0 + OFFSETS[k][0];
+            if (v < 0 || v >= segV)
+            {
+                continue;
+            }
+            const int h = ((h0 + OFFSETS[k][1]) % segH + segH) % segH;
+
+            const size_t tl = static_cast<size_t>(v * (segH + 1) + h);
+            const size_t tr = tl + 1u;
+            const size_t bl = static_cast<size_t>((v + 1) * (segH + 1) + h);
+            const size_t br = bl + 1u;
+
+            // The two triangles exactly like PlanetTerra::generateBaseSphere: (tl, tr, bl) and (tr, br, bl)
+            const size_t triangles[2][3] = {{tl, tr, bl}, {tr, br, bl}};
+            for (int tri = 0; tri < 2; ++tri)
+            {
+                const Ogre::Vector3& a = vertices[triangles[tri][0]];
+                const Ogre::Vector3& b = vertices[triangles[tri][1]];
+                const Ogre::Vector3& c = vertices[triangles[tri][2]];
+                const Ogre::Real t = rayTriangle(a, b, c);
+                if (t > 0.0f)
+                {
+                    Ogre::Vector3 normal = (b - a).crossProduct(c - a);
+                    if (normal.squaredLength() < 1e-12f)
+                    {
+                        // Degenerate triangle at a pole
+                        continue;
+                    }
+                    if (nullptr != outNormal)
+                    {
+                        normal.normalise();
+                        if (normal.dotProduct(dir) < 0.0f)
+                        {
+                            normal = -normal;
+                        }
+                        *outNormal = normal;
+                    }
+                    outT = t;
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    bool PlanetTerraComponent::isUnderWater(const Ogre::Vector3& dirLocal) const
+    {
+        const Ogre::Real seaRadius = this->getSeaRadius();
+        if (seaRadius <= 0.0f)
+        {
+            return false;
+        }
+        SurfaceInfo info;
+        return true == this->sampleSurfaceInfo(dirLocal, info) && true == info.underWater;
+    }
+
+    Ogre::Real PlanetTerraComponent::sampleSlopeDegrees(const Ogre::Vector3& dirLocal) const
+    {
+        SurfaceInfo info;
+        if (false == this->sampleSurfaceInfo(dirLocal, info))
+        {
+            return 0.0f;
+        }
+        return info.slopeDegrees;
+    }
+
+    uint64_t PlanetTerraComponent::occupancyCellKey(int x, int y, int z)
+    {
+        // 21 bits per axis, offset so negative cells stay positive
+        const uint64_t ux = static_cast<uint64_t>(static_cast<int64_t>(x) + 0x100000) & 0x1FFFFFull;
+        const uint64_t uy = static_cast<uint64_t>(static_cast<int64_t>(y) + 0x100000) & 0x1FFFFFull;
+        const uint64_t uz = static_cast<uint64_t>(static_cast<int64_t>(z) + 0x100000) & 0x1FFFFFull;
+        return ux | (uy << 21) | (uz << 42);
+    }
+
+    void PlanetTerraComponent::publishCityOccupancy(std::unordered_map<unsigned long, std::vector<OccupiedArea>>&& areasByOwner)
+    {
+        std::shared_ptr<CityOccupancyGrid> grid = std::make_shared<CityOccupancyGrid>();
+        grid->radius = std::max(1.0f, nullptr != this->planet ? this->planet->getRadius() : this->radius->getReal());
+        grid->cellSize = 32.0f;
+        grid->areasByOwner = std::move(areasByOwner);
+
+        // FNV-1a over the flatten areas: the terrain is only rebuilt when they really changed
+        uint64_t flattenHash = 1469598103934665603ull;
+        auto hashReal = [&flattenHash](Ogre::Real value)
+        {
+            uint32_t bits = 0u;
+            std::memcpy(&bits, &value, sizeof(bits));
+            for (int i = 0; i < 4; ++i)
+            {
+                flattenHash ^= static_cast<uint64_t>((bits >> (i * 8)) & 0xFFu);
+                flattenHash *= 1099511628211ull;
+            }
+        };
+
+        for (const auto& ownerEntry : grid->areasByOwner)
+        {
+            for (const OccupiedArea& source : ownerEntry.second)
+            {
+                OccupiedArea area = source;
+                if (area.centreDir.squaredLength() < 1e-12f || area.halfU <= 0.0f || area.halfV <= 0.0f)
+                {
+                    continue;
+                }
+                area.centreDir.normalise();
+                // axisU must lie in the tangent plane at the centre
+                area.axisU = area.axisU - area.centreDir * area.axisU.dotProduct(area.centreDir);
+                if (area.axisU.squaredLength() < 1e-12f)
+                {
+                    area.axisU = area.centreDir.perpendicular();
+                }
+                area.axisU.normalise();
+                area.flattenFalloff = std::max(0.0f, area.flattenFalloff);
+
+                if (true == area.flatten)
+                {
+                    grid->hasFlatten = true;
+                    hashReal(area.centreDir.x);
+                    hashReal(area.centreDir.y);
+                    hashReal(area.centreDir.z);
+                    hashReal(area.axisU.x);
+                    hashReal(area.axisU.y);
+                    hashReal(area.axisU.z);
+                    hashReal(area.halfU);
+                    hashReal(area.halfV);
+                    hashReal(area.flattenFalloff);
+                }
+
+                const uint32_t areaIndex = static_cast<uint32_t>(grid->areas.size());
+                grid->areas.push_back(area);
+
+                // Every cell the bounding cube of the rectangle touches (the surface points are tested on the base sphere), flatten falloff included
+                const Ogre::Vector3 centre = area.centreDir * grid->radius;
+                const Ogre::Real falloffReach = true == area.flatten ? area.flattenFalloff : 0.0f;
+                const Ogre::Real reach = std::sqrt((area.halfU + falloffReach) * (area.halfU + falloffReach) + (area.halfV + falloffReach) * (area.halfV + falloffReach)) + 1.0f;
+                const int minX = static_cast<int>(std::floor((centre.x - reach) / grid->cellSize));
+                const int minY = static_cast<int>(std::floor((centre.y - reach) / grid->cellSize));
+                const int minZ = static_cast<int>(std::floor((centre.z - reach) / grid->cellSize));
+                const int maxX = static_cast<int>(std::floor((centre.x + reach) / grid->cellSize));
+                const int maxY = static_cast<int>(std::floor((centre.y + reach) / grid->cellSize));
+                const int maxZ = static_cast<int>(std::floor((centre.z + reach) / grid->cellSize));
+                for (int x = minX; x <= maxX; ++x)
+                {
+                    for (int y = minY; y <= maxY; ++y)
+                    {
+                        for (int z = minZ; z <= maxZ; ++z)
+                        {
+                            grid->cells[occupancyCellKey(x, y, z)].push_back(areaIndex);
+                        }
+                    }
+                }
+            }
+        }
+
+        if (false == grid->hasFlatten)
+        {
+            flattenHash = 0u;
+        }
+
+        std::atomic_store(&this->cityOccupancy, std::shared_ptr<const CityOccupancyGrid>(grid));
+        this->cityOccupancyVersion.fetch_add(1u);
+
+        // Levelled terrain changed: lodUpdate rebuilds all chunks and collision tiles
+        if (flattenHash != this->cityFlattenHash)
+        {
+            this->cityFlattenHash = flattenHash;
+            this->cityFlattenChanged.store(true);
+        }
+    }
+
+    void PlanetTerraComponent::setCityOccupiedAreas(unsigned long ownerId, const std::vector<OccupiedArea>& areas)
+    {
+        std::unordered_map<unsigned long, std::vector<OccupiedArea>> areasByOwner;
+        const std::shared_ptr<const CityOccupancyGrid> current = std::atomic_load(&this->cityOccupancy);
+        if (nullptr != current)
+        {
+            areasByOwner = current->areasByOwner;
+        }
+        if (true == areas.empty())
+        {
+            areasByOwner.erase(ownerId);
+        }
+        else
+        {
+            areasByOwner[ownerId] = areas;
+        }
+        this->publishCityOccupancy(std::move(areasByOwner));
+    }
+
+    void PlanetTerraComponent::clearCityOccupiedAreas(unsigned long ownerId)
+    {
+        const std::shared_ptr<const CityOccupancyGrid> current = std::atomic_load(&this->cityOccupancy);
+        if (nullptr == current || current->areasByOwner.find(ownerId) == current->areasByOwner.end())
+        {
+            return;
+        }
+        std::unordered_map<unsigned long, std::vector<OccupiedArea>> areasByOwner = current->areasByOwner;
+        areasByOwner.erase(ownerId);
+        this->publishCityOccupancy(std::move(areasByOwner));
+    }
+
+    bool PlanetTerraComponent::isCityOccupied(const Ogre::Vector3& dirLocal) const
+    {
+        const std::shared_ptr<const CityOccupancyGrid> grid = std::atomic_load(&this->cityOccupancy);
+        if (nullptr == grid || true == grid->areas.empty() || dirLocal.squaredLength() < 1e-12f)
+        {
+            return false;
+        }
+
+        const Ogre::Vector3 dir = dirLocal.normalisedCopy();
+        const Ogre::Vector3 point = dir * grid->radius;
+        const int x = static_cast<int>(std::floor(point.x / grid->cellSize));
+        const int y = static_cast<int>(std::floor(point.y / grid->cellSize));
+        const int z = static_cast<int>(std::floor(point.z / grid->cellSize));
+        const auto found = grid->cells.find(occupancyCellKey(x, y, z));
+        if (found == grid->cells.end())
+        {
+            return false;
+        }
+
+        for (const uint32_t areaIndex : found->second)
+        {
+            const OccupiedArea& area = grid->areas[areaIndex];
+            if (dir.dotProduct(area.centreDir) <= 0.0f)
+            {
+                continue;
+            }
+            const Ogre::Vector3 offset = point - area.centreDir * grid->radius;
+            if (std::abs(offset.dotProduct(area.axisU)) > area.halfU)
+            {
+                continue;
+            }
+            const Ogre::Vector3 axisV = area.centreDir.crossProduct(area.axisU);
+            if (std::abs(offset.dotProduct(axisV)) <= area.halfV)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    unsigned int PlanetTerraComponent::getCityOccupancyVersion(void) const
+    {
+        return this->cityOccupancyVersion.load();
     }
 
     void PlanetTerraComponent::lodStart(void)
@@ -3039,10 +3600,13 @@ namespace NOWA
         std::vector<CraterInstance> craters;
         this->lodCraterGather(borderDirs.data(), borderDirs.size(), chunkCraterMinRadius, craters);
 
+        // City flatten areas, loaded once per chunk
+        const std::shared_ptr<const CityOccupancyGrid> flattenGrid = std::atomic_load(&this->cityOccupancy);
+
         for (size_t g = 0u; g < gridCount; ++g)
         {
             const Ogre::Vector3& dir = dirs[g];
-            const Ogre::Real h = this->lodCoarseHeight(dir) + this->lodDetailHeight(dir) + this->lodCraterHeightFromList(dir, craters);
+            const Ogre::Real h = this->lodApplyCityFlatten(flattenGrid.get(), dir, this->lodCoarseHeight(dir) + this->lodDetailHeight(dir) + this->lodCraterHeightFromList(dir, craters));
             heights[g] = h;
             positions[g] = dir * (radius + h);
         }
@@ -3634,6 +4198,12 @@ namespace NOWA
         if (false == this->lodRunning || nullptr == this->planet || true == this->lodCoarseHeights.empty())
         {
             return;
+        }
+
+        // City flatten areas changed: every chunk is rebuilt in place (old meshes stay until the new ones are ready), collision tiles follow
+        if (true == this->cityFlattenChanged.exchange(false))
+        {
+            this->lodInvalidateAll();
         }
 
         Ogre::Camera* camera = nullptr;
@@ -4558,11 +5128,13 @@ namespace NOWA
         std::vector<CraterInstance> craters;
         this->lodCraterGather(borderDirs.data(), borderDirs.size(), lodCraterMinRadius(quadMetres), craters);
 
+        const std::shared_ptr<const CityOccupancyGrid> flattenGrid = std::atomic_load(&this->cityOccupancy);
+
         std::vector<float> vertices;
         vertices.reserve(static_cast<size_t>(LOD_VERTS) * LOD_VERTS * 3u);
         for (const Ogre::Vector3& dir : dirs)
         {
-            const Ogre::Vector3 position = dir * (radius + this->lodCoarseHeight(dir) + this->lodDetailHeight(dir) + this->lodCraterHeightFromList(dir, craters));
+            const Ogre::Vector3 position = dir * (radius + this->lodApplyCityFlatten(flattenGrid.get(), dir, this->lodCoarseHeight(dir) + this->lodDetailHeight(dir) + this->lodCraterHeightFromList(dir, craters)));
             vertices.push_back(position.x);
             vertices.push_back(position.y);
             vertices.push_back(position.z);
@@ -4785,6 +5357,24 @@ namespace NOWA
             }
         }
         this->lodDestroyBodies(remove);
+
+        // Heights changed (city flatten areas): the remaining tiles are replaced in place, the new body exists before the old one goes
+        if (this->lodCollisionHeightVersion != this->lodHeightVersion)
+        {
+            std::vector<OgreNewt::Body*> stale;
+            stale.reserve(this->lodCollisionTiles.size());
+            for (auto& entry : this->lodCollisionTiles)
+            {
+                OgreNewt::Body* body = this->lodCreateTileBody(entry.first);
+                if (nullptr != body)
+                {
+                    stale.push_back(entry.second);
+                    entry.second = body;
+                }
+            }
+            this->lodDestroyBodies(stale);
+            this->lodCollisionHeightVersion = this->lodHeightVersion;
+        }
 
         // 3) Missing tiles, nearest to the camera first. The first time (right after landing) the 9 nearest
         //    are built at once, so the ground under the player is exact before the artifact hull leaves; later 1 per frame.
