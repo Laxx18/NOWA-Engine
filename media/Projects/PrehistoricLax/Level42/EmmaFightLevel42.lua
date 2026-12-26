@@ -66,6 +66,8 @@ local function resetState()
     s.speechBubble = nil;
     s.gate = nil;
     s.gatePhysics = nil;
+    s.gateStartPosition = nil;
+    s.gateOpen = nil;
     s.hurtSound = nil;
     s.splashSound = nil;
     s.fade = nil;
@@ -223,9 +225,25 @@ local function setItemsLocked(lock)
     end
 end
 
+-- Open = the gate body is moved GATE_OPEN_DROP m down out of the level, closed = back to its place from the editor. setCollidable(false)
+-- alone did not free the way: the player still stood in front of the invisible gate (his wall and ground rays hit the body anyway).
+-- Moved only when the state changes, so not per frame. Only y changes, the x of the gate stays (updateGateLine).
+local GATE_OPEN_DROP = 200.0;
+
 local function setGateClosed(closed)
-    if (nil ~= s.gatePhysics) then
-        s.gatePhysics:setCollidable(closed);
+    if (nil == s.gatePhysics or nil == s.gateStartPosition) then
+        do return end;
+    end
+    local open = not closed;
+    if (s.gateOpen == open) then
+        do return end;
+    end
+    s.gateOpen = open;
+    s.gatePhysics:setCollidable(closed);
+    if (true == closed) then
+        s.gatePhysics:setPosition(s.gateStartPosition);
+    else
+        s.gatePhysics:setPosition(s.gateStartPosition + Vector3(0, -GATE_OPEN_DROP, 0));
     end
 end
 
@@ -907,6 +925,9 @@ EmmaFightLevel42["connect"] = function(gameObject)
     s.gate = controller:getGameObjectFromName(EMMA_FIGHT.gateName);
     if (nil ~= s.gate) then
         s.gatePhysics = s.gate:getPhysicsArtifactComponent();
+        if (nil ~= s.gatePhysics) then
+            s.gateStartPosition = s.gatePhysics:getPosition();
+        end
     else
         log42("The gate '" .. EMMA_FIGHT.gateName .. "' is missing.");
     end
@@ -973,6 +994,9 @@ EmmaFightLevel42["disconnect"] = function()
     -- Back as in the editor.
     if (nil ~= s.gatePhysics) then
         s.gatePhysics:setCollidable(true);
+        if (nil ~= s.gateStartPosition and true == s.gateOpen) then
+            s.gatePhysics:setPosition(s.gateStartPosition);
+        end
     end
     if (nil ~= s.speechBubble) then
         s.speechBubble:setActivated(false);

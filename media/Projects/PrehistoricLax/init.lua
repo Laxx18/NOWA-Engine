@@ -1428,7 +1428,7 @@ TREX_CHASE =
 -- The first time the player comes triggerDistance m near the save point (below triggerMaxY), so after he went through the wooden wall:
 --   1. The player is locked and thinks laxThought (after laxThoughtDelay seconds).
 --   2. The sphere builds up from the bottom to the top in buildTime seconds, then the real save point takes its place.
---   3. The elder turns to Lax and says elderLines, one after the other.
+--   3. talkDelay seconds after the save point is complete the elder turns to Lax and says elderLines, one after the other.
 --   4. The player is free again and can save, the elder flies up and away (flyOutTime).
 -- Only once (world flag 'flag', part of the save game): afterwards the save point stands there complete and the elder is gone.
 ELDER_SAVEPOINT =
@@ -1441,6 +1441,7 @@ ELDER_SAVEPOINT =
     elderOffsetZ = 0.3,
     triggerMaxY = 32.0,
     buildTime = 30.0,
+    talkDelay = 1.0,
     buildClips = { "fixing", "cast-01", "spell-01" },
     laxThoughtDelay = 1.5,
     laxThought = "Interesting... how does the elder know how to build something like that?",

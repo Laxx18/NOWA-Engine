@@ -49,7 +49,7 @@ local construction = nil;
 local constructSound = nil;
 local savepoint = nil;
 
--- start (first update), waiting, building, elderTalk, flyOut, gone
+-- start (first update), waiting, building, finished (talkDelay), elderTalk, flyOut, gone
 local phase = "start";
 local phaseTimer = 0;
 local waitTime = 0;
@@ -415,6 +415,16 @@ ElderSavepointLevel42["update"] = function(dt)
             -- From now on the save point stands there, also if the level is left in the middle of the talk.
             setWorldFlag(ELDER_SAVEPOINT.flag);
             showFinishedSavepoint();
+            playAnimation(ANIM_IDLE, true);
+            setPhase("finished");
+        end
+        do return end;
+    end
+
+    -- The save point is complete: a moment of rest, then he notices Lax.
+    if ("finished" == phase) then
+        face(buildDirection, dt);
+        if (phaseTimer >= (ELDER_SAVEPOINT.talkDelay or 1.0)) then
             lineIndex = 1;
             playAnimation(ANIM_TALK[1], true);
             elderSays(ELDER_SAVEPOINT.elderLines[lineIndex]);
