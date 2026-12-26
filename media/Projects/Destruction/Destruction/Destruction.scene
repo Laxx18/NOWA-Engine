@@ -1,784 +1,343 @@
-<?xml version="1.0" encoding="UTF-8" ?>
-<scene formatVersion="1.0.0" generator="Ogitor SceneBuilder 0.5.4">
-        <environment>
-        <scenemanager name="SceneManager1" id="996795520" type="OctreeSceneManager" />
-        <colorAmbient r="0.5" g="0.5" b="0.5" a="1" />
-        <skyBox active="true" distance="200" material="3D-Diggers/SkyBox" />
-        <fog mode="none" start="0" end="999" density="0">
-            <color r="0.5" g="0.5" b="0.5" a="1" />
-        </fog>
-        <viewport name="Viewport1" id="2000000002" index="1">
-            <color r="0" g="0" b="0" a="1" />
-        </viewport>
-        <camera name="intViewCamera1" viewMode="0" polyMode="3" fov="1">
-            <clipping near="1" far="1000" />
-            <position x="14.8083" y="7.81255" z="19.7502" />
-            <rotation qw="0.979775" qx="-0.199337" qy="0.0171005" qz="0.00347927" />
-        </camera>
-    </environment>
-    <light name="SunLight" id="611499392" type="directional" castShadows="true">
-        <position x="-7" y="10.7745" z="20.1504" />
-        <directionVector x="0" y="-0.754709" z="-0.656059" />
-        <colorDiffuse r="1" g="1" b="1" a="1" />
-        <colorSpecular r="0" g="0" b="0" a="1" />
-    </light>
-    <camera name="Camera_0" id="999694848" fov="1" projectionType="perspective">
-        <position x="-5" y="9" z="29" />
-        <rotation qw="1" qx="0" qy="0" qz="0" />
-        <clipping near="0.1" far="9000" />
-    </camera>
-    <nodes>
-        <!--<node name="Entity_8" id="484939136">
-            <position x="13" y="0" z="-5" />
-            <rotation qw="1" qx="0" qy="0" qz="0" />
-            <scale x="1" y="1" z="1" />
-            <item name="Entity_8" meshFile="tower.mesh" castShadows="true">
-                <subitem index="0" materialName="Material/SOLID/TEX/tower1_Cube.tga" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentPhysicsActiveDestructable" data="PhysicsActiveDestructableComponent" />
-                    <property type="6" name="Mass" data="200" />
-                    <property type="6" name="LinearDamping" data="0.16" />
-                    <property type="9" name="AngularDamping" data="0.16 0.16 0.16" />
-                    <property type="9" name="Gravity" data="0 -19.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="7" name="MeshSplitConfigFile" data="tower.xml" />
-                    <property type="6" name="MeshBreakForce" data="85" />
-                    <property type="6" name="MeshBreakTorque" data="85" />
-                    <property type="6" name="MeshDensity" data="60" />
-                    <property type="12" name="MeshMotionless" data="false" />
-                </userData>
-            </item>
-        </node>
-        <node name="Entity_0" id="266212976">
-            <position x="-27.986" y="5.42251" z="-3.3397" />
-            <rotation qw="1" qx="4.17233e-007" qy="0" qz="0" />
-            <scale x="1" y="1" z="1" />
-            <item name="Entity_0" meshFile="stone_felsite6.mesh" castShadows="true">
-                <subitem index="0" materialName="/dural/environment/stone_felsite/texture" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentPhysicsActiveDestructable" data="PhysicsActiveDestructableComponent" />
-                    <property type="6" name="Mass" data="1000" />
-                    <property type="6" name="LinearDamping" data="0.16" />
-                    <property type="9" name="AngularDamping" data="0.16 0.16 0.16" />
-                    <property type="9" name="Gravity" data="0 -19.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="7" name="MeshSplitConfigFile" data="stone_felsite6.xml" />
-                    <property type="6" name="MeshBreakForce" data="250" />
-                    <property type="6" name="MeshBreakTorque" data="225" />
-                    <property type="6" name="MeshDensity" data="180" />
-                    <property type="12" name="MeshMotionless" data="false" />
-                </userData>
-            </item>
-        </node>
-        <node name="Gear_0" id="905117952">
-            <position x="-4.81273" y="-0.00581455" z="0.49451" />
-            <rotation qw="1" qx="0" qy="0" qz="0" />
-            <scale x="1" y="1" z="1" />
-            <item name="Gear_0" meshFile="Gear.mesh" castShadows="true">
-                <subitem index="0" materialName="Gear" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Gear" />
-                    <property type="7" name="ComponentActiveCompound" data="PhysicsActiveCompoundComponent" />
-                    <property type="6" name="Mass" data="50" />
-                    <property type="9" name="MassOrigin" data="0 0 0" />
-                    <property type="6" name="LinearDamping" data="0.16" />
-                    <property type="9" name="AngularDamping" data="0.16 0.16 0.16" />
-                    <property type="9" name="Gravity" data="0 -19.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="9" name="ConstraintAxis" data="0 0 0" />
-                    <property type="7" name="CollisionType1" data="Cylinder" />
-                    <property type="9" name="CollisionPosition1" data="0 0 0" />
-                    <property type="10" name="CollisionOrientation1" data="0 0 0 0" />
-                    <property type="9" name="CollisionSize1" data="1.6 0.4 0" />
-                    <property type="7" name="CollisionType2" data="Box" />
-                    <property type="9" name="CollisionPosition2" data="0 0 1" />
-                    <property type="10" name="CollisionOrientation2" data="0 0 0 0" />
-                    <property type="9" name="CollisionSize2" data="0.6 0.4 0.3" />
-                    <property type="7" name="CollisionType3" data="Box" />
-                    <property type="9" name="CollisionPosition3" data="-0.86603 0 0.5" />
-                    <property type="10" name="CollisionOrientation3" data="60 0 1 0" />
-                    <property type="9" name="CollisionSize3" data="0.6 0.4 0.3" />
-                    <property type="7" name="CollisionType4" data="Box" />
-                    <property type="9" name="CollisionPosition4" data="-0.86603 0 -0.5" />
-                    <property type="10" name="CollisionOrientation4" data="120 0 1 0" />
-                    <property type="9" name="CollisionSize4" data="0.6 0.4 0.3" />
-                    <property type="7" name="CollisionType5" data="Box" />
-                    <property type="9" name="CollisionPosition5" data="0 0 -0.8" />
-                    <property type="10" name="CollisionOrientation5" data="180 0 1 0" />
-                    <property type="9" name="CollisionSize5" data="0.6 0.4 0.3" />
-                    <property type="7" name="CollisionType6" data="Box" />
-                    <property type="9" name="CollisionPosition6" data="0.86603 0 -0.5" />
-                    <property type="10" name="CollisionOrientation6" data="240 0 1 0" />
-                    <property type="9" name="CollisionSize6" data="0.6 0.4 0.3" />
-                    <property type="7" name="CollisionType7" data="Box" />
-                    <property type="9" name="CollisionPosition7" data="0.86603 0 0.5" />
-                    <property type="10" name="CollisionOrientation7" data="300 0 1 0" />
-                    <property type="9" name="CollisionSize7" data="0.6 0.4 0.3" />
-                </userData>
-            </item>
-        </node>
-        <node name="Entity_2" id="375865952">
-            <position x="14" y="4" z="12" />
-            <rotation qw="1" qx="0" qy="0" qz="0" />
-            <scale x="1" y="1" z="1" />
-            <item name="Entity_2" meshFile="Case1.mesh" castShadows="true">
-                <subitem index="0" materialName="/dural/environment/ground_pebels/texture" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentPhysicsActive" data="PhysicsActiveComponent" />
-                    <property type="6" name="Mass" data="20" />
-                    <property type="9" name="MassOrigin" data="0 0 0" />
-                    <property type="6" name="LinearDamping" data="0.16" />
-                    <property type="9" name="AngularDamping" data="0.16 0.16 0.16" />
-                    <property type="9" name="Gravity" data="0 -19.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="6" name="Speed" data="5" />
-                    <property type="6" name="MaxSpeed" data="7" />
-                    <property type="7" name="CollisionType" data="ConvexHull" />
-                    <property type="9" name="ConstraintAxis" data="0 0 0" />
-                    <property type="7" name="JointType" data="Spring" />
-                    <property type="7" name="JointPredecessorName" data="Spring1" />
-                    <property type="7" name="JointGroupName" data="SpringGroup" />
-                    <property type="6" name="JointSpringForce" data="20" />
-                    <property type="12" name="JointSpringShowLine" data="true" />
-                </userData>
-            </item>
-        </node>
-        <node name="Entity_1" id="840144064">
-            <position x="-25" y="0" z="-4" />
-            <rotation qw="0.707107" qx="0" qy="0.707107" qz="0" />
-            <scale x="3" y="3" z="3" />
-            <item name="Entity_1" meshFile="Catapult.mesh" castShadows="true">
-                <subitem index="0" materialName="Catapult" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentPhysicsActive" data="PhysicsActiveComponent" />
-                    <property type="6" name="Mass" data="10000" />
-                    <property type="9" name="MassOrigin" data="0 0 0" />
-                    <property type="6" name="LinearDamping" data="0.16" />
-                    <property type="9" name="AngularDamping" data="0.16 0.16 0.16" />
-                    <property type="9" name="Gravity" data="0 -19.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="6" name="Speed" data="5" />
-                    <property type="6" name="MaxSpeed" data="7" />
-                    <property type="7" name="CollisionType" data="ConvexHull" />
-                    <property type="9" name="ConstraintAxis" data="0 0 0" />
-                    <property type="7" name="JointType" data="None" />
-                    <property type="7" name="JointPredecessorName" data="" />
-                    <property type="7" name="JointGroupName" data="Catapult" />
-                </userData>
-            </item>
-        </node>
-        <node name="Entity_3" id="677205760">
-            <position x="24" y="5" z="10" />
-            <rotation qw="0.707107" qx="0" qy="0" qz="0.707107" />
-            <scale x="1" y="1" z="1" />
-            <item name="Entity_3" meshFile="Brick1_big.mesh" castShadows="true">
-                <subitem index="0" materialName="Brick1_big1" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentPhysicsActiveDestructable" data="PhysicsActiveDestructableComponent" />
-                    <property type="6" name="Mass" data="300" />
-                    <property type="6" name="LinearDamping" data="0.16" />
-                    <property type="9" name="AngularDamping" data="0.16 0.16 0.16" />
-                    <property type="9" name="Gravity" data="0 -19.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="7" name="MeshSplitConfigFile" data="Brick1_big.xml" />
-                    <property type="6" name="MeshBreakForce" data="65" />
-                    <property type="6" name="MeshBreakTorque" data="65" />
-                    <property type="6" name="MeshDensity" data="40" />
-                    <property type="12" name="MeshMotionless" data="false" />
-                </userData>
-            </item>
-        </node>
-        <node name="CatapultArm" id="743736064">
-            <position x="-23.0199" y="1.89502" z="-4.00176" />
-            <rotation qw="0.707107" qx="0" qy="0.707107" qz="0" />
-            <scale x="7" y="3" z="3" />
-            <item name="CatapultArm" meshFile="CatapultArm.mesh" castShadows="true">
-                <subitem index="0" materialName="CatapultArmWood" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentPhysicsActive" data="PhysicsActiveComponent" />
-                    <property type="6" name="Mass" data="1000" />
-                    <property type="9" name="MassOrigin" data="0 0 0" />
-                    <property type="6" name="LinearDamping" data="0.16" />
-                    <property type="9" name="AngularDamping" data="0.16 0.16 0.16" />
-                    <property type="9" name="Gravity" data="0 -19.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="6" name="Speed" data="5" />
-                    <property type="6" name="MaxSpeed" data="7" />
-                    <property type="7" name="CollisionType" data="ConvexHull" />
-                    <property type="9" name="ConstraintAxis" data="0 0 0" />
-                    <property type="7" name="JointType" data="Hinge" />
-                    <property type="7" name="JointPredecessorName" data="CatapultMain" />
-                    <property type="7" name="JointGroupName" data="Catapult" />
-                    <property type="9" name="JointAnchorPosition" data="0 0 0" />
-                    <property type="9" name="JointOffsetPosition" data="0 0 0" />
-                    <property type="9" name="JointPin" data="0 0 1" />
-                    <property type="12" name="JointLimits" data="true" />
-                    <property type="6" name="JointTorgue" data="0" />
-                    <property type="6" name="JointMinAngleLimit" data="0" />
-                    <property type="6" name="JointMaxAngleLimit" data="90" />
-                    <property type="12" name="JointRecursiveCollision" data="false" />
-                </userData>
-            </item>
-        </node>
-        <node name="Entity_4" id="8789332">
-            <position x="-27" y="1" z="-6.5" />
-            <rotation qw="0.707107" qx="0" qy="0.707107" qz="0" />
-            <scale x="3" y="3" z="3" />
-            <item name="Entity_4" meshFile="CatapultTire.mesh" castShadows="true">
-                <subitem index="0" materialName="CatapultTire" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentPhysicsActive" data="PhysicsActiveComponent" />
-                    <property type="6" name="Mass" data="100" />
-                    <property type="9" name="MassOrigin" data="0 0 0" />
-                    <property type="6" name="LinearDamping" data="0.16" />
-                    <property type="9" name="AngularDamping" data="0.16 0.16 0.16" />
-                    <property type="9" name="Gravity" data="0 -19.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="6" name="Speed" data="5" />
-                    <property type="6" name="MaxSpeed" data="7" />
-                    <property type="7" name="CollisionType" data="Cylinder" />
-                    <property type="9" name="ConstraintAxis" data="0 0 0" />
-                    <property type="7" name="JointType" data="Hinge" />
-                    <property type="7" name="JointPredecessorName" data="CatapultMain" />
-                    <property type="7" name="JointGroupName" data="Catapult" />
-                    <property type="9" name="JointAnchorPosition" data="0 0 0" />
-                    <property type="9" name="JointOffsetPosition" data="0 0 0" />
-                    <property type="9" name="JointPin" data="0 0 1" />
-                    <property type="12" name="JointLimits" data="false" />
-                    <property type="6" name="JointTorgue" data="0" />
-                    <property type="6" name="JointMinAngleLimit" data="0" />
-                    <property type="6" name="JointMaxAngleLimit" data="0" />
-                    <property type="12" name="JointRecursiveCollision" data="false" />
-                </userData>
-            </item>
-        </node>
-        <node name="Entity_5" id="275887296">
-            <position x="-23" y="1" z="-6.5" />
-            <rotation qw="0.707107" qx="0" qy="0.707107" qz="0" />
-            <scale x="3" y="3" z="3" />
-            <item name="Entity_5" meshFile="CatapultTire.mesh" castShadows="true">
-                <subitem index="0" materialName="CatapultTire" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentPhysicsActive" data="PhysicsActiveComponent" />
-                    <property type="6" name="Mass" data="100" />
-                    <property type="9" name="MassOrigin" data="0 0 0" />
-                    <property type="6" name="LinearDamping" data="0.16" />
-                    <property type="9" name="AngularDamping" data="0.16 0.16 0.16" />
-                    <property type="9" name="Gravity" data="0 -19.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="6" name="Speed" data="5" />
-                    <property type="6" name="MaxSpeed" data="7" />
-                    <property type="7" name="CollisionType" data="Cylinder" />
-                    <property type="9" name="ConstraintAxis" data="0 0 0" />
-                    <property type="7" name="JointType" data="Hinge" />
-                    <property type="7" name="JointPredecessorName" data="CatapultMain" />
-                    <property type="7" name="JointGroupName" data="Catapult" />
-                    <property type="9" name="JointAnchorPosition" data="0 0 0" />
-                    <property type="9" name="JointOffsetPosition" data="0 0 0" />
-                    <property type="9" name="JointPin" data="0 0 1" />
-                    <property type="12" name="JointLimits" data="false" />
-                    <property type="6" name="JointTorgue" data="0" />
-                    <property type="6" name="JointMinAngleLimit" data="0" />
-                    <property type="6" name="JointMaxAngleLimit" data="0" />
-                    <property type="12" name="JointRecursiveCollision" data="false" />
-                </userData>
-            </item>
-        </node>
-        <node name="Entity_6" id="587908544">
-            <position x="-27" y="1" z="-1.5" />
-            <rotation qw="0.707107" qx="0" qy="0.707107" qz="0" />
-            <scale x="3" y="3" z="3" />
-            <item name="Entity_6" meshFile="CatapultTire.mesh" castShadows="true">
-                <subitem index="0" materialName="CatapultTire" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentPhysicsActive" data="PhysicsActiveComponent" />
-                    <property type="6" name="Mass" data="100" />
-                    <property type="9" name="MassOrigin" data="0 0 0" />
-                    <property type="6" name="LinearDamping" data="0.16" />
-                    <property type="9" name="AngularDamping" data="0.16 0.16 0.16" />
-                    <property type="9" name="Gravity" data="0 -19.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="6" name="Speed" data="5" />
-                    <property type="6" name="MaxSpeed" data="7" />
-                    <property type="7" name="CollisionType" data="Cylinder" />
-                    <property type="9" name="ConstraintAxis" data="0 0 0" />
-                    <property type="7" name="JointType" data="Hinge" />
-                    <property type="7" name="JointPredecessorName" data="CatapultMain" />
-                    <property type="7" name="JointGroupName" data="Catapult" />
-                    <property type="9" name="JointAnchorPosition" data="0 0 0" />
-                    <property type="9" name="JointOffsetPosition" data="0 0 0" />
-                    <property type="9" name="JointPin" data="0 0 1" />
-                    <property type="12" name="JointLimits" data="false" />
-                    <property type="6" name="JointTorgue" data="0" />
-                    <property type="6" name="JointMinAngleLimit" data="0" />
-                    <property type="6" name="JointMaxAngleLimit" data="0" />
-                    <property type="12" name="JointRecursiveCollision" data="false" />
-                </userData>
-            </item>
-        </node>
-        <node name="Entity_7" id="837611008">
-            <position x="-23" y="1" z="-1.5" />
-            <rotation qw="0.707107" qx="0" qy="0.707107" qz="0" />
-            <scale x="3" y="3" z="3" />
-            <item name="Entity_7" meshFile="CatapultTire.mesh" castShadows="true">
-                <subitem index="0" materialName="CatapultTire" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentPhysicsActive" data="PhysicsActiveComponent" />
-                    <property type="6" name="Mass" data="10" />
-                    <property type="9" name="MassOrigin" data="0 0 0" />
-                    <property type="6" name="LinearDamping" data="0.16" />
-                    <property type="9" name="AngularDamping" data="0.16 0.16 0.16" />
-                    <property type="9" name="Gravity" data="0 -19.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="6" name="Speed" data="5" />
-                    <property type="6" name="MaxSpeed" data="7" />
-                    <property type="7" name="CollisionType" data="Cylinder" />
-                    <property type="9" name="ConstraintAxis" data="0 0 0" />
-                    <property type="7" name="JointType" data="Hinge" />
-                    <property type="7" name="JointPredecessorName" data="CatapultMain" />
-                    <property type="7" name="JointGroupName" data="Catapult" />
-                    <property type="9" name="JointAnchorPosition" data="0 0 0" />
-                    <property type="9" name="JointOffsetPosition" data="0 0 0" />
-                    <property type="9" name="JointPin" data="0 0 1" />
-                    <property type="12" name="JointLimits" data="false" />
-                    <property type="6" name="JointTorgue" data="0" />
-                    <property type="6" name="JointMinAngleLimit" data="0" />
-                    <property type="6" name="JointMaxAngleLimit" data="0" />
-                    <property type="12" name="JointRecursiveCollision" data="false" />
-                </userData>
-            </item>
-        </node>
-        <node name="wall3_0" id="367809088">
-            <position x="0" y="3" z="-6" />
-            <rotation qw="1" qx="0" qy="0" qz="0" />
-            <scale x="5" y="3" z="1" />
-            <item name="wall3_0" meshFile="wall3.mesh" castShadows="true">
-                <subitem index="0" materialName="Material/SOLID/TEX/wall1.png" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentPhysicsArtifact" data="PhysicsArtifactComponent" />
-                    <property type="12" name="Serialize" data="false" />
-                    <property type="7" name="CollisionType" data="Tree" />
-                </userData>
-            </item>
-        </node>
-        <node name="WoodenDoorLeft_0" id="683187392">
-            <position x="4" y="0.1" z="15" />
-            <rotation qw="1" qx="0" qy="0" qz="0" />
-            <scale x="3" y="3" z="3" />
-            <item name="WoodenDoorLeft_0" meshFile="WoodenDoorLeft.mesh" castShadows="true">
-                <subitem index="0" materialName="WoodenDoor" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Door" />
-                    <property type="7" name="ComponentPhysicsActive" data="PhysicsActiveComponent" />
-                    <property type="6" name="Mass" data="20" />
-                    <property type="9" name="MassOrigin" data="0 0 0" />
-                    <property type="6" name="LinearDamping" data="0.1" />
-                    <property type="9" name="AngularDamping" data="0.1 0.1 0.1" />
-                    <property type="9" name="Gravity" data="0 -19.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="6" name="Speed" data="5" />
-                    <property type="6" name="MaxSpeed" data="7" />
-                    <property type="7" name="CollisionType" data="ConvexHull" />
-                    <property type="9" name="ConstraintAxis" data="0 0 0" />
-                    <property type="7" name="JointType" data="Hinge" />
-                    <property type="7" name="JointPredecessorName" data="FrameLeft" />
-                    <property type="7" name="JointGroupName" data="DoorGroup" />
-                    <property type="9" name="JointAnchorPosition" data="-1 0 0" />
-                    <property type="9" name="JointOffsetPosition" data="0 0 0" />
-                    <property type="9" name="JointPin" data="0 1 0" />
-                    <property type="12" name="JointLimits" data="true" />
-                    <property type="6" name="JointTorgue" data="0" />
-                    <property type="6" name="JointMinAngleLimit" data="-90" />
-                    <property type="6" name="JointMaxAngleLimit" data="90" />
-                    <property type="6" name="JointKSpring" data="128" />
-                    <property type="6" name="JointDSpring" data="8" />
-                    <property type="6" name="JointBreakForce" data="5000" />
-                    <property type="6" name="JointBreakTorque" data="300" />
-                    <property type="12" name="JointRecursiveCollision" data="false" />
-                    <property type="7" name="TargetCategory1" data="Door" />
-                    <property type="8" name="MaterialFriction1" data="0.8 0.4" />
-                    <property type="6" name="MaterialSoftness1" data="0.5" />
-                    <property type="6" name="MaterialElasticity1" data="0.01" />
-                    <property type="6" name="MaterialSurfaceThickness1" data="0" />
-                    <property type="12" name="MaterialCollideable1" data="false" />
-                    <property type="12" name="MaterialContinousCollisionMode1" data="false" />
-                </userData>
-            </item>
-        </node>
-        <node name="Gear_1" id="531327232">
-            <position x="-1.8" y="4" z="-5.5" />
-            <rotation qw="0.707107" qx="0.707107" qy="0" qz="0" />
-            <scale x="1" y="1" z="1" />
-            <item name="Gear_1" meshFile="Gear.mesh" castShadows="true">
-                <subitem index="0" materialName="Gear" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentActiveCompound" data="PhysicsActiveCompoundComponent" />
-                    <property type="6" name="Mass" data="50" />
-                    <property type="9" name="MassOrigin" data="0 0 0" />
-                    <property type="6" name="LinearDamping" data="0.1" />
-                    <property type="9" name="AngularDamping" data="0.1 0.1 0.1" />
-                    <property type="9" name="Gravity" data="0 -19.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="9" name="ConstraintAxis" data="0 0 0" />
-                    <property type="7" name="CollisionType1" data="Cylinder" />
-                    <property type="9" name="CollisionPosition1" data="0 0 0" />
-                    <property type="10" name="CollisionOrientation1" data="90 0 0 1" />
-                    <property type="9" name="CollisionSize1" data="0.8 0.4 0" />
-                    <property type="7" name="JointType" data="Hinge" />
-                    <property type="7" name="JointPredecessorName" data="" />
-                    <property type="7" name="JointGroupName" data="Gears" />
-                    <property type="9" name="JointAnchorPosition" data="0 0 0" />
-                    <property type="9" name="JointOffsetPosition" data="0 0 0" />
-                    <property type="9" name="JointPin" data="0 0 1" />
-                    <property type="12" name="JointLimits" data="false" />
-                    <property type="6" name="JointTorgue" data="0" />
-                    <property type="6" name="JointMinAngleLimit" data="0" />
-                    <property type="6" name="JointMaxAngleLimit" data="0" />
-                    <property type="12" name="JointRecursiveCollision" data="false" />
-                </userData>
-            </item>
-        </node>
-        <node name="Gear_2" id="740745216">
-            <position x="0" y="4" z="-5.5" />
-            <rotation qw="0.671539" qx="0.671539" qy="0.22144" qz="0.22144" />
-            <scale x="1" y="1" z="1" />
-            <item name="Gear_2" meshFile="Gear.mesh" castShadows="true">
-                <subitem index="0" materialName="Gear" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentActiveCompound" data="PhysicsActiveCompoundComponent" />
-                    <property type="6" name="Mass" data="50" />
-                    <property type="9" name="MassOrigin" data="0 0 0" />
-                    <property type="6" name="LinearDamping" data="0.1" />
-                    <property type="9" name="AngularDamping" data="0.1 0.1 0.1" />
-                    <property type="9" name="Gravity" data="0 -19.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="9" name="ConstraintAxis" data="0 0 0" />
-                    <property type="7" name="CollisionType1" data="Cylinder" />
-                    <property type="9" name="CollisionPosition1" data="0 0 0" />
-                    <property type="10" name="CollisionOrientation1" data="90 0 0 1" />
-                    <property type="9" name="CollisionSize1" data="0.8 0.4 0" />
-                    <property type="7" name="JointType" data="Hinge" />
-                    <property type="7" name="JointPredecessorName" data="" />
-                    <property type="7" name="JointGroupName" data="Gears" />
-                    <property type="9" name="JointAnchorPosition" data="0 0 0" />
-                    <property type="9" name="JointOffsetPosition" data="0 0 0" />
-                    <property type="9" name="JointPin" data="0 0 1" />
-                    <property type="12" name="JointLimits" data="false" />
-                    <property type="6" name="JointTorgue" data="0" />
-                    <property type="6" name="JointMinAngleLimit" data="0" />
-                    <property type="6" name="JointMaxAngleLimit" data="0" />
-                    <property type="6" name="JointKSpring" data="0" />
-                    <property type="6" name="JointDSpring" data="0" />
-                    <property type="12" name="JointRecursiveCollision" data="false" />
-                    <property type="7" name="JointType2" data="Gear" />
-                    <property type="7" name="JointPredecessorName2" data="Gear1" />
-                    <property type="7" name="JointGroupName2" data="Gears" />
-                    <property type="9" name="JointChildPin2" data="0 0 1" />
-                    <property type="9" name="JointParentPin2" data="0 0 1" />
-                    <property type="6" name="JointGearRatio2" data="1" />
-                    <property type="12" name="JointRecursiveCollision2" data="false" />
-                </userData>
-            </item>
-        </node>
-        <node name="Gear_3" id="392437504">
-            <position x="3" y="4" z="-5.5" />
-            <rotation qw="0.707107" qx="0.707107" qy="0" qz="0" />
-            <scale x="1" y="1" z="1" />
-            <item name="Gear_3" meshFile="Gear.mesh" castShadows="true">
-                <subitem index="0" materialName="Gear" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentActiveCompound" data="PhysicsActiveCompoundComponent" />
-                    <property type="6" name="Mass" data="50" />
-                    <property type="9" name="MassOrigin" data="0 0 0" />
-                    <property type="6" name="LinearDamping" data="0.1" />
-                    <property type="9" name="AngularDamping" data="0.1 0.1 0.1" />
-                    <property type="9" name="Gravity" data="0 -19.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="9" name="ConstraintAxis" data="0 0 0" />
-                    <property type="7" name="CollisionType1" data="Cylinder" />
-                    <property type="9" name="CollisionPosition1" data="0 0 0" />
-                    <property type="10" name="CollisionOrientation1" data="90 0 0 1" />
-                    <property type="9" name="CollisionSize1" data="0.8 0.4 0" />
-                    <property type="7" name="JointType" data="Hinge" />
-                    <property type="7" name="JointPredecessorName" data="" />
-                    <property type="7" name="JointGroupName" data="HingeGroup" />
-                    <property type="9" name="JointAnchorPosition" data="0 0 0" />
-                    <property type="9" name="JointOffsetPosition" data="0 0 0" />
-                    <property type="9" name="JointPin" data="0 0 1" />
-                    <property type="12" name="JointLimits" data="true" />
-                    <property type="6" name="JointTorgue" data="0" />
-                    <property type="6" name="JointMinAngleLimit" data="0" />
-                    <property type="6" name="JointMaxAngleLimit" data="0" />
-                    <property type="6" name="JointKSpring" data="256" />
-                    <property type="6" name="JointDSpring" data="8" />
-                    <property type="12" name="JointRecursiveCollision" data="false" />
-                </userData>
-            </item>
-        </node>
-        <node name="Torus_0" id="155552848">
-            <position x="-3.13232" y="1.71811" z="6.07603" />
-            <rotation qw="0.985322" qx="0.169309" qy="0.0214998" qz="-0.00369434" />
-            <scale x="1" y="1" z="1" />
-            <item name="Torus_0" meshFile="Torus.mesh" castShadows="true">
-                <subitem index="0" materialName="Torus_Blue" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentActiveCompound" data="PhysicsActiveCompoundComponent" />
-                    <property type="6" name="Mass" data="10" />
-                    <property type="9" name="MassOrigin" data="0 0 0" />
-                    <property type="6" name="LinearDamping" data="0.1" />
-                    <property type="9" name="AngularDamping" data="0.1 0.1 0.1" />
-                    <property type="9" name="Gravity" data="0 -19.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="9" name="ConstraintAxis" data="0 0 0" />
-                    <property type="7" name="MeshCompoundConfigFile" data="Torus.xml" />
-                </userData>
-            </item>
-        </node>
-        <node name="Gear1_0" id="834681216">
-            <position x="1.68822" y="0.117686" z="-0.521049" />
-            <rotation qw="1" qx="0" qy="0" qz="0" />
-            <scale x="2" y="2" z="2" />
-            <item name="Gear1_0" meshFile="Gear1.mesh" castShadows="true">
-                <subitem index="0" materialName="Gear1" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentActiveCompound" data="PhysicsActiveCompoundComponent" />
-                    <property type="6" name="Mass" data="10" />
-                    <property type="9" name="MassOrigin" data="0 0 0" />
-                    <property type="6" name="LinearDamping" data="0.1" />
-                    <property type="9" name="AngularDamping" data="0.1 0.1 0.1" />
-                    <property type="9" name="Gravity" data="0 -19.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="9" name="ConstraintAxis" data="0 0 0" />
-                    <property type="7" name="MeshCompoundConfigFile" data="Gear1.xml" />
-                </userData>
-            </item>
-        </node>
-        <node name="Torus_1" id="995178112">
-            <position x="-0.985448" y="1.50669" z="5.33331" />
-            <rotation qw="0.983021" qx="-0.182192" qy="0.0214496" qz="0.00397545" />
-            <scale x="1" y="1" z="1" />
-            <item name="Torus_1" meshFile="Torus.mesh" castShadows="true">
-                <subitem index="0" materialName="Torus_Blue" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentActiveCompound" data="PhysicsActiveCompoundComponent" />
-                    <property type="6" name="Mass" data="10" />
-                    <property type="9" name="MassOrigin" data="0 0 0" />
-                    <property type="6" name="LinearDamping" data="0.1" />
-                    <property type="9" name="AngularDamping" data="0.1 0.1 0.1" />
-                    <property type="9" name="Gravity" data="0 -19.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="9" name="ConstraintAxis" data="0 0 0" />
-                    <property type="7" name="MeshCompoundConfigFile" data="Torus.xml" />
-                </userData>
-            </item>
-        </node>
-        <node name="Case1_0" id="70375680">
-            <position x="4.49906" y="1" z="10" />
-            <rotation qw="1" qx="0" qy="0" qz="0" />
-            <scale x="1" y="1" z="1" />
-            <item name="Case1_0" meshFile="Case1.mesh" castShadows="false">
-                <subitem index="0" materialName="/dural/environment/moraf/texture" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentPhysicsActive" data="PhysicsActiveComponent" />
-                    <property type="6" name="Mass" data="10" />
-                    <property type="9" name="MassOrigin" data="0 0 0" />
-                    <property type="6" name="LinearDamping" data="0.1" />
-                    <property type="9" name="AngularDamping" data="0.1 0.1 0.1" />
-                    <property type="9" name="Gravity" data="0 -19.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="6" name="Speed" data="5" />
-                    <property type="6" name="MaxSpeed" data="7" />
-                    <property type="7" name="CollisionType" data="ConvexHull" />
-                    <property type="9" name="ConstraintAxis" data="0 0 0" />
-                    <property type="7" name="JointType" data="PassiveSlider" />
-                    <property type="7" name="JointPredecessorName" data="Slider1" />
-                    <property type="7" name="JointGroupName" data="PassiveSliderGroup" />
-                    <property type="9" name="JointAnchorPosition" data="0 0 0" />
-                    <property type="9" name="JointPin" data="1 0 0" />
-                    <property type="12" name="JointLimits" data="true" />
-                    <property type="6" name="JointMinStopDistance" data="0" />
-                    <property type="6" name="JointMaxStopDistance" data="0" />
-                    <property type="6" name="JointKSpring" data="128" />
-                    <property type="6" name="JointDSpring" data="4" />
-                    <property type="12" name="JointRecursiveCollision" data="true" />
-                </userData>
-            </item>
-        </node>
-        <node name="wall3_1" id="475295264">
-            <position x="14" y="9" z="12" />
-            <rotation qw="1" qx="0" qy="0" qz="0" />
-            <scale x="2" y="1" z="1" />
-            <item name="wall3_1" meshFile="wall3.mesh" castShadows="true">
-                <subitem index="0" materialName="Material/SOLID/TEX/wall1.png" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentPhysicsArtifact" data="PhysicsArtifactComponent" />
-                    <property type="12" name="Serialize" data="false" />
-                    <property type="7" name="CollisionType" data="Tree" />
-                    <property type="7" name="JointType" data="None" />
-                    <property type="7" name="JointPredecessorName" data="" />
-                    <property type="7" name="JointGroupName" data="SpringGroup" />
-                </userData>
-            </item>
-        </node>
-        <node name="WoodenDoorFrameLeft_0" id="966612736">
-            <position x="4" y="0.1" z="15" />
-            <rotation qw="1" qx="0" qy="0" qz="0" />
-            <scale x="3" y="3" z="3" />
-            <item name="WoodenDoorFrameLeft_0" meshFile="WoodenDoorFrameLeft.mesh" castShadows="true">
-                <subitem index="0" materialName="WoodenDoor" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentPhysicsArtifact" data="PhysicsArtifactComponent" />
-                    <property type="12" name="Serialize" data="false" />
-                    <property type="7" name="CollisionType" data="Tree" />
-                    <property type="7" name="JointType" data="None" />
-                    <property type="7" name="JointPredecessorName" data="" />
-                    <property type="7" name="JointGroupName" data="DoorGroup" />
-                </userData>
-            </item>
-        </node>
-        <node name="WoodenDoorRight_0" id="877254528">
-            <position x="4" y="0.1" z="15" />
-            <rotation qw="1" qx="0" qy="0" qz="0" />
-            <scale x="3" y="3" z="3" />
-            <item name="WoodenDoorRight_0" meshFile="WoodenDoorRight.mesh" castShadows="true">
-                <subitem index="0" materialName="WoodenDoor" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Door" />
-                    <property type="7" name="ComponentPhysicsActive" data="PhysicsActiveComponent" />
-                    <property type="6" name="Mass" data="20" />
-                    <property type="9" name="MassOrigin" data="0 0 0" />
-                    <property type="6" name="LinearDamping" data="0.1" />
-                    <property type="9" name="AngularDamping" data="0.1 0.1 0.1" />
-                    <property type="9" name="Gravity" data="0 -19.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="6" name="Speed" data="5" />
-                    <property type="6" name="MaxSpeed" data="7" />
-                    <property type="7" name="CollisionType" data="ConvexHull" />
-                    <property type="9" name="ConstraintAxis" data="0 0 0" />
-                    <property type="7" name="JointType" data="Hinge" />
-                    <property type="7" name="JointPredecessorName" data="FrameRight" />
-                    <property type="7" name="JointGroupName" data="DoorGroup" />
-                    <property type="9" name="JointAnchorPosition" data="1 0 0" />
-                    <property type="9" name="JointOffsetPosition" data="0 0 0" />
-                    <property type="9" name="JointPin" data="0 1 0" />
-                    <property type="12" name="JointLimits" data="true" />
-                    <property type="6" name="JointTorgue" data="0" />
-                    <property type="6" name="JointMinAngleLimit" data="-90" />
-                    <property type="6" name="JointMaxAngleLimit" data="90" />
-                    <property type="6" name="JointKSpring" data="8" />
-                    <property type="6" name="JointDSpring" data="2" />
-                    <property type="6" name="JointBreakForce" data="5000" />
-                    <property type="6" name="JointBreakTorque" data="300" />
-                    <property type="12" name="JointRecursiveCollision" data="false" />
-                </userData>
-            </item>
-        </node>
-        <node name="WoodenDoorFrameRight_0" id="821680384">
-            <position x="4" y="0.1" z="15" />
-            <rotation qw="1" qx="0" qy="0" qz="0" />
-            <scale x="3" y="3" z="3" />
-            <item name="WoodenDoorFrameRight_0" meshFile="WoodenDoorFrameRight.mesh" castShadows="true">
-                <subitem index="0" materialName="WoodenDoor" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentPhysicsArtifact" data="PhysicsArtifactComponent" />
-                    <property type="12" name="Serialize" data="false" />
-                    <property type="7" name="CollisionType" data="Tree" />
-                    <property type="7" name="JointType" data="None" />
-                    <property type="7" name="JointPredecessorName" data="" />
-                    <property type="7" name="JointGroupName" data="DoorGroup" />
-                </userData>
-            </item>
-        </node>-->
-        <node name="avalong_shelfTable_0" id="549546752">
-            <position x="10.4904" y="-0.00581503" z="9.67047" />
-            <rotation qw="1" qx="0" qy="0" qz="0" />
-            <scale x="1" y="1" z="1" />
-            <item name="avalong_shelfTable_0" meshFile="avalong_shelfTable.mesh" castShadows="true">
-                <subitem index="0" materialName="/dural/items/furniture/avalon/texture" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentPhysicsActive" data="PhysicsActiveComponent" />
-                    <property type="6" name="Mass" data="30" />
-                    <property type="9" name="MassOrigin" data="0 0 0" />
-                    <property type="6" name="LinearDamping" data="0.1" />
-                    <property type="9" name="AngularDamping" data="0.1 0.1 0.1" />
-                    <property type="9" name="Gravity" data="0 -19.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="6" name="Speed" data="5" />
-                    <property type="6" name="MaxSpeed" data="7" />
-                    <property type="7" name="CollisionType" data="ConvexHull" />
-                    <property type="9" name="ConstraintAxis" data="0 0 0" />
-                </userData>
-            </item>
-        </node>
-        <node name="PotionBottle1_0" id="456099136">
-            <position x="10.1929" y="0.701535" z="9.69026" />
-            <rotation qw="1" qx="0" qy="0" qz="0" />
-            <scale x="1" y="1" z="1" />
-            <item name="PotionBottle1_0" meshFile="PotionBottle1.mesh" castShadows="true">
-                <subitem index="0" materialName="Bottle1Red" />
-                <userData>
-                    <property type="7" name="Object" data="GameObject" />
-                    <property type="7" name="Category" data="Default" />
-                    <property type="7" name="ComponentPhysicsActiveDestructable" data="PhysicsActiveDestructableComponent" />
-                    <property type="6" name="Mass" data="10" />
-                    <property type="6" name="LinearDamping" data="0.1" />
-                    <property type="9" name="AngularDamping" data="0.1 0.1 0.1" />
-                    <property type="9" name="Gravity" data="0 -16.8 0" />
-                    <property type="9" name="Pose" data="0 0 0" />
-                    <property type="7" name="MeshSplitConfigFile" data="PotionBottle1.xml" />
-                    <property type="6" name="MeshBreakForce" data="85" />
-                    <property type="6" name="MeshBreakTorque" data="85" />
-                    <property type="6" name="MeshDensity" data="50" />
-                    <property type="12" name="MeshMotionless" data="false" />
-                </userData>
-            </item>
-        </node>
-    </nodes>
+<?xml version="1.0" encoding="UTF-8"?>
+<scene formatVersion="1.1.0" generator="NOWA-Engine" sceneName="Destruction">
+	<resourceLocations/>
+	<environment>
+		<sceneManager name="NOWA_SceneManager" id="1980837708"/>
+		<ambient>
+			<ambientLightUpperHemisphere r="0.3" g="0.5" b="0.7"/>
+			<ambientLightLowerHemisphere r="0.6" g="0.45" b="0.3" a="1"/>
+			<hemisphereDir x="2.98023e-08" y="0.707107" z="0.707107"/>
+			<envmapScale x="1"/>
+		</ambient>
+		<shadows>
+			<shadowFarDistance distance="60"/>
+			<shadowDirectionalLightExtrusionDistance distance="500"/>
+			<shadowDirLightTextureOffset offset="0.6"/>
+			<shadowColor r="0.25" g="0.25" b="0.25"/>
+			<shadowQuality index="1"/>
+			<ambientLightMode index="0"/>
+		</shadows>
+		<lightFoward>
+			<forwardMode value="2"/>
+			<lightWidth value="4"/>
+			<lightHeight value="4"/>
+			<numLightSlices value="5"/>
+			<lightsPerCell value="96"/>
+			<decalsPerCell value="10"/>
+			<cubemapProbesPerCell value="10"/>
+			<minLightDistance value="3"/>
+			<maxLightDistance value="100"/>
+		</lightFoward>
+		<mainParameter>
+			<ignoreGlobalScene value="true"/>
+			<renderDistance distance="100"/>
+		</mainParameter>
+		<fog mode="none" start="0" end="0" density="0"/>
+		<bounds mostLeftNearPosition="-50 0 -50" mostRightFarPosition="50 10 50"/>
+	</environment>
+	<OgreNewt solverModel="4" threadCount="4" desiredFps="120" defaultLinearDamping="0.1">
+		<defaultAngularDamping x="0.1" y="0.1" z="0.1"/>
+		<globalGravity x="0" y="-19.8" z="0"/>
+	</OgreNewt>
+	<nodes>
+		<node name="MainGameObject" id="1366663313">
+			<position x="0" y="0" z="0"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="MainGameObject" meshFile="Node.mesh" castShadows="true" visible="false">
+				<subitem index="0" datablockName="WhiteLine"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1111111111"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="false"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="WhiteLine"/>
+				</userData>
+			</item>
+		</node>
+		<node name="MainCamera" id="4010617415">
+			<position x="10.3" y="3" z="15"/>
+			<rotation qw="0.991445" qx="-0.130526" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
+				<subitem index="0" datablockName="WhiteLine"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1111111112"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="true"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="WhiteLine"/>
+					<property type="7" name="ComponentCameraComponent" data="CameraComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Active" data="true"/>
+					<property type="9" name="CameraPosition" data="10.3 3 15"/>
+					<property type="9" name="CameraOrientation" data="-15 0 0"/>
+					<property type="6" name="NearClipDistance" data="0.1"/>
+					<property type="6" name="FarClipDistance" data="500"/>
+					<property type="6" name="Fovy" data="90"/>
+					<property type="12" name="Orthographic" data="false"/>
+					<property type="8" name="OrthoWindowSize" data="10 10"/>
+					<property type="12" name="FixedYawAxis" data="true"/>
+					<property type="12" name="ShowDummyEntity" data="false"/>
+					<property type="6" name="DesignAspectRatio" data="1.77778"/>
+					<property type="7" name="ComponentWorkspacePbsComponent" data="WorkspacePbsComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="9" name="BackgroundColor" data="0 0 0"/>
+					<property type="10" name="ViewportRect" data="0 0 1 1"/>
+					<property type="6" name="SuperSampling" data="1"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="6" name="ReflectionCameraGameObjectId" data="0"/>
+					<property type="12" name="UsePlanarReflection" data="false"/>
+					<property type="12" name="UseDistortion" data="true"/>
+					<property type="12" name="UseWaterVolume" data="true"/>
+					<property type="12" name="UseCustomVolume" data="true"/>
+					<property type="12" name="UseMSAA" data="true"/>
+					<property type="12" name="UsePCC" data="false"/>
+					<property type="12" name="UseTerra" data="false"/>
+					<property type="12" name="UseOcean" data="false"/>
+					<property type="6" name="ShadowGlobalBias" data="2"/>
+					<property type="6" name="ShadowGlobalNormalOffset" data="164"/>
+					<property type="6" name="ShadowPSSMLambda" data="0.1"/>
+					<property type="6" name="ShadowSplitBlend" data="0.0125"/>
+					<property type="6" name="ShadowSplitFade" data="0.313"/>
+					<property type="6" name="ShadowSplitPadding" data="1"/>
+					<property type="12" name="AutoShadowDistance" data="false"/>
+				</userData>
+			</item>
+		</node>
+		<node name="SunLight" id="1479238507">
+			<position x="0" y="20" z="20"/>
+			<rotation qw="0.915976" qx="-0.37941" qy="-0.0499499" qz="-0.12059"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
+				<subitem index="0" datablockName="WhiteLine"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1111111113"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="WhiteLine"/>
+					<property type="7" name="ComponentLightDirectionalComponent" data="LightDirectionalComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="9" name="Diffuse" data="1 1 1"/>
+					<property type="9" name="Specular" data="0.8 0.8 0.8"/>
+					<property type="6" name="PowerScale" data="3.14159"/>
+					<property type="9" name="Direction" data="-1 -1 -1"/>
+					<property type="12" name="AffectParentNode" data="true"/>
+					<property type="6" name="AttenuationRadius" data="10"/>
+					<property type="6" name="AttenuationLumThreshold" data="0.00192"/>
+					<property type="12" name="CastShadows" data="true"/>
+					<property type="12" name="ShowDummyEntity" data="false"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Plane_1" id="457960768">
+			<position x="0" y="0" z="0"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Plane_1mesh" meshFile="Plane_1" castShadows="true" visible="true">
+				<subitem index="0" datablockName="GroundDirtPlane"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="2457960768"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="true"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="9"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="0"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="GroundDirtPlane"/>
+					<property type="7" name="ComponentPlaneComponent" data="PlaneComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="6" name="Distance" data="0"/>
+					<property type="6" name="Width" data="200"/>
+					<property type="6" name="Height" data="200"/>
+					<property type="2" name="XSegments" data="2"/>
+					<property type="2" name="YSegments" data="2"/>
+					<property type="2" name="NumTexCoordSets" data="1"/>
+					<property type="6" name="UTile" data="50"/>
+					<property type="6" name="VTile" data="50"/>
+					<property type="9" name="Normal" data="0 1 0"/>
+					<property type="9" name="Up" data="0 0 1"/>
+					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="6" name="Mass" data="10000"/>
+					<property type="12" name="Serialize" data="false"/>
+					<property type="7" name="Collidable" data="true"/>
+				</userData>
+			</item>
+		</node>
+		<node name="avalong_shelfTable_0" id="549546752">
+			<position x="10.4904" y="-0.00581503" z="9.67047"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="avalong_shelfTable_0" meshFile="avalong_shelfTable.mesh" castShadows="true" visible="true">
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="2549546752"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="0"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="9" name="CollisionSize" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetDirection" data="0 0 0"/>
+					<property type="6" name="Mass" data="30"/>
+					<property type="9" name="MassOrigin" data="0 0 0"/>
+					<property type="6" name="LinearDamping" data="0.1"/>
+					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
+					<property type="6" name="Density" data="1"/>
+					<property type="9" name="Gravity" data="0 -19.8 0"/>
+					<property type="7" name="GravitySourceCategory" data=""/>
+					<property type="9" name="ConstraintDirection" data="0 0 0"/>
+					<property type="6" name="Speed" data="5"/>
+					<property type="6" name="MinSpeed" data="1"/>
+					<property type="6" name="MaxSpeed" data="7"/>
+					<property type="7" name="CollisionType" data="ConvexHull"/>
+					<property type="9" name="ConstraintAxis" data="0 0 0"/>
+					<property type="12" name="EnableGyroscopicTorque" data="false"/>
+					<property type="12" name="Collidable" data="true"/>
+				</userData>
+			</item>
+		</node>
+		<node name="PotionBottle1_0" id="456099136">
+			<position x="10.1929" y="0.701535" z="9.69026"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="PotionBottle1_0" meshFile="PotionBottle1.mesh" castShadows="true" visible="true">
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="2456099136"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="0"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="ComponentPhysicsActiveDestructableComponent" data="PhysicsActiveDestructableComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="9" name="CollisionSize" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetDirection" data="0 0 0"/>
+					<property type="6" name="Mass" data="10"/>
+					<property type="9" name="MassOrigin" data="0 0 0"/>
+					<property type="6" name="LinearDamping" data="0.1"/>
+					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
+					<property type="6" name="Density" data="1"/>
+					<property type="9" name="Gravity" data="0 -16.8 0"/>
+					<property type="7" name="GravitySourceCategory" data=""/>
+					<property type="9" name="ConstraintDirection" data="0 0 0"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="6" name="MinSpeed" data="1"/>
+					<property type="6" name="MaxSpeed" data="10"/>
+					<property type="7" name="CollisionType" data="ConvexHull"/>
+					<property type="9" name="ConstraintAxis" data="0 0 0"/>
+					<property type="12" name="EnableGyroscopicTorque" data="false"/>
+					<property type="12" name="Collidable" data="true"/>
+					<property type="6" name="MeshBreakForce" data="85"/>
+					<property type="6" name="MeshBreakTorque" data="85"/>
+					<property type="6" name="MeshDensity" data="50"/>
+					<property type="12" name="MeshMotionless" data="false"/>
+				</userData>
+			</item>
+		</node>
+	</nodes>
 </scene>
