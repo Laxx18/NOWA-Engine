@@ -112,36 +112,36 @@ namespace NOWA
         this->linearDamping->setValue(0.05f);
 
         this->tireDirectionSwap->setDescription("Flip the spin direction of all tires. "
-                                            "Enable this if your tires roll backward when driving forward. "
-                                            "The correct setting depends on which way your tire mesh's local X axis points.");
+                                                "Enable this if your tires roll backward when driving forward. "
+                                                "The correct setting depends on which way your tire mesh's local X axis points.");
 
         this->steeringStrength->setDescription("Multiplier on the yaw-rate target used when steering (default 1.0 = 1 rad/s at full lock). "
-                                           "Increase (e.g. 2.0–4.0) if the vehicle turns too sluggishly. "
-                                           "Decrease if it over-steers or spins out.");
+                                               "Increase (e.g. 2.0–4.0) if the vehicle turns too sluggishly. "
+                                               "Decrease if it over-steers or spins out.");
 
         this->tireSpinAxis->setDescription("Chassis-space axis the tires spin around when rolling (default X). "
-                                       "X: axle = +X (left-right); typical for cars facing +Z in the modeller. "
-                                       "Z: axle = +Z (left-right); typical for cars facing +X in the modeller. "
-                                       "Y: axle = +Y (vertical); uncommon. "
-                                       "Start with X. If tires flip like a coin change to Z. "
-                                       "Use TireDirectionSwap to reverse direction once the axis is correct.");
+                                           "X: axle = +X (left-right); typical for cars facing +Z in the modeller. "
+                                           "Z: axle = +Z (left-right); typical for cars facing +X in the modeller. "
+                                           "Y: axle = +Y (vertical); uncommon. "
+                                           "Start with X. If tires flip like a coin change to Z. "
+                                           "Use TireDirectionSwap to reverse direction once the axis is correct.");
         this->tireSpinAxis->setListSelectedValue("X");
 
         this->onSteerAngleChangedFunctionName->setDescription("Lua callback: onSteerAngleChanged(manip, dt). "
-                                                          "Call manip:setSteerAngle(degrees) with [-45..45].");
+                                                              "Call manip:setSteerAngle(degrees) with [-45..45].");
         this->onSteerAngleChangedFunctionName->addUserData(GameObject::AttrActionGenerateLuaFunction(), this->onSteerAngleChangedFunctionName->getString() + "(manip, dt)");
 
         this->onMotorForceChangedFunctionName->setDescription("Lua callback: onMotorForceChanged(manip, dt). "
-                                                          "Call manip:setMotorForce(force). Same scale as old vehicle "
-                                                          "(e.g. 10000 * 120 * dt forward).");
+                                                              "Call manip:setMotorForce(force). Same scale as old vehicle "
+                                                              "(e.g. 10000 * 120 * dt forward).");
         this->onMotorForceChangedFunctionName->addUserData(GameObject::AttrActionGenerateLuaFunction(), this->onMotorForceChangedFunctionName->getString() + "(manip, dt)");
 
         this->onHandBrakeChangedFunctionName->setDescription("Lua callback: onHandBrakeChanged(manip, dt). "
-                                                         "Call manip:setHandBrake(value). Good value: 5.5.");
+                                                             "Call manip:setHandBrake(value). Good value: 5.5.");
         this->onHandBrakeChangedFunctionName->addUserData(GameObject::AttrActionGenerateLuaFunction(), this->onHandBrakeChangedFunctionName->getString() + "(manip, dt)");
 
         this->onBrakeChangedFunctionName->setDescription("Lua callback: onBrakeChanged(manip, dt). "
-                                                     "Call manip:setBrake(value). Good value: 7.5.");
+                                                         "Call manip:setBrake(value). Good value: 7.5.");
         this->onBrakeChangedFunctionName->addUserData(GameObject::AttrActionGenerateLuaFunction(), this->onBrakeChangedFunctionName->getString() + "(manip, dt)");
     }
 
@@ -378,6 +378,31 @@ namespace NOWA
         {
             OgreNewt::VehicleV2* vehicle = static_cast<OgreNewt::VehicleV2*>(this->physicsBody);
 
+            // Gives the tire nodes back to the root scene node (see registerTireNodes), keeping their current world transform, so that the
+            // tires are independent game objects again in the editor and the transform restore after the simulation works on world values.
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, vehicle]()
+            {
+                Ogre::SceneNode* chassisNode = this->gameObjectPtr->getSceneNode();
+                Ogre::SceneNode* rootNode = this->gameObjectPtr->getSceneManager()->getRootSceneNode();
+
+                for (const OgreNewt::TireInfoV2& tire : vehicle->getTires())
+                {
+                    if (nullptr == tire.sceneNode || tire.sceneNode->getParentSceneNode() != chassisNode)
+                    {
+                        continue;
+                    }
+
+                    const Ogre::Vector3 tireWorldPos = tire.sceneNode->_getDerivedPositionUpdated();
+                    const Ogre::Quaternion tireWorldOrient = tire.sceneNode->_getDerivedOrientationUpdated();
+
+                    chassisNode->removeChild(tire.sceneNode);
+                    rootNode->addChild(tire.sceneNode);
+
+                    NOWA::GraphicsModule::getInstance()->setNodeTransform(tire.sceneNode, tireWorldPos, tireWorldOrient);
+                }
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PhysicsActiveVehicleComponentV2::disconnect");
+
             // Stop GraphicsModule from continuing to drive these nodes from stale
             // buffered data. Without this, any later direct write to a tire node
             // (e.g. undo) gets silently overwritten on the very next render frame,
@@ -516,8 +541,12 @@ namespace NOWA
         OgreNewt::VehicleV2* vehicle = static_cast<OgreNewt::VehicleV2*>(this->physicsBody);
         vehicle->clearTires();
 
-        const Ogre::Vector3 chassisWorldPos = this->physicsBody->getPosition();
-        const Ogre::Quaternion chassisWorldOrient = this->physicsBody->getOrientation();
+        // VehicleV2::computeTireTransforms writes CHASSIS LOCAL transforms into the tire nodes, so the tire nodes must be children of the chassis node.
+        // The tires are own game objects at root level in the scene, hence they are attached to the chassis node here and given back in disconnect.
+        // The local transform is computed from the chassis node, because that is the parent the local values are applied to.
+        Ogre::SceneNode* chassisNode = this->gameObjectPtr->getSceneNode();
+        const Ogre::Vector3 chassisWorldPos = chassisNode->_getDerivedPositionUpdated();
+        const Ogre::Quaternion chassisWorldOrient = chassisNode->_getDerivedOrientationUpdated();
         const Ogre::Quaternion chassisWorldInv = chassisWorldOrient.Inverse();
 
         for (int i = 0; i < MAX_TIRES; ++i)
@@ -543,11 +572,24 @@ namespace NOWA
             }
 
             // ── Chassis-local transform ───────────────────────────────────────
-            const Ogre::Vector3 tireWorldPos = tireNode->_getDerivedPosition();
-            const Ogre::Quaternion tireWorldOrient = tireNode->_getDerivedOrientation();
+            const Ogre::Vector3 tireWorldPos = tireNode->_getDerivedPositionUpdated();
+            const Ogre::Quaternion tireWorldOrient = tireNode->_getDerivedOrientationUpdated();
 
             const Ogre::Vector3 localPos = chassisWorldInv * (tireWorldPos - chassisWorldPos);
             const Ogre::Quaternion localOrient = chassisWorldInv * tireWorldOrient;
+
+            if (tireNode->getParentSceneNode() != chassisNode)
+            {
+                Ogre::SceneNode* oldParentNode = tireNode->getParentSceneNode();
+                if (nullptr != oldParentNode)
+                {
+                    oldParentNode->removeChild(tireNode);
+                }
+                chassisNode->addChild(tireNode);
+            }
+
+            // Runs on the render thread (registerTireNodes is always called inside a render command), so this sets the node immediately
+            NOWA::GraphicsModule::getInstance()->setNodeTransform(tireNode, localPos, localOrient);
 
             // ── Tire radius from Ogre V2 Aabb ─────────────────────────────────
             // getWorldAabbUpdated() returns Ogre::Aabb with mCenter and mHalfSize.
@@ -1035,41 +1077,38 @@ namespace NOWA
 
     void PhysicsActiveVehicleComponentV2::createStaticApiForLua(lua_State* lua, class_<GameObject>& gameObjectClass, class_<GameObjectController>& gameObjectControllerClass)
     {
-        module(lua)
-        [
-            class_<OgreNewt::VehicleDrivingManipulationV2>("VehicleDrivingManipulationV2")
-            .def("setSteerAngle", &OgreNewt::VehicleDrivingManipulationV2::setSteerAngle)
-            .def("getSteerAngle", &OgreNewt::VehicleDrivingManipulationV2::getSteerAngle)
-            .def("setMotorForce", &OgreNewt::VehicleDrivingManipulationV2::setMotorForce)
-            .def("getMotorForce", &OgreNewt::VehicleDrivingManipulationV2::getMotorForce)
-            .def("setHandBrake", &OgreNewt::VehicleDrivingManipulationV2::setHandBrake)
-            .def("getHandBrake", &OgreNewt::VehicleDrivingManipulationV2::getHandBrake)
-            .def("setBrake", &OgreNewt::VehicleDrivingManipulationV2::setBrake)
-            .def("getBrake", &OgreNewt::VehicleDrivingManipulationV2::getBrake),
+        module(lua)[class_<OgreNewt::VehicleDrivingManipulationV2>("VehicleDrivingManipulationV2")
+                        .def("setSteerAngle", &OgreNewt::VehicleDrivingManipulationV2::setSteerAngle)
+                        .def("getSteerAngle", &OgreNewt::VehicleDrivingManipulationV2::getSteerAngle)
+                        .def("setMotorForce", &OgreNewt::VehicleDrivingManipulationV2::setMotorForce)
+                        .def("getMotorForce", &OgreNewt::VehicleDrivingManipulationV2::getMotorForce)
+                        .def("setHandBrake", &OgreNewt::VehicleDrivingManipulationV2::setHandBrake)
+                        .def("getHandBrake", &OgreNewt::VehicleDrivingManipulationV2::getHandBrake)
+                        .def("setBrake", &OgreNewt::VehicleDrivingManipulationV2::setBrake)
+                        .def("getBrake", &OgreNewt::VehicleDrivingManipulationV2::getBrake),
 
             class_<PhysicsActiveVehicleComponentV2, PhysicsActiveComponent>("PhysicsActiveVehicleComponentV2")
-            .def("getParentClassName", &PhysicsActiveVehicleComponentV2::getParentClassName)
-            .def("getVehicleForce", &PhysicsActiveVehicleComponentV2::getVehicleForce)
-            .def("isAirborne", &PhysicsActiveVehicleComponentV2::isAirborne)
-            .def("setCanDrive", &PhysicsActiveVehicleComponentV2::setCanDrive)
-            .def("setTireDirectionSwap", &PhysicsActiveVehicleComponentV2::setTireDirectionSwap)
-            .def("getTireDirectionSwap", &PhysicsActiveVehicleComponentV2::getTireDirectionSwap)
-            .def("setSteeringStrength", &PhysicsActiveVehicleComponentV2::setSteeringStrength)
-            .def("getSteeringStrength", &PhysicsActiveVehicleComponentV2::getSteeringStrength)
-            .def("setTireSpinAxis", &PhysicsActiveVehicleComponentV2::setTireSpinAxis)
-            .def("getTireSpinAxis", &PhysicsActiveVehicleComponentV2::getTireSpinAxis)
-            .def("applyWheelie", &PhysicsActiveVehicleComponentV2::applyWheelie)
-            .def("applyDrift", &PhysicsActiveVehicleComponentV2::applyDrift)
-            .def("applyPitch", &PhysicsActiveVehicleComponentV2::applyPitch)
-            .def("setOnSteerAngleChangedFunctionName", &PhysicsActiveVehicleComponentV2::setOnSteerAngleChangedFunctionName)
-            .def("getOnSteerAngleChangedFunctionName", &PhysicsActiveVehicleComponentV2::getOnSteerAngleChangedFunctionName)
-            .def("setOnMotorForceChangedFunctionName", &PhysicsActiveVehicleComponentV2::setOnMotorForceChangedFunctionName)
-            .def("getOnMotorForceChangedFunctionName", &PhysicsActiveVehicleComponentV2::getOnMotorForceChangedFunctionName)
-            .def("setOnHandBrakeChangedFunctionName", &PhysicsActiveVehicleComponentV2::setOnHandBrakeChangedFunctionName)
-            .def("getOnHandBrakeChangedFunctionName", &PhysicsActiveVehicleComponentV2::getOnHandBrakeChangedFunctionName)
-            .def("setOnBrakeChangedFunctionName", &PhysicsActiveVehicleComponentV2::setOnBrakeChangedFunctionName)
-            .def("getOnBrakeChangedFunctionName", &PhysicsActiveVehicleComponentV2::getOnBrakeChangedFunctionName)
-        ];
+                .def("getParentClassName", &PhysicsActiveVehicleComponentV2::getParentClassName)
+                .def("getVehicleForce", &PhysicsActiveVehicleComponentV2::getVehicleForce)
+                .def("isAirborne", &PhysicsActiveVehicleComponentV2::isAirborne)
+                .def("setCanDrive", &PhysicsActiveVehicleComponentV2::setCanDrive)
+                .def("setTireDirectionSwap", &PhysicsActiveVehicleComponentV2::setTireDirectionSwap)
+                .def("getTireDirectionSwap", &PhysicsActiveVehicleComponentV2::getTireDirectionSwap)
+                .def("setSteeringStrength", &PhysicsActiveVehicleComponentV2::setSteeringStrength)
+                .def("getSteeringStrength", &PhysicsActiveVehicleComponentV2::getSteeringStrength)
+                .def("setTireSpinAxis", &PhysicsActiveVehicleComponentV2::setTireSpinAxis)
+                .def("getTireSpinAxis", &PhysicsActiveVehicleComponentV2::getTireSpinAxis)
+                .def("applyWheelie", &PhysicsActiveVehicleComponentV2::applyWheelie)
+                .def("applyDrift", &PhysicsActiveVehicleComponentV2::applyDrift)
+                .def("applyPitch", &PhysicsActiveVehicleComponentV2::applyPitch)
+                .def("setOnSteerAngleChangedFunctionName", &PhysicsActiveVehicleComponentV2::setOnSteerAngleChangedFunctionName)
+                .def("getOnSteerAngleChangedFunctionName", &PhysicsActiveVehicleComponentV2::getOnSteerAngleChangedFunctionName)
+                .def("setOnMotorForceChangedFunctionName", &PhysicsActiveVehicleComponentV2::setOnMotorForceChangedFunctionName)
+                .def("getOnMotorForceChangedFunctionName", &PhysicsActiveVehicleComponentV2::getOnMotorForceChangedFunctionName)
+                .def("setOnHandBrakeChangedFunctionName", &PhysicsActiveVehicleComponentV2::setOnHandBrakeChangedFunctionName)
+                .def("getOnHandBrakeChangedFunctionName", &PhysicsActiveVehicleComponentV2::getOnHandBrakeChangedFunctionName)
+                .def("setOnBrakeChangedFunctionName", &PhysicsActiveVehicleComponentV2::setOnBrakeChangedFunctionName)
+                .def("getOnBrakeChangedFunctionName", &PhysicsActiveVehicleComponentV2::getOnBrakeChangedFunctionName)];
 
         LuaScriptApi::getInstance()->addClassToCollection("PhysicsActiveVehicleComponentV2", "class inherits PhysicsActiveComponent", "Impulse-based vehicle. No joints or raycast required.");
         LuaScriptApi::getInstance()->addClassToCollection("PhysicsActiveVehicleComponentV2", "Vector3 getVehicleForce()", "Gets current vehicle longitudinal force.");

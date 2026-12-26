@@ -7,189 +7,189 @@ GPL v3
 #ifndef SPLITSCREENCOMPONENT_H
 #define SPLITSCREENCOMPONENT_H
 
+#include "OgrePlugin.h"
 #include "gameobject/GameObjectComponent.h"
 #include "main/Events.h"
-#include "OgrePlugin.h"
 
 namespace NOWA
 {
-	class CameraComponent;
-	class WorkspaceBaseComponent;
+    class CameraComponent;
+    class WorkspaceBaseComponent;
 
-	/**
-	  * @brief		Can be used to render a workspace in a split screen texture.
-	  */
-	class EXPORTED SplitScreenComponent : public GameObjectComponent, public Ogre::Plugin
-	{
-	public:
-		typedef boost::shared_ptr<SplitScreenComponent> SplitScreenCompPtr;
-	public:
+    /**
+     * @brief		Can be used to render a workspace in a split screen texture.
+     */
+    class EXPORTED SplitScreenComponent : public GameObjectComponent, public Ogre::Plugin
+    {
+    public:
+        typedef boost::shared_ptr<SplitScreenComponent> SplitScreenCompPtr;
 
-		SplitScreenComponent();
+    public:
+        SplitScreenComponent();
 
-		virtual ~SplitScreenComponent();
+        virtual ~SplitScreenComponent();
 
-		/**
-		* @see		Ogre::Plugin::install
-		*/
-		virtual void install(const Ogre::NameValuePairList* options) override;
+        /**
+         * @see		Ogre::Plugin::install
+         */
+        virtual void install(const Ogre::NameValuePairList* options) override;
 
-		/**
-		* @see		Ogre::Plugin::initialise
-		* @note		Do nothing here, because its called far to early and nothing is there of NOWA-Engine yet!
-		*/
-		virtual void initialise() override {};
+        /**
+         * @see		Ogre::Plugin::initialise
+         * @note		Do nothing here, because its called far to early and nothing is there of NOWA-Engine yet!
+         */
+        virtual void initialise() override {};
 
-		/**
-		* @see		Ogre::Plugin::shutdown
-		* @note		Do nothing here, because its called far to late and nothing is there of NOWA-Engine anymore! Use @onRemoveComponent in order to destroy something.
-		*/
-		virtual void shutdown() override {};
+        /**
+         * @see		Ogre::Plugin::shutdown
+         * @note		Do nothing here, because its called far to late and nothing is there of NOWA-Engine anymore! Use @onRemoveComponent in order to destroy something.
+         */
+        virtual void shutdown() override {};
 
-		/**
-		* @see		Ogre::Plugin::uninstall
-		* @note		Do nothing here, because its called far to late and nothing is there of NOWA-Engine anymore! Use @onRemoveComponent in order to destroy something.
-		*/
-		virtual void uninstall() override {};
+        /**
+         * @see		Ogre::Plugin::uninstall
+         * @note		Do nothing here, because its called far to late and nothing is there of NOWA-Engine anymore! Use @onRemoveComponent in order to destroy something.
+         */
+        virtual void uninstall() override {};
 
-		/**
-		* @see		Ogre::Plugin::getName
-		*/
-		virtual const Ogre::String& getName() const override;
+        /**
+         * @see		Ogre::Plugin::getName
+         */
+        virtual const Ogre::String& getName() const override;
 
-		/**
-		* @see		Ogre::Plugin::getAbiCookie
-		*/
-		virtual void getAbiCookie(Ogre::AbiCookie& outAbiCookie) override;
+        /**
+         * @see		Ogre::Plugin::getAbiCookie
+         */
+        virtual void getAbiCookie(Ogre::AbiCookie& outAbiCookie) override;
 
-		/**
-		* @see		GameObjectComponent::init
-		*/
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        /**
+         * @see		GameObjectComponent::init
+         */
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		/**
-		* @see		GameObjectComponent::postInit
-		*/
-		virtual bool postInit(void) override;
+        /**
+         * @see		GameObjectComponent::postInit
+         */
+        virtual bool postInit(void) override;
 
-		/**
-		* @see		GameObjectComponent::connect
-		*/
-		virtual bool connect(void) override;
+        /**
+         * @see		GameObjectComponent::connect
+         */
+        virtual bool connect(void) override;
 
-		/**
-		* @see		GameObjectComponent::disconnect
-		*/
-		virtual bool disconnect(void) override;
+        /**
+         * @see		GameObjectComponent::disconnect
+         */
+        virtual bool disconnect(void) override;
 
-		/**
-		* @see		GameObjectComponent::onCloned
-		*/
-		virtual bool onCloned(void) override;
+        /**
+         * @see		GameObjectComponent::onCloned
+         */
+        virtual bool onCloned(void) override;
 
-		/**
-		* @see		GameObjectComponent::onRemoveComponent
-		*/
-		virtual void onRemoveComponent(void);
+        /**
+         * @see		GameObjectComponent::onRemoveComponent
+         */
+        virtual void onRemoveComponent(void);
 
-		/**
-		 * @see		GameObjectComponent::onOtherComponentRemoved
-		 */
-		virtual void onOtherComponentRemoved(unsigned int index) override;
+        /**
+         * @see		GameObjectComponent::onOtherComponentRemoved
+         */
+        virtual void onOtherComponentRemoved(unsigned int index) override;
 
-		/**
-		 * @see		GameObjectComponent::onOtherComponentAdded
-		 */
-		virtual void onOtherComponentAdded(unsigned int index) override;
+        /**
+         * @see		GameObjectComponent::onOtherComponentAdded
+         */
+        virtual void onOtherComponentAdded(unsigned int index) override;
 
-		/**
-		* @see		GameObjectComponent::getClassName
-		*/
-		virtual Ogre::String getClassName(void) const override;
+        /**
+         * @see		GameObjectComponent::getClassName
+         */
+        virtual Ogre::String getClassName(void) const override;
 
-		/**
-		* @see		GameObjectComponent::getParentClassName
-		*/
-		virtual Ogre::String getParentClassName(void) const override;
+        /**
+         * @see		GameObjectComponent::getParentClassName
+         */
+        virtual Ogre::String getParentClassName(void) const override;
 
-		/**
-		* @see		GameObjectComponent::clone
-		*/
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        /**
+         * @see		GameObjectComponent::clone
+         */
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		/**
-		* @see		GameObjectComponent::update
-		*/
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        /**
+         * @see		GameObjectComponent::update
+         */
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		/**
-		* @see		GameObjectComponent::actualizeValue
-		*/
-		virtual void actualizeValue(Variant* attribute) override;
+        /**
+         * @see		GameObjectComponent::actualizeValue
+         */
+        virtual void actualizeValue(Variant* attribute) override;
 
-		/**
-		* @see		GameObjectComponent::writeXML
-		*/
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        /**
+         * @see		GameObjectComponent::writeXML
+         */
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		/**
-		* @see		GameObjectComponent::setActivated
-		*/
-		virtual void setActivated(bool activated) override;
+        /**
+         * @see		GameObjectComponent::setActivated
+         */
+        virtual void setActivated(bool activated) override;
 
-		/**
-		* @see		GameObjectComponent::isActivated
-		*/
-		virtual bool isActivated(void) const override;
+        /**
+         * @see		GameObjectComponent::isActivated
+         */
+        virtual bool isActivated(void) const override;
 
-		void setTextureSize(const Ogre::Vector2& textureSize);
+        void setTextureSize(const Ogre::Vector2& textureSize);
 
-		Ogre::Vector2 getTextureSize(void) const;
+        Ogre::Vector2 getTextureSize(void) const;
 
-		void setGeometry(const Ogre::Vector4& geometry);
+        void setGeometry(const Ogre::Vector4& geometry);
 
-		Ogre::Vector4 getGeometry(void) const;
+        Ogre::Vector4 getGeometry(void) const;
 
-		/**
-		 * @brief Sets the camera behavior game object id in order if this camera bevhavior shall be used for an other camera, e.g. Splitscreen.
-		 * @param[in] cameraBehaviorGameObjectId The cameraBehaviorGameObjectId to set.
-		 * @note: If 0 (not set), the currently active camera is used.
-		 */
-		void setCameraBehaviorGameObjectId(const unsigned long cameraBehaviorGameObjectId);
+        /**
+         * @brief Sets the camera behavior game object id in order if this camera bevhavior shall be used for an other camera, e.g. Splitscreen.
+         * @param[in] cameraBehaviorGameObjectId The cameraBehaviorGameObjectId to set.
+         * @note: If 0 (not set), the currently active camera is used.
+         */
+        void setCameraBehaviorGameObjectId(const unsigned long cameraBehaviorGameObjectId);
 
-		/**
-		 * @brief Gets the camera behavior game object id in order if this camera bevhavior shall be used for an other camera, e.g. Splitscreen.
-		 * @return cameraBehaviorGameObjectId The cameraBehaviorGameObjectId to get
-		 */
-		unsigned long getCameraBehaviorGameObjectId(void) const;
+        /**
+         * @brief Gets the camera behavior game object id in order if this camera bevhavior shall be used for an other camera, e.g. Splitscreen.
+         * @return cameraBehaviorGameObjectId The cameraBehaviorGameObjectId to get
+         */
+        unsigned long getCameraBehaviorGameObjectId(void) const;
 
-		Ogre::TextureGpu* getSplitScreenTexture(void) const;
+        Ogre::TextureGpu* getSplitScreenTexture(void) const;
 
-	public:
-		/**
-		* @see		GameObjectComponent::getStaticClassId
-		*/
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("SplitScreenComponent");
-		}
+    public:
+        /**
+         * @see		GameObjectComponent::getStaticClassId
+         */
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("SplitScreenComponent");
+        }
 
-		/**
-		* @see		GameObjectComponent::getStaticClassName
-		*/
-		static Ogre::String getStaticClassName(void)
-		{
-			return "SplitScreenComponent";
-		}
+        /**
+         * @see		GameObjectComponent::getStaticClassName
+         */
+        static Ogre::String getStaticClassName(void)
+        {
+            return "SplitScreenComponent";
+        }
 
-		/**
-		* @see		GameObjectComponent::canStaticAddComponent
-		*/
-		static bool canStaticAddComponent(GameObject* gameObject);
+        /**
+         * @see		GameObjectComponent::canStaticAddComponent
+         */
+        static bool canStaticAddComponent(GameObject* gameObject);
 
-		/**
-		 * @see	GameObjectComponent::getStaticInfoText
-		 */
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
         static Ogre::String getStaticInfoText(void)
         {
             return "Usage: Renders this camera's view into its own split screen texture, which is combined with all other activated split screen cameras into the final image. "
@@ -210,45 +210,69 @@ namespace NOWA
                    "let that behavior drive this split screen camera.";
         }
 
-		/**
-		 * @see	GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
-	public:
-		static const Ogre::String AttrActivated(void) { return "Activated"; }
-		static const Ogre::String AttrTextureSize(void) { return "Texture Size (w, h)"; }
-		static const Ogre::String AttrGeometry(void) { return "Geometry"; }
-		static const Ogre::String AttrCameraBehaviorGameObjectId(void) { return "Camera Behavior GameObject Id"; }
-        static const Ogre::String AttrApplyPreset(void) { return "Apply Preset"; }
-	private:
-		Ogre::TextureGpu* createSplitScreenTexture(const Ogre::String& name);
+        /**
+         * @see	GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
 
-		void setupSplitScreen(void);
+    public:
+        static const Ogre::String AttrActivated(void)
+        {
+            return "Activated";
+        }
+        static const Ogre::String AttrTextureSize(void)
+        {
+            return "Texture Size (w, h)";
+        }
+        static const Ogre::String AttrGeometry(void)
+        {
+            return "Geometry";
+        }
+        static const Ogre::String AttrCameraBehaviorGameObjectId(void)
+        {
+            return "Camera Behavior GameObject Id";
+        }
+        static const Ogre::String AttrApplyPreset(void)
+        {
+            return "Apply Preset";
+        }
 
-		void cleanupSplitScreen(void);
+    private:
+        Ogre::TextureGpu* createSplitScreenTexture(const Ogre::String& name);
 
-		Ogre::Vector4 computeGeometryFromPreset(const Ogre::String& preset, size_t index, size_t totalCount);
+        void setupSplitScreen(void);
 
-		void applyPreset(void);
-	private:
-		Ogre::String name;
-		Ogre::TextureGpu* splitScreenTexture;
-		Ogre::TextureGpuManager* textureManager;
-		CameraComponent* cameraComponent;
-		WorkspaceBaseComponent* workspaceBaseComponent;
-		Ogre::CompositorChannelVec externalChannels;
-		bool componentBeingLoaded;
-		Ogre::Camera* tempCamera;
-		Ogre::CompositorWorkspace* finalCombinedWorkspace;
+        void cleanupSplitScreen(void);
 
-		Variant* activated;
-		Variant* textureSize;
-		Variant* geometry;
-		Variant* cameraBehaviorGameObjectId;
-        Variant* splitPreset;    // List: "Custom", "2Vertical", "2Horizontal", "3Vertical", "3Horizontal", "4Grid". Transient, not saved/loaded.
-	};
+        Ogre::Vector4 computeGeometryFromPreset(const Ogre::String& preset, size_t index, size_t totalCount);
+
+        void applyPreset(void);
+
+        /**
+         * @brief		Gets all activated split screen components in a deterministic order (sorted by game object name).
+         *				The order defines which tile (eye index) each split screen camera gets and must be the same for every component.
+         * @return		The activated split screen components.
+         */
+        std::vector<boost::shared_ptr<SplitScreenComponent>> getActivatedSplitScreenComponents(void) const;
+
+    private:
+        Ogre::String name;
+        Ogre::TextureGpu* splitScreenTexture;
+        Ogre::TextureGpuManager* textureManager;
+        CameraComponent* cameraComponent;
+        WorkspaceBaseComponent* workspaceBaseComponent;
+        Ogre::CompositorChannelVec externalChannels;
+        bool componentBeingLoaded;
+        Ogre::Camera* tempCamera;
+        Ogre::CompositorWorkspace* finalCombinedWorkspace;
+
+        Variant* activated;
+        Variant* textureSize;
+        Variant* geometry;
+        Variant* cameraBehaviorGameObjectId;
+        Variant* splitPreset; // List: "Custom", "2Vertical", "2Horizontal", "3Vertical", "3Horizontal", "4Grid". Transient, not saved/loaded.
+    };
 
 }; // namespace end
 
 #endif
-
