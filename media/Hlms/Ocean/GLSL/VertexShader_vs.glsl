@@ -18,6 +18,16 @@ layout(std140) uniform;
 	vulkan_layout( OGRE_DRAWID ) in uint drawId;
 @end
 
+@property( ocean_river )
+	// River ribbon (NOWA::RiverOcean): position, flow data, normal + bank distance (GL binds the attributes by these names)
+	vulkan_layout( OGRE_POSITION ) in vec4 vertex;
+	vulkan_layout( OGRE_TEXCOORD0 ) in vec4 uv0;
+	vulkan_layout( OGRE_TEXCOORD1 ) in vec4 uv1;
+	#define riverVertex vertex
+	#define riverUv0 uv0
+	#define riverUv1 uv1
+@end
+
 @insertpiece( custom_vs_attributes )
 
 vulkan_layout( location = 0 )

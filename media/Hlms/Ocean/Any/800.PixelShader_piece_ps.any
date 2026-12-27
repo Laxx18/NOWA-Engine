@@ -126,6 +126,26 @@
         // Lighter, clearer water in the shallows
         float shallowWeight = (1.0f - smoothstep( 0.0f, 1.0f, shoreDepth )) * shallowTint;
     @end
+
+    @property( ocean_river )
+        // ===== River (NOWA::RiverOcean): water depth, flow speed and bank distance per vertex =====
+        float riverDepth    = max( inPs.riverData.x, 0.0f );
+        float riverSpeed    = max( inPs.riverData.y, 0.0f );
+        float riverBankDist = inPs.riverData.z;
+
+        // Animated foam texture breaks the white water up
+        float riverNoise = saturate( textureValue.w * 1.4f );
+
+        // White water on rapids (faster than 'Rapids Foam Speed', full after 'Rapids Foam Range' more) and along both banks
+        float rapidsFoam = smoothstep( inPs.riverParams.y, inPs.riverParams.y + max( inPs.riverParams.z, 0.01f ), riverSpeed );
+        float bankFoam = 1.0f - smoothstep( 0.0f, max( inPs.riverParams.w, 0.01f ), riverBankDist );
+        float riverFoam = saturate( (rapidsFoam + bankFoam * 0.8f) * (0.3f + 1.4f * riverNoise) );
+        riverFoam = smoothstep( 0.3f, 0.8f, riverFoam ) * foamIntensity;
+        foam = max( foam, riverFoam );
+
+        // Beer-Lambert: share of the deep colour, 1 - e^(-depth / absorption depth). 0 = clear shallow water, 1 = deep water.
+        float riverAbsorb = 1.0f - exp2( -riverDepth / max( inPs.riverParams.x, 0.05f ) * 1.442695f );
+    @end
     
     // ===== Roughness (configurable base and foam) =====
 	float ROUGHNESS = lerp( baseRoughness, foamRoughness, foam );
@@ -139,6 +159,11 @@
     diffuseCol.xyz = lerp( oceanMaterial.deepColour.xyz, oceanMaterial.shallowColour.xyz, waveFactor * 0.7f );
     @property( ocean_shore_map )
         diffuseCol.xyz = lerp( diffuseCol.xyz, oceanMaterial.shallowColour.xyz * 1.35f, shallowWeight );
+    @end
+    @property( ocean_river )
+        // Colour by depth (shallow -> deep), the wave crests a little lighter
+        diffuseCol.xyz = lerp( oceanMaterial.shallowColour.xyz, oceanMaterial.deepColour.xyz, riverAbsorb );
+        diffuseCol.xyz = lerp( diffuseCol.xyz, oceanMaterial.shallowColour.xyz * 1.2f, waveFactor * 0.3f );
     @end
     float3 foamColour = float3( 0.82f, 0.86f, 0.9f );
     diffuseCol.xyz = lerp( diffuseCol.xyz, foamColour, foam );
@@ -180,7 +205,13 @@
 
 	// ===== Diffuse (configurable scale) =====
 	@property( !ocean_shore_map )
-		pixelData.diffuse = midf4( diffuseCol * midf_c( diffuseScale * transparency ) );
+		@property( ocean_river )
+			// White water needs real diffuse light, else it would stay as dark as the water
+			float riverDiffuseAmount = lerp( diffuseScale * transparency, 1.0f, riverFoam );
+			pixelData.diffuse = midf4( diffuseCol * midf_c( riverDiffuseAmount ) );
+		@else
+			pixelData.diffuse = midf4( diffuseCol * midf_c( diffuseScale * transparency ) );
+		@end
 	@else
 		// The water itself is mostly reflection (Diffuse Scale is small). Shallow water and shore foam need real diffuse light,
 		// else the foam would stay as dark as the water.
@@ -334,6 +365,11 @@
 				@property( ocean_shore_map )
 					// Clearer in the shallows, so that the ground shines through at the beach
 					finalAlpha = lerp(finalAlpha, finalAlpha * 0.4, shallowWeight);
+				@end
+
+				@property( ocean_river )
+					// Clear in the shallows (the river bed shines through), 'Transparency' in deep water
+					finalAlpha = lerp(finalAlpha * 0.25, finalAlpha, riverAbsorb);
 				@end
 
 				// Foam areas should be more opaque

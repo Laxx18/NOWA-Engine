@@ -307,6 +307,11 @@ namespace Ogre
         static const IdString ShoreMap;
         /// "ocean_planet": the renderable is a patch of a spherical planet ocean (PlanetOcean), see OceanRenderable::isPlanetOcean
         static const IdString PlanetOcean;
+        /// "ocean_river": the renderable is a section of a river ribbon (NOWA::RiverOcean) with real vertices
+        static const IdString RiverOcean;
+        /// Renderable custom parameter that marks a river renderable (any value). A parameter and not a new virtual in
+        /// OceanRenderable, so the flat and the planet ocean cells stay as they are.
+        static const size_t RiverOceanParameter = 0x52495645u;
     };
 
     /** @} */

@@ -490,6 +490,14 @@ void ResourcesPanelMeshes::loadMeshes(const Ogre::String& filter)
                 parent->add(child);
             }
         }
+        // Add River
+        {
+            if (NOWA::GameObjectFactory::getInstance()->getComponentFactory()->hasComponent("RiverComponent"))
+            {
+                child = new MyGUI::TreeControl::Node("River", "Data");
+                parent->add(child);
+            }
+        }
         // Add Planet Minimap
         {
             if (NOWA::GameObjectFactory::getInstance()->getComponentFactory()->hasComponent("PlanetMinimapComponent"))

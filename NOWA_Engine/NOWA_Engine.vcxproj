@@ -357,6 +357,7 @@
     <ClInclude Include="ocean\OgreHlmsOcean.h" />
     <ClInclude Include="ocean\OgreHlmsOceanDatablock.h" />
     <ClInclude Include="ocean\OgreHlmsOceanPrerequisites.h" />
+    <ClInclude Include="ocean\RiverOcean.h" />
     <ClInclude Include="planetatmosphere\PlanetAtmosphere.h" />
     <ClInclude Include="planetocean\PlanetOcean.h" />
     <ClInclude Include="planetsun\PlanetSun.h" />
@@ -580,6 +581,7 @@
     <ClCompile Include="ocean\OgreHlmsJsonOcean.cpp" />
     <ClCompile Include="ocean\OgreHlmsOcean.cpp" />
     <ClCompile Include="ocean\OgreHlmsOceanDatablock.cpp" />
+    <ClCompile Include="ocean\RiverOcean.cpp" />
     <ClCompile Include="planetatmosphere\PlanetAtmosphere.cpp" />
     <ClCompile Include="planetocean\PlanetOcean.cpp" />
     <ClCompile Include="planetsun\PlanetSun.cpp" />

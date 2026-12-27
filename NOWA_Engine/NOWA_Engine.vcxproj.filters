@@ -710,6 +710,9 @@
     <ClInclude Include="ocean\OceanRenderable.h">
       <Filter>ocean</Filter>
     </ClInclude>
+    <ClInclude Include="ocean\RiverOcean.h">
+      <Filter>ocean</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Image Include="res\NOWA.ico">
@@ -1293,6 +1296,9 @@
     </ClCompile>
     <ClCompile Include="modules\TranslationModule.cpp">
       <Filter>modules</Filter>
+    </ClCompile>
+    <ClCompile Include="ocean\RiverOcean.cpp">
+      <Filter>ocean</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

@@ -5,8 +5,20 @@ struct VS_INPUT
 {
 	uint vertexId	: SV_VertexID;
 	uint drawId		: DRAWID;
+	@property( ocean_river )
+		// River ribbon (NOWA::RiverOcean): position, flow data, normal + bank distance
+		float4 vertex	: POSITION;
+		float4 uv0		: TEXCOORD0;
+		float4 uv1		: TEXCOORD1;
+	@end
 	@insertpiece( custom_vs_attributes )
 };
+
+@property( ocean_river )
+	#define riverVertex input.vertex
+	#define riverUv0 input.uv0
+	#define riverUv1 input.uv1
+@end
 
 struct PS_INPUT
 {

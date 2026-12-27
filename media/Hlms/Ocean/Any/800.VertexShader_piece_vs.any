@@ -146,6 +146,50 @@
 //-----------------------------------------------------------------------------
 
 @piece( DefaultOceanBodyVS )
+@property( ocean_river )
+	// ===== River (NOWA::RiverOcean): real vertices of the river ribbon, local to the river node =====
+	// riverVertex.xyz = position, riverUv0 = across (m), flow time (s), water depth (m), flow speed (m/s),
+	// riverUv1 = normal xyz, distance to the nearer bank (m). See the VS_INPUT of each language.
+	CellData cellData = cellDataArray[inVs_drawId];
+
+	float4 riverLocal = float4( riverVertex.xyz, 1.0f );
+	float3 worldPos = float3( dot( cellData.worldRow0, riverLocal ), dot( cellData.worldRow1, riverLocal ), dot( cellData.worldRow2, riverLocal ) );
+	float3 riverNormalLocal = riverUv1.xyz;
+	float3 normalWS = float3( dot( cellData.worldRow0.xyz, riverNormalLocal ), dot( cellData.worldRow1.xyz, riverNormalLocal ), dot( cellData.worldRow2.xyz, riverNormalLocal ) );
+	normalWS = dot( normalWS, normalWS ) > 0.000001f ? normalize( normalWS ) : float3( 0.0f, 1.0f, 0.0f );
+
+	// The wave texture flows with the water: along the river the coordinate is the flow time (integral of ds / speed), so the same
+	// clock moves the pattern faster in rapids and slower in calm water. The clock offsets are wrapped on the CPU (small values).
+	float riverInvSize = cellData.riverParams0.x;
+	float riverAcross = riverUv0.x * riverInvSize;
+	float riverAlong = riverUv0.y * cellData.riverParams0.y * riverInvSize;
+	outVs.uv1 = float3( riverAcross, riverAlong - cellData.riverTime.x, cellData.riverTime.z );
+	// Second layer bigger and slower (factor 0.37, RiverOcean.cpp), shifted, so the pattern does not repeat visibly
+	outVs.uv2 = float3( riverAcross * 0.37f + 0.21f, riverAlong * 0.37f - cellData.riverTime.y, cellData.riverTime.w );
+	outVs.uv3 = outVs.uv1;
+	outVs.uv4 = outVs.uv2;
+	// Pixel shader (flat branch): lerp( layer 1, layer 2, x ), the other two weights add nothing
+	outVs.blendWeight = float3( 0.5f, 0.0f, 0.0f );
+
+	// Crests for the wave colour and the foam, like the flat ocean (pow( height, 6 ) * 4). The river surface itself stays flat.
+	float riverHeight1 = OGRE_SampleLevel( terrainData, samplerState@value(terrainData), outVs.uv1, 0 ).z;
+	float riverHeight2 = OGRE_SampleLevel( terrainData, samplerState@value(terrainData), outVs.uv2, 0 ).z;
+	outVs.waveHeight = pow( lerp( riverHeight1, riverHeight2, 0.5f ), 6.0f ) * 4.0f;
+	outVs.wavesIntensity = cellData.riverParams0.z;
+
+	outVs.uv0.xy = riverUv0.xy;
+	outVs.riverData = float4( riverUv0.z, riverUv0.w, riverUv1.w, 0.0f );
+	outVs.riverParams = float4( cellData.riverParams0.w, cellData.riverParams1.x, cellData.riverParams1.y, cellData.riverParams1.z );
+
+	// ===== World position output =====
+	outVs.wpos = worldPos.xyz;
+
+	// ===== Transform to view/clip space =====
+	@insertpiece( VertexOceanTransform )
+
+	// Convert to view space
+	outVs.normal = normalize( mul( normalWS, toFloat3x3( passBuf.view ) ) );
+@else
 	CellData cellData = cellDataArray[inVs_drawId];
 
 	uint pointInLine = uint(inVs_vertexId) % cellData.numVertsPerLine.x;
@@ -612,6 +656,7 @@
 
 	// Convert to view space
 	outVs.normal = normalize( mul( normalWS, toFloat3x3( passBuf.view ) ) );
+@end
 @end
 
 	// ===== No shadow calculations =====

@@ -14502,6 +14502,22 @@ return {
 				returns = "(RideSliderComponent)",
 				valuetype = "RideSliderComponent"
 			},
+			getRiverComponent =
+			{
+				type = "function",
+				description = "Gets the RiverComponent from this game object.",
+				args = "()",
+				returns = "(RiverComponent)",
+				valuetype = "RiverComponent"
+			},
+			getRiverComponentFromName =
+			{
+				type = "function",
+				description = "Gets a named RiverComponent from this game object.",
+				args = "(string name)",
+				returns = "(RiverComponent)",
+				valuetype = "RiverComponent"
+			},
 			getRopeBridgeComponent =
 			{
 				type = "function",
@@ -16933,6 +16949,14 @@ return {
 				args = "(RideSliderComponent other)",
 				returns = "(RideSliderComponent)",
 				valuetype = "RideSliderComponent"
+			},
+			castRiverComponent =
+			{
+				type = "function",
+				description = "Casts for Lua auto-completion support.",
+				args = "(RiverComponent other)",
+				returns = "(RiverComponent)",
+				valuetype = "RiverComponent"
 			},
 			castRopeBridgeComponent =
 			{
@@ -38783,6 +38807,135 @@ return {
 				args = "()",
 				returns = "(boolean)",
 				valuetype = "boolean"
+			}
+		}
+	},
+	RiverComponent =
+	{
+		type = "class",
+		description = "Usage: Builds a river along a spline drawn on the ground: a water ribbon with flowing normal maps and foam along the banks.  DRAWING (select the game object, mesh modify mode): - Left-click on the ground appends a control point at the end of the river (the mouth). The first point is the source. - SHIFT + left-click puts the new point before the first one (new source). - Left-click near a control point selects it, drag to move it over the ground. - I inserts a point after the selected one, X removes the selected point. - + / - makes the river 10 percent wider / narrower at the selected point (without selection: everywhere). - ESC deselects.  WATER LEVEL: - The water surface lies 'Surface Offset' above the lowest ground under a cross-section and never rises from the source   to the mouth. Where the terrain is higher, the water lies below it until the river bed is carved.  CARVING (Terra): - 'Carve River Bed' lowers the Terra height map along the river: a flat bed 'Depth' below the water surface ('Flat Bed Ratio'   of the width), walls up to just below the water at the half width, then banks back to the old ground, at least 'Bank Width'   wide and not steeper than 'Max Bank Slope'. Terrain is only lowered, never raised. One undo step reverts terrain and river. - The water level of every control point is stored when carving, so the river keeps its level. New points have none until   the next carve. 'Reset Water Levels' forgets them (e.g. after moving the game object). - The river is rebuilt by itself when the terrain changes in the editor (brush, undo).  WATERFALLS: - Where the water drops at least 'Waterfall Min Height' between two cross-sections, or steeper than 'Waterfall Slope', a   falling curtain is built from the lip on a ballistic arc down to the foot, with fast scrolling foam on it and a foam   patch of 'Plunge Foam Length' metres below. A cliff in the terrain under the river is enough, carving keeps the step.  PHYSICS (while the game runs): - Bodies in the water float by their density (PhysicsActiveComponent 'Density', else 'Water Density') and the current   carries them: their horizontal velocity is pulled towards the flow velocity with 'Current Strength' (0 = no current). - Only game objects whose category is in 'Current Categories' are affected (e.g. 'All-Player' to let the player swim freely). - 'Physics Segment Length': length of one buoyancy trigger. Shorter follows curves and slopes more closely.  - The slope of the water surface gives the flow speed: 'Flow Speed' at 1 percent slope, 'Slope Influence' 0 = same speed everywhere.  LOOK: - The water uses an own Pbs datablock with two flowing detail normal maps (WaterSurfaceNormal.png) and an own foam   datablock (WaterSurfaceFoam.png) for the banks. 'Water Color' alpha = how opaque the water is. - Press 'Rebuild Now' after moving the game object or changing the terrain, so the ground is sampled again.  LUA API: - getRiverComponent() on a GameObject returns this component. - getWaterHeightAt(position), getFlowAt(position), isInRiver(position), getRiverLength(), getControlPointCount(),   addControlPoint(position), setCurrentStrength(strength), getCurrentStrength().",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Shows or hides the river.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Whether the river is shown.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			getRiverLength =
+			{
+				type = "function",
+				description = "Length of the river centre line in metres.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			getWaterHeightAt =
+			{
+				type = "function",
+				description = "Height (world y) of the water surface at the cross-section nearest to the position.",
+				args = "(Vector3 position)",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			getFlowAt =
+			{
+				type = "function",
+				description = "Flow velocity in metres per second (world space) at the position, zero outside of the water.",
+				args = "(Vector3 position)",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			isInRiver =
+			{
+				type = "function",
+				description = "Whether the position lies in the water: between the shore lines and below the water surface.",
+				args = "(Vector3 position)",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			getControlPointCount =
+			{
+				type = "function",
+				description = "Number of control points.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			addControlPoint =
+			{
+				type = "method",
+				description = "Appends a control point (world position, height from the ground below) at the mouth and rebuilds.",
+				args = "(Vector3 position)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			setFlowSpeed =
+			{
+				type = "method",
+				description = "Flow speed in metres per second at 1 percent slope, rebuilds.",
+				args = "(number speed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getFlowSpeed =
+			{
+				type = "function",
+				description = "Flow speed in metres per second at 1 percent slope.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setWaterColor =
+			{
+				type = "method",
+				description = "Colour of the water, alpha = how opaque it is.",
+				args = "(Vector4 color)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getWaterColor =
+			{
+				type = "function",
+				description = "Colour of the water.",
+				args = "()",
+				returns = "(Vector4)",
+				valuetype = "Vector4"
+			},
+			setCurrentStrength =
+			{
+				type = "method",
+				description = "How fast bodies in the water take on the flow velocity, per second. 0 = no current. Works live while the game runs.",
+				args = "(number strength)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCurrentStrength =
+			{
+				type = "function",
+				description = "How fast bodies in the water take on the flow velocity, per second.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			getWaterfallCount =
+			{
+				type = "function",
+				description = "Number of waterfalls along the river.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
 			}
 		}
 	},

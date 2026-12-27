@@ -66,6 +66,7 @@ namespace Ogre
     const IdString OceanProperty::UseSkirts = IdString("use_skirts");
     const IdString OceanProperty::ShoreMap = IdString("ocean_shore_map");
     const IdString OceanProperty::PlanetOcean = IdString("ocean_planet");
+    const IdString OceanProperty::RiverOcean = IdString("ocean_river");
 
     HlmsOcean::HlmsOcean(Archive* dataFolder, ArchiveVec* libraryFolders) :
         HlmsPbs(dataFolder, libraryFolders),
@@ -235,7 +236,7 @@ namespace Ogre
         }
 
         // --- Ocean samplers (IMPORTANT: create once, reuse forever) ---
-        // Ocean data volume: point sampling is usually correct for “data textures”
+        // Ocean data volume: point sampling is usually correct for "data textures"
         // For ocean data (3D texture):
         if (!mOceanDataSamplerblock)
         {
@@ -363,7 +364,7 @@ namespace Ogre
     //-----------------------------------------------------------------------------------
     void HlmsOcean::calculateHashForPreCreate(Renderable* renderable, PiecesMap* inOutPieces)
     {
-        assert(dynamic_cast<OceanRenderable*>(renderable) && "This Hlms can only be used on an Ocean (OceanCell) or a PlanetOcean (PlanetOceanCell)!");
+        assert(dynamic_cast<OceanRenderable*>(renderable) && "This Hlms can only be used on an Ocean (OceanCell), a PlanetOcean (PlanetOceanCell) or a RiverOcean (RiverOceanCell)!");
 
         OceanRenderable* oceanRenderable = static_cast<OceanRenderable*>(renderable);
         HlmsOceanDatablock* datablock = static_cast<HlmsOceanDatablock*>(renderable->getDatablock());
@@ -373,6 +374,21 @@ namespace Ogre
 
         // Planet mode: cube sphere patches in planet-local metres instead of the flat XZ grid (vertex shader), triplanar wave textures (pixel shader)
         setProperty(kNoTid, OceanProperty::PlanetOcean, oceanRenderable->isPlanetOcean() ? 1 : 0);
+
+        // River mode: a section of a river ribbon (NOWA::RiverOcean) with real vertices (position, flow data, normal). The ocean
+        // vertex shader reads them itself (VS_INPUT, property ocean_river). Hlms::calculateHashFor has already set the PBS vertex
+        // properties from the vertex format; they would declare normal and uv0.. in the PBS VStoPS block a second time.
+        const bool isRiver = renderable->hasCustomParameter(OceanProperty::RiverOceanParameter);
+        setProperty(kNoTid, OceanProperty::RiverOcean, isRiver ? 1 : 0);
+        if (isRiver)
+        {
+            setProperty(kNoTid, HlmsBaseProp::Normal, 0);
+            setProperty(kNoTid, HlmsBaseProp::QTangent, 0);
+            setProperty(kNoTid, HlmsBaseProp::Tangent, 0);
+            setProperty(kNoTid, HlmsBaseProp::UvCount, 0);
+            setProperty(kNoTid, HlmsBaseProp::UvCount0, 0);
+            setProperty(kNoTid, HlmsBaseProp::UvCount1, 0);
+        }
 
         // Shore waves/foam: only if the ocean has a baked shore map (HLSL, GLSL/Vulkan, Metal). The texture register is set in
         // notifyPropertiesMergedPreGenerationStep (GL: sampler unit in createShaderCacheEntry). Ocean::setShoreMap/clearShoreMap flush

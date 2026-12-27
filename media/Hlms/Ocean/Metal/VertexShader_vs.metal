@@ -8,8 +8,20 @@ struct VS_INPUT
 @property( !iOS )
 	ushort drawId	[[attribute(15)]];
 @end
+@property( ocean_river )
+	// River ribbon (NOWA::RiverOcean): position, flow data, normal + bank distance
+	float4 position	[[attribute(VES_POSITION)]];
+	float4 uv0		[[attribute(VES_TEXTURE_COORDINATES0)]];
+	float4 uv1		[[attribute(VES_TEXTURE_COORDINATES1)]];
+@end
 	@insertpiece( custom_vs_attributes )
 };
+
+@property( ocean_river )
+	#define riverVertex input.position
+	#define riverUv0 input.uv0
+	#define riverUv1 input.uv1
+@end
 
 struct PS_INPUT
 {

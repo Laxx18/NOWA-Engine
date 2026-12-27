@@ -57,6 +57,21 @@ struct Material
 @end
 
 @piece( OceanInstanceStructDecl )
+@property( ocean_river )
+// River section (NOWA::RiverOcean, RiverOceanCell::uploadToGpu): 32 u32 per cell like the flat ocean. The vertices are real
+// (river ribbon, local to the river node), the cell only brings the node transform, the flow clock and the look of the river.
+struct CellData
+{
+    float4 worldRow0;       // river node world matrix, row 0
+    float4 worldRow1;       // river node world matrix, row 1
+    float4 worldRow2;       // river node world matrix, row 2
+    float4 riverTime;       // x = flow offset of wave layer 1, y = of wave layer 2 (both wrapped to 0..1 on the CPU), z, w = texture depth of layer 1 / 2
+    float4 riverParams0;    // x = 1 / Normal Size (m), y = Flow Speed (m/s), z = waves intensity, w = absorption depth (m)
+    float4 riverParams1;    // x = rapids foam speed (m/s), y = rapids foam range (m/s), z = bank foam width (m), w = unused
+    float4 reserved0;
+    float4 reserved1;
+};
+@else
 @property( ocean_planet )
 // Planet ocean patch (PlanetOceanCell::uploadToGpu): 80 u32 per cell (flat ocean: 32), see HlmsOcean::fillBuffersFor
 struct CellData
@@ -114,6 +129,7 @@ struct CellData
     float4 shoreParams1; // x = shore foam intensity, y = shoreline foam width (m), z = max distance (m), w = shallow water tint
 };
 @end
+@end
 
 @property( syntax != metal )
     CONST_BUFFER( InstanceBuffer, 2 )
@@ -160,6 +176,13 @@ struct CellData
         INTERPOLANT( float3 planetNormal,   @counter(texcoord) );
         // x = uv scale, y = texture depth of layer 1, z = texture depth of layer 2, w = detail fade distance (m)
         INTERPOLANT( float4 planetData,     @counter(texcoord) );
+    @end
+
+    @property( ocean_river )
+        // x = water depth (m), y = flow speed (m/s), z = distance to the nearer bank (m), w = unused
+        INTERPOLANT( float4 riverData,      @counter(texcoord) );
+        // x = absorption depth (m), y = rapids foam speed (m/s), z = rapids foam range (m/s), w = bank foam width (m)
+        INTERPOLANT( float4 riverParams,    @counter(texcoord) );
     @end
 
     @property( ocean_shore_map )
