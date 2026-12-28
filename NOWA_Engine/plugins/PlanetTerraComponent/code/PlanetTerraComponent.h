@@ -352,7 +352,7 @@ namespace NOWA
             Ogre::Real height = 0.0f;                          ///< Height above the base radius in metres
             Ogre::Real slopeDegrees = 0.0f;                    ///< Angle between the surface normal and the radial direction
             Ogre::Vector4 layerWeights = Ogre::Vector4::ZERO;  ///< Painted layers 0..1: x = detail 0 (R), y = detail 1 (G), z = detail 2 (B), w = detail 3 (A)
-            bool underWater = false;                           ///< The surface lies below the sea radius of a PlanetOceanComponent on this game object
+            bool underWater = false;                           ///< The surface lies below the sea radius of a PlanetOceanComponent on this game object or in a water area (river)
             bool cityOccupied = false;                         ///< Inside an area registered with setCityOccupiedAreas (city streets and lots)
         };
 
@@ -367,6 +367,10 @@ namespace NOWA
             Ogre::Real halfV = 0.0f;                         ///< Half extent along centreDir x axisU in metres
             bool flatten = false;                            ///< Levels the LOD terrain inside the rectangle to the editor mesh (no detail noise, no craters)
             Ogre::Real flattenFalloff = 0.0f;                ///< Metres outside the rectangle over which the levelled ground blends back into the natural terrain
+            bool carve = false;                              ///< Lowers the LOD terrain inside the rectangle to carveRadius (never raises it), e.g. a river bed
+            Ogre::Real carveRadius = 0.0f;                   ///< Planet-local distance from the planet centre the ground is carved down to
+            Ogre::Real carveFalloff = 0.0f;                  ///< Metres outside the rectangle over which the carved ground rises back to the terrain
+            bool water = false;                              ///< The rectangle is water (a river): sampleSurfaceInfo reports underWater, isUnderWater returns true
         };
 
         /**
@@ -403,7 +407,7 @@ namespace NOWA
         Ogre::Real getSeaRadius(void) const;
 
         /**
-         * @brief True if the surface at the planet-local direction lies below the sea radius.
+         * @brief True if the surface at the planet-local direction lies below the sea radius or inside a water area (river, see OccupiedArea::water).
          */
         bool isUnderWater(const Ogre::Vector3& dirLocal) const;
 
@@ -961,6 +965,8 @@ namespace NOWA
             Ogre::Real radius = 1.0f;
             Ogre::Real cellSize = 32.0f;
             bool hasFlatten = false; // at least one area levels the terrain
+            bool hasCarve = false;   // at least one area carves the terrain
+            bool hasWater = false;   // at least one area is water
         };
 
         void markLayerSnapshotDirty(void);
@@ -973,6 +979,10 @@ namespace NOWA
         static Ogre::Real cityFlattenWeight(const CityOccupancyGrid& grid, const Ogre::Vector3& dir);
         // Natural LOD height blended towards the editor mesh height inside the flatten areas of grid (grid may be null)
         Ogre::Real lodApplyCityFlatten(const CityOccupancyGrid* grid, const Ogre::Vector3& dir, Ogre::Real naturalHeight) const;
+        // Lowest carved height of all carve areas at dir (height above the LOD radius), starting from the given height
+        Ogre::Real cityCarveHeight(const CityOccupancyGrid& grid, const Ogre::Vector3& dir, Ogre::Real height) const;
+        // True if dir lies inside a registered rectangle, with waterOnly only inside a water area
+        static bool occupancyContains(const CityOccupancyGrid& grid, const Ogre::Vector3& dir, bool waterOnly);
 
         mutable std::shared_ptr<const LayerSnapshot> layerSnapshot;
         mutable std::atomic<bool> layerSnapshotDirty{true};

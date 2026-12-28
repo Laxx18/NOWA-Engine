@@ -2440,21 +2440,76 @@ namespace NOWA
 
     Ogre::Real PlanetTerraComponent::lodApplyCityFlatten(const CityOccupancyGrid* grid, const Ogre::Vector3& dir, Ogre::Real naturalHeight) const
     {
-        if (nullptr == grid || false == grid->hasFlatten)
+        if (nullptr == grid || (false == grid->hasFlatten && false == grid->hasCarve))
         {
             return naturalHeight;
         }
-        const Ogre::Real weight = cityFlattenWeight(*grid, dir);
-        if (weight <= 0.0f)
+        Ogre::Real height = naturalHeight;
+        if (true == grid->hasFlatten)
         {
-            return naturalHeight;
+            const Ogre::Real weight = cityFlattenWeight(*grid, dir);
+            Ogre::Real groundHeight = naturalHeight;
+            if (weight > 0.0f && true == this->lodMeshHeight(dir, groundHeight))
+            {
+                height = naturalHeight + (groundHeight - naturalHeight) * weight;
+            }
         }
-        Ogre::Real groundHeight = naturalHeight;
-        if (false == this->lodMeshHeight(dir, groundHeight))
+        if (true == grid->hasCarve)
         {
-            return naturalHeight;
+            height = this->cityCarveHeight(*grid, dir, height);
         }
-        return naturalHeight + (groundHeight - naturalHeight) * weight;
+        return height;
+    }
+
+    Ogre::Real PlanetTerraComponent::cityCarveHeight(const CityOccupancyGrid& grid, const Ogre::Vector3& dir, Ogre::Real height) const
+    {
+        const Ogre::Vector3 point = dir * grid.radius;
+        const int x = static_cast<int>(std::floor(point.x / grid.cellSize));
+        const int y = static_cast<int>(std::floor(point.y / grid.cellSize));
+        const int z = static_cast<int>(std::floor(point.z / grid.cellSize));
+        const auto found = grid.cells.find(occupancyCellKey(x, y, z));
+        if (found == grid.cells.end())
+        {
+            return height;
+        }
+
+        // Every carve area pulls the ground down towards its own carve height, the lowest result wins (overlapping river pieces stay seamless)
+        Ogre::Real result = height;
+        for (const uint32_t areaIndex : found->second)
+        {
+            const OccupiedArea& area = grid.areas[areaIndex];
+            if (false == area.carve || dir.dotProduct(area.centreDir) <= 0.0f)
+            {
+                continue;
+            }
+            const Ogre::Vector3 offset = point - area.centreDir * grid.radius;
+            const Ogre::Vector3 axisV = area.centreDir.crossProduct(area.axisU);
+            const Ogre::Real du = std::max(0.0f, std::abs(offset.dotProduct(area.axisU)) - area.halfU);
+            const Ogre::Real dv = std::max(0.0f, std::abs(offset.dotProduct(axisV)) - area.halfV);
+            const Ogre::Real distanceSquared = du * du + dv * dv;
+            Ogre::Real weight = 1.0f;
+            if (distanceSquared > 0.0f)
+            {
+                if (area.carveFalloff <= 0.0f)
+                {
+                    continue;
+                }
+                const Ogre::Real x01 = std::sqrt(distanceSquared) / area.carveFalloff;
+                if (x01 >= 1.0f)
+                {
+                    continue;
+                }
+                const Ogre::Real s = 1.0f - x01;
+                weight = s * s * (3.0f - 2.0f * s);
+            }
+            const Ogre::Real carveHeight = area.carveRadius - this->lodRadius;
+            if (carveHeight >= height)
+            {
+                continue;
+            }
+            result = std::min(result, height + (carveHeight - height) * weight);
+        }
+        return result;
     }
 
     Ogre::Real PlanetTerraComponent::lodFinestQuadMetres(void) const
@@ -2676,8 +2731,9 @@ namespace NOWA
         outInfo.height = localPos.length() - baseRadius;
         outInfo.slopeDegrees = Ogre::Radian(std::acos(Ogre::Math::Clamp(localNormal.dotProduct(dir), -1.0f, 1.0f))).valueDegrees();
         outInfo.layerWeights = this->sampleLayerWeights(dir);
-        outInfo.underWater = seaRadius > 0.0f && localPos.length() < seaRadius;
-        outInfo.cityOccupied = this->isCityOccupied(dir);
+        const std::shared_ptr<const CityOccupancyGrid> occupancyGrid = std::atomic_load(&this->cityOccupancy);
+        outInfo.underWater = (seaRadius > 0.0f && localPos.length() < seaRadius) || (nullptr != occupancyGrid && true == occupancyGrid->hasWater && true == occupancyContains(*occupancyGrid, dir, true));
+        outInfo.cityOccupied = nullptr != occupancyGrid && false == occupancyGrid->areas.empty() && true == occupancyContains(*occupancyGrid, dir, false);
         return true;
     }
 
@@ -2798,7 +2854,8 @@ namespace NOWA
         const Ogre::Real seaRadius = this->getSeaRadius();
         if (seaRadius <= 0.0f)
         {
-            return false;
+            const std::shared_ptr<const CityOccupancyGrid> grid = std::atomic_load(&this->cityOccupancy);
+            return nullptr != grid && true == grid->hasWater && dirLocal.squaredLength() >= 1e-12f && true == occupancyContains(*grid, dirLocal.normalisedCopy(), true);
         }
         SurfaceInfo info;
         return true == this->sampleSurfaceInfo(dirLocal, info) && true == info.underWater;
@@ -2861,6 +2918,11 @@ namespace NOWA
                 }
                 area.axisU.normalise();
                 area.flattenFalloff = std::max(0.0f, area.flattenFalloff);
+                area.carveFalloff = std::max(0.0f, area.carveFalloff);
+                if (true == area.water)
+                {
+                    grid->hasWater = true;
+                }
 
                 if (true == area.flatten)
                 {
@@ -2875,13 +2937,27 @@ namespace NOWA
                     hashReal(area.halfV);
                     hashReal(area.flattenFalloff);
                 }
+                if (true == area.carve)
+                {
+                    grid->hasCarve = true;
+                    hashReal(area.centreDir.x);
+                    hashReal(area.centreDir.y);
+                    hashReal(area.centreDir.z);
+                    hashReal(area.axisU.x);
+                    hashReal(area.axisU.y);
+                    hashReal(area.axisU.z);
+                    hashReal(area.halfU);
+                    hashReal(area.halfV);
+                    hashReal(area.carveRadius);
+                    hashReal(area.carveFalloff);
+                }
 
                 const uint32_t areaIndex = static_cast<uint32_t>(grid->areas.size());
                 grid->areas.push_back(area);
 
                 // Every cell the bounding cube of the rectangle touches (the surface points are tested on the base sphere), flatten falloff included
                 const Ogre::Vector3 centre = area.centreDir * grid->radius;
-                const Ogre::Real falloffReach = true == area.flatten ? area.flattenFalloff : 0.0f;
+                const Ogre::Real falloffReach = std::max(true == area.flatten ? area.flattenFalloff : 0.0f, true == area.carve ? area.carveFalloff : 0.0f);
                 const Ogre::Real reach = std::sqrt((area.halfU + falloffReach) * (area.halfU + falloffReach) + (area.halfV + falloffReach) * (area.halfV + falloffReach)) + 1.0f;
                 const int minX = static_cast<int>(std::floor((centre.x - reach) / grid->cellSize));
                 const int minY = static_cast<int>(std::floor((centre.y - reach) / grid->cellSize));
@@ -2902,7 +2978,7 @@ namespace NOWA
             }
         }
 
-        if (false == grid->hasFlatten)
+        if (false == grid->hasFlatten && false == grid->hasCarve)
         {
             flattenHash = 0u;
         }
@@ -2956,26 +3032,29 @@ namespace NOWA
         {
             return false;
         }
+        return occupancyContains(*grid, dirLocal.normalisedCopy(), false);
+    }
 
-        const Ogre::Vector3 dir = dirLocal.normalisedCopy();
-        const Ogre::Vector3 point = dir * grid->radius;
-        const int x = static_cast<int>(std::floor(point.x / grid->cellSize));
-        const int y = static_cast<int>(std::floor(point.y / grid->cellSize));
-        const int z = static_cast<int>(std::floor(point.z / grid->cellSize));
-        const auto found = grid->cells.find(occupancyCellKey(x, y, z));
-        if (found == grid->cells.end())
+    bool PlanetTerraComponent::occupancyContains(const CityOccupancyGrid& grid, const Ogre::Vector3& dir, bool waterOnly)
+    {
+        const Ogre::Vector3 point = dir * grid.radius;
+        const int x = static_cast<int>(std::floor(point.x / grid.cellSize));
+        const int y = static_cast<int>(std::floor(point.y / grid.cellSize));
+        const int z = static_cast<int>(std::floor(point.z / grid.cellSize));
+        const auto found = grid.cells.find(occupancyCellKey(x, y, z));
+        if (found == grid.cells.end())
         {
             return false;
         }
 
         for (const uint32_t areaIndex : found->second)
         {
-            const OccupiedArea& area = grid->areas[areaIndex];
-            if (dir.dotProduct(area.centreDir) <= 0.0f)
+            const OccupiedArea& area = grid.areas[areaIndex];
+            if ((true == waterOnly && false == area.water) || dir.dotProduct(area.centreDir) <= 0.0f)
             {
                 continue;
             }
-            const Ogre::Vector3 offset = point - area.centreDir * grid->radius;
+            const Ogre::Vector3 offset = point - area.centreDir * grid.radius;
             if (std::abs(offset.dotProduct(area.axisU)) > area.halfU)
             {
                 continue;

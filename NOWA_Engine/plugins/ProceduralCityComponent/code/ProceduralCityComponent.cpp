@@ -3378,6 +3378,48 @@ namespace NOWA
         }
     }
 
+    void ProceduralCityComponent::computePlanetFoundation(const BuildingInstance& building) const
+    {
+        building.foundationLift = 0.0f;
+        building.foundationDepth = 0.0f;
+        if (nullptr == this->planetTerraComponent)
+        {
+            // Planet unknown right now: measured the next time it is known
+            building.hasFoundationCache = false;
+            return;
+        }
+        if (false == this->isPlanetLayout())
+        {
+            building.hasFoundationCache = true;
+            return;
+        }
+        building.hasFoundationCache = true;
+
+        const Ogre::Real averageScale = std::max(0.0001f, (std::abs(this->planetScale.x) + std::abs(this->planetScale.y) + std::abs(this->planetScale.z)) / 3.0f);
+        const Ogre::Vector3 origin(building.position.x, building.groundHeight, building.position.z);
+        const Ogre::Real baseRadius = this->cityToPlanetLocal(origin).length();
+        const Ogre::Real hw = building.footprint.x * 0.5f;
+        const Ogre::Real hd = building.footprint.z * 0.5f;
+        const Ogre::Vector2 corners[5] = {Ogre::Vector2(0.0f, 0.0f), Ogre::Vector2(-hw, -hd), Ogre::Vector2(hw, -hd), Ogre::Vector2(hw, hd), Ogre::Vector2(-hw, hd)};
+
+        Ogre::Real highest = 0.0f;
+        Ogre::Real lowest = 0.0f;
+        for (const Ogre::Vector2& corner : corners)
+        {
+            const Ogre::Vector3 cornerLocal = this->cityToPlanetLocal(origin + building.orientation * Ogre::Vector3(corner.x, 0.0f, corner.y));
+            PlanetTerraComponent::SurfaceInfo info;
+            if (false == this->planetTerraComponent->sampleSurfaceInfo(cornerLocal, info, true))
+            {
+                continue;
+            }
+            const Ogre::Real offset = (info.localPos.length() - baseRadius) * averageScale;
+            highest = std::max(highest, offset);
+            lowest = std::min(lowest, offset);
+        }
+        building.foundationLift = std::max(0.0f, highest);
+        building.foundationDepth = std::max(0.0f, building.foundationLift - lowest);
+    }
+
     void ProceduralCityComponent::generateBuildingLodGeometry(const BuildingInstance& building, int lod, std::vector<CityBatch>& batches)
     {
         const unsigned int vi = building.variantSeed % NUM_BUILDING_VARIANTS;
@@ -3387,7 +3429,12 @@ namespace NOWA
         const Ogre::Real hw = building.footprint.x * 0.5f;
         const Ogre::Real hd = building.footprint.z * 0.5f;
         const Ogre::Real wh = building.footprint.y;
-        const Ogre::Real y0 = -(CITY_SINK_DEPTH + building.extraSinkDepth);
+        if (false == building.hasFoundationCache)
+        {
+            this->computePlanetFoundation(building);
+        }
+        // The walls reach down to the lowest footprint corner (foundation), the building stands on the highest one
+        const Ogre::Real y0 = -(CITY_SINK_DEPTH + building.extraSinkDepth + building.foundationDepth);
         const Ogre::Real wallTile = 3.0f;
 
         const Ogre::Vector3 wallDir = Ogre::Vector3::UNIT_Z;
@@ -3448,7 +3495,7 @@ namespace NOWA
             pushFace(1 == lod ? roof : walls, flt, frt, brt, blt, up, building.footprint.x / wallTile, building.footprint.z / wallTile);
         }
 
-        const Ogre::Vector3 origin(building.position.x, building.groundHeight, building.position.z);
+        const Ogre::Vector3 origin = Ogre::Vector3(building.position.x, building.groundHeight, building.position.z) + building.orientation * Ogre::Vector3(0.0f, building.foundationLift, 0.0f);
         appendTransformedGeometry(walls.rawVertices, walls.rawIndices, walls.numVertices, origin, building.orientation, batches[base + 0].rawVertices, batches[base + 0].rawIndices, batches[base + 0].numVertices);
         appendTransformedGeometry(roof.rawVertices, roof.rawIndices, roof.numVertices, origin, building.orientation, batches[base + 1].rawVertices, batches[base + 1].rawIndices, batches[base + 1].numVertices);
     }
@@ -3617,6 +3664,11 @@ namespace NOWA
         for (size_t i = 0; i < this->storedBuildings.size(); ++i)
         {
             const BuildingInstance& building = this->storedBuildings[i];
+            // While the planet is known: the tiles are streamed later, when only the stored values are used
+            if (false == building.hasFoundationCache)
+            {
+                this->computePlanetFoundation(building);
+            }
             const Ogre::Vector3 dirLocal = this->cityToPlanetLocal(Ogre::Vector3(building.position.x, building.groundHeight, building.position.z)).normalisedCopy();
             const size_t tileIndex = tileOf(dirLocal);
             this->cityTiles[tileIndex].buildings.push_back(i);
@@ -3730,6 +3782,14 @@ namespace NOWA
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralCityComponent] Planet tiles: " + Ogre::StringConverter::toString(this->cityTiles.size()) + " tiles (" + Ogre::StringConverter::toString(tilesPerFace) +
                                                                                 " per cube face) for " + Ogre::StringConverter::toString(this->storedBuildings.size()) + " buildings in " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(ms)) +
                                                                                 " ms. They are streamed around the camera. Building collision follows with the collision ring around the player.");
+
+        // Without a movable object the scene export would write the city node without its components
+        GraphicsModule::getInstance()->enqueueAndWait(
+            [this]()
+            {
+                this->ensurePlanetPlaceholderOnRenderThread();
+            },
+            "ProceduralCityComponent::BuildPlanetTiles_Placeholder");
     }
 
     void ProceduralCityComponent::destroyCollisionBodies(std::vector<OgreNewt::Body*>& bodies)
@@ -4307,13 +4367,19 @@ namespace NOWA
         // orientation. So doors, stairs and garages, which are built along the local Y axis, stand correctly on every side of the planet.
         if (false == this->buildingCanonicalPass && true == this->isPlanetLayout())
         {
-            const Ogre::Vector3 origin(building.position.x, building.groundHeight, building.position.z);
+            const Ogre::Vector3 groundOrigin(building.position.x, building.groundHeight, building.position.z);
+            if (false == building.hasFoundationCache)
+            {
+                this->computePlanetFoundation(building);
+            }
+            // Stands on the highest footprint corner, so no side is buried on a slope (the foundation below closes the gap)
+            const Ogre::Vector3 origin = groundOrigin + building.orientation * Ogre::Vector3(0.0f, building.foundationLift, 0.0f);
             if (false == building.hasFrontTerrainCache)
             {
                 // After a scene load: ground in front of the door relative to the foundation, measured radially on the planet
                 building.cachedFrontTerrainY = 0.0f;
-                const Ogre::Vector3 baseLocal = this->cityToPlanetLocal(origin);
-                const Ogre::Vector3 frontLocal = this->cityToPlanetLocal(origin + building.orientation * Ogre::Vector3(0.0f, 0.0f, -building.footprint.z * 0.5f));
+                const Ogre::Vector3 baseLocal = this->cityToPlanetLocal(groundOrigin);
+                const Ogre::Vector3 frontLocal = this->cityToPlanetLocal(groundOrigin + building.orientation * Ogre::Vector3(0.0f, 0.0f, -building.footprint.z * 0.5f));
                 PlanetTerraComponent::SurfaceInfo frontInfo;
                 if (nullptr != this->planetTerraComponent && true == this->planetTerraComponent->sampleSurfaceInfo(frontLocal, frontInfo, true))
                 {
@@ -4328,7 +4394,11 @@ namespace NOWA
             upright.groundHeight = 0.0f;
             upright.orientation = Ogre::Quaternion::IDENTITY;
             upright.hasFrontTerrainCache = true;
-            upright.cachedFrontTerrainY = building.cachedFrontTerrainY;
+            // Front ground relative to the lifted base
+            upright.cachedFrontTerrainY = building.cachedFrontTerrainY - building.foundationLift;
+            upright.hasFoundationCache = true;
+            upright.foundationLift = 0.0f;
+            upright.foundationDepth = 0.0f;
 
             std::vector<float> uprightV[6];
             std::vector<Ogre::uint32> uprightI[6];
@@ -4337,6 +4407,28 @@ namespace NOWA
             this->generateBuildingGeometry(upright, district, localOrigin, uprightV[0], uprightI[0], uprightN[0], uprightV[1], uprightI[1], uprightN[1], uprightV[2], uprightI[2], uprightN[2], uprightV[3], uprightI[3], uprightN[3], uprightV[4],
                 uprightI[4], uprightN[4], uprightV[5], uprightI[5], uprightN[5]);
             this->buildingCanonicalPass = false;
+
+            // Foundation (trim): from the lowest footprint corner up to the base of the walls, around the footprint
+            if (building.foundationDepth > 0.05f)
+            {
+                const Ogre::Vector3 wallDir = Ogre::Vector3::UNIT_Z;
+                const Ogre::Vector3 up = Ogre::Vector3::UNIT_Y;
+                const Ogre::Vector3 right = wallDir.crossProduct(up).normalisedCopy();
+                const Ogre::Real hw = building.footprint.x * 0.5f;
+                const Ogre::Real hd = building.footprint.z * 0.5f;
+                const Ogre::Real topY = -(CITY_SINK_DEPTH + building.extraSinkDepth);
+                const Ogre::Real height = building.foundationDepth + 0.05f;
+                const Ogre::Vector3 bottom(0.0f, topY - building.foundationDepth, 0.0f);
+                const Ogre::Vector3 flb = bottom - right * hw - wallDir * hd;
+                const Ogre::Vector3 frb = bottom + right * hw - wallDir * hd;
+                const Ogre::Vector3 brb = bottom + right * hw + wallDir * hd;
+                const Ogre::Vector3 blb = bottom - right * hw + wallDir * hd;
+                const Ogre::Vector3 lift = up * height;
+                this->pushQuad(uprightV[3], uprightI[3], uprightN[3], flb, frb, frb + lift, flb + lift, -wallDir, building.footprint.x / 1.5f, height / 1.5f);
+                this->pushQuad(uprightV[3], uprightI[3], uprightN[3], brb, blb, blb + lift, brb + lift, wallDir, building.footprint.x / 1.5f, height / 1.5f);
+                this->pushQuad(uprightV[3], uprightI[3], uprightN[3], blb, flb, flb + lift, blb + lift, -right, building.footprint.z / 1.5f, height / 1.5f);
+                this->pushQuad(uprightV[3], uprightI[3], uprightN[3], frb, brb, brb + lift, frb + lift, right, building.footprint.z / 1.5f, height / 1.5f);
+            }
 
             appendTransformedGeometry(uprightV[0], uprightI[0], uprightN[0], origin, building.orientation, wallV, wallI, wallN);
             appendTransformedGeometry(uprightV[1], uprightI[1], uprightN[1], origin, building.orientation, roofV, roofI, roofN);
@@ -5526,8 +5618,53 @@ namespace NOWA
         }
         this->cityBatches.clear();
         sm->notifyStaticDirty(sm->getRootSceneNode(Ogre::SCENE_STATIC));
+        this->destroyPlanetPlaceholderOnRenderThread();
         // Important: if  this->gameObjectPtr->setDoNotDestroyMovableObject(true); is called, then movable object must be nulled!
         this->gameObjectPtr->nullMovableObject();
+    }
+
+    void ProceduralCityComponent::ensurePlanetPlaceholderOnRenderThread(void)
+    {
+        Ogre::SceneNode* cityNode = this->gameObjectPtr->getSceneNode();
+        if (nullptr == cityNode)
+        {
+            return;
+        }
+        if (nullptr == this->planetPlaceholderItem)
+        {
+            Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
+            const Ogre::SceneMemoryMgrTypes sceneType = true == cityNode->isStatic() ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC;
+            this->planetPlaceholderItem = sceneManager->createItem("Node.mesh", Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME, sceneType);
+            this->planetPlaceholderItem->setQueryFlags(0);
+            this->planetPlaceholderItem->setCastShadows(false);
+            cityNode->attachObject(this->planetPlaceholderItem);
+        }
+        if (this->gameObjectPtr->getMovableObject() != this->planetPlaceholderItem)
+        {
+            this->gameObjectPtr->setDoNotDestroyMovableObject(true);
+            this->gameObjectPtr->init(this->planetPlaceholderItem);
+        }
+        // Only after attachObject / init (they make it visible again): never rendered, never picked
+        this->planetPlaceholderItem->setVisible(false);
+        this->planetPlaceholderItem->setVisibilityFlags(0);
+    }
+
+    void ProceduralCityComponent::destroyPlanetPlaceholderOnRenderThread(void)
+    {
+        if (nullptr == this->planetPlaceholderItem)
+        {
+            return;
+        }
+        if (this->gameObjectPtr->getMovableObject() == this->planetPlaceholderItem)
+        {
+            this->gameObjectPtr->nullMovableObject();
+        }
+        if (nullptr != this->planetPlaceholderItem->getParentSceneNode())
+        {
+            this->planetPlaceholderItem->getParentSceneNode()->detachObject(this->planetPlaceholderItem);
+        }
+        this->gameObjectPtr->getSceneManager()->destroyItem(this->planetPlaceholderItem);
+        this->planetPlaceholderItem = nullptr;
     }
 
     // =========================================================================

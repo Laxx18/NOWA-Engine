@@ -149,6 +149,11 @@ namespace NOWA
         Ogre::Real extraSinkDepth = 0.0f; /// < user-adjustable extra sink, meters
         mutable bool hasFrontTerrainCache = false;
         mutable Ogre::Real cachedFrontTerrainY = 0.0f;
+        /// Planet layout: the building stands on its highest footprint corner (foundationLift above groundHeight) and a foundation
+        /// reaches down to the lowest corner (foundationDepth below the lifted base). Measured once per building, see computePlanetFoundation.
+        mutable bool hasFoundationCache = false;
+        mutable Ogre::Real foundationLift = 0.0f;
+        mutable Ogre::Real foundationDepth = 0.0f;
     };
 
     /**
@@ -1075,6 +1080,17 @@ namespace NOWA
          */
         void destroyCityOnRenderThread(void);
 
+        /**
+         * @brief Planet layout: the city has no unified mesh, the tiles hang under the planet node. A hidden Node.mesh item on the city node is
+         *        the movable object of the game object, so the scene export writes the city with all its components. Render thread.
+         */
+        void ensurePlanetPlaceholderOnRenderThread(void);
+
+        /**
+         * @brief Destroys the hidden placeholder item of the planet layout. Render thread.
+         */
+        void destroyPlanetPlaceholderOnRenderThread(void);
+
         // ---- Cache (ProceduralFoliageVolumeComponent pattern) -------------
 
         /**
@@ -1372,6 +1388,12 @@ namespace NOWA
         void generateBuildingLodGeometry(const BuildingInstance& building, int lod, std::vector<CityBatch>& batches);
 
         /**
+         * @brief Planet layout: samples the planet ground under the centre and the four footprint corners of the building and stores in the
+         *        building how far it is lifted (highest corner) and how deep its foundation reaches (lowest corner). Needs the planet (updatePlanetInfo).
+         */
+        void computePlanetFoundation(const BuildingInstance& building) const;
+
+        /**
          * @brief Datablock name of a material slot (same assignment as the unified city mesh).
          */
         Ogre::String getSlotDatablockName(unsigned int slot) const;
@@ -1544,6 +1566,8 @@ namespace NOWA
 
         // Planet mode: planet the city stands on (found in updatePlanetInfo, only valid during generation/loading)
         PlanetTerraComponent* planetTerraComponent;
+        // Planet layout: hidden item on the city node, so the scene export keeps the city (see ensurePlanetPlaceholderOnRenderThread)
+        Ogre::Item* planetPlaceholderItem = nullptr;
         Ogre::Vector3 planetCenter;
         Ogre::Quaternion planetOrientation;
         Ogre::Vector3 planetScale;

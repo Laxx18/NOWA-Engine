@@ -716,6 +716,9 @@
     <ClInclude Include="shader\HlmsRiverOcean.h">
       <Filter>shader</Filter>
     </ClInclude>
+    <ClInclude Include="shader\HlmsRim.h">
+      <Filter>shader</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Image Include="res\NOWA.ico">
@@ -1304,6 +1307,9 @@
       <Filter>ocean</Filter>
     </ClCompile>
     <ClCompile Include="shader\HlmsRiverOcean.cpp">
+      <Filter>shader</Filter>
+    </ClCompile>
+    <ClCompile Include="shader\HlmsRim.cpp">
       <Filter>shader</Filter>
     </ClCompile>
   </ItemGroup>

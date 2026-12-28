@@ -365,6 +365,7 @@
     <ClInclude Include="RenderQueueEnums.h" />
     <ClInclude Include="res\resource.h" />
     <ClInclude Include="shader\HlmsBaseListenerContainer.h" />
+    <ClInclude Include="shader\HlmsRim.h" />
     <ClInclude Include="shader\HlmsRiverOcean.h" />
     <ClInclude Include="shader\HlmsWind.h" />
     <ClInclude Include="utilities\AnimationBlenderV2.h" />
@@ -588,6 +589,7 @@
     <ClCompile Include="planetsun\PlanetSun.cpp" />
     <ClCompile Include="planetterra\PlanetTerra.cpp" />
     <ClCompile Include="shader\HlmsBaseListenerContainer.cpp" />
+    <ClCompile Include="shader\HlmsRim.cpp" />
     <ClCompile Include="shader\HlmsRiverOcean.cpp" />
     <ClCompile Include="shader\HlmsWind.cpp" />
     <ClCompile Include="utilities\AnimationBlenderV2.cpp" />

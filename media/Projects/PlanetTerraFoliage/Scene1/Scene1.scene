@@ -217,8 +217,8 @@
 					<property type="6" name="DayLength" data="35.7078"/>
 					<property type="12" name="Atmosphere" data="true"/>
 					<property type="6" name="AtmosphereHeight" data="443.592"/>
-					<property type="9" name="AtmosphereColor" data="0.204028 0.52138 1"/>
-					<property type="9" name="SunsetColor" data="1 0.448898 0.172569"/>
+					<property type="9" name="AtmosphereColor" data="0.20403 0.52138 1"/>
+					<property type="9" name="SunsetColor" data="1 0.4489 0.17257"/>
 					<property type="6" name="AtmosphereDensity" data="1.11731"/>
 					<property type="6" name="AtmosphereBrightness" data="1.20268"/>
 					<property type="6" name="NightBrightness" data="0.125242"/>
@@ -235,12 +235,24 @@
 					<property type="12" name="Serialize" data="true"/>
 					<property type="7" name="Collidable" data="true"/>
 					<property type="7" name="CollisionType" data="Tree"/>
+					<property type="7" name="ComponentPlanetFoliageComponent" data="PlanetFoliageComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="2" name="Seed" data="12345"/>
+					<property type="6" name="Tile Size" data="32"/>
+					<property type="2" name="Tiles Per Frame" data="2"/>
+					<property type="6" name="Collision Distance" data="40"/>
+					<property type="12" name="Avoid City" data="true"/>
+					<property type="12" name="Avoid Water" data="false"/>
+					<property type="2" name="Rule Count" data="0"/>
 				</userData>
 			</item>
 		</node>
 		<node name="MainCamera" id="4010617415">
-			<position x="239.697" y="-125.641" z="380.1"/>
-			<rotation qw="0.940118" qx="-0.0202238" qy="0.283525" qz="-0.188104"/>
+			<position x="-463.117" y="-162.755" z="-397.149"/>
+			<rotation qw="0.518948" qx="0.231344" qy="-0.747444" qz="0.344239"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -270,8 +282,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="-266.252 -288.106 -741.837"/>
-					<property type="9" name="CameraOrientation" data="68.6348 -163.027 4.68706e-06"/>
+					<property type="9" name="CameraPosition" data="-53.2921 -83.9315 -765.988"/>
+					<property type="9" name="CameraOrientation" data="12.6965 158.901 -63.7575"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="10000"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -309,8 +321,8 @@
 			</item>
 		</node>
 		<node name="SunLight" id="1479238507">
-			<position x="975.698" y="594.641" z="754.328"/>
-			<rotation qw="0.880476" qx="-0.364705" qy="0.279848" qz="-0.115917"/>
+			<position x="469.703" y="509.161" z="407.771"/>
+			<rotation qw="0.88088" qx="-0.362811" qy="0.280632" qz="-0.116896"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -348,134 +360,6 @@
 					<property type="6" name="AttenuationLumThreshold" data="0.00192"/>
 					<property type="12" name="CastShadows" data="true"/>
 					<property type="12" name="ShowDummyEntity" data="false"/>
-				</userData>
-			</item>
-		</node>
-		<node name="ViperTire_4" id="2549724834">
-			<position x="-19.52" y="410.71" z="155.202"/>
-			<rotation qw="0.557683" qx="0.0550301" qy="-0.795309" qz="-0.23118"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="ViperTire_4" meshFile="ViperTire.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="Viper"/>
-				<subitem index="1" datablockName="Viper"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2239834196"/>
-					<property type="7" name="Category" data="Vehicle"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="0 0 1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="Viper"/>
-					<property type="7" name="DataBlock1" data="Viper"/>
-				</userData>
-			</item>
-		</node>
-		<node name="ViperTire_5" id="2549725269">
-			<position x="-22.133" y="410.991" z="155.521"/>
-			<rotation qw="0.795309" qx="0.23118" qy="0.557683" qz="0.0550301"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="ViperTire_5" meshFile="ViperTire.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="Viper"/>
-				<subitem index="1" datablockName="Viper"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1578563958"/>
-					<property type="7" name="Category" data="Vehicle"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="0 0 1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="Viper"/>
-					<property type="7" name="DataBlock1" data="Viper"/>
-				</userData>
-			</item>
-		</node>
-		<node name="ViperTire_7" id="2549724399">
-			<position x="-21.7059" y="411.388" z="154.53"/>
-			<rotation qw="0.557683" qx="0.0550301" qy="-0.795309" qz="-0.23118"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="ViperTire_7" meshFile="ViperTire.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="Viper"/>
-				<subitem index="1" datablockName="Viper"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1689544489"/>
-					<property type="7" name="Category" data="Vehicle"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="0 0 1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="Viper"/>
-					<property type="7" name="DataBlock1" data="Viper"/>
-				</userData>
-			</item>
-		</node>
-		<node name="ViperTire_6" id="2549723964">
-			<position x="-19.9479" y="410.313" z="156.193"/>
-			<rotation qw="0.795309" qx="0.23118" qy="0.557683" qz="0.0550301"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="ViperTire_6" meshFile="ViperTire.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="Viper"/>
-				<subitem index="1" datablockName="Viper"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="667107484"/>
-					<property type="7" name="Category" data="Vehicle"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="0 0 1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="Viper"/>
-					<property type="7" name="DataBlock1" data="Viper"/>
 				</userData>
 			</item>
 		</node>
@@ -603,14 +487,457 @@
 			</item>
 		</node>
 		<node name="City_0" id="1102571509">
-			<position x="196.562" y="-104.255" z="305.764"/>
+			<position x="-187.73" y="-205.765" z="-559.576"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
+			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="WhiteLine"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="465101093"/>
+					<property type="7" name="Category" data="City"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="WhiteLine"/>
+					<property type="7" name="ComponentProceduralCityComponent" data="ProceduralCityComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="8" name="City Bounds" data="-1100 -1100 1100 1100"/>
+					<property type="2" name="Master Seed" data="42"/>
+					<property type="6" name="Block Size" data="40"/>
+					<property type="6" name="Road Width" data="6"/>
+					<property type="6" name="Road Variance" data="0.5"/>
+					<property type="6" name="Sidewalk Width" data="2"/>
+					<property type="6" name="Curb Height" data="0.15"/>
+					<property type="12" name="Generate Roads" data="true"/>
+					<property type="7" name="Road Datablock" data="city_road_01"/>
+					<property type="7" name="Curb Datablock" data="city_curb_01"/>
+					<property type="7" name="Door Datablock" data="city_door_01"/>
+					<property type="7" name="Garage Datablock" data="city_garage_01"/>
+					<property type="2" name="Generate Garage" data="true"/>
+					<property type="2" name="Gradient Alignment" data="true"/>
+					<property type="12" name="Building Collision" data="true"/>
+					<property type="6" name="Coverage Angle" data="180"/>
+					<property type="10" name="Build Layer Mask" data="0 -0.5 0 0"/>
+					<property type="6" name="Max Build Slope" data="25"/>
+					<property type="6" name="Max Road Slope" data="30"/>
+					<property type="12" name="Avoid Water" data="true"/>
+					<property type="6" name="Tile Size" data="128"/>
+					<property type="6" name="Lod0 Distance" data="300"/>
+					<property type="6" name="Lod1 Distance" data="1000"/>
+					<property type="2" name="Tiles Per Frame" data="4"/>
+					<property type="6" name="Max Visible Distance" data="3000"/>
+					<property type="7" name="Road Style" data="Urban"/>
+					<property type="12" name="Flatten Terrain" data="true"/>
+					<property type="6" name="Flatten Falloff" data="8"/>
+					<property type="6" name="Collision Distance" data="150"/>
+					<property type="7" name="Road GameObject Id" data="2423103277"/>
+					<property type="12" name="Road Connection At Start" data="false"/>
+					<property type="2" name="District Count" data="9"/>
+					<property type="7" name="District Name0" data="District_0"/>
+					<property type="7" name="District Type0" data="Residential_Low"/>
+					<property type="6" name="DistrictMinHeight0" data="4"/>
+					<property type="6" name="District Max Height0" data="9"/>
+					<property type="8" name="District Min Footprint0" data="6 6"/>
+					<property type="8" name="District Max Footprint0" data="12 12"/>
+					<property type="6" name="District Density0" data="0.85"/>
+					<property type="7" name="District Face Datablock0_0" data="/dural/structures/rezpa_wall/texture"/>
+					<property type="7" name="District Face Datablock0_1" data="/dural/structures/moraf_timber_wall/texture"/>
+					<property type="7" name="District Face Datablock0_2" data="/dural/structures/ossyja_wall_cobblestone/texture"/>
+					<property type="7" name="District Face Datablock0_3" data="/dural/structures/rezpa_inner_walls/texture"/>
+					<property type="7" name="District Face Datablock0_4" data="/dural/structures/moraf_stone_wall/texture"/>
+					<property type="7" name="District Face Datablock0_5" data="/dural/structures/ossyja_inner_walls/texture"/>
+					<property type="7" name="District Roof Datablock0_0" data="city_roof_01"/>
+					<property type="7" name="District Roof Datablock0_1" data="/dural/structures/moraf_roof_bottom/texture"/>
+					<property type="7" name="District Roof Datablock0_2" data="M_rooftiles_01"/>
+					<property type="7" name="District Window Datablock0_0" data="city_window_01"/>
+					<property type="7" name="District Window Datablock0_1" data="city_window_02"/>
+					<property type="7" name="District Window Datablock0_2" data="city_window_03"/>
+					<property type="7" name="District Trim Datablock0_0" data="/dural/structures/ossyja_inner_walls/texture"/>
+					<property type="7" name="District Trim Datablock0_1" data="/dural/structures/rezpa_inner_walls/texture"/>
+					<property type="7" name="District Name1" data="District_1"/>
+					<property type="7" name="District Type1" data="Residential_Mid"/>
+					<property type="6" name="DistrictMinHeight1" data="8"/>
+					<property type="6" name="District Max Height1" data="18"/>
+					<property type="8" name="District Min Footprint1" data="8 8"/>
+					<property type="8" name="District Max Footprint1" data="16 16"/>
+					<property type="6" name="District Density1" data="0.85"/>
+					<property type="7" name="District Face Datablock1_0" data="/dural/structures/moraf_timber_wall/texture"/>
+					<property type="7" name="District Face Datablock1_1" data="/dural/structures/rezpa_wall/texture"/>
+					<property type="7" name="District Face Datablock1_2" data="/dural/structures/moraf_stone_wall/texture"/>
+					<property type="7" name="District Face Datablock1_3" data="/dural/structures/ossyja_wall_cobblestone/texture"/>
+					<property type="7" name="District Face Datablock1_4" data="/dural/structures/rezpa_inner_walls/texture"/>
+					<property type="7" name="District Face Datablock1_5" data="/dural/structures/ossyja_inner_walls/texture"/>
+					<property type="7" name="District Roof Datablock1_0" data="city_roof_01"/>
+					<property type="7" name="District Roof Datablock1_1" data="/dural/structures/moraf_roof_bottom/texture"/>
+					<property type="7" name="District Roof Datablock1_2" data="M_rooftiles_01"/>
+					<property type="7" name="District Window Datablock1_0" data="city_window_01"/>
+					<property type="7" name="District Window Datablock1_1" data="city_window_02"/>
+					<property type="7" name="District Window Datablock1_2" data="city_window_03"/>
+					<property type="7" name="District Trim Datablock1_0" data="/dural/structures/ossyja_inner_walls/texture"/>
+					<property type="7" name="District Trim Datablock1_1" data="/dural/structures/rezpa_inner_walls/texture"/>
+					<property type="7" name="District Name2" data="District_2"/>
+					<property type="7" name="District Type2" data="Commercial"/>
+					<property type="6" name="DistrictMinHeight2" data="6"/>
+					<property type="6" name="District Max Height2" data="15"/>
+					<property type="8" name="District Min Footprint2" data="10 10"/>
+					<property type="8" name="District Max Footprint2" data="20 20"/>
+					<property type="6" name="District Density2" data="0.85"/>
+					<property type="7" name="District Face Datablock2_0" data="/dural/structures/moraf_timber_wall/texture"/>
+					<property type="7" name="District Face Datablock2_1" data="/dural/structures/rezpa_wall/texture"/>
+					<property type="7" name="District Face Datablock2_2" data="/dural/structures/rezpa_inner_walls/texture"/>
+					<property type="7" name="District Face Datablock2_3" data="/dural/structures/ossyja_inner_walls/texture"/>
+					<property type="7" name="District Face Datablock2_4" data="/dural/structures/moraf_stone_wall/texture"/>
+					<property type="7" name="District Face Datablock2_5" data="/dural/structures/ossyja_wall_cobblestone/texture"/>
+					<property type="7" name="District Roof Datablock2_0" data="city_roof_01"/>
+					<property type="7" name="District Roof Datablock2_1" data="/dural/structures/moraf_roof_bottom/texture"/>
+					<property type="7" name="District Roof Datablock2_2" data="M_rooftiles_01"/>
+					<property type="7" name="District Window Datablock2_0" data="city_window_01"/>
+					<property type="7" name="District Window Datablock2_1" data="city_window_02"/>
+					<property type="7" name="District Window Datablock2_2" data="city_window_03"/>
+					<property type="7" name="District Trim Datablock2_0" data="/dural/structures/ossyja_inner_walls/texture"/>
+					<property type="7" name="District Trim Datablock2_1" data="/dural/structures/rezpa_inner_walls/texture"/>
+					<property type="7" name="District Name3" data="District_3"/>
+					<property type="7" name="District Type3" data="Tower"/>
+					<property type="6" name="DistrictMinHeight3" data="20"/>
+					<property type="6" name="District Max Height3" data="60"/>
+					<property type="8" name="District Min Footprint3" data="12 12"/>
+					<property type="8" name="District Max Footprint3" data="24 24"/>
+					<property type="6" name="District Density3" data="0.85"/>
+					<property type="7" name="District Face Datablock3_0" data="/dural/structures/rezpa_inner_walls/texture"/>
+					<property type="7" name="District Face Datablock3_1" data="/dural/structures/moraf_stone_wall/texture"/>
+					<property type="7" name="District Face Datablock3_2" data="/dural/structures/rezpa_wall/texture"/>
+					<property type="7" name="District Face Datablock3_3" data="/dural/structures/ossyja_wall_cobblestone/texture"/>
+					<property type="7" name="District Face Datablock3_4" data="/dural/structures/ossyja_inner_walls/texture"/>
+					<property type="7" name="District Face Datablock3_5" data="/dural/structures/moraf_timber_wall/texture"/>
+					<property type="7" name="District Roof Datablock3_0" data="city_roof_01"/>
+					<property type="7" name="District Roof Datablock3_1" data="/dural/structures/moraf_roof_bottom/texture"/>
+					<property type="7" name="District Roof Datablock3_2" data="M_rooftiles_01"/>
+					<property type="7" name="District Window Datablock3_0" data="city_window_01"/>
+					<property type="7" name="District Window Datablock3_1" data="city_window_02"/>
+					<property type="7" name="District Window Datablock3_2" data="city_window_03"/>
+					<property type="7" name="District Trim Datablock3_0" data="/dural/structures/ossyja_inner_walls/texture"/>
+					<property type="7" name="District Trim Datablock3_1" data="/dural/structures/rezpa_inner_walls/texture"/>
+					<property type="7" name="District Name4" data="District_4"/>
+					<property type="7" name="District Type4" data="Industrial"/>
+					<property type="6" name="DistrictMinHeight4" data="5"/>
+					<property type="6" name="District Max Height4" data="12"/>
+					<property type="8" name="District Min Footprint4" data="15 15"/>
+					<property type="8" name="District Max Footprint4" data="30 30"/>
+					<property type="6" name="District Density4" data="0.85"/>
+					<property type="7" name="District Face Datablock4_0" data="/dural/structures/moraf_stone_wall/texture"/>
+					<property type="7" name="District Face Datablock4_1" data="/dural/structures/moraf_timber_wall/texture"/>
+					<property type="7" name="District Face Datablock4_2" data="/dural/structures/ossyja_wall_cobblestone/texture"/>
+					<property type="7" name="District Face Datablock4_3" data="/dural/structures/rezpa_wall/texture"/>
+					<property type="7" name="District Face Datablock4_4" data="/dural/structures/rezpa_inner_walls/texture"/>
+					<property type="7" name="District Face Datablock4_5" data="/dural/structures/ossyja_inner_walls/texture"/>
+					<property type="7" name="District Roof Datablock4_0" data="city_roof_01"/>
+					<property type="7" name="District Roof Datablock4_1" data="/dural/structures/moraf_roof_bottom/texture"/>
+					<property type="7" name="District Roof Datablock4_2" data="M_rooftiles_01"/>
+					<property type="7" name="District Window Datablock4_0" data="city_window_01"/>
+					<property type="7" name="District Window Datablock4_1" data="city_window_02"/>
+					<property type="7" name="District Window Datablock4_2" data="city_window_03"/>
+					<property type="7" name="District Trim Datablock4_0" data="/dural/structures/ossyja_inner_walls/texture"/>
+					<property type="7" name="District Trim Datablock4_1" data="/dural/structures/rezpa_inner_walls/texture"/>
+					<property type="7" name="District Name5" data="District_5"/>
+					<property type="7" name="District Type5" data="Mixed"/>
+					<property type="6" name="DistrictMinHeight5" data="4"/>
+					<property type="6" name="District Max Height5" data="15"/>
+					<property type="8" name="District Min Footprint5" data="8 8"/>
+					<property type="8" name="District Max Footprint5" data="18 18"/>
+					<property type="6" name="District Density5" data="0.85"/>
+					<property type="7" name="District Face Datablock5_0" data="/dural/structures/rezpa_wall/texture"/>
+					<property type="7" name="District Face Datablock5_1" data="/dural/structures/rezpa_inner_walls/texture"/>
+					<property type="7" name="District Face Datablock5_2" data="/dural/structures/ossyja_wall_cobblestone/texture"/>
+					<property type="7" name="District Face Datablock5_3" data="/dural/structures/moraf_stone_wall/texture"/>
+					<property type="7" name="District Face Datablock5_4" data="/dural/structures/ossyja_inner_walls/texture"/>
+					<property type="7" name="District Face Datablock5_5" data="/dural/structures/moraf_timber_wall/texture"/>
+					<property type="7" name="District Roof Datablock5_0" data="city_roof_01"/>
+					<property type="7" name="District Roof Datablock5_1" data="/dural/structures/moraf_roof_bottom/texture"/>
+					<property type="7" name="District Roof Datablock5_2" data="M_rooftiles_01"/>
+					<property type="7" name="District Window Datablock5_0" data="city_window_01"/>
+					<property type="7" name="District Window Datablock5_1" data="city_window_02"/>
+					<property type="7" name="District Window Datablock5_2" data="city_window_03"/>
+					<property type="7" name="District Trim Datablock5_0" data="/dural/structures/ossyja_inner_walls/texture"/>
+					<property type="7" name="District Trim Datablock5_1" data="/dural/structures/rezpa_inner_walls/texture"/>
+					<property type="7" name="District Name6" data="District_6"/>
+					<property type="7" name="District Type6" data="Residential_Low"/>
+					<property type="6" name="DistrictMinHeight6" data="4"/>
+					<property type="6" name="District Max Height6" data="9"/>
+					<property type="8" name="District Min Footprint6" data="6 6"/>
+					<property type="8" name="District Max Footprint6" data="12 12"/>
+					<property type="6" name="District Density6" data="0.85"/>
+					<property type="7" name="District Face Datablock6_0" data="/dural/structures/rezpa_inner_walls/texture"/>
+					<property type="7" name="District Face Datablock6_1" data="/dural/structures/moraf_timber_wall/texture"/>
+					<property type="7" name="District Face Datablock6_2" data="/dural/structures/rezpa_wall/texture"/>
+					<property type="7" name="District Face Datablock6_3" data="/dural/structures/ossyja_inner_walls/texture"/>
+					<property type="7" name="District Face Datablock6_4" data="/dural/structures/ossyja_wall_cobblestone/texture"/>
+					<property type="7" name="District Face Datablock6_5" data="/dural/structures/moraf_stone_wall/texture"/>
+					<property type="7" name="District Roof Datablock6_0" data="city_roof_01"/>
+					<property type="7" name="District Roof Datablock6_1" data="/dural/structures/moraf_roof_bottom/texture"/>
+					<property type="7" name="District Roof Datablock6_2" data="M_rooftiles_01"/>
+					<property type="7" name="District Window Datablock6_0" data="city_window_01"/>
+					<property type="7" name="District Window Datablock6_1" data="city_window_02"/>
+					<property type="7" name="District Window Datablock6_2" data="city_window_03"/>
+					<property type="7" name="District Trim Datablock6_0" data="/dural/structures/ossyja_inner_walls/texture"/>
+					<property type="7" name="District Trim Datablock6_1" data="/dural/structures/rezpa_inner_walls/texture"/>
+					<property type="7" name="District Name7" data="District_7"/>
+					<property type="7" name="District Type7" data="Residential_Mid"/>
+					<property type="6" name="DistrictMinHeight7" data="8"/>
+					<property type="6" name="District Max Height7" data="18"/>
+					<property type="8" name="District Min Footprint7" data="8 8"/>
+					<property type="8" name="District Max Footprint7" data="16 16"/>
+					<property type="6" name="District Density7" data="0.85"/>
+					<property type="7" name="District Face Datablock7_0" data="/dural/structures/moraf_timber_wall/texture"/>
+					<property type="7" name="District Face Datablock7_1" data="/dural/structures/rezpa_inner_walls/texture"/>
+					<property type="7" name="District Face Datablock7_2" data="/dural/structures/ossyja_wall_cobblestone/texture"/>
+					<property type="7" name="District Face Datablock7_3" data="/dural/structures/moraf_stone_wall/texture"/>
+					<property type="7" name="District Face Datablock7_4" data="/dural/structures/ossyja_inner_walls/texture"/>
+					<property type="7" name="District Face Datablock7_5" data="/dural/structures/rezpa_wall/texture"/>
+					<property type="7" name="District Roof Datablock7_0" data="city_roof_01"/>
+					<property type="7" name="District Roof Datablock7_1" data="/dural/structures/moraf_roof_bottom/texture"/>
+					<property type="7" name="District Roof Datablock7_2" data="M_rooftiles_01"/>
+					<property type="7" name="District Window Datablock7_0" data="city_window_01"/>
+					<property type="7" name="District Window Datablock7_1" data="city_window_02"/>
+					<property type="7" name="District Window Datablock7_2" data="city_window_03"/>
+					<property type="7" name="District Trim Datablock7_0" data="/dural/structures/ossyja_inner_walls/texture"/>
+					<property type="7" name="District Trim Datablock7_1" data="/dural/structures/rezpa_inner_walls/texture"/>
+					<property type="7" name="District Name8" data="District_8"/>
+					<property type="7" name="District Type8" data="Commercial"/>
+					<property type="6" name="DistrictMinHeight8" data="6"/>
+					<property type="6" name="District Max Height8" data="15"/>
+					<property type="8" name="District Min Footprint8" data="10 10"/>
+					<property type="8" name="District Max Footprint8" data="20 20"/>
+					<property type="6" name="District Density8" data="0.85"/>
+					<property type="7" name="District Face Datablock8_0" data="/dural/structures/rezpa_wall/texture"/>
+					<property type="7" name="District Face Datablock8_1" data="/dural/structures/moraf_stone_wall/texture"/>
+					<property type="7" name="District Face Datablock8_2" data="/dural/structures/rezpa_inner_walls/texture"/>
+					<property type="7" name="District Face Datablock8_3" data="/dural/structures/moraf_timber_wall/texture"/>
+					<property type="7" name="District Face Datablock8_4" data="/dural/structures/ossyja_wall_cobblestone/texture"/>
+					<property type="7" name="District Face Datablock8_5" data="/dural/structures/ossyja_inner_walls/texture"/>
+					<property type="7" name="District Roof Datablock8_0" data="city_roof_01"/>
+					<property type="7" name="District Roof Datablock8_1" data="/dural/structures/moraf_roof_bottom/texture"/>
+					<property type="7" name="District Roof Datablock8_2" data="M_rooftiles_01"/>
+					<property type="7" name="District Window Datablock8_0" data="city_window_01"/>
+					<property type="7" name="District Window Datablock8_1" data="city_window_02"/>
+					<property type="7" name="District Window Datablock8_2" data="city_window_03"/>
+					<property type="7" name="District Trim Datablock8_0" data="/dural/structures/ossyja_inner_walls/texture"/>
+					<property type="7" name="District Trim Datablock8_1" data="/dural/structures/rezpa_inner_walls/texture"/>
+				</userData>
+			</item>
 		</node>
-		<node name="CityRoads_1320149900" id="1741890179">
-			<position x="0" y="0" z="0"/>
+		<node name="River_0" id="3462082670">
+			<position x="-412.536" y="-143.246" z="-419.664"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
+			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="211821884"/>
+					<property type="7" name="Category" data="River"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="ComponentRiverComponent" data="RiverComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Width" data="8"/>
+					<property type="6" name="Depth" data="1.5"/>
+					<property type="6" name="Sample Interval" data="2"/>
+					<property type="6" name="Surface Offset" data="0.3"/>
+					<property type="6" name="Flow Speed" data="1.5"/>
+					<property type="6" name="Slope Influence" data="1"/>
+					<property type="10" name="Water Color" data="0.08 0.2 0.18 0.72"/>
+					<property type="6" name="Roughness" data="0.06"/>
+					<property type="6" name="Normal Strength" data="1"/>
+					<property type="6" name="Normal Size" data="4"/>
+					<property type="6" name="Foam Width" data="1.2"/>
+					<property type="6" name="Foam Alpha" data="0.8"/>
+					<property type="6" name="Section Length" data="64"/>
+					<property type="7" name="Ground Categories" data="All"/>
+					<property type="6" name="Bank Width" data="2"/>
+					<property type="6" name="Max Bank Slope" data="35"/>
+					<property type="6" name="Flat Bed Ratio" data="0.5"/>
+					<property type="6" name="Current Strength" data="1.5"/>
+					<property type="7" name="Current Categories" data="All"/>
+					<property type="6" name="Water Density" data="0.9"/>
+					<property type="6" name="Water Viscosity" data="0.995"/>
+					<property type="9" name="Buoyancy Gravity" data="0 -9.81 0"/>
+					<property type="6" name="Physics Segment Length" data="8"/>
+					<property type="6" name="Waterfall Min Height" data="1.5"/>
+					<property type="6" name="Waterfall Slope" data="50"/>
+					<property type="6" name="Waterfall Foam Alpha" data="0.9"/>
+					<property type="6" name="Waterfall Foam Speed" data="4"/>
+					<property type="6" name="Plunge Foam Length" data="4"/>
+					<property type="7" name="Water Shader" data="Pbs"/>
+					<property type="9" name="Deep Color" data="0.02 0.09 0.08"/>
+					<property type="9" name="Shallow Color" data="0.32 0.36 0.24"/>
+					<property type="6" name="Absorption Depth" data="1.5"/>
+					<property type="6" name="Ocean Transparency" data="0.8"/>
+					<property type="6" name="Waves Intensity" data="0.6"/>
+					<property type="6" name="Rapids Foam Speed" data="2.5"/>
+					<property type="6" name="Bank Foam Width" data="0.8"/>
+					<property type="7" name="Path Data" data="0.21932983 -2.4403076 -0.14749146 8 1.5;-13.68573 7.5409088 7.6326904 8 1.5;-21.846344 15.983292 14.793365 8 1.5;-37.541718 20.166565 34.246429 8 1.5;-49.638733 29.352036 50.801361 8 1.5;-62.744019 44.181877 66.026855 8 1.5;-74.898895 40.994255 77.03244 8 1.5;"/>
+				</userData>
+			</item>
+		</node>
+		<node name="ViperTire_4" id="2549724834">
+			<position x="322.501" y="80.1893" z="-198.242"/>
+			<rotation qw="0.101493" qx="0.645102" qy="0.727232" qz="-0.211366"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="ViperTire_4" meshFile="ViperTire.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="Viper"/>
+				<subitem index="1" datablockName="Viper"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="2239834196"/>
+					<property type="7" name="Category" data="Vehicle"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="Viper"/>
+					<property type="7" name="DataBlock1" data="Viper"/>
+				</userData>
+			</item>
+		</node>
+		<node name="ViperTire_6" id="2549723964">
+			<position x="322.326" y="81.2162" z="-198.73"/>
+			<rotation qw="0.727232" qx="-0.211366" qy="-0.101493" qz="-0.645102"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="ViperTire_6" meshFile="ViperTire.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="Viper"/>
+				<subitem index="1" datablockName="Viper"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="667107484"/>
+					<property type="7" name="Category" data="Vehicle"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="Viper"/>
+					<property type="7" name="DataBlock1" data="Viper"/>
+				</userData>
+			</item>
+		</node>
+		<node name="ViperTire_7" id="2549724399">
+			<position x="322.148" y="79.1289" z="-200.35"/>
+			<rotation qw="0.101493" qx="0.645102" qy="0.727232" qz="-0.211366"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="ViperTire_7" meshFile="ViperTire.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="Viper"/>
+				<subitem index="1" datablockName="Viper"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1689544489"/>
+					<property type="7" name="Category" data="Vehicle"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="Viper"/>
+					<property type="7" name="DataBlock1" data="Viper"/>
+				</userData>
+			</item>
+		</node>
+		<node name="ViperTire_5" id="2549725269">
+			<position x="321.973" y="80.1559" z="-200.836"/>
+			<rotation qw="0.727232" qx="-0.211366" qy="-0.101493" qz="-0.645102"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="ViperTire_5" meshFile="ViperTire.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="Viper"/>
+				<subitem index="1" datablockName="Viper"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1578563958"/>
+					<property type="7" name="Category" data="Vehicle"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="Viper"/>
+					<property type="7" name="DataBlock1" data="Viper"/>
+				</userData>
+			</item>
 		</node>
 	</nodes>
 </scene>

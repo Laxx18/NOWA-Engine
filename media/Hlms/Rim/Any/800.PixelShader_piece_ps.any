@@ -1,0 +1,19 @@
+// Rim light (HlmsRim, RimLightComponent). PBS shader plus this piece, only for HLMS_TOON.
+// material.userValue[0] = rim colour (xyz), intensity (w)
+// material.userValue[1] = power (x, higher = thinner edge), shadow side (y, 0 = rim everywhere, 1 = rim only on the side away from the sun)
+// The rim is added to finalColour before the lights, so it is part of the lit colour and fades with the fog.
+
+@piece( custom_ps_preLights )
+	@property( rim_light && !hlms_shadowcaster && (hlms_normal || hlms_qtangent) )
+		// Edge factor: 0 where the surface faces the camera, 1 at the silhouette
+		midf3 rimViewDir = midf3_c( normalize( -inPs.pos ) );
+		midf rimEdge = _h( 1.0 ) - saturate( dot( pixelData.normal, rimViewDir ) );
+		midf rimTerm = midf_c( pow( float( rimEdge ), max( float( material.userValue[1].x ), 0.1 ) ) );
+		@property( hlms_lights_directional )
+			// More rim on the side that the sun does not light, there the edge is needed most against a dark background
+			midf rimSunFacing = saturate( dot( pixelData.normal, midf3_c( light0Buf.lights[0].position.xyz ) ) * _h( 0.5 ) + _h( 0.5 ) );
+			rimTerm *= lerp( _h( 1.0 ), _h( 1.0 ) - rimSunFacing, midf_c( material.userValue[1].y ) );
+		@end
+		finalColour += midf3_c( material.userValue[0].xyz ) * ( rimTerm * midf_c( material.userValue[0].w ) );
+	@end
+@end

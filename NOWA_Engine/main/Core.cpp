@@ -28,6 +28,7 @@
 #include "utilities/MathHelper.h"
 
 #include "OgreHlmsTerra.h"
+#include "shader/HlmsRim.h"
 #include "shader/HlmsRiverOcean.h"
 #include "shader/HlmsWind.h"
 
@@ -1765,6 +1766,7 @@ namespace NOWA
             Ogre::HlmsTerra* hlmsTerra = nullptr;
             HlmsWind* hlmsWind = nullptr;
             HlmsRiverOcean* hlmsRiverOcean = nullptr;
+            HlmsRim* hlmsRim = nullptr;
             Ogre::HlmsOcean* hlmsOcean = nullptr;
 
             Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingletonPtr()->getHlmsManager();
@@ -1895,6 +1897,21 @@ namespace NOWA
                 hlmsManager->registerHlms(hlmsRiverOcean, Ogre::HLMS_USER2);
             }
 
+            // HlmsRim: rim light of the RimLightComponent, PBS plus its own pieces in Hlms/Rim/Any. Uses the HLMS_TOON slot, Ogre-Next has no Toon Hlms and all user slots are taken
+            {
+                HlmsRim::getDefaultPaths(mainFolderPath, libraryFoldersPaths);
+
+                Ogre::ArchiveVec archiveRimLibraryFolders;
+                for (const Ogre::String& path : libraryFoldersPaths)
+                {
+                    archiveRimLibraryFolders.push_back(archiveManager.load(dataFolder + path, "FileSystem", true));
+                }
+
+                Ogre::Archive* archiveRim = archiveManager.load(dataFolder + mainFolderPath, "FileSystem", true);
+                hlmsRim = OGRE_NEW HlmsRim(archiveRim, &archiveRimLibraryFolders);
+                hlmsManager->registerHlms(hlmsRim, Ogre::HLMS_TOON);
+            }
+
             if (renderSystem->getName() == "Direct3D11 Rendering Subsystem")
             {
                 // Set lower limits 512kb instead of the default 4MB per Hlms in D3D 11.0
@@ -1911,6 +1928,7 @@ namespace NOWA
                     hlmsWind->setTextureBufferDefaultSize(512 * 1024);
                     hlmsOcean->setTextureBufferDefaultSize(512 * 1024);
                     hlmsRiverOcean->setTextureBufferDefaultSize(512 * 1024);
+                    hlmsRim->setTextureBufferDefaultSize(512 * 1024);
                 }
             }
 
@@ -1920,6 +1938,7 @@ namespace NOWA
             hlmsTerra->setDebugOutputPath(false, false);
             hlmsOcean->setDebugOutputPath(false, false);
             hlmsRiverOcean->setDebugOutputPath(false, false);
+            hlmsRim->setDebugOutputPath(false, false);
 
             // Set shader cache for faster loading
             this->loadHlmsDiskCache();
