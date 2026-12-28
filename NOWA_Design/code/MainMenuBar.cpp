@@ -12,6 +12,13 @@
 #include "modules/OgreNewtModule.h"
 #include "modules/OgreRecastModule.h"
 
+#include "Animation/OgreSkeletonInstance.h"
+#include "OgreHlmsPbsDatablock.h"
+#include "OgreSubItem.h"
+#include "OgreSubMesh2.h"
+#include "Vao/OgreVertexArrayObject.h"
+#include "Vao/OgreVertexBufferPacked.h"
+
 #include "../res/resource.h"
 #include "RecentFilesManager.h"
 #include <set>
@@ -2506,14 +2513,94 @@ void MainMenuBar::addMeshesOfGroups(const std::vector<Ogre::String>& resourceGro
             MeshEntry& entry = entries[i];
             try
             {
-                entry.item = sceneManager->createItem(entry.meshName, entry.resourceGroupName, Ogre::SCENE_STATIC);
+                // Attention: dynamic, because createGameObject below creates the game objects as dynamic and would switch static nodes and items
+                // to dynamic one by one, with frames rendered in between. That memory migration crashed the shadow caster pass in
+                // HlmsPbs::fillBuffersFor. Whoever wants them static can set 'Dynamic' to false in the editor afterwards.
+                entry.item = sceneManager->createItem(entry.meshName, entry.resourceGroupName, Ogre::SCENE_DYNAMIC);
             }
             catch (Ogre::Exception& e)
             {
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MainMenuBar] Add Meshes: could not load mesh '" + entry.meshName + "': " + e.getDescription());
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MainMenuBar] Add Meshes: could not load mesh '" + entry.meshName + "': " + e.getDescription() + " Showing Missing.mesh instead.");
                 entry.item = nullptr;
+            }
+
+            // A mesh without tangents whose datablock uses normal maps would throw later, as soon as the datablock changes.
+            // So it is replaced by Missing.mesh right away and the reason is written to the log.
+            if (nullptr != entry.item)
+            {
+                for (size_t subItemIndex = 0; subItemIndex < entry.item->getNumSubItems(); ++subItemIndex)
+                {
+                    Ogre::String datablockName;
+                    if (false == MainMenuBar::subItemSupportsDatablock(entry.item->getSubItem(subItemIndex), datablockName))
+                    {
+                        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MainMenuBar] Add Meshes: mesh '" + entry.meshName + "' (sub mesh " + Ogre::StringConverter::toString(subItemIndex) +
+                                                                                                ") has no tangents, but its datablock '" + datablockName +
+                                                                                                "' uses normal maps. Showing Missing.mesh instead. Export the mesh with tangents (OgreMeshTool -t) or give it a datablock without normal maps.");
+                        sceneManager->destroyItem(entry.item);
+                        entry.item = nullptr;
+                        break;
+                    }
+                }
+            }
+
+            // A skinned mesh whose skeleton could not be loaded (missing .skeleton in the resource group) or does not fit (fewer bones than the mesh
+            // references) crashes the render thread: Ogre marks the sub items as skeletally animated as soon as the sub mesh has bone weights, even
+            // without a skeleton instance, and HlmsPbs::fillBuffersFor then reads the bone matrices of a nullptr skeleton (crash in streamTo4x3).
+            // So such a mesh is replaced by Missing.mesh as well and the reason is written to the log.
+            if (nullptr != entry.item)
+            {
+                Ogre::SkeletonInstance* skeletonInstance = entry.item->getSkeletonInstance();
+                const size_t numBones = nullptr != skeletonInstance ? skeletonInstance->getNumBones() : 0;
+
+                for (size_t subItemIndex = 0; subItemIndex < entry.item->getNumSubItems(); ++subItemIndex)
+                {
+                    Ogre::SubItem* subItem = entry.item->getSubItem(subItemIndex);
+                    if (false == subItem->hasSkeletonAnimation())
+                    {
+                        continue;
+                    }
+
+                    Ogre::String reason;
+                    if (nullptr == skeletonInstance)
+                    {
+                        reason = "has bone weights, but its skeleton '" + entry.item->getMesh()->getSkeletonName() + "' could not be loaded (missing in resource group '" + entry.resourceGroupName + "'?)";
+                    }
+                    else
+                    {
+                        const Ogre::RenderableAnimated::IndexMap* indexMap = subItem->getBlendIndexToBoneIndexMap();
+                        if (nullptr != indexMap)
+                        {
+                            for (size_t boneIndex = 0; boneIndex < indexMap->size(); ++boneIndex)
+                            {
+                                if ((*indexMap)[boneIndex] >= numBones)
+                                {
+                                    reason = "references bone index " + Ogre::StringConverter::toString((*indexMap)[boneIndex]) + ", but its skeleton '" + entry.item->getMesh()->getSkeletonName() + "' has only " +
+                                             Ogre::StringConverter::toString(numBones) + " bones";
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    if (false == reason.empty())
+                    {
+                        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                            "[MainMenuBar] Add Meshes: mesh '" + entry.meshName + "' (sub mesh " + Ogre::StringConverter::toString(subItemIndex) + ") " + reason + ". Showing Missing.mesh instead.");
+                        sceneManager->destroyItem(entry.item);
+                        entry.item = nullptr;
+                        break;
+                    }
+                }
+            }
+
+            if (nullptr == entry.item)
+            {
                 failedCount++;
-                continue;
+                entry.item = MainMenuBar::createMissingMeshItem(sceneManager);
+                if (nullptr == entry.item)
+                {
+                    continue;
+                }
             }
 
             boxes[i] = entry.item->getMesh()->getAabb();
@@ -2548,7 +2635,7 @@ void MainMenuBar::addMeshesOfGroups(const std::vector<Ogre::String>& resourceGro
                 rowDepth = 0.0f;
             }
 
-            entry.node = sceneManager->getRootSceneNode()->createChildSceneNode(Ogre::SCENE_STATIC);
+            entry.node = sceneManager->getRootSceneNode()->createChildSceneNode(Ogre::SCENE_DYNAMIC);
             // The bounding box lands at the cursor and stands on y = 0
             entry.node->setPosition(Ogre::Vector3(cursorX + size.x * 0.5f - centre.x, size.y * 0.5f - centre.y, rowZ + size.z * 0.5f - centre.z));
             entry.node->attachObject(entry.item);
@@ -2595,6 +2682,81 @@ void MainMenuBar::addMeshesOfGroups(const std::vector<Ogre::String>& resourceGro
         result += ", " + Ogre::StringConverter::toString(failedCount) + " failed (see log)";
     }
     this->setAddMeshesResult(result + ".", 0 == failedCount);
+}
+
+bool MainMenuBar::subItemSupportsDatablock(Ogre::SubItem* subItem, Ogre::String& outDatablockName)
+{
+    Ogre::HlmsPbsDatablock* pbsDatablock = dynamic_cast<Ogre::HlmsPbsDatablock*>(subItem->getDatablock());
+    if (nullptr == pbsDatablock)
+    {
+        return true;
+    }
+
+    // Same rule as HlmsPbs::calculateHashForPreCreate: the normal map or any detail normal map counts, loaded or not,
+    // because a texture that is still streaming throws as soon as it is ready.
+    bool wantsNormalMaps = nullptr != pbsDatablock->getTexture(Ogre::PBSM_NORMAL);
+    for (Ogre::uint8 i = Ogre::PBSM_DETAIL0_NM; i <= Ogre::PBSM_DETAIL3_NM && false == wantsNormalMaps; ++i)
+    {
+        wantsNormalMaps = nullptr != pbsDatablock->getTexture(i);
+    }
+
+    if (false == wantsNormalMaps)
+    {
+        return true;
+    }
+
+    const Ogre::VertexArrayObjectArray& vaos = subItem->getSubMesh()->mVao[Ogre::VpNormal];
+    if (true == vaos.empty())
+    {
+        return true;
+    }
+
+    // A normal with 4 components is a QTangent (normal and tangent in one), see Hlms::calculateHashForSemantic
+    bool hasNormal = false;
+    bool hasTangent = false;
+    bool hasQTangent = false;
+    for (const Ogre::VertexBufferPacked* vertexBuffer : vaos[0]->getVertexBuffers())
+    {
+        for (const Ogre::VertexElement2& vertexElement : vertexBuffer->getVertexElements())
+        {
+            if (Ogre::VES_NORMAL == vertexElement.mSemantic)
+            {
+                if (Ogre::v1::VertexElement::getTypeCount(vertexElement.mType) < 4)
+                {
+                    hasNormal = true;
+                }
+                else
+                {
+                    hasQTangent = true;
+                }
+            }
+            else if (Ogre::VES_TANGENT == vertexElement.mSemantic)
+            {
+                hasTangent = true;
+            }
+        }
+    }
+
+    if ((true == hasNormal && true == hasTangent) || true == hasQTangent)
+    {
+        return true;
+    }
+
+    outDatablockName = pbsDatablock->getName().getFriendlyText();
+    return false;
+}
+
+Ogre::Item* MainMenuBar::createMissingMeshItem(Ogre::SceneManager* sceneManager)
+{
+    try
+    {
+        return sceneManager->createItem("Missing.mesh", Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME, Ogre::SCENE_DYNAMIC);
+    }
+    catch (Ogre::Exception& e)
+    {
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MainMenuBar] Add Meshes: could not load Missing.mesh either: " + e.getDescription());
+        return nullptr;
+    }
 }
 
 void MainMenuBar::deleteAddedMeshes(void)

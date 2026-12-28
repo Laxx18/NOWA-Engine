@@ -117,6 +117,15 @@ private:
     // Shows a message in the result label of the Add Meshes window (thread safe).
     void setAddMeshesResult(const Ogre::String& text, bool positive);
 
+    // Checks whether the sub item can render its datablock. A PBS datablock with a normal map (or detail normal maps) needs
+    // normals plus tangents or QTangents in the mesh, else Ogre throws in HlmsPbs::calculateHashForPreCreate whenever the
+    // datablock changes (e.g. when its textures finished streaming). Returns false in that case and fills outDatablockName (render thread).
+    static bool subItemSupportsDatablock(Ogre::SubItem* subItem, Ogre::String& outDatablockName);
+
+    // Creates an item of Missing.mesh (question mark) as replacement for a mesh that could not be loaded or rendered.
+    // Returns nullptr if even Missing.mesh can not be loaded (render thread).
+    static Ogre::Item* createMissingMeshItem(Ogre::SceneManager* sceneManager);
+
 private:
     void handleProjectManipulation(NOWA::EventDataPtr eventData);
     void handleSceneValid(NOWA::EventDataPtr eventData);

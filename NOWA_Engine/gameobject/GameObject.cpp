@@ -901,7 +901,17 @@ namespace NOWA
                         Ogre::String datablockName = "Missing";
                         if (nullptr != datablock)
                         {
-                            datablockName = *datablock->getNameStr();
+                            // Attention: getNameStr returns nullptr, if the creator Hlms has no entry with a name string for this datablock
+                            // (e.g. a default datablock Ogre fell back to, because the mesh has no tangents for the wanted normal maps).
+                            const Ogre::String* datablockNameStr = datablock->getNameStr();
+                            if (nullptr != datablockNameStr)
+                            {
+                                datablockName = *datablockNameStr;
+                            }
+                            else
+                            {
+                                datablockName = datablock->getName().getFriendlyText();
+                            }
                         }
                         else
                         {
@@ -930,10 +940,12 @@ namespace NOWA
 
                         if (nullptr != datablock)
                         {
-                            const Ogre::String* fileName;
-                            const Ogre::String* resourceGroup;
+                            // Attention: getFilenameAndResourceGroup sets both pointers to nullptr, if the creator Hlms has no entry for this datablock,
+                            // and getNameStr returns nullptr in the same case. Both were dereferenced without check.
+                            const Ogre::String* fileName = nullptr;
+                            const Ogre::String* resourceGroup = nullptr;
                             datablock->getFilenameAndResourceGroup(&fileName, &resourceGroup);
-                            if (!fileName->empty())
+                            if (nullptr != fileName && nullptr != resourceGroup && false == fileName->empty())
                             {
                                 Ogre::String data = "File: '" + *fileName + "'\n Resource group name: '" + *resourceGroup + "'";
                                 this->dataBlocks[i]->setDescription(data);
