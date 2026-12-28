@@ -14014,6 +14014,22 @@ return {
 				returns = "(PlanetOceanComponent)",
 				valuetype = "PlanetOceanComponent"
 			},
+			getPlanetSkyComponent =
+			{
+				type = "function",
+				description = "Gets the PlanetSkyComponent.",
+				args = "()",
+				returns = "(PlanetSkyComponent)",
+				valuetype = "PlanetSkyComponent"
+			},
+			getPlanetSkyComponentFromName =
+			{
+				type = "function",
+				description = "Gets the PlanetSkyComponent by its component name.",
+				args = "(string name)",
+				returns = "(PlanetSkyComponent)",
+				valuetype = "PlanetSkyComponent"
+			},
 			getPlanetSunComponent =
 			{
 				type = "function",
@@ -16781,6 +16797,14 @@ return {
 				args = "(PlanetOceanComponent other)",
 				returns = "(PlanetOceanComponent)",
 				valuetype = "PlanetOceanComponent"
+			},
+			castPlanetSkyComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from a function for Lua auto completion.",
+				args = "(PlanetSkyComponent other)",
+				returns = "(PlanetSkyComponent)",
+				valuetype = "PlanetSkyComponent"
 			},
 			castPlanetSurfaceComponent =
 			{
@@ -33564,6 +33588,95 @@ return {
 				args = "(Vector3 worldPosition)",
 				returns = "(Vector3)",
 				valuetype = "Vector3"
+			}
+		}
+	},
+	PlanetSkyComponent =
+	{
+		type = "class",
+		description = "Usage: Atmosphere of one planet without a UniversumComponent: sky with scattering, sunset, haze on objects, cloud shell and day/night. Values come from the ProceduralPlanetComponent of this game object. Requires PlanetTerraComponent, ProceduralPlanetComponent, a WorkspaceSkyComponent and a directional light (Sun Light Id). Clouds need a CloudsComponent in the scene. Do not combine with a UniversumComponent.",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Switches the atmosphere on or off. Off removes sky, haze and clouds and gives the light its values back.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the atmosphere is on.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setDayCycle =
+			{
+				type = "method",
+				description = "Sets whether the sun moves while the simulation runs.",
+				args = "(boolean dayCycle)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getDayCycle =
+			{
+				type = "function",
+				description = "Gets whether the sun moves.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setDayLength =
+			{
+				type = "method",
+				description = "Sets the length of one day in minutes. 0 = Day Length of the ProceduralPlanetComponent.",
+				args = "(number minutes)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getDayLength =
+			{
+				type = "function",
+				description = "Gets the day length attribute in minutes (0 = the one of the planet).",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setTimeOfDay =
+			{
+				type = "method",
+				description = "Jumps to the time of day in hours (0 - 24). 12 = the sun as the light is placed in the scene.",
+				args = "(number hours)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getTimeOfDay =
+			{
+				type = "function",
+				description = "Gets the current time of day in hours (0 - 24).",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setSteerLight =
+			{
+				type = "method",
+				description = "Sets whether the sun light and the ambient light are steered. Off: only sky, haze and clouds.",
+				args = "(boolean steerLight)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSteerLight =
+			{
+				type = "function",
+				description = "Gets whether the light is steered.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
 			}
 		}
 	},

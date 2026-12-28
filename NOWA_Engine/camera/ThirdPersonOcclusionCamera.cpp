@@ -509,7 +509,13 @@ namespace NOWA
 
         // Ogre::Vector3 cameraPosition = this->camera->getPosition();
 
-        playerPosition += this->lookAtOffset;
+        // Stable horizontal basis around the local up (gravity) direction. For world up = Y this is exactly X/Z.
+        Ogre::Vector3 worldRef2 = (Ogre::Math::Abs(localUp.dotProduct(Ogre::Vector3::UNIT_Z)) < 0.9f) ? Ogre::Vector3::UNIT_Z : Ogre::Vector3::UNIT_X;
+        Ogre::Vector3 stableRight = localUp.crossProduct(worldRef2).normalisedCopy();
+        Ogre::Vector3 stableForward = stableRight.crossProduct(localUp).normalisedCopy();
+
+        // The look at offset is meant relative to the local up, so that on a planet it still points away from the ground.
+        playerPosition += stableRight * this->lookAtOffset.x + localUp * this->lookAtOffset.y + stableForward * this->lookAtOffset.z;
 
         Ogre::Vector3 camForward = playerOrientation * this->defaultDirection;
         camForward = camForward - camForward.dotProduct(localUp) * localUp;
@@ -525,13 +531,10 @@ namespace NOWA
 
         Ogre::Vector3 localOffset = camRight * this->offsetPosition.x + localUp * this->offsetPosition.y + (-camForward) * this->offsetPosition.z;
 
-        Ogre::Vector3 worldRef2 = (Ogre::Math::Abs(localUp.dotProduct(Ogre::Vector3::UNIT_Z)) < 0.9f) ? Ogre::Vector3::UNIT_Z : Ogre::Vector3::UNIT_X;
-        Ogre::Vector3 stableRight = localUp.crossProduct(worldRef2).normalisedCopy();
-        Ogre::Vector3 stableForward = stableRight.crossProduct(localUp).normalisedCopy();
-
         Ogre::Vector3 direction = cameraPosition - playerPosition;
         Ogre::Vector3 directionH = direction - direction.dotProduct(localUp) * localUp;
-        Ogre::Radian angle = Ogre::Math::ATan2(directionH.z, directionH.x);
+        // Angle measured in the stable basis (not in world x/z), so that offsetXZ below points back to the camera also when local up is not world Y (planets).
+        Ogre::Radian angle = Ogre::Math::ATan2(directionH.dotProduct(stableForward), directionH.dotProduct(stableRight));
 
         Ogre::Vector3 offsetXZ = Ogre::Math::Cos(angle) * stableRight + Ogre::Math::Sin(angle) * stableForward;
 
@@ -563,6 +566,8 @@ namespace NOWA
         Ogre::Vector3 castVector = idealPositionVector - castOrigin;
         Ogre::Real desiredDistance = castVector.length();
         Ogre::Vector3 finalPositionVector = idealPositionVector;
+        // True if an obstacle is closer than minDistance, so the camera at minDistance may be inside the ground (steep slope behind the player).
+        bool blockedClose = false;
 
         if (desiredDistance > 1e-4f)
         {
@@ -682,6 +687,8 @@ namespace NOWA
 
             this->currentCollisionDistance = std::max(this->currentCollisionDistance, this->minDistance);
 
+            blockedClose = (targetDistance <= this->minDistance + 1e-3f) && (desiredDistance > this->minDistance + 1e-3f);
+
             if (true == this->bShowDebugData)
             {
                 Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ThirdPersonOcclusionCamera] SMOOTH targetDistance=" + Ogre::StringConverter::toString(targetDistance) + " branch=" + smoothBranch +
@@ -698,6 +705,32 @@ namespace NOWA
             {
                 Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ThirdPersonOcclusionCamera] FINALPOS x=" + Ogre::StringConverter::toString(finalPositionVector.x) + " y=" + Ogre::StringConverter::toString(finalPositionVector.y) +
                                                                                         " z=" + Ogre::StringConverter::toString(finalPositionVector.z));
+            }
+        }
+
+        // Ground guard: the camera never goes below the player (e.g. a vehicle driving down a steep slope), and if an obstacle
+        // closer than minDistance left the camera inside the ground, it is lifted onto the ground surface above it.
+        {
+            const Ogre::Real minHeight = std::max(0.5f, this->offsetPosition.y * 0.3f);
+            const Ogre::Real height = (finalPositionVector - playerPosition).dotProduct(localUp);
+            if (height < minHeight)
+            {
+                finalPositionVector += localUp * (minHeight - height);
+            }
+
+            if (true == blockedClose && nullptr != this->ogreNewt)
+            {
+                const Ogre::Real clearance = this->probeRadius + this->skinMargin;
+                const Ogre::Vector3 rayStart = finalPositionVector + localUp * (std::max(1.0f, this->offsetPosition.y) + this->minDistance);
+                const Ogre::Vector3 rayEnd = finalPositionVector - localUp * clearance;
+
+                OcclusionRaycast groundRay(this->ogreNewt, rayStart, rayEnd, true, this->physicsBody, this->ignoreGameObjectId, this->ignoreTagName, this->bShowDebugData);
+                OgreNewt::BasicRaycast::BasicRaycastInfo groundInfo = groundRay.getFirstHit();
+                if (nullptr != groundInfo.getBody() && groundInfo.getDistance() >= 0.0f)
+                {
+                    const Ogre::Vector3 groundPoint = rayStart + (rayEnd - rayStart) * groundInfo.getDistance();
+                    finalPositionVector = groundPoint + localUp * clearance;
+                }
             }
         }
 

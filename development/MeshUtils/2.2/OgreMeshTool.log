@@ -1,93 +1,95 @@
-18:53:50: Exporting bones..
-18:53:50: Bones exported.
-18:53:50: Exporting animations, count=45
-18:53:50: Exporting animation: Boy 1 Air Flip
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Air Flip Loop
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Damage
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Fall
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Fight Stance
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Fight Stance Back
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Fight Stance Back In Place
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Fight Stance Dodge
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Fight Stance Forward
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Fight Stance Forward In Place
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Fight Stance Strafe Left
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Fight Stance Strafe Left In Place
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Fight Stance Strafe Right
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Fight Stance Strafe Right In Place
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Fight Stance Turn Left
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Fight Stance Turn Right
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Get Up
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Heavy Kick
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Idle
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Idle Pick Up Item
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Idle Turn Left
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Idle Turn Right
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Jump Up
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Land
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Light Kick
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Look Back
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Look Side
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Pass Out
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Punch
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Punch 2
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Push
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Run
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Run In Place
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Run Turn Left
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Run Turn Right
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Swing Down
-18:53:50: Animation exported.
-18:53:50: Exporting animation: Boy 1 Turn Wheel
-18:53:51: Animation exported.
-18:53:51: Exporting animation: Boy 1 Vomit
-18:53:51: Animation exported.
-18:53:51: Exporting animation: Boy 1 Walk
-18:53:51: Animation exported.
-18:53:51: Exporting animation: Boy 1 Walk Backwards
-18:53:51: Animation exported.
-18:53:51: Exporting animation: Boy 1 Walk Backwards In Place
-18:53:51: Animation exported.
-18:53:51: Exporting animation: Boy 1 Walk In Place
-18:53:51: Animation exported.
-18:53:51: Exporting animation: Boy 1 Walk Turn Left
-18:53:51: Animation exported.
-18:53:51: Exporting animation: Boy 1 Walk Turn Right
-18:53:51: Animation exported.
-18:53:51: Exporting animation: Boy 1 Wave
-18:53:51: Animation exported.
+22:21:34: Exporting bones..
+22:21:34: Bones exported.
+22:21:34: Exporting animations, count=46
+22:21:34: Exporting animation: Boy 1 Air Flip
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Air Flip Loop
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Damage
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Fall
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Fight Stance
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Fight Stance Back
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Fight Stance Back In Place
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Fight Stance Dodge
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Fight Stance Forward
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Fight Stance Forward In Place
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Fight Stance Strafe Left
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Fight Stance Strafe Left In Place
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Fight Stance Strafe Right
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Fight Stance Strafe Right In Place
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Fight Stance Turn Left
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Fight Stance Turn Right
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Get Up
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Heavy Kick
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Idle
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Idle Pick Up Item
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Idle Turn Left
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Idle Turn Right
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Jump Up
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Land
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Light Kick
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Look Back
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Look Side
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Pass Out
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Punch
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Punch 2
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Push
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Run
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Run In Place
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Run Turn Left
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Run Turn Right
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Swing Down
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Swing Up
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Turn Wheel
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Vomit
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Walk
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Walk Backwards
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Walk Backwards In Place
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Walk In Place
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Walk Turn Left
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Walk Turn Right
+22:21:34: Animation exported.
+22:21:34: Exporting animation: Boy 1 Wave
+22:21:34: Animation exported.

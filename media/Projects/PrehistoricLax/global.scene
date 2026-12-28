@@ -3229,7 +3229,7 @@
 					<property type="10" name="BackgroundColor" data="1 1 1 1"/>
 					<property type="9" name="SpecularColor" data="0.58824 0.58824 0.58824"/>
 					<property type="9" name="EmissiveColor" data="0 0 0"/>
-					<property type="7" name="DiffuseTextureName" data="PrehistoricLaxBoy3_d.png"/>
+					<property type="7" name="DiffuseTextureName" data="PrehistoricLaxBoy4_d.png"/>
 					<property type="7" name="NormalTextureName" data="PrehistoricLaxBoy_n.png"/>
 					<property type="6" name="NormalMapWeight" data="1"/>
 					<property type="6" name="ClearCoat" data="0"/>

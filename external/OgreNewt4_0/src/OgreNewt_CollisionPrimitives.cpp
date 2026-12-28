@@ -1348,6 +1348,74 @@ namespace OgreNewt
             m_shapeInstancePtr->SetLocalMatrix(localM);
         }
 
+        Sled::Sled(const World* world) : ConvexCollision(world)
+        {
+        }
+
+        Sled::Sled(const World* world, const Ogre::Vector3& size, unsigned int id, const Ogre::Quaternion& orient, const Ogre::Vector3& pos, Ogre::Real riseFactor, Ogre::Real lengthRoundFactor, Ogre::Real sideRoundFactor, Ogre::Real tolerance) :
+            ConvexCollision(world)
+        {
+            const Ogre::Real halfWidth = std::max(size.x * 0.5f, 0.01f);
+            const Ogre::Real halfHeight = std::max(size.y * 0.5f, 0.01f);
+            const Ogre::Real halfLength = std::max(size.z * 0.5f, 0.01f);
+
+            // Height of the rounded lower part and how far the curve reaches inwards at the front/back and at the sides
+            const Ogre::Real rise = 2.0f * halfHeight * Ogre::Math::Clamp(riseFactor, 0.05f, 1.0f);
+            const Ogre::Real insetLength = 2.0f * halfLength * Ogre::Math::Clamp(lengthRoundFactor, 0.0f, 0.45f);
+            const Ogre::Real insetSide = 2.0f * halfWidth * Ogre::Math::Clamp(sideRoundFactor, 0.0f, 0.45f);
+
+            // Corner radius in the top view
+            const Ogre::Real cornerRadiusMax = 0.15f * std::min(2.0f * halfWidth, 2.0f * halfLength);
+
+            const int profileSteps = 6;
+            const int cornerSteps = 4;
+
+            std::vector<Ogre::Vector3> points;
+            points.reserve((profileSteps + 2) * 4 * (cornerSteps + 1));
+
+            // One rounded rectangle (top view) at the height y
+            auto addRing = [&points, cornerSteps, cornerRadiusMax](Ogre::Real ringHalfWidth, Ogre::Real ringHalfLength, Ogre::Real y)
+            {
+                const Ogre::Real cornerRadius = std::min(cornerRadiusMax, 0.95f * std::min(ringHalfWidth, ringHalfLength));
+                const Ogre::Real cx = ringHalfWidth - cornerRadius;
+                const Ogre::Real cz = ringHalfLength - cornerRadius;
+                const Ogre::Real signX[4] = {1.0f, -1.0f, -1.0f, 1.0f};
+                const Ogre::Real signZ[4] = {1.0f, 1.0f, -1.0f, -1.0f};
+
+                for (int corner = 0; corner < 4; ++corner)
+                {
+                    for (int i = 0; i <= cornerSteps; ++i)
+                    {
+                        const Ogre::Real angle = (static_cast<Ogre::Real>(corner) + static_cast<Ogre::Real>(i) / static_cast<Ogre::Real>(cornerSteps)) * Ogre::Math::HALF_PI;
+                        // The arc of each corner continues the angle around the ring, so cos/sin already point outwards at that corner
+                        points.emplace_back(signX[corner] * cx + Ogre::Math::Cos(angle) * cornerRadius, y, signZ[corner] * cz + Ogre::Math::Sin(angle) * cornerRadius);
+                    }
+                }
+            };
+
+            // Rounded lower part: quarter ellipse from the flat bottom (fully inset) up to the full size
+            for (int step = 0; step <= profileSteps; ++step)
+            {
+                const Ogre::Real angle = (static_cast<Ogre::Real>(step) / static_cast<Ogre::Real>(profileSteps)) * Ogre::Math::HALF_PI;
+                const Ogre::Real inward = 1.0f - Ogre::Math::Sin(angle);
+                const Ogre::Real y = -halfHeight + rise * (1.0f - Ogre::Math::Cos(angle));
+
+                addRing(halfWidth - insetSide * inward, halfLength - insetLength * inward, y);
+            }
+
+            // Straight upper part up to the top
+            if (rise < 2.0f * halfHeight - 0.001f)
+            {
+                addRing(halfWidth, halfLength, halfHeight);
+            }
+
+            m_shapeInstancePtr = ndSharedPtr<ndShapeInstance>(new ndShapeInstance(new ndShapeConvexHull(static_cast<ndInt32>(points.size()), sizeof(Ogre::Vector3), ndFloat32(tolerance), &points[0].x)));
+
+            ndMatrix localM;
+            OgreNewt::Converters::QuatPosToMatrix(orient, pos, localM);
+            m_shapeInstancePtr->SetLocalMatrix(localM);
+        }
+
     } // end namespace CollisionPrimitives
 
 } // end namespace OgreNewt

@@ -286,6 +286,76 @@
 					<property type="10" name="Rule Layer Weights 2" data="0 1 0 0"/>
 					<property type="6" name="Rule Collision Radius 2" data="0.35"/>
 					<property type="6" name="Rule Collision Height 2" data="5"/>
+					<property type="7" name="ComponentPlanetSkyComponent" data="PlanetSkyComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="2" name="Sun Light Id" data="1111111113"/>
+					<property type="12" name="Day Cycle" data="true"/>
+					<property type="6" name="Day Length" data="0"/>
+					<property type="6" name="Time Of Day" data="10"/>
+					<property type="12" name="Steer Light" data="true"/>
+					<property type="7" name="ComponentPlanetOceanComponent" data="PlanetOceanComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Radius" data="477"/>
+					<property type="2" name="SegmentsH" data="32"/>
+					<property type="2" name="SegmentsV" data="32"/>
+					<property type="7" name="Datablock" data="PlanetOceanDefaultMaterial"/>
+					<property type="9" name="Deep Colour" data="0 0.03 0.07"/>
+					<property type="9" name="Shallow Colour" data="0 0.12 0.18"/>
+					<property type="6" name="Roughness" data="0.08"/>
+					<property type="6" name="Transparency" data="0.95"/>
+					<property type="7" name="Reflection Map" data=""/>
+					<property type="6" name="Wave Amplitude Scale" data="1"/>
+					<property type="6" name="Wave0 Amplitude" data="0.2"/>
+					<property type="6" name="Wave0 Frequency" data="2"/>
+					<property type="6" name="Wave0 Speed" data="0.8"/>
+					<property type="6" name="Wave0 Direction" data="0"/>
+					<property type="6" name="Wave1 Amplitude" data="0.05"/>
+					<property type="6" name="Wave1 Frequency" data="3"/>
+					<property type="6" name="Wave1 Speed" data="0.3"/>
+					<property type="6" name="Wave1 Direction" data="1.2"/>
+					<property type="6" name="Wave2 Amplitude" data="0.03"/>
+					<property type="6" name="Wave2 Frequency" data="5"/>
+					<property type="6" name="Wave2 Speed" data="0.4"/>
+					<property type="6" name="Wave2 Direction" data="2.7"/>
+					<property type="6" name="Wave3 Amplitude" data="0.02"/>
+					<property type="6" name="Wave3 Frequency" data="8"/>
+					<property type="6" name="Wave3 Speed" data="0.6"/>
+					<property type="6" name="Wave3 Direction" data="4.3"/>
+					<property type="12" name="Shore Wall" data="true"/>
+					<property type="6" name="Shore Wall Wading Depth" data="0.3"/>
+					<property type="6" name="Shore Wall Height" data="8"/>
+					<property type="7" name="BRDF" data="Default"/>
+					<property type="6" name="Shader Waves Scale" data="1"/>
+					<property type="6" name="Waves Intensity" data="0.8"/>
+					<property type="6" name="Ocean Waves Scale" data="1.6"/>
+					<property type="6" name="Wave Time Scale" data="2"/>
+					<property type="6" name="Wave Frequency Scale" data="1"/>
+					<property type="6" name="Reflection Strength" data="1"/>
+					<property type="6" name="Foam Roughness" data="0.5"/>
+					<property type="6" name="Ambient Reduction" data="0.5"/>
+					<property type="6" name="Diffuse Scale" data="1"/>
+					<property type="6" name="Foam Intensity" data="1"/>
+					<property type="6" name="Detail Fade Distance" data="600"/>
+					<property type="12" name="Near Waves" data="true"/>
+					<property type="6" name="Near Quad Size" data="1"/>
+					<property type="6" name="Wave Fade Distance" data="400"/>
+					<property type="12" name="Shore Waves" data="true"/>
+					<property type="2" name="Shore Map Resolution" data="2048"/>
+					<property type="6" name="Shore Max Depth" data="4"/>
+					<property type="6" name="Shore Max Distance" data="25"/>
+					<property type="6" name="Surf Wave Length" data="8"/>
+					<property type="6" name="Surf Speed" data="2.5"/>
+					<property type="6" name="Surf Height" data="0.35"/>
+					<property type="6" name="Shore Wave Damping" data="0.7"/>
+					<property type="6" name="Shore Foam Intensity" data="1"/>
+					<property type="6" name="Shore Foam Width" data="1.5"/>
+					<property type="6" name="Shallow Tint" data="0.6"/>
 				</userData>
 			</item>
 		</node>
@@ -356,6 +426,33 @@
 					<property type="6" name="ShadowSplitPadding" data="1"/>
 					<property type="12" name="AutoShadowDistance" data="false"/>
 					<property type="7" name="SkyBoxName" data="red_starfield.dds"/>
+					<property type="7" name="ComponentCloudsComponent" data="CloudsComponent"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="WorkspaceGameObjectId" data="1111111112"/>
+					<property type="7" name="Mode" data="Volumetric"/>
+					<property type="6" name="Bottom Height" data="300"/>
+					<property type="6" name="Top Height" data="700"/>
+					<property type="6" name="Coverage" data="0.45"/>
+					<property type="6" name="Cloud Type" data="0.7"/>
+					<property type="6" name="Density" data="0.06"/>
+					<property type="6" name="Billow" data="0.6"/>
+					<property type="6" name="Shape Size" data="1200"/>
+					<property type="6" name="Detail Size" data="250"/>
+					<property type="6" name="Weather Size" data="6000"/>
+					<property type="8" name="Wind Direction" data="1 0.3"/>
+					<property type="6" name="Wind Speed" data="8"/>
+					<property type="6" name="Evolution Speed" data="3"/>
+					<property type="2" name="Light GameObject Id" data="0"/>
+					<property type="6" name="Silver Lining" data="0.6"/>
+					<property type="6" name="Ambient Strength" data="1"/>
+					<property type="6" name="Brightness" data="1"/>
+					<property type="9" name="Cloud Color" data="1 1 1"/>
+					<property type="2" name="March Steps" data="32"/>
+					<property type="2" name="Light Steps" data="4"/>
+					<property type="6" name="Max Distance" data="12000"/>
+					<property type="6" name="Horizon Fade" data="0.35"/>
+					<property type="6" name="Temporal Blend" data="0.9"/>
+					<property type="12" name="Planet Only" data="true"/>
 				</userData>
 			</item>
 		</node>
@@ -973,8 +1070,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0 0 0"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="CollisionSize" data="1.9 1.1 4.3"/>
+					<property type="9" name="OffsetPosition" data="0 0.51 0.02"/>
 					<property type="9" name="OffsetDirection" data="0 0 0"/>
 					<property type="6" name="Mass" data="1200"/>
 					<property type="9" name="MassOrigin" data="0 -0.3 0"/>
@@ -982,12 +1079,12 @@
 					<property type="9" name="AngularDamping" data="0.9 0.05 0.9"/>
 					<property type="6" name="Density" data="1"/>
 					<property type="9" name="Gravity" data="0 -19.8 0"/>
-					<property type="7" name="GravitySourceCategory" data=""/>
+					<property type="7" name="GravitySourceCategory" data="Planet"/>
 					<property type="9" name="ConstraintDirection" data="0 0 0"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="6" name="MinSpeed" data="1"/>
 					<property type="6" name="MaxSpeed" data="5"/>
-					<property type="7" name="CollisionType" data="ConvexHull"/>
+					<property type="7" name="CollisionType" data="Sled"/>
 					<property type="9" name="ConstraintAxis" data="0 0 0"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
 					<property type="12" name="Collidable" data="true"/>
@@ -1045,6 +1142,78 @@
 					<property type="6" name="PullInSmoothValue" data="20"/>
 					<property type="6" name="ProbeOriginLift" data="0"/>
 					<property type="7" name="IgnoreTagName" data=""/>
+					<property type="7" name="ComponentCrashDeformComponent" data="CrashDeformComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="9" name="Lattice Resolution" data="6 4 8"/>
+					<property type="6" name="Impact Radius" data="1"/>
+					<property type="6" name="Max Dent Depth" data="0.35"/>
+					<property type="6" name="Min Impact Speed" data="4"/>
+					<property type="6" name="Full Dent Speed" data="25"/>
+					<property type="6" name="Stiffness Front" data="1"/>
+					<property type="6" name="Stiffness Rear" data="1"/>
+					<property type="6" name="Stiffness Side" data="1.5"/>
+					<property type="6" name="Stiffness Roof" data="2"/>
+					<property type="7" name="On Damage Function Name" data=""/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Engine"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="Engine.wav"/>
+					<property type="6" name="Volume" data="80"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="true"/>
+					<property type="8" name="FadeInFadeOut" data="0.3 0.3"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="false"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="false"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Brake"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="Brake.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="false"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="false"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Crash"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="Hit2.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="false"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="false"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
 				</userData>
 			</item>
 		</node>

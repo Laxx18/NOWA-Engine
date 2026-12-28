@@ -367,6 +367,15 @@ namespace NOWA
             collisionPtr = OgreNewt::CollisionPtr(col);
             col->calculateInertialMatrix(inertia, massOrigin);
         }
+        else if (this->collisionType->getListSelectedValue() == "Sled")
+        {
+            // Size: x = width, y = height, z = length
+            OgreNewt::CollisionPrimitives::Sled* col = new OgreNewt::CollisionPrimitives::Sled(this->ogreNewt, tempCollisionSize, categoryId, collisionOrientation, collisionPosition);
+
+            this->volume = col->calculateVolume();
+            collisionPtr = OgreNewt::CollisionPtr(col);
+            col->calculateInertialMatrix(inertia, massOrigin);
+        }
         else
         {
             OgreNewt::CollisionPrimitives::Null* col = new OgreNewt::CollisionPrimitives::Null(this->ogreNewt);
@@ -462,6 +471,14 @@ namespace NOWA
             this->collisionPtr = OgreNewt::CollisionPtr(col);
             col->calculateInertialMatrix(inertia, massOrigin);
         }
+        else if (this->collisionType->getListSelectedValue() == "Sled")
+        {
+            OgreNewt::CollisionPrimitives::Sled* col = new OgreNewt::CollisionPrimitives::Sled(this->ogreNewt, this->gameObjectPtr->getSize(), categoryId, collisionOrientation, collisionPosition);
+
+            this->volume = col->calculateVolume();
+            this->collisionPtr = OgreNewt::CollisionPtr(col);
+            col->calculateInertialMatrix(inertia, massOrigin);
+        }
         else
         {
             OgreNewt::CollisionPrimitives::Null* col = new OgreNewt::CollisionPrimitives::Null(this->ogreNewt);
@@ -540,6 +557,14 @@ namespace NOWA
         else if (collisionType == "Pyramid")
         {
             OgreNewt::CollisionPrimitives::Pyramid* col = new OgreNewt::CollisionPrimitives::Pyramid(this->ogreNewt, collisionSize, categoryId, collisionOrientation, collisionPosition);
+
+            this->volume = col->calculateVolume();
+            col->calculateInertialMatrix(inertia, massOrigin);
+            collisionPtr = OgreNewt::CollisionPtr(col);
+        }
+        else if (collisionType == "Sled")
+        {
+            OgreNewt::CollisionPrimitives::Sled* col = new OgreNewt::CollisionPrimitives::Sled(this->ogreNewt, collisionSize, categoryId, collisionOrientation, collisionPosition);
 
             this->volume = col->calculateVolume();
             col->calculateInertialMatrix(inertia, massOrigin);
@@ -1560,7 +1585,7 @@ namespace NOWA
         }
     }
 
-        void PhysicsComponent::destroyBody(void)
+    void PhysicsComponent::destroyBody(void)
     {
         // The Newton world runs on its OWN thread (ndWorld::ThreadFunction -> PhysicsUpdate ->
         // SubStepUpdate -> ndScene::ApplyExtForce -> ndBodyDynamic::ApplyExternalForces ->

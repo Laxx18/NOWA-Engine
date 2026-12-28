@@ -853,6 +853,121 @@ end
 -- The scripts of the enemies are modules of their own (Brachiosaurus.lua: anti-air), see the note at _G.holdTalk.
 _G.isPlayerAirborne = isPlayerAirborne;
 
+-- Dazed by a stomp (the brachiosaurus, Brachiosaurus.lua): for 'seconds' he can not walk, jump or swing and looks around (Boy 1 Look Side).
+-- Only on the ground, a jump over the shock wave is the dodge. A longer daze replaces a shorter one, a shorter one changes nothing.
+Daze = { timer = 0 };
+
+function dazePlayer(seconds)
+    if (nil == playerController or true == isPlayerAirborne() or false == playerController:isInState("WalkingStateJumpNRun")) then
+        do return end;
+    end
+    if (Daze.timer <= 0) then
+        playerController:lockMovement("daze", true);
+        if (true == isAttacking) then
+            stopAttack();
+        end
+        animationBlender:blend5(AnimationBlender.ANIM_NO_IDEA, AnimationBlender.BLEND_WHILE_ANIMATING, 0.15, true);
+    end
+    Daze.timer = math.max(Daze.timer, seconds);
+end
+_G.dazePlayer = dazePlayer;
+
+function isPlayerDazed()
+    return Daze.timer > 0;
+end
+
+-- Carried by a flying enemy (the red pterodactyl, Pterodactyl2.lua): it calls grabPlayer once, then holdGrabbedPlayer every frame with the
+-- point where his feet hang, and releasePlayer at the end. Meanwhile he can not walk or jump (lockMovement), only swing: every swing
+-- started while he hangs is counted (getGrabSwingCount), the bird lets go after enough of them. His body is pulled to the point by its
+-- velocity (GRAB.followFactor, at most GRAB.maxSpeed). Without a call of holdGrabbedPlayer for GRAB.staleTime (the bird is gone) or
+-- after a hit that throws him back (another state), he is free again.
+GRAB = { followFactor = 12.0, maxSpeed = 14.0, staleTime = 0.3 };
+Grab = { enemyId = nil, target = nil, staleTimer = 0, swings = 0 };
+
+function grabPlayer(enemyId)
+    if (nil ~= Grab.enemyId or nil == playerController or false == playerController:isInState("WalkingStateJumpNRun") or false == canPlayerBeHit()) then
+        return false;
+    end
+    -- Someone else holds the movement lock (kick, daze): no grab.
+    if (true == isKicking() or true == isPlayerDazed()) then
+        return false;
+    end
+    playerController:lockMovement("grab", true);
+    Grab.enemyId = enemyId;
+    Grab.target = nil;
+    Grab.staleTimer = 0;
+    Grab.swings = 0;
+    return true;
+end
+_G.grabPlayer = grabPlayer;
+
+function holdGrabbedPlayer(enemyId, position)
+    if (Grab.enemyId ~= enemyId) then
+        do return end;
+    end
+    Grab.target = position;
+    Grab.staleTimer = 0;
+end
+_G.holdGrabbedPlayer = holdGrabbedPlayer;
+
+function releasePlayer(enemyId)
+    if (nil == Grab.enemyId or (nil ~= enemyId and Grab.enemyId ~= enemyId)) then
+        do return end;
+    end
+    Grab.enemyId = nil;
+    Grab.target = nil;
+    playerController:lockMovement("grab", false);
+    -- He falls from here: the latched velocity must not hold him in the air.
+    local physicsComponent = playerController:getPhysicsComponent();
+    local velocity = physicsComponent:getVelocity();
+    physicsComponent:applyRequiredForceForVelocity(Vector3(velocity.x, math.min(velocity.y, 0), 0));
+    physicsComponent:setVerticalLatchFree();
+end
+_G.releasePlayer = releasePlayer;
+
+function isPlayerGrabbedBy(enemyId)
+    return nil ~= Grab.enemyId and Grab.enemyId == enemyId;
+end
+_G.isPlayerGrabbedBy = isPlayerGrabbedBy;
+
+function getGrabSwingCount()
+    return Grab.swings;
+end
+_G.getGrabSwingCount = getGrabSwingCount;
+
+function updateGrab(dt)
+    if (nil == Grab.enemyId) then
+        do return end;
+    end
+    Grab.staleTimer = Grab.staleTimer + dt;
+    if (Grab.staleTimer > GRAB.staleTime or false == playerController:isInState("WalkingStateJumpNRun")) then
+        releasePlayer(nil);
+        do return end;
+    end
+    if (nil == Grab.target) then
+        do return end;
+    end
+    local delta = Grab.target - prehistoricLax:getPosition();
+    local velocity = Vector3(delta.x * GRAB.followFactor, delta.y * GRAB.followFactor, 0);
+    local speed = velocity:length();
+    if (speed > GRAB.maxSpeed) then
+        velocity = velocity * (GRAB.maxSpeed / speed);
+    end
+    playerController:getPhysicsComponent():applyRequiredForceForVelocity(velocity);
+end
+
+function updateDaze(dt)
+    if (Daze.timer <= 0) then
+        do return end;
+    end
+    Daze.timer = Daze.timer - dt;
+    if (Daze.timer <= 0) then
+        Daze.timer = 0;
+        playerController:lockMovement("daze", false);
+        animationBlender:blend5(AnimationBlender.ANIM_IDLE_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+    end
+end
+
 -- Whether the player is within the blow. Attention: formerly the reach was measured from the enemy's MIDDLE to both sides, plus a tolerance
 -- of 0.25, and it grew with the distance at the start of the attack. The player was hit far behind the visible claw ("late hits").
 -- Now: only in front of it (along its facing) up to impactReach, behind its middle only behindReach (he stands in its body), no tolerance.
@@ -908,6 +1023,10 @@ function resolveEnemyImpact(enemyGameObject, profile, state)
         return true;
     end
 
+    -- The sound of the blow ("Attack", e.g. the rhino's kick), only if it really hurts (no i-frames).
+    if (true == canPlayerBeHit()) then
+        playEnemyAttackSound(enemyGameObject);
+    end
     hitPlayer(enemyGameObject:getPosition(), profile);
     return true;
 end
@@ -1233,8 +1352,9 @@ function setAttackHitActive(active)
     sendAttackEvent(active);
 end
 
--- The direction of a swing from the stick / arrow keys at the moment of the attack key (DIRECTIONAL_SWING): up = "up", down in the air =
--- "down", else nil (the normal swing). Down on the ground stays the ducked normal swing. Only if the skeleton has the clip.
+-- The direction of a swing from the stick / arrow keys at the moment of the attack key (DIRECTIONAL_SWING): up = "up", down = "down"
+-- (in the air, and on the ground while he ducks: the arm swings down over the duck pose), else nil (the normal swing). Only if the
+-- skeleton has the clip.
 function getSwingDirectionFromInput()
     if (nil == inputDeviceComponent) then
         return nil;
@@ -1242,8 +1362,13 @@ function getSwingDirectionFromInput()
     if (true == DirectionalSwing.hasUp and true == inputDeviceComponent:isActionDown(NOWA_A_UP)) then
         return "up";
     end
-    if (true == DirectionalSwing.hasDown and true == inputDeviceComponent:isActionDown(NOWA_A_DOWN) and true == isPlayerAirborne()) then
+    if (true == DirectionalSwing.hasDown and true == inputDeviceComponent:isActionDown(NOWA_A_DOWN)) then
         return "down";
+    end
+    -- Why a swing became the normal one although up or down was held (clip missing).
+    if (true == inputDeviceComponent:isActionDown(NOWA_A_UP) or true == inputDeviceComponent:isActionDown(NOWA_A_DOWN)) then
+        log("[DirectionalSwing] normal swing: up " .. toString(inputDeviceComponent:isActionDown(NOWA_A_UP)) .. " down " .. toString(inputDeviceComponent:isActionDown(NOWA_A_DOWN))
+            .. " airborne " .. toString(isPlayerAirborne()) .. " hasUp " .. toString(DirectionalSwing.hasUp) .. " hasDown " .. toString(DirectionalSwing.hasDown));
     end
     return nil;
 end
@@ -2758,11 +2883,12 @@ PrehistoricLax["connect"] = function(gameObject)
             animationBlender:registerAnimation(AnimationBlender.ANIM_GREETINGS, "Boy 1 Wave");
         end
         -- The directional swings (Blender script create_lax_directional_swings.py), see DIRECTIONAL_SWING. Without them the normal swing.
-        if (DIRECTIONAL_SWING.upClip == clipName) then
+        -- The name may carry a Blender suffix (e.g. "Boy 1 Swing Up.001"), so only its beginning is compared.
+        if (false == DirectionalSwing.hasUp and DIRECTIONAL_SWING.upClip == string.sub(clipName, 1, string.len(DIRECTIONAL_SWING.upClip))) then
             animationBlender:registerAnimation(AnimationBlender.ANIM_SLICE_VERTICAL, clipName);
             DirectionalSwing.hasUp = true;
         end
-        if (DIRECTIONAL_SWING.downClip == clipName) then
+        if (false == DirectionalSwing.hasDown and DIRECTIONAL_SWING.downClip == string.sub(clipName, 1, string.len(DIRECTIONAL_SWING.downClip))) then
             animationBlender:registerAnimation(AnimationBlender.ANIM_SLICE_HORIZONTAL, clipName);
             DirectionalSwing.hasDown = true;
         end
@@ -2926,10 +3052,13 @@ PrehistoricLax["connect"] = function(gameObject)
         end
 
         -- One swing at a time, and it always finishes. Not into a kick, and not in Emma's lesson (only the kicks count there).
-        if (true == isAttacking or true == isKicking() or true == isKarateLesson()) then
+        if (true == isAttacking or true == isKicking() or true == isKarateLesson() or true == isPlayerDazed()) then
             do return end;
         end
 
+        if (nil ~= Grab.enemyId) then
+            Grab.swings = Grab.swings + 1;
+        end
         startAttack(false, getSwingDirectionFromInput());
     end);
 
@@ -3136,6 +3265,8 @@ PrehistoricLax["update"] = function(dt)
     updateAttack(dt);
     updateKick(dt);
     updateEnemyStun(dt);
+    updateDaze(dt);
+    updateGrab(dt);
     updateKarateBar(dt);
     updateCarry(dt);
     updateBomb(dt);
@@ -3545,6 +3676,7 @@ end
 function isEnemyStunned(enemyId)
     return nil ~= Karate.stunTimers[enemyId];
 end
+_G.isEnemyStunned = isEnemyStunned;
 
 local function endEnemyStun(enemyId)
     Karate.stunTimers[enemyId] = nil;

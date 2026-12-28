@@ -392,7 +392,7 @@ DE: Es war ein wunderschöner, friedlicher Tag im Dorf.
 EN: The brave Lax was hard at work tending to the plants, carefully making sure everything was growing just as it should.
 DE: Der tapfere Lax kümmerte sich fleißig um die Pflanzen und passte gut auf, dass alles genau so wuchs, wie es sollte.
 EN: The peace would remain as long as the Crystal Orb stayed safe and was never used for dark magic.
-DE: Der Frieden würde bleiben, solange die Kristallkugel sicher war und nie für dunkle Magie benutzt wurde.
+DE: Der Frieden würde bleiben, solange die Kristallkugel sicher war und nie für dunkle Magie benutzt werden würde.
 # == Lax
 EN: What was that?
 DE: Was war das?

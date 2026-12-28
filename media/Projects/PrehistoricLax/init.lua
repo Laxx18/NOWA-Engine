@@ -980,25 +980,29 @@ ELEPHANT =
     waveDustStep = 1.5
 };
 
--- The charge of the rhino (Rhino.lua). It only looks straight ahead: the player in front of it within sightDistance (x) and sightMaxDy (y)
--- and a free ray of sight (eyeHeight above its feet, sightBlockingCategories): it scrapes for windupTime (Rhino_Idle_2, the "Telegraph"
--- sound), then runs at runSpeed (Rhino_Run_In_Place). It brakes (brakeTime) when it reaches the player (the blow at once), runs
--- overshootDistance past him, has a wall within wallCheckDistance in front of it or no ground edgeCheckDistance ahead (edgeCheckDepth down),
--- or after maxRunTime. Then back to its path, which turns it round. No new charge before chargeCooldown, the first one not before
--- firstChargeDelay after the start.
+-- The rhino (Rhino.lua) leaves its path and runs after the player when it sees him, see below. A plain chase, no charge with wind-up.
 RHINO =
 {
+    -- Sight: straight ahead only, at most sightDistance away and sightMaxDy higher or lower, nothing of sightBlockingCategories in between.
     sightDistance = 10.0,
     sightMaxDy = 1.5,
     eyeHeight = 0.8,
-    windupTime = 0.5,
-    runSpeed = 8.0,
-    maxRunTime = 2.5,
-    brakeTime = 0.5,
-    overshootDistance = 2.0,
+    -- The chase: runs after the player with runSpeed. Lost when he is more than loseDistance away (or loseMaxDy higher / lower) or after
+    -- maxChaseTime seconds.
+    runSpeed = 7.0,
+    maxChaseTime = 8.0,
+    loseDistance = 14.0,
+    loseMaxDy = 3.0,
+    -- After the blow, at a wall or an edge it turns round and runs the other way with awaySpeed for awayTime seconds, then back to its path.
+    awayTime = 1.2,
+    awaySpeed = 4.0,
+    -- Strength of the turn towards the running direction (applyOmegaForceRotateTo).
+    turnStrength = 10.0,
+    -- Wall: free distance in front of it. Edge: no ground edgeCheckDistance ahead within edgeCheckDepth.
     wallCheckDistance = 1.6,
     edgeCheckDistance = 1.4,
     edgeCheckDepth = 1.5,
+    -- No new chase before chargeCooldown seconds, the first one at the earliest firstChargeDelay seconds after the start.
     chargeCooldown = 2.5,
     firstChargeDelay = 1.0,
     sightBlockingCategories = "Platform+Default+Door+BossAreaDoor+Mechanics+Object+Slider+PuzzleSlider+Conveyor"
@@ -1671,6 +1675,10 @@ EMMA_FIGHT =
     gateName = "EmmaFightGate",
     triggerX = 581.0,
     triggerMaxY = 6.0,
+    -- She runs towards Lax first, he greets her only when she is at most greetDistance away (on the screen), at the latest after
+    -- comeInTimeout seconds.
+    greetDistance = 9.0,
+    comeInTimeout = 10.0,
     chaseSpeed = 5.5,
     introLaxLine = "Hey Emma, what's up??",
     introApproachTimeout = 12.0,
@@ -1702,8 +1710,9 @@ EMMA_FIGHT =
     },
     gateLineDistance = 1.5,
     gateLineCooldown = 6.0,
-    waterX = 640.3,
-    waterMaxY = 6.5,
+    -- In the pool (Pool_Level42, x 640..659, water y 0..3): her body right of waterX and below waterMaxY (under the ground of the arena).
+    waterX = 639.6,
+    waterMaxY = 3.6,
     surfaceY = 3.0,
     floatDepth = 1.15,
     splashDelay = 1.2,
@@ -3217,11 +3226,12 @@ DIRECTIONAL_SWING =
     -- Playback speed of the clips (the punch runs at 1.0).
     upSpeed = 1.0,
     downSpeed = 1.0,
-    -- The part of the swing that hurts, as a fraction of the clip (frames 6..12 of 20 and 5..11 of 16 in the Blender script).
-    upHitStart = 0.3,
-    upHitEnd = 0.6,
-    downHitStart = 0.3,
-    downHitEnd = 0.7,
+    -- The part of the swing that hurts, as a fraction of the clip. The clips are the punch with the arm turned up / down (Blender script),
+    -- so the same window as the punch (ATTACK_HIT_START / ATTACK_HIT_END in PrehistoricLax.lua).
+    upHitStart = 0.35,
+    upHitEnd = 0.75,
+    downHitStart = 0.35,
+    downHitEnd = 0.75,
     -- Upward speed of the bounce off an enemy below (the jump has 15).
     downBounceVelocity = 11.0
 };
@@ -5983,6 +5993,20 @@ function playEnemyTelegraphSound(enemyGameObject)
     if (nil ~= telegraphSound) then
         telegraphSound:setActivated(false);
         telegraphSound:setActivated(true);
+    end
+end
+
+-- Plays the enemy's SimpleSoundComponent named "Attack" when its blow hits the player (the rhino's kick), if it has one.
+-- Off and on again, so the sound restarts even if the last one is still playing.
+function playEnemyAttackSound(enemyGameObject)
+    if (nil == enemyGameObject) then
+        do return end;
+    end
+
+    local attackSound = enemyGameObject:getSimpleSoundComponentFromName("Attack");
+    if (nil ~= attackSound) then
+        attackSound:setActivated(false);
+        attackSound:setActivated(true);
     end
 end
 

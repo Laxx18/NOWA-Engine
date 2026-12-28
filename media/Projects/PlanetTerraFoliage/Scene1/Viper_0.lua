@@ -9,45 +9,174 @@ Viper_0 = {}
 
 require("init");
 
+-- Crash: speed in m/s, that is lost along the driving direction within one frame (a hit on a house, tree or wall)
+local CRASH_MIN_SPEED_LOSS = 4.0;
+-- Pause between two crash sounds, so that one crash with several contacts plays the sound only once
+local CRASH_COOLDOWN = 0.5;
+-- Half size of the Viper body (Viper.mesh), used to put the dent on the hit side
+local BODY_HALF_LENGTH = 2.1;
+local BODY_HALF_WIDTH = 0.95;
+local BODY_IMPACT_HEIGHT = 0.6;
+
+-- Engine sound: pitch from idle to full speed
+local ENGINE_IDLE_PITCH = 0.8;
+local ENGINE_MAX_PITCH = 2.0;
+local ENGINE_FULL_PITCH_SPEED = 25.0;
+-- Pitch follows the speed smoothly instead of jumping
+local ENGINE_PITCH_RESPONSE = 6.0;
+
+-- Brake sound only when braking at a noticeable speed
+local BRAKE_SOUND_MIN_SPEED = 5.0;
+
 steerAmount = 0;
 physicsActiveVehicleComponent = nil;
-rollSound = nil;
-skidSound = nil;
 player = nil;
 inputDeviceComp = nil;
+
+local crashDeform = nil;
+local engineSound = nil;
+local brakeSound = nil;
+local crashSound = nil;
+
+local lastHorizontalVelocity = Vector3(0, 0, 0);
+local lastHorizontalSpeed = 0.0;
+local crashCooldown = 0.0;
+local enginePitch = ENGINE_IDLE_PITCH;
+local braking = false;
+
+-- Velocity without the part along the car up axis (jumps and landings are no crash)
+local function getHorizontalVelocity()
+    local velocity = physicsActiveVehicleComponent:getVelocity();
+    local up = physicsActiveVehicleComponent:getOrientation() * Vector3(0, 1, 0);
+    return velocity - up * velocity:dotProduct(up);
+end
+
+local function playCrash(direction, speedLoss)
+    if (crashSound ~= nil) then
+        local volume = 40 + speedLoss * 4;
+        if (volume > 100) then
+            volume = 100;
+        end
+        crashSound:setVolume(volume);
+        crashSound:setActivated(false);
+        crashSound:setActivated(true);
+    end
+
+    if (crashDeform == nil) then
+        return;
+    end
+
+    -- The dent is put on the side of the body, that points into the old driving direction (front, rear or side)
+    local orientation = physicsActiveVehicleComponent:getOrientation();
+    local forward = orientation * Vector3(0, 0, 1);
+    local right = orientation * Vector3(1, 0, 0);
+    local up = orientation * Vector3(0, 1, 0);
+
+    local extent = BODY_HALF_LENGTH * math.abs(direction:dotProduct(forward)) + BODY_HALF_WIDTH * math.abs(direction:dotProduct(right));
+    local impactPosition = physicsActiveVehicleComponent:getPosition() + up * BODY_IMPACT_HEIGHT + direction * extent;
+
+    -- Too slow impacts are ignored by the component (Min Impact Speed)
+    crashDeform:applyImpact(impactPosition, direction * -1.0, speedLoss);
+
+    log("[Viper_0] crash speed loss: " .. tostring(speedLoss) .. " damage: " .. tostring(math.floor(crashDeform:getDamage() * 100)) .. "%");
+end
+
+local function updateCrash(dt)
+    local horizontalVelocity = getHorizontalVelocity();
+    local horizontalSpeed = horizontalVelocity:length();
+
+    if (crashCooldown > 0.0) then
+        crashCooldown = crashCooldown - dt;
+    end
+
+    if (lastHorizontalSpeed > CRASH_MIN_SPEED_LOSS and crashCooldown <= 0.0) then
+        local lastDirection = lastHorizontalVelocity * (1.0 / lastHorizontalSpeed);
+        local speedLoss = lastHorizontalSpeed - horizontalVelocity:dotProduct(lastDirection);
+        if (speedLoss >= CRASH_MIN_SPEED_LOSS) then
+            crashCooldown = CRASH_COOLDOWN;
+            playCrash(lastDirection, speedLoss);
+        end
+    end
+
+    lastHorizontalVelocity = horizontalVelocity;
+    lastHorizontalSpeed = horizontalSpeed;
+end
+
+local function updateEngineSound(dt)
+    if (engineSound == nil) then
+        return;
+    end
+
+    local factor = lastHorizontalSpeed / ENGINE_FULL_PITCH_SPEED;
+    if (factor > 1.0) then
+        factor = 1.0;
+    end
+
+    local targetPitch = ENGINE_IDLE_PITCH + (ENGINE_MAX_PITCH - ENGINE_IDLE_PITCH) * factor;
+    enginePitch = enginePitch + (targetPitch - enginePitch) * (1.0 - math.exp(-ENGINE_PITCH_RESPONSE * dt));
+    engineSound:setPitch(enginePitch);
+end
+
+local function updateBrakeSound()
+    if (brakeSound == nil) then
+        return;
+    end
+
+    local brakeDown = inputDeviceComp:isActionDown(NOWA_A_COWER) or inputDeviceComp:isActionDown(NOWA_A_JUMP);
+
+    if (brakeDown == true and braking == false and lastHorizontalSpeed >= BRAKE_SOUND_MIN_SPEED) then
+        braking = true;
+        brakeSound:setActivated(false);
+        brakeSound:setActivated(true);
+    elseif (braking == true and (brakeDown == false or lastHorizontalSpeed < 1.0)) then
+        braking = false;
+        brakeSound:setActivated(false);
+    end
+end
 
 Viper_0["connect"] = function(gameObject)
     player = AppStateManager:getGameObjectController():castGameObject(gameObject);
     AppStateManager:getGameObjectController():activatePlayerController(true, gameObject:getId(), true);
     physicsActiveVehicleComponent = gameObject:getPhysicsActiveVehicleComponentV2();
-    --rollSound = gameObject:getSimpleSoundComponentFromIndex(0);
-    --rollSound:setVolume(200);
-    
-    --skidSound = player:getSimpleSoundComponentFromIndex(1);
-    
+
+    crashDeform = player:getCrashDeformComponent();
+    engineSound = player:getSimpleSoundComponentFromName("Engine");
+    brakeSound = player:getSimpleSoundComponentFromName("Brake");
+    crashSound = player:getSimpleSoundComponentFromName("Crash");
+
+    lastHorizontalVelocity = Vector3(0, 0, 0);
+    lastHorizontalSpeed = 0.0;
+    crashCooldown = 0.0;
+    enginePitch = ENGINE_IDLE_PITCH;
+    braking = false;
+
+    if (engineSound ~= nil) then
+        engineSound:setPitch(enginePitch);
+        engineSound:setActivated(true);
+    end
+
     inputDeviceComp = player:getInputDeviceComponent();
-    
+
     inputDeviceComp:setAnalogActionThreshold(0.55)
 end
 
 Viper_0["disconnect"] = function()
-    --AppStateManager:getGameObjectController():undoAll();
+    if (engineSound ~= nil) then
+        engineSound:setActivated(false);
+    end
+    if (brakeSound ~= nil) then
+        brakeSound:setActivated(false);
+    end
+    crashDeform = nil;
+    engineSound = nil;
+    brakeSound = nil;
+    crashSound = nil;
 end
 
 Viper_0["update"] = function(dt)
-    -- log("inAir: " .. toString(physicsActiveVehicleComponent:isAirborne()));
-    --log("vel: " .. toString(physicsActiveVehicleComponent:getVelocity():squaredLength()));
-    local motion = physicsActiveVehicleComponent:getVelocity():squaredLength() + 40;
-    if motion > 40 + (0.2 * 0.2) then
-        --rollSound:setActivated(true);
-        -- If started to drive, motor engine sound shall remain in a deep voice
-        if (motion < 40) then
-            motion = 40;
-        end
-        --rollSound:setPitch(motion * 0.01);
-    --else
-    --    rollSound:setActivated(false);
-    end
+    updateCrash(dt);
+    updateEngineSound(dt);
+    updateBrakeSound();
 end
 
 
@@ -92,9 +221,6 @@ Viper_0["onHandBrakeChanged"] = function(vehicleDrivingManipulation, dt)
     -- Jump: Space
     if inputDeviceComp:isActionDown(NOWA_A_JUMP) then
         vehicleDrivingManipulation:setHandBrake(5.5);
-        if (physicsActiveVehicleComponent:getVelocity():squaredLength() > 100) then
-            --skidSound:setActivated(true);
-        end
     end
 end
 
@@ -102,8 +228,5 @@ Viper_0["onBrakeChanged"] = function(vehicleDrivingManipulation, dt)
     -- Cover: x
     if inputDeviceComp:isActionDown(NOWA_A_COWER) then
         vehicleDrivingManipulation:setBrake(7.5);
-        if (physicsActiveVehicleComponent:getVelocity():squaredLength() > 100) then
-            --skidSound:setActivated(true);
-        end
     end
 end

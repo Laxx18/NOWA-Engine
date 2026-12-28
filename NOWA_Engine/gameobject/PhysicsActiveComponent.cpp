@@ -325,7 +325,7 @@ namespace NOWA
         this->omegaForceCommand.pending.store(false);
         this->omegaForceCommand.inProgress.store(false);
 
-        this->collisionType->setValue({"ConvexHull", "ConcaveHull", "Box", "Capsule", "ChamferCylinder", "Cone", "Cylinder", "Ellipsoid", "Pyramid"});
+        this->collisionType->setValue({"ConvexHull", "ConcaveHull", "Box", "Capsule", "ChamferCylinder", "Cone", "Cylinder", "Ellipsoid", "Pyramid", "Sled"});
 
         /*
             Apply the linear viscous damping coefficient to the body. the default value of linearDamp is clamped to a value

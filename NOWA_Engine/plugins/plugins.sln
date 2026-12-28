@@ -219,6 +219,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "RiverComponent", "RiverComp
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "RimLightComponent", "RimLightComponent\RimLightComponent.vcxproj", "{D6B7B568-5D26-4D79-B853-ACFC7A3BC12D}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "PlanetSkyComponent", "PlanetSkyComponent\PlanetSkyComponent.vcxproj", "{057A3117-2677-4512-A2F6-08BF0303A9F8}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -617,6 +619,10 @@ Global
 		{D6B7B568-5D26-4D79-B853-ACFC7A3BC12D}.Debug|x64.Build.0 = Debug|x64
 		{D6B7B568-5D26-4D79-B853-ACFC7A3BC12D}.Release|x64.ActiveCfg = Release|x64
 		{D6B7B568-5D26-4D79-B853-ACFC7A3BC12D}.Release|x64.Build.0 = Release|x64
+		{057A3117-2677-4512-A2F6-08BF0303A9F8}.Debug|x64.ActiveCfg = Debug|x64
+		{057A3117-2677-4512-A2F6-08BF0303A9F8}.Debug|x64.Build.0 = Debug|x64
+		{057A3117-2677-4512-A2F6-08BF0303A9F8}.Release|x64.ActiveCfg = Release|x64
+		{057A3117-2677-4512-A2F6-08BF0303A9F8}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

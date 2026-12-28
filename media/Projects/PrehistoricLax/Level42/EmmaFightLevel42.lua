@@ -12,7 +12,8 @@ require("init");
 --
 -- Phases:
 --   waiting   she stands at her place until Lax comes down to the gate (triggerX)
---   approach  Lax stands still and greets her, she runs to him
+--   comeIn    she runs towards him, he can still walk. Once she is within greetDistance (on the screen) he stops and greets her
+--   approach  Lax stands still, she runs to him
 --   dodge     her first blow misses, Lax jumps away (playerDodgeJump)
 --   answer    Lax asks what is going on, then he is free
 --   fight     she chases him and strikes, a hit pushes her away (push), every pauseInterval she stops (pause)
@@ -339,6 +340,14 @@ end
 -- Phases
 ---------------------------------------------------------------------------------------------------
 
+-- Her body: the game object is only the shell, the ragdoll body is what really moves.
+local function getEmmaPosition()
+    if (nil ~= s.physics) then
+        return s.physics:getPosition();
+    end
+    return s.emma:getPosition();
+end
+
 local function updateWaiting(dt)
     local position = s.player:getPosition();
     if (position.x < EMMA_FIGHT.triggerX or position.y > EMMA_FIGHT.triggerMaxY) then
@@ -347,10 +356,19 @@ local function updateWaiting(dt)
     -- From now on the way back to the SlideUp is closed until Emma is in the water.
     setGateClosed(true);
     setItemsLocked(true);
-    lockPlayer(true);
-    laxSays(EMMA_FIGHT.introLaxLine);
     s.chase:setChaseSpeed(EMMA_FIGHT.chaseSpeed);
     resumeChase();
+    setPhase("comeIn");
+end
+
+-- She runs towards him. He greets her only when she is near enough to be seen (greetDistance), at the latest after comeInTimeout.
+local function updateComeIn(dt)
+    local delta = s.player:getPosition() - getEmmaPosition();
+    if (math.abs(delta.x) > EMMA_FIGHT.greetDistance and s.phaseTimer < EMMA_FIGHT.comeInTimeout) then
+        do return end;
+    end
+    lockPlayer(true);
+    laxSays(EMMA_FIGHT.introLaxLine);
     setPhase("approach");
 end
 
@@ -440,8 +458,10 @@ local function updatePush(dt)
     return true;
 end
 
+-- In the pool: right of its left edge and below the ground of the arena. Read from her body: pushed in at the left edge she sank down there
+-- and was not found.
 local function hasFallenIntoWater()
-    local position = s.emma:getPosition();
+    local position = getEmmaPosition();
     return position.x > EMMA_FIGHT.waterX and position.y < EMMA_FIGHT.waterMaxY;
 end
 
@@ -476,6 +496,17 @@ local function updateFight(dt)
     if (true == hasFallenIntoWater()) then
         startFell();
         do return end;
+    end
+
+    -- Near the pool: where she is, so a missed fall can be seen in the log.
+    s.waterLogTimer = (s.waterLogTimer or 0) + dt;
+    if (s.waterLogTimer >= 2.0) then
+        s.waterLogTimer = 0;
+        local position = getEmmaPosition();
+        if (position.x > EMMA_FIGHT.waterX - 3.0) then
+            log42("Near the pool: x " .. string.format("%.2f", position.x) .. " y " .. string.format("%.2f", position.y) .. " (in the water: x > "
+                .. EMMA_FIGHT.waterX .. " and y < " .. EMMA_FIGHT.waterMaxY .. ")");
+        end
     end
 
     s.fightTimer = s.fightTimer + dt;
@@ -536,7 +567,7 @@ local function updateFight(dt)
 end
 
 local function updateFell(dt)
-    local position = s.emma:getPosition();
+    local position = getEmmaPosition();
     if (false == s.splashed and (position.y <= EMMA_FIGHT.surfaceY or s.phaseTimer >= EMMA_FIGHT.splashDelay)) then
         s.splashed = true;
         playSound(s.splashSound);
@@ -1027,6 +1058,8 @@ EmmaFightLevel42["update"] = function(dt)
 
     if ("waiting" == s.phase) then
         updateWaiting(dt);
+    elseif ("comeIn" == s.phase) then
+        updateComeIn(dt);
     elseif ("approach" == s.phase) then
         updateApproach(dt);
     elseif ("dodge" == s.phase) then
