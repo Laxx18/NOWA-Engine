@@ -1,0 +1,77 @@
+// River water (HlmsRiverOcean, RiverComponent 'Water Shader' Ocean). PBS shader plus these pieces, only for HLMS_USER2.
+// uv0 = metres across / Normal Size, flow time * Flow Speed / Normal Size
+// uv1 = water depth (m), flow speed (m/s), distance to the bank (m), unused
+// material.userValue[0] = deep colour, absorption depth
+// material.userValue[1] = shallow colour, alpha of deep water
+// material.userValue[2] = foam offset along the flow, speed from which white water appears, bank foam width, foam intensity
+
+@piece( custom_ps_uniformDeclaration )
+	@property( river_ocean && river_foam )
+		// river_foam_slot = the texture slot reserved by HlmsRiverOcean (notifyPropertiesMergedPreGenerationStep). Shaders rebuilt from an older
+		// Hlms disk cache do not have it, then the same slot is used directly: 1 tex buffer slot + the two Forward+ buffers in a normal pass.
+		@property( syntax == hlsl )
+			@property( river_foam_slot )
+				Texture2D texRiverFoam : register(t@value(river_foam_slot));
+				SamplerState texRiverFoamSampler : register(s@value(river_foam_slot));
+			@else
+				@property( hlms_forwardplus )
+					Texture2D texRiverFoam : register(t3);
+					SamplerState texRiverFoamSampler : register(s3);
+				@else
+					Texture2D texRiverFoam : register(t1);
+					SamplerState texRiverFoamSampler : register(s1);
+				@end
+			@end
+		@end
+		@property( syntax == glsl )
+			uniform sampler2D texRiverFoam;
+		@end
+		@property( syntax == glslvk )
+			@property( river_foam_slot )
+				layout( ogre_t@value(river_foam_slot) ) uniform texture2D texRiverFoam;
+				layout( ogre_s@value(river_foam_slot) ) uniform sampler texRiverFoamSampler;
+			@else
+				@property( hlms_forwardplus )
+					layout( ogre_t3 ) uniform texture2D texRiverFoam;
+					layout( ogre_s3 ) uniform sampler texRiverFoamSampler;
+				@else
+					layout( ogre_t1 ) uniform texture2D texRiverFoam;
+					layout( ogre_s1 ) uniform sampler texRiverFoamSampler;
+				@end
+			@end
+		@end
+	@end
+@end
+
+@piece( custom_ps_posSampleNormal )
+	@property( river_ocean && hlms_uv_count1 && !hlms_shadowcaster )
+		// Colour by depth (Beer-Lambert): shallow water shows 'Shallow Color', deep water 'Deep Color'
+		float riverDepth = max( float( inPs.uv1.x ), 0.0 );
+		midf riverAbsorb = midf_c( 1.0 - exp( -riverDepth / max( float( material.userValue[0].w ), 0.05 ) ) );
+		midf3 riverWater = lerp( midf3_c( material.userValue[1].xyz ), midf3_c( material.userValue[0].xyz ), riverAbsorb );
+
+		// White water: on rapids (flow speed) and along the banks, broken up by the foam texture that flows with the water
+		midf riverFoamTex = midf_c( 1.0 );
+		@property( river_foam )
+			float2 riverFoamUv = float2( inPs.uv0.x * 0.35, inPs.uv0.y * 0.35 + material.userValue[2].x );
+			riverFoamTex = midf_c( OGRE_Sample( texRiverFoam, texRiverFoamSampler, riverFoamUv ).x );
+		@end
+		float riverFoamSpeed = max( float( material.userValue[2].y ), 0.01 );
+		midf riverRapids = midf_c( smoothstep( riverFoamSpeed * 0.6, riverFoamSpeed * 1.4, float( inPs.uv1.y ) ) );
+		midf riverBank = midf_c( 1.0 - saturate( float( inPs.uv1.z ) / max( float( material.userValue[2].z ), 0.01 ) ) );
+		midf riverFoam = saturate( max( riverRapids, riverBank * riverBank ) * riverFoamTex * midf_c( material.userValue[2].w ) );
+
+		pixelData.diffuse.xyz = lerp( riverWater, midf3_c( 0.92, 0.95, 0.97 ), riverFoam );
+		// Foam is rough: almost no sun glints on it
+		pixelData.specular.xyz *= midf_c( 1.0 ) - riverFoam * midf_c( 0.8 );
+	@end
+@end
+
+@piece( custom_ps_posExecution )
+	@property( river_ocean && hlms_uv_count1 && !hlms_shadowcaster && !hlms_prepass && !hlms_render_depth_only && !hlms_use_prepass && (hlms_normal || hlms_qtangent) )
+		// Clear shallows: shallow water lets the ground through, deep water has 'Ocean Transparency', foam is opaque
+		midf riverDeepAlpha = midf_c( material.userValue[1].w );
+		midf riverAlpha = lerp( riverDeepAlpha * midf_c( 0.25 ), riverDeepAlpha, riverAbsorb );
+		outPs_colour0.w = lerp( riverAlpha, midf_c( 1.0 ), riverFoam );
+	@end
+@end
