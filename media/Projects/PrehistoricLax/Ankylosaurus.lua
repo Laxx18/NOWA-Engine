@@ -21,6 +21,8 @@ require("init");
 -- Each blow lands only after its impact time: until then the player can jump up (onlyGrounded, a jumping player is not hit) or away
 -- (out of the tail's reach). Running into it never hurts (scriptedAttacksOnly), the blows come as BossStrikeEvent (see onBossStrike in
 -- PrehistoricLax.lua).
+-- Front armor (frontArmor in its profile): blows on its head are blocked, they count towards the tail blow. After every tail blow it stands
+-- open for ANKYLOSAURUS.openTime seconds (EnemyVulnerableEvent, the armor is off, no attack meanwhile): dodge the tail, then hit.
 -- From behind it can not be hurt, there is only the tail (backArmor in its profile, see WeaponStick.lua): the blow is blocked, but it
 -- counts towards the tail blow like a real hit. Who jumps over it and lands next to it gets the tail at once (ANKYLOSAURUS.jumpOver...),
 -- so jumping over it is no trick.
@@ -83,6 +85,8 @@ local chargeSign = 1;
 local forceSwipe = false;
 -- > 0: the player was above its back a moment ago (jumped over it), see updateJumpOver.
 local jumpOverTimer = 0;
+-- > 0: open after a tail blow (armor off, no attack), see setOpen.
+local openTimer = 0;
 
 -- Seconds in the current state.
 local phaseTimer = 0;
@@ -371,6 +375,19 @@ local function resetCounter()
     hitsUntilCounter = math.random(ANKYLOSAURUS.minHitsUntilCounter, ANKYLOSAURUS.maxHitsUntilCounter);
 end
 
+-- Open (armor off) or closed. WeaponStick.lua and the player's script listen to the EnemyVulnerableEvent.
+local function setOpen(open)
+    if (true == open) then
+        openTimer = ANKYLOSAURUS.openTime;
+    else
+        openTimer = 0;
+    end
+    local eventData = {};
+    eventData["enemyId"] = ankyId;
+    eventData["isVulnerable"] = open;
+    AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyVulnerableEvent, eventData);
+end
+
 -- The tail blow: the player within the reach of the tail (both sides, the tail sweeps around) and on the ground (onlyGrounded: a jump
 -- is the way out). The damage is profile.strength * strengthFactor (onBossStrike in PrehistoricLax.lua).
 local function strikeWithTail(reachX, reachY, strengthFactor, knockbackHorizontal, knockbackUp)
@@ -401,6 +418,7 @@ Ankylosaurus["connect"] = function(gameObject)
     damageTimer = 0;
     isDead = false;
     lastEnergy = profile.energy;
+    openTimer = 0;
 
     registerAnimations();
 
@@ -450,6 +468,7 @@ Ankylosaurus["disconnect"] = function()
     energyBarTimer = 0;
     damageTimer = 0;
     isDead = false;
+    openTimer = 0;
     wayPoints = {};
     isWalking = false;
 end
@@ -464,6 +483,12 @@ Ankylosaurus["onEnemyHit"] = function(eventData)
         damage = lastEnergy - eventData["remainingEnergy"];
         lastEnergy = eventData["remainingEnergy"];
         showEnergyBar(eventData["remainingEnergy"]);
+    end
+
+    -- Open after a tail blow: every blow counts, no twitch (the player may hit again and again), no tail blow.
+    if (openTimer > 0) then
+        playEnemyHurtSound(anky);
+        do return end;
     end
 
     -- During a tail blow the armour takes the hit: energy only (a blocked blow not even that), the blow goes on.
@@ -483,7 +508,7 @@ Ankylosaurus["onEnemyHit"] = function(eventData)
         do return end;
     end
 
-    -- A blow on its back side (backArmor): no damage and no twitch, it only turns to the player.
+    -- A blow on its armor: no damage and no twitch, it only turns to the player.
     if (true == eventData["blocked"]) then
         aiLuaComponent:changeState(WatchState);
         do return end;
@@ -532,7 +557,7 @@ end
 -- The player jumped over it: above its back (within jumpOverReachX, at least jumpOverHeight above its feet) and then down next to it
 -- again within jumpOverMemory seconds -> the tail at once (CounterState), wherever he landed within landReachX.
 local function updateJumpOver(dt)
-    if (true == isCountering or damageTimer > 0) then
+    if (true == isCountering or damageTimer > 0 or openTimer > 0) then
         jumpOverTimer = 0;
         do return end;
     end
@@ -587,6 +612,14 @@ Ankylosaurus["update"] = function(dt)
         damageTimer = damageTimer - dt;
         if (damageTimer <= 0) then
             blendAnimation(AnimationBlender.ANIM_IDLE_2, true);
+        end
+    end
+
+    if (openTimer > 0) then
+        openTimer = openTimer - dt;
+        if (openTimer <= 0) then
+            setOpen(false);
+            resetCounter();
         end
     end
 
@@ -749,6 +782,11 @@ WatchState["execute"] = function(gameObject, dt)
     local delta = player:getPosition() - anky:getPosition();
     if (math.abs(delta.x) <= ANKYLOSAURUS.sightRangeX and math.abs(delta.y) <= ANKYLOSAURUS.sightRangeY) then
         faceDirection(getPlayerSign());
+    end
+
+    -- Open after a tail blow: it only stands and watches.
+    if (openTimer > 0) then
+        do return end;
     end
 
     if (frontCooldown <= 0 and true == isPlayerInFront()) then
@@ -1000,6 +1038,11 @@ CounterState["exit"] = function(gameObject)
     forceSwipe = false;
     resetCounter();
     hasRoared = true;
+    -- After the tail it stands open: now the player can hit it.
+    if (false == isDead and nil ~= anky) then
+        setOpen(true);
+        blendAnimation(AnimationBlender.ANIM_IDLE_2, true);
+    end
 end
 
 ---------------------------------------------------------------------------------------------------

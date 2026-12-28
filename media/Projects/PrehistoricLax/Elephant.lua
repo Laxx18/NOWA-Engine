@@ -1,5 +1,5 @@
 module("Elephant", package.seeall);
--- Scene: Level2
+-- Scene: Level2 (three elephants: they stomp together, see ELEPHANT in init.lua)
 
 require("init");
 
@@ -30,6 +30,11 @@ local isAwake = true;
 -- Set by onEnemyDead: a dead enemy is never put to sleep or woken up again.
 local isDead = false;
 
+-- The stomp (ELEPHANT in init.lua) in one table (Lua 5.1 allows at most 60 upvalues per function). phase: nil (walks its path), "rear"
+-- (rears up, the warning), "recover" (stands after the stomp). timer counts down the phase. cooldown: no new stomp of its own before it
+-- is 0. wave: the shock wave on the ground after the stomp (originX, originY, front = distance it ran so far, hasHit), nil = none.
+local stomp = { phase = nil, timer = 0, cooldown = 0, wave = nil };
+
 Elephant = {}
 
 local function showEnergyBar(value)
@@ -37,6 +42,151 @@ local function showEnergyBar(value)
     -- Only with the amulet of perception, see canSeeEnemyEnergy in init.lua.
     energyBar:setActivated(canSeeEnemyEnergy());
     energyBarTimer = ENEMY_ENERGY_BAR_TIME;
+end
+
+---------------------------------------------------------------------------------------------------
+-- The stomp of the herd: an elephant that sees the player within ELEPHANT.stompRangeX starts it, every awake elephant within
+-- ELEPHANT.herdRadius of it joins in. All of them rear up together and stomp at the same moment, every stomp sends a shock wave along
+-- the ground in both directions. Jumping over each wave is the dodge, a player on the ground is hit (BossStrikeEvent, onlyGrounded).
+-- The herd lives in a global table: all elephants of the scene share it (ElephantHerd.stompRemaining is the time left until the
+-- stomp, counted down by the elephant that started it, ElephantHerd.leaderId).
+---------------------------------------------------------------------------------------------------
+
+ElephantHerd = ElephantHerd or { leaderId = nil, stompRemaining = 0, originX = 0, originY = 0 };
+
+local function playOptionalSound(name)
+    local sound = elephant:getSimpleSoundComponentFromName(name);
+    if (nil ~= sound) then
+        sound:setActivated(false);
+        sound:setActivated(true);
+    end
+end
+
+local function setPathWalking(walking)
+    local pathFollowComponent = elephant:getAiPathFollowComponent();
+    if (nil == pathFollowComponent) then
+        do return end;
+    end
+    local movingBehavior = pathFollowComponent:getMovingBehavior();
+    if (nil == movingBehavior) then
+        do return end;
+    end
+    if (true == walking) then
+        movingBehavior:setBehavior(BehaviorType.FOLLOW_PATH);
+    else
+        movingBehavior:setBehavior(BehaviorType.NONE);
+    end
+end
+
+local function startRear(remaining)
+    stomp.phase = "rear";
+    stomp.timer = remaining;
+    setPathWalking(false);
+    animationBlender:blend5(AnimationBlender.ANIM_JUMP_START, AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, false);
+    playEnemyTelegraphSound(elephant);
+end
+
+local function stompGround()
+    stomp.phase = "recover";
+    stomp.timer = ELEPHANT.recoverTime;
+    stomp.cooldown = ELEPHANT.stompCooldown;
+    animationBlender:blend5(AnimationBlender.ANIM_JUMP_END, AnimationBlender.BLEND_WHILE_ANIMATING, 0.05, false);
+    playOptionalSound("Stomp");
+    local stompParticle = elephant:getParticleFxComponentFromName("Stomp");
+    if (nil ~= stompParticle) then
+        stompParticle:setActivated(false);
+        stompParticle:setActivated(true);
+    end
+    local position = elephant:getPosition();
+    stomp.wave = { originX = position.x, originY = position.y, front = 0, hasHit = false };
+end
+
+-- Ends a stomp at once (hit, death, disconnect). The elephant that leads the herd hands the herd over: the stomp of the others still comes.
+local function cancelStomp()
+    if (ElephantHerd.leaderId == elephantId) then
+        ElephantHerd.leaderId = nil;
+    end
+    local wasStomping = nil ~= stomp.phase;
+    stomp.phase = nil;
+    stomp.timer = 0;
+    if (true == wasStomping and false == isDead and nil ~= elephant) then
+        setPathWalking(true);
+    end
+end
+
+-- The wave runs along the ground: it hits the player once, the moment its front passes his x, if he stands on the ground near its height.
+local function updateWave(dt)
+    local wave = stomp.wave;
+    if (nil == wave) then
+        do return end;
+    end
+    local lastFront = wave.front;
+    wave.front = wave.front + ELEPHANT.waveSpeed * dt;
+    if (false == wave.hasHit) then
+        local playerPosition = player:getPosition();
+        local distanceX = math.abs(playerPosition.x - wave.originX);
+        if (distanceX > lastFront and distanceX <= wave.front and math.abs(playerPosition.y - wave.originY) <= ELEPHANT.waveMaxDy) then
+            wave.hasHit = true;
+            local eventData = {};
+            eventData["enemyId"] = elephantId;
+            eventData["sourcePosition"] = Vector3(wave.originX, wave.originY, playerPosition.z);
+            eventData["strengthFactor"] = ELEPHANT.waveStrengthFactor;
+            eventData["knockbackHorizontal"] = ELEPHANT.waveKnockbackHorizontal;
+            eventData["knockbackUp"] = ELEPHANT.waveKnockbackUp;
+            eventData["onlyGrounded"] = true;
+            AppStateManager:getScriptEventManager():queueEvent(EventType.BossStrikeEvent, eventData);
+        end
+    end
+    if (wave.front >= ELEPHANT.waveReach) then
+        stomp.wave = nil;
+    end
+end
+
+-- Returns true while the stomp runs (the update does nothing else then).
+local function updateStomp(dt)
+    if (stomp.cooldown > 0) then
+        stomp.cooldown = stomp.cooldown - dt;
+    end
+    -- The elephant that started the stomp counts the time of the herd down.
+    if (ElephantHerd.leaderId == elephantId and ElephantHerd.stompRemaining > 0) then
+        ElephantHerd.stompRemaining = ElephantHerd.stompRemaining - dt;
+        if (ElephantHerd.stompRemaining <= 0) then
+            ElephantHerd.leaderId = nil;
+        end
+    end
+
+    if (nil == stomp.phase) then
+        local position = elephant:getPosition();
+        local delta = player:getPosition() - position;
+        if (nil ~= ElephantHerd.leaderId and ElephantHerd.stompRemaining > 0.1) then
+            -- The herd stomps: it joins in, if it is near enough.
+            if (math.abs(position.x - ElephantHerd.originX) <= ELEPHANT.herdRadius and math.abs(position.y - ElephantHerd.originY) <= ELEPHANT.herdMaxDy) then
+                startRear(ElephantHerd.stompRemaining);
+                return true;
+            end
+        elseif (stomp.cooldown <= 0 and math.abs(delta.x) > profile.attackReach and math.abs(delta.x) <= ELEPHANT.stompRangeX and math.abs(delta.y) <= ELEPHANT.waveMaxDy) then
+            ElephantHerd.leaderId = elephantId;
+            ElephantHerd.stompRemaining = ELEPHANT.rearTime;
+            ElephantHerd.originX = position.x;
+            ElephantHerd.originY = position.y;
+            startRear(ELEPHANT.rearTime);
+            return true;
+        end
+        return false;
+    end
+
+    stomp.timer = stomp.timer - dt;
+    if ("rear" == stomp.phase) then
+        if (stomp.timer <= 0) then
+            stompGround();
+        end
+    elseif (stomp.timer <= 0) then
+        stomp.phase = nil;
+        setPathWalking(true);
+        endEnemyDamageAnimation(animationBlender, profile);
+        return false;
+    end
+    return true;
 end
 
 Elephant["connect"] = function(gameObject)
@@ -52,6 +202,12 @@ Elephant["connect"] = function(gameObject)
     damageTimer = 0;
     isAwake = true;
     isDead = false;
+    stomp.phase = nil;
+    stomp.timer = 0;
+    stomp.cooldown = ELEPHANT.firstStompDelay;
+    stomp.wave = nil;
+    ElephantHerd.leaderId = nil;
+    ElephantHerd.stompRemaining = 0;
 
     animationBlender = elephant:getAnimationComponentV2():getAnimationBlender();
     animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_1, "Elephant_Idle");
@@ -78,6 +234,13 @@ Elephant["disconnect"] = function()
     enemyHitListenerId = nil;
     enemyDeadListenerId = nil;
 
+    if (ElephantHerd.leaderId == elephantId) then
+        ElephantHerd.leaderId = nil;
+    end
+    stomp.phase = nil;
+    stomp.timer = 0;
+    stomp.wave = nil;
+
     elephant = nil;
     player = nil;
     energyBar = nil;
@@ -98,6 +261,11 @@ Elephant["onEnemyHit"] = function(eventData)
     -- Hit from the front (profile.frontCounter): no flinch, it strikes back at once (onEnemyHitForBalance in PrehistoricLax.lua). The flinch
     -- would blend its locomotion over the counter blow when it ends. Only the hurt sound.
     local hitFromFront = nil ~= profile.frontCounter and nil ~= isEnemyFacingPlayer and true == isEnemyFacingPlayer(elephant);
+    -- Hit while it rears up: the stomp is broken off (only its own, the others of the herd still stomp).
+    if ("rear" == stomp.phase) then
+        cancelStomp();
+        stomp.cooldown = ELEPHANT.stompCooldown;
+    end
     -- Only the first hit flinches it (every hit restarted the flinch, three free hits in a row).
     if (damageTimer <= 0 and false == hitFromFront) then
         damageTimer = startEnemyDamageAnimation(animationBlender, profile, elephant);
@@ -137,6 +305,8 @@ Elephant["onEnemyDead"] = function(eventData)
     ragDollComponent:applyRequiredForceForJumpVelocity(Vector3(directionX * profile.deathKnockbackHorizontal * knockbackFactor, profile.deathKnockbackUp * knockbackFactor, 0));
 
     isDead = true;
+    cancelStomp();
+    stomp.wave = nil;
     AppStateManager:getGameObjectController():deleteDelayedGameObject(elephantId, profile.deathDeleteDelay);
 end
 
@@ -159,11 +329,17 @@ Elephant["update"] = function(dt)
         do return end;
     end
 
+    updateWave(dt);
+
     if (damageTimer > 0) then
         damageTimer = damageTimer - dt;
         if (damageTimer <= 0) then
             endEnemyDamageAnimation(animationBlender, profile);
         end
+        do return end;
+    end
+
+    if (true == updateStomp(dt)) then
         do return end;
     end
 

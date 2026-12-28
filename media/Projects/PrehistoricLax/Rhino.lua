@@ -1,5 +1,5 @@
 module("Rhino", package.seeall);
--- Scene: Level1
+-- Scene: Level1 (and many more). Charges when it sees the player straight ahead, see RHINO in init.lua.
 
 require("init");
 
@@ -34,6 +34,13 @@ local isDead = false;
 -- back. Its back is open to the player then. Not again while it backs off.
 local backoffTimer = 0;
 
+-- The charge (RHINO in init.lua): it only looks straight ahead. Sees it the player in front of it (ray of sight), it scrapes (windup),
+-- runs at him at full speed (run) and brakes (brake) when it reaches him, runs past him, has a wall or an edge in front of it or the
+-- time is up. Then it goes back to its path, which turns it round. One table (Lua 5.1 allows at most 60 upvalues per function).
+-- phase: nil = walks its path. sign: +1 runs to +x, -1 to -x. cooldown: no new charge before it is 0.
+local charge = { phase = nil, timer = 0, cooldown = 0, sign = 1 };
+local physicsComponent = nil;
+
 Rhino = {}
 
 local function showEnergyBar(value)
@@ -41,6 +48,147 @@ local function showEnergyBar(value)
     -- Only with the amulet of perception, see canSeeEnemyEnergy in init.lua.
     energyBar:setActivated(canSeeEnemyEnergy());
     energyBarTimer = ENEMY_ENERGY_BAR_TIME;
+end
+
+local function setPathWalking(walking)
+    local pathFollowComponent = rhino:getAiPathFollowComponent();
+    if (nil == pathFollowComponent) then
+        do return end;
+    end
+    local movingBehavior = pathFollowComponent:getMovingBehavior();
+    if (nil == movingBehavior) then
+        do return end;
+    end
+    if (true == walking) then
+        movingBehavior:setBehavior(BehaviorType.FOLLOW_PATH);
+    else
+        movingBehavior:setBehavior(BehaviorType.NONE);
+    end
+end
+
+-- Only gravity pulls it down, the latched velocity never holds it up.
+local function drive(velocityX)
+    local velocityY = math.min(physicsComponent:getVelocity().y, 0);
+    physicsComponent:applyRequiredForceForVelocity(Vector3(velocityX, velocityY, 0));
+end
+
+local function getFacingSign()
+    local forward = rhino:getOrientation() * rhino:getDefaultDirection();
+    if (forward.x < 0) then
+        return -1;
+    end
+    return 1;
+end
+
+-- Whether a ray from 'from' to 'to' hits nothing of RHINO.sightBlockingCategories (see isSegmentFree in Ankylosaurus.lua).
+local function isSegmentFree(from, to)
+    local contactData = physicsComponent:getContactOnLine(from, to, RHINO.sightBlockingCategories);
+    local hitGameObject = contactData:getHitGameObject();
+    if (nil == hitGameObject) then
+        -- A hit without game object still reports a height below 500, nothing hit reports 500.
+        return contactData:getHeight() >= 500.0;
+    end
+    return "Item" == hitGameObject:getCategory();
+end
+
+-- The player straight ahead, not further than RHINO.sightDistance, about at its height and nothing in between.
+local function canSeePlayer()
+    local sign = getFacingSign();
+    local position = rhino:getPosition();
+    local playerPosition = player:getPosition();
+    local ahead = (playerPosition.x - position.x) * sign;
+    if (ahead <= 0 or ahead > RHINO.sightDistance or math.abs(playerPosition.y - position.y) > RHINO.sightMaxDy) then
+        return false;
+    end
+    local eye = position + Vector3(0, RHINO.eyeHeight, 0);
+    local target = Vector3(playerPosition.x, playerPosition.y + RHINO.eyeHeight, position.z);
+    return true == isSegmentFree(eye, target);
+end
+
+-- A wall in front of it or no ground ahead (an edge): the run stops there.
+local function isBlockedAhead(sign)
+    local position = rhino:getPosition();
+    local wallFrom = position + Vector3(0, RHINO.eyeHeight, 0);
+    local wallTo = wallFrom + Vector3(sign * RHINO.wallCheckDistance, 0, 0);
+    if (false == isSegmentFree(wallFrom, wallTo)) then
+        return true;
+    end
+    local groundFrom = position + Vector3(sign * RHINO.edgeCheckDistance, 0.5, 0);
+    local groundTo = position + Vector3(sign * RHINO.edgeCheckDistance, -RHINO.edgeCheckDepth, 0);
+    return true == isSegmentFree(groundFrom, groundTo);
+end
+
+local function startWindup()
+    charge.phase = "windup";
+    charge.timer = RHINO.windupTime;
+    charge.sign = getFacingSign();
+    setPathWalking(false);
+    animationBlender:blend5(AnimationBlender.ANIM_IDLE_2, AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, true);
+    playEnemyTelegraphSound(rhino);
+end
+
+local function startBrake()
+    charge.phase = "brake";
+    charge.timer = RHINO.brakeTime;
+    animationBlender:blend5(AnimationBlender.ANIM_IDLE_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.15, true);
+end
+
+-- Back to its path (also after a hit, death or sleep). withPath false: the path stays as it is (asleep or dead).
+local function endCharge(withPath)
+    local wasCharging = nil ~= charge.phase;
+    charge.phase = nil;
+    charge.timer = 0;
+    charge.cooldown = RHINO.chargeCooldown;
+    if (true == wasCharging and true == withPath) then
+        setPathWalking(true);
+    end
+end
+
+-- Returns true while the charge runs (the update does nothing else then).
+local function updateCharge(dt)
+    if (charge.cooldown > 0) then
+        charge.cooldown = charge.cooldown - dt;
+    end
+
+    if (nil == charge.phase) then
+        if (charge.cooldown <= 0 and backoffTimer <= 0 and nil ~= physicsComponent and false == isEnemyStunned(rhinoId) and true == canSeePlayer()) then
+            startWindup();
+            return true;
+        end
+        return false;
+    end
+
+    charge.timer = charge.timer - dt;
+    if ("windup" == charge.phase) then
+        drive(0);
+        if (charge.timer <= 0) then
+            charge.phase = "run";
+            charge.timer = RHINO.maxRunTime;
+            animationBlender:blend5(AnimationBlender.ANIM_RUN, AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, true);
+        end
+    elseif ("run" == charge.phase) then
+        local delta = player:getPosition() - rhino:getPosition();
+        if (math.abs(delta.x) <= profile.attackReach and math.abs(delta.y) <= profile.attackReachVertical) then
+            -- Runs into him: the blow at once (touch), see onEnemyNearPlayer in PrehistoricLax.lua.
+            local eventData = {};
+            eventData["enemyId"] = rhinoId;
+            eventData["touch"] = true;
+            AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyNearPlayerEvent, eventData);
+            startBrake();
+        elseif (charge.timer <= 0 or delta.x * charge.sign < -RHINO.overshootDistance or true == isBlockedAhead(charge.sign) or true == isEnemyStunned(rhinoId)) then
+            startBrake();
+        else
+            drive(charge.sign * RHINO.runSpeed);
+        end
+    else
+        drive(0);
+        if (charge.timer <= 0) then
+            endCharge(true);
+            endEnemyDamageAnimation(animationBlender, profile);
+            return false;
+        end
+    end
+    return true;
 end
 
 Rhino["connect"] = function(gameObject)
@@ -57,6 +205,10 @@ Rhino["connect"] = function(gameObject)
     backoffTimer = 0;
     isAwake = true;
     isDead = false;
+    physicsComponent = rhino:getPhysicsRagDollComponentV2();
+    charge.phase = nil;
+    charge.timer = 0;
+    charge.cooldown = RHINO.firstChargeDelay;
 
     animationBlender = rhino:getAnimationComponentV2():getAnimationBlender();
     animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_1, "Rhino_Idle");
@@ -89,6 +241,9 @@ Rhino["disconnect"] = function()
     rhinoId = nil;
     profile = nil;
     animationBlender = nil;
+    physicsComponent = nil;
+    charge.phase = nil;
+    charge.timer = 0;
     damageTimer = 0;
     backoffTimer = 0;
     isAwake = true;
@@ -101,6 +256,9 @@ Rhino["onEnemyHit"] = function(eventData)
         do return end;
     end
     
+    -- A hit ends the charge: back on its path, then the back-off below turns it round.
+    endCharge(true);
+
     -- Restarted on every hit, so a second blow extends the reaction instead of cutting it off.
     damageTimer = startEnemyDamageAnimation(animationBlender, profile, rhino);
 
@@ -145,6 +303,7 @@ Rhino["onEnemyDead"] = function(eventData)
     ragDollComponent:applyRequiredForceForJumpVelocity(Vector3(directionX * profile.deathKnockbackHorizontal * knockbackFactor, profile.deathKnockbackUp * knockbackFactor, 0));
 
     isDead = true;
+    endCharge(false);
     AppStateManager:getGameObjectController():deleteDelayedGameObject(rhinoId, profile.deathDeleteDelay);
 end
 
@@ -164,6 +323,8 @@ Rhino["update"] = function(dt)
     -- Far away from the player: no AI, no animation and nothing else of this update.
     isAwake = updateEnemySleep(rhino, player, isAwake, isDead, profile);
     if (false == isAwake) then
+        -- Fell asleep in the middle of a charge: the sleep already stopped its path, waking up starts it again.
+        endCharge(false);
         do return end;
     end
 
@@ -184,6 +345,10 @@ Rhino["update"] = function(dt)
         if (damageTimer <= 0) then
             endEnemyDamageAnimation(animationBlender, profile);
         end
+        do return end;
+    end
+
+    if (true == updateCharge(dt)) then
         do return end;
     end
 

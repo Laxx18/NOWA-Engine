@@ -21,6 +21,12 @@ require("init");
 -- for the next push. So after the first pushes no clone and no delete happens anymore (each clone waited 15 to 30 ms for the render
 -- thread, 'GameObjectController::cloneWithCallback' plus 'GameObject::applyRuntimeVisibility').
 -- Running into the mandrill hurts at once (like Mandrill.lua), a hit of the cudgel interrupts the push, killed it goes into the ragdoll.
+--
+-- The duel (MANDRILL2.duel*): the first real blow of the player stops the boulders, from then on it fights him close up. It guards
+-- (ENEMY_FRONT_GUARD, Idle_2): a blow from the front is blocked and answered at once with its swipe. After every swipe it is open
+-- (Idle) for MANDRILL2.duelOpenTime seconds or until MANDRILL2.duelOpenHits blows hit, then it guards again. From behind (jumped over it)
+-- every blow hits. A player who stays in front of it without hitting is swiped after MANDRILL2.duelGuardAttackDelay. When the player goes
+-- farther than MANDRILL2.duelLeaveX away, the duel ends and the boulders roll again.
 ---------------------------------------------------------------------------------------------------
 
 local TOUCH_REACH_X = MANDRILL.touchReachX or 0.75;
@@ -73,10 +79,24 @@ local function resetState()
     state.requestTime = 0;
     state.clock = 0;
     state.nextSlot = 0;
+    -- The duel, see the top of this file. duelPhase: "guard" or "open".
+    state.duel = false;
+    state.duelPhase = "guard";
+    state.duelTimer = 0;
+    state.openHits = 0;
 end
 
 local function registerAnimations()
     animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_1, "Idle");
+    -- The guard of the duel: Idle_2 if the mesh has it (an unknown name lets Ogre throw on the blend), else Idle.
+    local guardClip = "Idle";
+    local clipNames = animationBlender:getAllAvailableAnimationNames(true);
+    for key, clipName in pairs(clipNames) do
+        if ("Idle_2" == clipName) then
+            guardClip = clipName;
+        end
+    end
+    animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_2, guardClip);
     animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_1, THROW_CLIP);
     animationBlender:registerAnimation(AnimationBlender.ANIM_TAKE_DAMAGE, "Failure");
     animationBlender:registerAnimation(AnimationBlender.ANIM_FALL, "Fall");
@@ -377,6 +397,54 @@ local function touchPlayer()
     strikePlayer();
 end
 
+-- Front guard on or off, read by WeaponStick.lua (isBlockedByFrontArmor).
+local function setGuard(on)
+    if (nil == mandrillId) then
+        do return end;
+    end
+    if (true == on) then
+        ENEMY_FRONT_GUARD[mandrillId] = true;
+    else
+        ENEMY_FRONT_GUARD[mandrillId] = nil;
+    end
+end
+
+local function startGuard()
+    state.duelPhase = "guard";
+    state.duelTimer = 0;
+    state.openHits = 0;
+    setGuard(true);
+    playAnimation(AnimationBlender.ANIM_IDLE_2, true);
+end
+
+local function startOpen()
+    state.phase = "idle";
+    state.phaseTimer = 0;
+    state.duelPhase = "open";
+    state.duelTimer = 0;
+    state.openHits = 0;
+    setGuard(false);
+    playAnimation(AnimationBlender.ANIM_IDLE_1, true);
+end
+
+-- The first real blow: no more boulders, the duel begins (with the flinch of that blow, then the guard).
+local function startDuel()
+    removeWaitingBoulders();
+    state.duel = true;
+    state.phase = "idle";
+    state.phaseTimer = 0;
+    state.duelPhase = "guard";
+    state.duelTimer = 0;
+    state.openHits = 0;
+    setGuard(true);
+end
+
+local function endDuel()
+    state.duel = false;
+    setGuard(false);
+    backToIdle(MANDRILL2.firstDelay);
+end
+
 local function startPush()
     state.phase = "push";
     state.phaseTimer = 0;
@@ -419,6 +487,7 @@ Mandrill2["connect"] = function(gameObject)
 end
 
 Mandrill2["disconnect"] = function()
+    setGuard(false);
     if (nil ~= enemyHitListenerId) then
         AppStateManager:getScriptEventManager():removeEventListener(enemyHitListenerId);
         enemyHitListenerId = nil;
@@ -449,6 +518,21 @@ Mandrill2["onEnemyHit"] = function(eventData)
         showEnergyBar(eventData["remainingEnergy"]);
     end
 
+    -- Blocked by its guard: it answers at once with its swipe (the swipe is the telegraph, its blow lands after MANDRILL.meleeImpactTime).
+    if (true == eventData["blocked"]) then
+        if (true == state.duel and "swipe" ~= state.phase) then
+            facePlayer();
+            startSwipe();
+        end
+        do return end;
+    end
+
+    if (false == state.duel) then
+        startDuel();
+    elseif ("open" == state.duelPhase) then
+        state.openHits = state.openHits + 1;
+    end
+
     -- A blow interrupts the push.
     removeWaitingBoulders();
     state.phase = "idle";
@@ -464,6 +548,7 @@ Mandrill2["onEnemyDead"] = function(eventData)
     end
 
     state.isDead = true;
+    setGuard(false);
     spawner:setActivated(false);
     removeWaitingBoulders();
     deleteParkedBoulders();
@@ -516,6 +601,9 @@ Mandrill2["update"] = function(dt)
         if (state.damageTimer <= 0) then
             endEnemyDamageAnimation(animationBlender, profile);
             state.blendLockTimer = BLEND_LOCK_TIME;
+            if (true == state.duel and ("guard" == state.duelPhase or state.openHits >= MANDRILL2.duelOpenHits)) then
+                startGuard();
+            end
         end
         do return end;
     end
@@ -542,7 +630,30 @@ Mandrill2["update"] = function(dt)
             end
         end
         if (state.phaseTimer >= MANDRILL.meleeDuration) then
-            backToIdle(MANDRILL.meleeCooldown);
+            if (true == state.duel) then
+                -- After its swipe it is open for a moment: now the player can hit it.
+                startOpen();
+            else
+                backToIdle(MANDRILL.meleeCooldown);
+            end
+        end
+        do return end;
+    end
+
+    if (true == state.duel) then
+        if (math.abs(player:getPosition().x - mandrill:getPosition().x) > MANDRILL2.duelLeaveX) then
+            endDuel();
+            do return end;
+        end
+        facePlayer();
+        state.duelTimer = state.duelTimer + dt;
+        if ("open" == state.duelPhase) then
+            if (state.duelTimer >= MANDRILL2.duelOpenTime or state.openHits >= MANDRILL2.duelOpenHits) then
+                startGuard();
+            end
+        elseif (state.duelTimer >= MANDRILL2.duelGuardAttackDelay and true == isPlayerInMeleeReach()) then
+            -- He waits in front of it: it attacks by itself.
+            startSwipe();
         end
         do return end;
     end

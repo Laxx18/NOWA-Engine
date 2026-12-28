@@ -8,6 +8,7 @@
 #include "main/AppStateManager.h"
 #include "main/Core.h"
 #include "main/InputDeviceCore.h"
+#include "main/ProcessManager.h"
 #include "modules/GraphicsModule.h"
 #include "modules/LuaScriptApi.h"
 #include "utilities/MathHelper.h"
@@ -450,6 +451,29 @@ namespace NOWA
         this->lodStop();
 
         removeInputListener();
+
+        // After stopping the simulation the editor restores the snapshot of all game objects. That can give the planet item its
+        // datablock or its detail weight map back without the painted blend map (the planet then shows only the first layer, grey).
+        // So the blend map is wired again a moment later, when the restore is done. The game object is looked up by id, because it may be gone then.
+        const unsigned long planetId = this->gameObjectPtr->getId();
+        NOWA::ProcessPtr delayProcess(new NOWA::DelayProcess(0.25f));
+        auto rewireFunction = [planetId]()
+        {
+            GameObjectPtr planetGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(planetId);
+            if (nullptr == planetGameObjectPtr)
+            {
+                return;
+            }
+            auto planetTerraCompPtr = NOWA::makeStrongPtr(planetGameObjectPtr->getComponent<PlanetTerraComponent>());
+            if (nullptr == planetTerraCompPtr || true == planetTerraCompPtr->lodRunning)
+            {
+                return;
+            }
+            planetTerraCompPtr->wireBlendTextureToPbsDatablock();
+            planetTerraCompPtr->setDetailUVScale(planetTerraCompPtr->detailUVScale->getReal());
+        };
+        delayProcess->attachChild(NOWA::ProcessPtr(new NOWA::ClosureProcess(rewireFunction)));
+        NOWA::ProcessManager::getInstance()->attachProcess(delayProcess);
         return true;
     }
 

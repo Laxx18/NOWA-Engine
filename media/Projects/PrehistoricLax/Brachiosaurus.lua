@@ -11,7 +11,8 @@ module("Brachiosaurus", package.seeall);
 --              around takes long (Turn_Left / Turn_Right), that is the chance to get behind it.
 --   Telegraph  stands still and lowers its head a moment: the warning.
 --   Attack     one of three, alternating 1, 2, 1, 3 (a pattern the player can learn):
---                Attack_1  rears up and stomps down with the front legs in front of it.
+--                Attack_1  rears up and stomps down with the front legs in front of it. The ground shakes: a player on the ground
+--                          within BRACHIOSAURUS.stompDazeReachX is dazed for a moment (dazePlayer), jump!
 --                Attack_2  turns around and sweeps the tail from below: only a player on the ground (or just above it) is hit. Jump!
 --                Attack_3  turns around and kicks with the hind legs (absurd, but it hurts).
 --              The blow lands at hitTime of the attack, when the player is in its zone (BRACHIOSAURUS.attacks in init.lua).
@@ -406,6 +407,13 @@ AttackState["execute"] = function(gameObject, dt)
         -- No blow without its clip: without the animation the player would be hit by an attack he never sees.
         if (true == dino.attackClipPlaying and front >= attack.frontMin and front <= attack.frontMax and dy >= attack.minDy and dy <= attack.maxDy) then
             strike(attack);
+        end
+        -- The stomp of the front legs shakes the ground.
+        if (true == dino.attackClipPlaying and 1 == attack.clip and nil ~= _G.dazePlayer and nil ~= config.stompDazeTime) then
+            local delta = dino.player:getPosition() - getPosition();
+            if (math.abs(delta.x) <= config.stompDazeReachX and math.abs(delta.y) <= config.stompDazeMaxDy) then
+                _G.dazePlayer(config.stompDazeTime);
+            end
         end
     end
 

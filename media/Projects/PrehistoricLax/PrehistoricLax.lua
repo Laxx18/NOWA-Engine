@@ -338,6 +338,9 @@ local attackTime = 0;
 -- True while the swing is the heavy blow of the black belt ("Boy 1 Punch 2", second attack key) instead of the punch.
 -- It has its own speed and damage window, and sends more damage and knockback to the cudgel (see init.lua).
 local isHeavyAttack = false;
+-- The directional swings (DIRECTIONAL_SWING in init.lua): direction of the current swing ("up", "down", nil = the normal swing to the front),
+-- whether PrehistoricLaxBoy.skeleton has the clips, and the swing that already bounced the player off an enemy (down swing).
+DirectionalSwing = { direction = nil, hasUp = false, hasDown = false, bouncedAttackId = -1 };
 -- The use key (gamepad LB / Steam Deck L1, keyboard U), read on its rising edge in updateUseKey.
 local useKeyWasDown = false;
 -- The camera key (gamepad R3, keyboard V), read on its rising edge in updateCameraModeKey.
@@ -1206,6 +1209,8 @@ function sendAttackEvent(isActive)
     eventData["isActive"] = isActive;
     eventData["attackId"] = attackId;
     eventData["attackDirectionX"] = getFacingSign();
+    -- "up", "down" or "front", see DIRECTIONAL_SWING. WeaponStick.lua lets the down swing hit an enemy below the player.
+    eventData["swing"] = DirectionalSwing.direction or "front";
     if (true == isHeavyAttack) then
         eventData["damageFactor"] = HEAVY_ATTACK_DAMAGE_FACTOR;
         eventData["knockbackFactor"] = HEAVY_ATTACK_KNOCKBACK_FACTOR;
@@ -1228,18 +1233,58 @@ function setAttackHitActive(active)
     sendAttackEvent(active);
 end
 
+-- The direction of a swing from the stick / arrow keys at the moment of the attack key (DIRECTIONAL_SWING): up = "up", down in the air =
+-- "down", else nil (the normal swing). Down on the ground stays the ducked normal swing. Only if the skeleton has the clip.
+function getSwingDirectionFromInput()
+    if (nil == inputDeviceComponent) then
+        return nil;
+    end
+    if (true == DirectionalSwing.hasUp and true == inputDeviceComponent:isActionDown(NOWA_A_UP)) then
+        return "up";
+    end
+    if (true == DirectionalSwing.hasDown and true == inputDeviceComponent:isActionDown(NOWA_A_DOWN) and true == isPlayerAirborne()) then
+        return "down";
+    end
+    return nil;
+end
+
+-- The down swing hit (or was blocked by) an enemy below the player: he bounces off it once per swing, like on a spring.
+function bounceFromDownSwing(enemyId)
+    if (false == isAttacking or "down" ~= DirectionalSwing.direction or DirectionalSwing.bouncedAttackId == attackId) then
+        do return end;
+    end
+    local enemyGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(enemyId);
+    if (nil == enemyGameObject or enemyGameObject:getPosition().y >= prehistoricLax:getPosition().y) then
+        do return end;
+    end
+    DirectionalSwing.bouncedAttackId = attackId;
+    local physicsComponent = playerController:getPhysicsComponent();
+    physicsComponent:applyRequiredForceForJumpVelocity(Vector3(physicsComponent:getVelocity().x, DIRECTIONAL_SWING.downBounceVelocity, 0));
+end
+
 -- heavy: the heavy blow of the black belt (ANIM_ATTACK_4, "Boy 1 Punch 2") instead of the punch.
-function startAttack(heavy)
+-- direction: "up" / "down" for the directional swings (getSwingDirectionFromInput), nil = the normal swing to the front.
+function startAttack(heavy, direction)
     -- A new swing gets a new id, see attackId.
     attackId = attackId + 1;
     attackTime = 0;
     attackHitActive = false;
     isHeavyAttack = (true == heavy);
+    DirectionalSwing.direction = nil;
+    if (false == isHeavyAttack) then
+        DirectionalSwing.direction = direction;
+    end
     -- A blow breaks the meditation.
     interruptMonk();
 
+    if ("up" == DirectionalSwing.direction) then
+        animationBlender:setOverlaySpeed(DIRECTIONAL_SWING.upSpeed);
+        animationBlender:setOverlayAnimationForBoneChain1(AnimationBlender.ANIM_SLICE_VERTICAL, ATTACK_OVERLAY_BONE, ATTACK_BLEND_IN, false);
+    elseif ("down" == DirectionalSwing.direction) then
+        animationBlender:setOverlaySpeed(DIRECTIONAL_SWING.downSpeed);
+        animationBlender:setOverlayAnimationForBoneChain1(AnimationBlender.ANIM_SLICE_HORIZONTAL, ATTACK_OVERLAY_BONE, ATTACK_BLEND_IN, false);
     -- The blow is slower than the punch: that is its disadvantage.
-    if (true == isHeavyAttack) then
+    elseif (true == isHeavyAttack) then
         animationBlender:setOverlaySpeed(HEAVY_ATTACK_SPEED);
     animationBlender:setOverlayAnimationForBoneChain1(AnimationBlender.ANIM_ATTACK_1, ATTACK_OVERLAY_BONE, ATTACK_BLEND_IN, false);
     else
@@ -1263,6 +1308,7 @@ function stopAttack()
     -- Closes the window if it is still open, e.g. when the swing is cut short mid hit.
     setAttackHitActive(false);
     isHeavyAttack = false;
+    DirectionalSwing.direction = nil;
 
     -- A non looping overlay fades itself out when the clip is over, so this is only needed when
     -- the swing is cut short - by a hit, a ragdoll, a portal or the safety timeout.
@@ -1289,7 +1335,11 @@ function updateAttack(dt)
     -- FLANKS means the cudgel gets exactly two events per swing, and the one that closes it
     -- arrives while the weapon is still visibly in motion - not after the overlay has faded.
     local progress = animationBlender:getOverlayProgress();
-    if (true == isHeavyAttack) then
+    if ("up" == DirectionalSwing.direction) then
+        setAttackHitActive(progress >= DIRECTIONAL_SWING.upHitStart and progress <= DIRECTIONAL_SWING.upHitEnd);
+    elseif ("down" == DirectionalSwing.direction) then
+        setAttackHitActive(progress >= DIRECTIONAL_SWING.downHitStart and progress <= DIRECTIONAL_SWING.downHitEnd);
+    elseif (true == isHeavyAttack) then
         setAttackHitActive(progress >= HEAVY_ATTACK_HIT_START and progress <= HEAVY_ATTACK_HIT_END);
     else
     setAttackHitActive(progress >= ATTACK_HIT_START and progress <= ATTACK_HIT_END);
@@ -2707,6 +2757,15 @@ PrehistoricLax["connect"] = function(gameObject)
         if ("Boy 1 Wave" == clipName) then
             animationBlender:registerAnimation(AnimationBlender.ANIM_GREETINGS, "Boy 1 Wave");
         end
+        -- The directional swings (Blender script create_lax_directional_swings.py), see DIRECTIONAL_SWING. Without them the normal swing.
+        if (DIRECTIONAL_SWING.upClip == clipName) then
+            animationBlender:registerAnimation(AnimationBlender.ANIM_SLICE_VERTICAL, clipName);
+            DirectionalSwing.hasUp = true;
+        end
+        if (DIRECTIONAL_SWING.downClip == clipName) then
+            animationBlender:registerAnimation(AnimationBlender.ANIM_SLICE_HORIZONTAL, clipName);
+            DirectionalSwing.hasDown = true;
+        end
         -- Boredom (BoredState, BOREDOM.acts in init.lua): looking back and the fight stance.
         if ("Boy 1 Look Back" == clipName) then
             animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_4, "Boy 1 Look Back");
@@ -2871,7 +2930,7 @@ PrehistoricLax["connect"] = function(gameObject)
             do return end;
         end
 
-        startAttack(false);
+        startAttack(false, getSwingDirectionFromInput());
     end);
 
     -----------------------------------------------------------------------------------------
@@ -4020,6 +4079,8 @@ PrehistoricLax["onPlayerDead"] = function(eventData)
 end
 
 PrehistoricLax["onEnemyDead"] = function(eventData)
+    -- Before the enemy counts as dead: the down swing bounces the player off it (bounceFromDownSwing reads the enemy).
+    bounceFromDownSwing(eventData["enemyId"]);
     deadEnemies[eventData["enemyId"]] = true;
     enemyCombat[eventData["enemyId"]] = nil;
     enemyBalance.poise[eventData["enemyId"]] = nil;
@@ -4282,6 +4343,9 @@ end
 --   anti-air   profile.antiAirAfter hits in a row out of a jump: the counter goes upwards (reaches antiAirReachVertical higher).
 -- Bosses with their own script (scriptedAttacksOnly) do this themselves, e.g. Brachiosaurus.lua, Sabertooth.lua (backoff).
 PrehistoricLax["onEnemyHitForBalance"] = function(eventData)
+    -- The down swing bounces the player off the enemy below him, also off its armor.
+    bounceFromDownSwing(eventData["enemyId"]);
+
     if (true == eventData["blocked"]) then
         do return end;
     end

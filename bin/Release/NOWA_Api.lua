@@ -14502,6 +14502,22 @@ return {
 				returns = "(RideSliderComponent)",
 				valuetype = "RideSliderComponent"
 			},
+			getRimLightComponent =
+			{
+				type = "function",
+				description = "Gets the RimLightComponent.",
+				args = "()",
+				returns = "(RimLightComponent)",
+				valuetype = "RimLightComponent"
+			},
+			getRimLightComponentFromName =
+			{
+				type = "function",
+				description = "Gets the RimLightComponent by its component name.",
+				args = "(string name)",
+				returns = "(RimLightComponent)",
+				valuetype = "RimLightComponent"
+			},
 			getRiverComponent =
 			{
 				type = "function",
@@ -16949,6 +16965,14 @@ return {
 				args = "(RideSliderComponent other)",
 				returns = "(RideSliderComponent)",
 				valuetype = "RideSliderComponent"
+			},
+			castRimLightComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from a function for Lua auto completion.",
+				args = "(RimLightComponent other)",
+				returns = "(RimLightComponent)",
+				valuetype = "RimLightComponent"
 			},
 			castRiverComponent =
 			{
@@ -38810,10 +38834,107 @@ return {
 			}
 		}
 	},
+	RimLightComponent =
+	{
+		type = "class",
+		description = "Usage: Gives the item of this game object a rim light, a bright edge along the silhouette, so that it stands out against a background of similar colour. Rim Color and Intensity set the colour and strength, Power the width (higher = thinner edge), Shadow Side how much more rim the side away from the sun gets. Lua: pulse(color, intensity, duration) flashes the rim, e.g. when hit. Requires an item (mesh) and HlmsRim (media/Hlms/Rim).",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Switches the rim light on or off. Off gives the sub items their original datablocks back.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the rim light is on.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setRimColor =
+			{
+				type = "method",
+				description = "Sets the rim colour (linear RGB, values above 1 are allowed for HDR).",
+				args = "(Vector3 color)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getRimColor =
+			{
+				type = "function",
+				description = "Gets the rim colour.",
+				args = "()",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			setIntensity =
+			{
+				type = "method",
+				description = "Sets the strength of the rim (0 - 10). 0 shows no rim.",
+				args = "(number intensity)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getIntensity =
+			{
+				type = "function",
+				description = "Gets the strength of the rim.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setPower =
+			{
+				type = "method",
+				description = "Sets the width of the rim as power (0.5 - 16). Higher values give a thinner edge.",
+				args = "(number power)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getPower =
+			{
+				type = "function",
+				description = "Gets the power (width) of the rim.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setShadowSide =
+			{
+				type = "method",
+				description = "Sets how much more rim the side away from the sun gets (0 - 1). 0 = same rim everywhere, 1 = rim only on the side away from the sun.",
+				args = "(number shadowSide)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getShadowSide =
+			{
+				type = "function",
+				description = "Gets the shadow side factor.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			pulse =
+			{
+				type = "method",
+				description = "Flashes the rim: it jumps to the given colour and intensity and fades back to the normal rim within the duration in seconds, e.g. pulse(Vector3(1, 0.2, 0.1), 4, 0.4) when hit. Only while the simulation runs.",
+				args = "(Vector3 color, number intensity, number duration)",
+				returns = "(nil)",
+				valuetype = "nil"
+			}
+		}
+	},
 	RiverComponent =
 	{
 		type = "class",
-		description = "Usage: Builds a river along a spline drawn on the ground: a water ribbon with flowing normal maps and foam along the banks.  DRAWING (select the game object, mesh modify mode): - Left-click on the ground appends a control point at the end of the river (the mouth). The first point is the source. - SHIFT + left-click puts the new point before the first one (new source). - Left-click near a control point selects it, drag to move it over the ground. - I inserts a point after the selected one, X removes the selected point. - + / - makes the river 10 percent wider / narrower at the selected point (without selection: everywhere). - ESC deselects.  WATER LEVEL: - The water surface lies 'Surface Offset' above the lowest ground under a cross-section and never rises from the source   to the mouth. Where the terrain is higher, the water lies below it until the river bed is carved.  CARVING (Terra): - 'Carve River Bed' lowers the Terra height map along the river: a flat bed 'Depth' below the water surface ('Flat Bed Ratio'   of the width), walls up to just below the water at the half width, then banks back to the old ground, at least 'Bank Width'   wide and not steeper than 'Max Bank Slope'. Terrain is only lowered, never raised. One undo step reverts terrain and river. - The water level of every control point is stored when carving, so the river keeps its level. New points have none until   the next carve. 'Reset Water Levels' forgets them (e.g. after moving the game object). - The river is rebuilt by itself when the terrain changes in the editor (brush, undo).  WATERFALLS: - Where the water drops at least 'Waterfall Min Height' between two cross-sections, or steeper than 'Waterfall Slope', a   falling curtain is built from the lip on a ballistic arc down to the foot, with fast scrolling foam on it and a foam   patch of 'Plunge Foam Length' metres below. A cliff in the terrain under the river is enough, carving keeps the step.  PHYSICS (while the game runs): - Bodies in the water float by their density (PhysicsActiveComponent 'Density', else 'Water Density') and the current   carries them: their horizontal velocity is pulled towards the flow velocity with 'Current Strength' (0 = no current). - Only game objects whose category is in 'Current Categories' are affected (e.g. 'All-Player' to let the player swim freely). - 'Physics Segment Length': length of one buoyancy trigger. Shorter follows curves and slopes more closely.  - The slope of the water surface gives the flow speed: 'Flow Speed' at 1 percent slope, 'Slope Influence' 0 = same speed everywhere.  LOOK: - The water uses an own Pbs datablock with two flowing detail normal maps (WaterSurfaceNormal.png) and an own foam   datablock (WaterSurfaceFoam.png) for the banks. 'Water Color' alpha = how opaque the water is.   'Water Shader' Ocean: the water is drawn by the own Hlms HlmsRiverOcean (PBS lighting plus the shaders in media/Hlms/RiverOcean).   The colour comes from the depth (Beer-Lambert, 'Deep Color', 'Shallow Color', 'Absorption Depth'), the shallows are clear,   rapids faster than 'Rapids Foam Speed' and the banks ('Bank Foam Width') get white water that flows with the water. - Press 'Rebuild Now' after moving the game object or changing the terrain, so the ground is sampled again.  LUA API: - getRiverComponent() on a GameObject returns this component. - getWaterHeightAt(position), getFlowAt(position), isInRiver(position), getRiverLength(), getControlPointCount(),   addControlPoint(position), setCurrentStrength(strength), getCurrentStrength().",
+		description = "Usage: Builds a river along a spline drawn on the ground: a water ribbon with flowing normal maps and foam along the banks.  DRAWING (select the game object, mesh modify mode): - Left-click on the ground appends a control point at the end of the river (the mouth). The first point is the source. - SHIFT + left-click puts the new point before the first one (new source). - Left-click near a control point selects it, drag to move it over the ground. - I inserts a point after the selected one, X removes the selected point. - + / - makes the river 10 percent wider / narrower at the selected point (without selection: everywhere). - ESC deselects.  WATER LEVEL: - The water surface lies 'Surface Offset' above the lowest ground under a cross-section and never rises from the source   to the mouth. Where the terrain is higher, the water lies below it until the river bed is carved.  CARVING (Terra): - 'Carve River Bed' lowers the Terra height map along the river: a flat bed 'Depth' below the water surface ('Flat Bed Ratio'   of the width), walls up to just below the water at the half width, then banks back to the old ground, at least 'Bank Width'   wide and not steeper than 'Max Bank Slope'. Terrain is only lowered, never raised. One undo step reverts terrain and river. - The water level of every control point is stored when carving, so the river keeps its level. New points have none until   the next carve. 'Reset Water Levels' forgets them (e.g. after moving the game object). - The river is rebuilt by itself when the terrain changes in the editor (brush, undo).  WATERFALLS: - Where the water drops at least 'Waterfall Min Height' between two cross-sections, or steeper than 'Waterfall Slope', a   falling curtain is built from the lip on a ballistic arc down to the foot, with fast scrolling foam on it and a foam   patch of 'Plunge Foam Length' metres below. A cliff in the terrain under the river is enough, carving keeps the step.  PHYSICS (while the game runs): - Bodies in the water float by their density (PhysicsActiveComponent 'Density', else 'Water Density') and the current   carries them: their horizontal velocity is pulled towards the flow velocity with 'Current Strength' (0 = no current). - Only game objects whose category is in 'Current Categories' are affected (e.g. 'All-Player' to let the player swim freely). - 'Physics Segment Length': length of one buoyancy trigger. Shorter follows curves and slopes more closely.  - The slope of the water surface gives the flow speed: 'Flow Speed' at 1 percent slope, 'Slope Influence' 0 = same speed everywhere.  LOOK: - The water uses an own Pbs datablock with two flowing detail normal maps (WaterSurfaceNormal.png) and an own foam   datablock (WaterSurfaceFoam.png) for the banks. 'Water Color' alpha = how opaque the water is.   'Water Shader' Ocean: the water is drawn by the own Hlms HlmsRiverOcean (PBS lighting plus the shaders in media/Hlms/RiverOcean).   The colour comes from the depth (Beer-Lambert, 'Deep Color', 'Shallow Color', 'Absorption Depth'), the shallows are clear,   rapids faster than 'Rapids Foam Speed' and the banks ('Bank Foam Width') get white water that flows with the water. - Press 'Rebuild Now' after moving the game object or changing the terrain, so the ground is sampled again.  LUA API: - getRiverComponent() on a GameObject returns this component. - getWaterHeightAt(position), getFlowAt(position), isInRiver(position), getRiverLength(), getControlPointCount(),   addControlPoint(position), setCurrentStrength(strength), getCurrentStrength(). - Swimming and diving (flat and on planets): getSubmergedDepth(position) (metres below the surface, negative above),   getSurfacePositionAt(position), getWaterUpAt(position), getWaterDepthAt(position), isSwimming(gameObject), getSwimmerCount(),   reactOnEnter(function(gameObject)), reactOnInside(function(gameObject, submergedDepth)) every frame, reactOnLeave(function(gameObject)).",
 		inherits = "GameObjectComponent",
 		childs = 
 		{
@@ -38936,6 +39057,78 @@ return {
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
+			},
+			getSubmergedDepth =
+			{
+				type = "function",
+				description = "How deep the position lies below the water surface in metres, along the up of the water (the radial up on a planet). Negative above the surface, 0 outside of the banks. E.g. head position > 0 = diving.",
+				args = "(Vector3 position)",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			getSurfacePositionAt =
+			{
+				type = "function",
+				description = "The point of the water surface above or below the position (world space), also on planets.",
+				args = "(Vector3 position)",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			getWaterUpAt =
+			{
+				type = "function",
+				description = "Up direction of the water at the position: the up of the river flat, the radial up on a planet. Swim up = along it, dive = against it.",
+				args = "(Vector3 position)",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			getWaterDepthAt =
+			{
+				type = "function",
+				description = "Depth of the water from the surface to the bed at the position in metres, 0 outside of the banks.",
+				args = "(Vector3 position)",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			isSwimming =
+			{
+				type = "function",
+				description = "Whether the game object is in the water of this river right now.",
+				args = "(GameObject gameObject)",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			getSwimmerCount =
+			{
+				type = "function",
+				description = "Number of game objects in the water right now.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			reactOnEnter =
+			{
+				type = "method",
+				description = "Called once when a game object (with a physics body) comes into the water, only while the game runs.",
+				args = "(func closure, visitorGameObject)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			reactOnInside =
+			{
+				type = "method",
+				description = "Called every frame for every game object in the water. submergedDepth = how deep its position lies below the surface (negative = just above it).",
+				args = "(func closure, visitorGameObject, submergedDepth)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			reactOnLeave =
+			{
+				type = "method",
+				description = "Called once when a game object left the water.",
+				args = "(func closure, visitorGameObject)",
+				returns = "(nil)",
+				valuetype = "nil"
 			}
 		}
 	},

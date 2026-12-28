@@ -2191,9 +2191,21 @@ namespace NOWA
         topLook.roughness = this->surfaceRoughness->getReal();
         topLook.foam = this->surfaceFoam->getReal();
         topLook.sheetAlpha = this->frontSheetAlpha->getReal();
-        topLook.offsetScale[0] = offsetScale(flowUv + Ogre::Vector2(0.12f, -0.04f) * this->totalTime, bigSize);
-        topLook.offsetScale[1] = offsetScale(flowUv + Ogre::Vector2(-0.09f, 0.06f) * this->totalTime, smallSize);
-        topLook.offsetScale[2] = offsetScale(flowUv + Ogre::Vector2(0.03f, 0.02f) * this->totalTime, foamSize);
+        if (this->flowSpeed->getReal() > 0.001f)
+        {
+            topLook.offsetScale[0] = offsetScale(flowUv + Ogre::Vector2(0.12f, -0.04f) * this->totalTime, bigSize);
+            topLook.offsetScale[1] = offsetScale(flowUv + Ogre::Vector2(-0.09f, 0.06f) * this->totalTime, smallSize);
+            topLook.offsetScale[2] = offsetScale(flowUv + Ogre::Vector2(0.03f, 0.02f) * this->totalTime, foamSize);
+        }
+        else
+        {
+            // Still water (pool, lake): the layers only sway around their place on slow circles with different periods, so the surface lives,
+            // but nothing drifts in one direction (a constant drift looked like a river, on the front sheet even like a waterfall)
+            const Ogre::Real t = this->totalTime;
+            topLook.offsetScale[0] = offsetScale(Ogre::Vector2(std::sin(t * 0.31f), std::cos(t * 0.23f)) * 0.35f, bigSize);
+            topLook.offsetScale[1] = offsetScale(Ogre::Vector2(std::cos(t * 0.41f), -std::sin(t * 0.37f)) * 0.25f, smallSize);
+            topLook.offsetScale[2] = offsetScale(Ogre::Vector2(std::sin(t * 0.17f), std::cos(t * 0.13f)) * 0.15f, foamSize);
+        }
 
         auto closureFunction = [this, vertices, topVertices, frontVertices, sheetVertices, shaderData, camera, topLook](Ogre::Real renderDt)
         {

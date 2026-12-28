@@ -6,7 +6,7 @@
 		<ambient>
 			<ambientLightUpperHemisphere r="0.3" g="0.5" b="0.7"/>
 			<ambientLightLowerHemisphere r="0.6" g="0.45" b="0.3" a="1"/>
-			<hemisphereDir x="0.57735" y="0.57735" z="0.57735"/>
+			<hemisphereDir x="0.57735" y="0.577351" z="0.57735"/>
 			<envmapScale x="1"/>
 		</ambient>
 		<shadows>
@@ -245,14 +245,53 @@
 					<property type="2" name="Tiles Per Frame" data="2"/>
 					<property type="6" name="Collision Distance" data="40"/>
 					<property type="12" name="Avoid City" data="true"/>
-					<property type="12" name="Avoid Water" data="false"/>
-					<property type="2" name="Rule Count" data="0"/>
+					<property type="12" name="Avoid Water" data="true"/>
+					<property type="2" name="Rule Count" data="3"/>
+					<property type="7" name="Rule Mesh 0" data=""/>
+					<property type="7" name="Rule Grass Datablock 0" data="SwayingGrass5Material"/>
+					<property type="6" name="Rule Density 0" data="2"/>
+					<property type="6" name="Rule View Distance 0" data="60"/>
+					<property type="8" name="Rule Height Range 0" data="-1000 100000"/>
+					<property type="6" name="Rule Max Slope 0" data="35"/>
+					<property type="6" name="Rule Align To Normal 0" data="0.5"/>
+					<property type="8" name="Rule Scale Range 0" data="0.7 1.3"/>
+					<property type="8" name="Rule Blade Size 0" data="0.15 0.5"/>
+					<property type="12" name="Rule Cast Shadows 0" data="false"/>
+					<property type="10" name="Rule Layer Weights 0" data="0 1 0 0"/>
+					<property type="6" name="Rule Collision Radius 0" data="0"/>
+					<property type="6" name="Rule Collision Height 0" data="5"/>
+					<property type="7" name="Rule Mesh 1" data="treeAOG-17birTall.mesh"/>
+					<property type="7" name="Rule Grass Datablock 1" data="GrassMaterial"/>
+					<property type="6" name="Rule Density 1" data="0.003"/>
+					<property type="6" name="Rule View Distance 1" data="250"/>
+					<property type="8" name="Rule Height Range 1" data="-1000 100000"/>
+					<property type="6" name="Rule Max Slope 1" data="25"/>
+					<property type="6" name="Rule Align To Normal 1" data="0.1"/>
+					<property type="8" name="Rule Scale Range 1" data="0.3 0.7"/>
+					<property type="8" name="Rule Blade Size 1" data="0.15 0.5"/>
+					<property type="12" name="Rule Cast Shadows 1" data="true"/>
+					<property type="10" name="Rule Layer Weights 1" data="0 1 0 0"/>
+					<property type="6" name="Rule Collision Radius 1" data="0.35"/>
+					<property type="6" name="Rule Collision Height 1" data="5"/>
+					<property type="7" name="Rule Mesh 2" data="tree_jng1.mesh"/>
+					<property type="7" name="Rule Grass Datablock 2" data="GrassMaterial"/>
+					<property type="6" name="Rule Density 2" data="0.002"/>
+					<property type="6" name="Rule View Distance 2" data="250"/>
+					<property type="8" name="Rule Height Range 2" data="-1000 100000"/>
+					<property type="6" name="Rule Max Slope 2" data="25"/>
+					<property type="6" name="Rule Align To Normal 2" data="0"/>
+					<property type="8" name="Rule Scale Range 2" data="0.3 0.7"/>
+					<property type="8" name="Rule Blade Size 2" data="0.15 0.5"/>
+					<property type="12" name="Rule Cast Shadows 2" data="true"/>
+					<property type="10" name="Rule Layer Weights 2" data="0 1 0 0"/>
+					<property type="6" name="Rule Collision Radius 2" data="0.35"/>
+					<property type="6" name="Rule Collision Height 2" data="5"/>
 				</userData>
 			</item>
 		</node>
 		<node name="MainCamera" id="4010617415">
-			<position x="-463.117" y="-162.755" z="-397.149"/>
-			<rotation qw="0.518948" qx="0.231344" qy="-0.747444" qz="0.344239"/>
+			<position x="59.1988" y="403.569" z="202.212"/>
+			<rotation qw="0.88851" qx="-0.098353" qy="0.445472" qz="0.0493112"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -282,8 +321,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="-53.2921 -83.9315 -765.988"/>
-					<property type="9" name="CameraOrientation" data="12.6965 158.901 -63.7575"/>
+					<property type="9" name="CameraPosition" data="-13.6171 413.683 169.227"/>
+					<property type="9" name="CameraOrientation" data="7.6416 4.46991 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="10000"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -322,7 +361,7 @@
 		</node>
 		<node name="SunLight" id="1479238507">
 			<position x="469.703" y="509.161" z="407.771"/>
-			<rotation qw="0.88088" qx="-0.362811" qy="0.280632" qz="-0.116896"/>
+			<rotation qw="0.880476" qx="-0.364705" qy="0.279848" qz="-0.115916"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -363,134 +402,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Viper_1" id="3810698107">
-			<position x="-20.9393" y="410.606" z="155.2"/>
-			<rotation qw="0.794801" qx="0.226107" qy="0.560007" qz="0.0596553"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="Viper_1" meshFile="Viper.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="Viper"/>
-				<subitem index="1" datablockName="Viper"/>
-				<subitem index="2" datablockName="Viper"/>
-				<subitem index="3" datablockName="[Default]"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1224235801"/>
-					<property type="7" name="Category" data="Vehicle"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="0 0 1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="Viper"/>
-					<property type="7" name="DataBlock1" data="Viper"/>
-					<property type="7" name="DataBlock2" data="Viper"/>
-					<property type="7" name="DataBlock3" data="[Default]"/>
-					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="ScriptFile" data="Viper_1.lua"/>
-					<property type="12" name="CloneScript" data="true"/>
-					<property type="12" name="HasCommonScript" data="false"/>
-					<property type="12" name="ScriptGlobal" data="false"/>
-					<property type="2" name="OrderIndex" data="0"/>
-					<property type="7" name="ComponentPhysicsActiveVehicleComponentV2" data="PhysicsActiveVehicleComponentV2"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0 0 0"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
-					<property type="9" name="OffsetDirection" data="0 0 0"/>
-					<property type="6" name="Mass" data="1200"/>
-					<property type="9" name="MassOrigin" data="0 -0.3 0"/>
-					<property type="6" name="LinearDamping" data="0.05"/>
-					<property type="9" name="AngularDamping" data="0.9 0.05 0.9"/>
-					<property type="6" name="Density" data="1"/>
-					<property type="9" name="Gravity" data="0 -19.8 0"/>
-					<property type="7" name="GravitySourceCategory" data="Planet"/>
-					<property type="9" name="ConstraintDirection" data="0 0 0"/>
-					<property type="6" name="Speed" data="1"/>
-					<property type="6" name="MinSpeed" data="1"/>
-					<property type="6" name="MaxSpeed" data="5"/>
-					<property type="7" name="CollisionType" data="ConvexHull"/>
-					<property type="9" name="ConstraintAxis" data="0 0 0"/>
-					<property type="12" name="EnableGyroscopicTorque" data="false"/>
-					<property type="12" name="Collidable" data="true"/>
-					<property type="2" name="TireId_0" data="2239834196"/>
-					<property type="2" name="TireId_1" data="667107484"/>
-					<property type="2" name="TireId_2" data="1689544489"/>
-					<property type="2" name="TireId_3" data="1578563958"/>
-					<property type="2" name="TireId_4" data="0"/>
-					<property type="2" name="TireId_5" data="0"/>
-					<property type="2" name="TireId_6" data="0"/>
-					<property type="2" name="TireId_7" data="0"/>
-					<property type="7" name="OnSteerAngleFunctionName" data="onSteeringAngleChanged"/>
-					<property type="7" name="OnMotorForceFunctionName" data="onMotorForceChanged"/>
-					<property type="7" name="OnHandBrakeFunctionName" data="onHandBrakeChanged"/>
-					<property type="7" name="OnBrakeFunctionName" data="onBrakeChanged"/>
-					<property type="12" name="TireDirectionSwap" data="false"/>
-					<property type="6" name="SteeringStrength" data="3"/>
-					<property type="7" name="TireSpinAxis" data="X"/>
-					<property type="7" name="ComponentInputDeviceComponent" data="InputDeviceComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="DeviceName" data="Auto"/>
-					<property type="12" name="IsExclusive" data="false"/>
-					<property type="7" name="ComponentPlayerControllerComponent" data="PlayerControllerComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="6" name="RotationSpeed" data="10"/>
-					<property type="6" name="GoalRadius" data="0.5"/>
-					<property type="6" name="AnimationSpeed" data="1"/>
-					<property type="6" name="Acceleration" data="0"/>
-					<property type="7" name="Categories" data="All"/>
-					<property type="12" name="UseStandUp" data="false"/>
-					<property type="12" name="Use Wall Separation Mode" data="true"/>
-					<property type="7" name="PushCategories" data=""/>
-					<property type="7" name="ComponentCameraBehaviorThirdPersonOcclusionComponent" data="CameraBehaviorThirdPersonOcclusionComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="6" name="CameraGameObjectId" data="0"/>
-					<property type="9" name="YOffset" data="0 3 4"/>
-					<property type="9" name="LookAtOffset" data="0 1 0"/>
-					<property type="6" name="SpringForce" data="0.8"/>
-					<property type="6" name="Friction" data="0.6"/>
-					<property type="6" name="SpringLength" data="6"/>
-					<property type="6" name="OcclusionMaxSpeed" data="100"/>
-					<property type="6" name="ProbeRadius" data="0.25"/>
-					<property type="6" name="SkinMargin" data="0.15"/>
-					<property type="6" name="MinDistance" data="3"/>
-					<property type="6" name="ReleaseSmoothValue" data="0.85"/>
-					<property type="6" name="PullInSmoothValue" data="20"/>
-					<property type="6" name="ProbeOriginLift" data="0"/>
-					<property type="7" name="IgnoreTagName" data=""/>
-				</userData>
-			</item>
-		</node>
 		<node name="City_0" id="1102571509">
 			<position x="-187.73" y="-205.765" z="-559.576"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -811,16 +727,16 @@
 				</userData>
 			</item>
 		</node>
-		<node name="ViperTire_4" id="2549724834">
-			<position x="322.501" y="80.1893" z="-198.242"/>
-			<rotation qw="0.101493" qx="0.645102" qy="0.727232" qz="-0.211366"/>
+		<node name="ViperTire_10" id="1028193627">
+			<position x="-13.9988" y="409.566" z="152.639"/>
+			<rotation qw="0.954958" qx="0.290026" qy="-0.000282588" qz="-0.0627778"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="ViperTire_4" meshFile="ViperTire.mesh" castShadows="true" visible="true">
+			<item name="ViperTire_10" meshFile="ViperTire.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="Viper"/>
 				<subitem index="1" datablockName="Viper"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2239834196"/>
+					<property type="7" name="Id" data="4126164946"/>
 					<property type="7" name="Category" data="Vehicle"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -843,16 +759,16 @@
 				</userData>
 			</item>
 		</node>
-		<node name="ViperTire_6" id="2549723964">
-			<position x="322.326" y="81.2162" z="-198.73"/>
-			<rotation qw="0.727232" qx="-0.211366" qy="-0.101493" qz="-0.645102"/>
+		<node name="ViperTire_11" id="1028193192">
+			<position x="-12.7769" y="410.7" z="150.582"/>
+			<rotation qw="-0.00028263" qx="-0.0627778" qy="-0.954958" qz="-0.290025"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="ViperTire_6" meshFile="ViperTire.mesh" castShadows="true" visible="true">
+			<item name="ViperTire_11" meshFile="ViperTire.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="Viper"/>
 				<subitem index="1" datablockName="Viper"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="667107484"/>
+					<property type="7" name="Id" data="3113249078"/>
 					<property type="7" name="Category" data="Vehicle"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -875,16 +791,16 @@
 				</userData>
 			</item>
 		</node>
-		<node name="ViperTire_7" id="2549724399">
-			<position x="322.148" y="79.1289" z="-200.35"/>
-			<rotation qw="0.101493" qx="0.645102" qy="0.727232" qz="-0.211366"/>
+		<node name="ViperTire_8" id="2549726574">
+			<position x="-12.8579" y="409.428" z="152.598"/>
+			<rotation qw="-0.00028263" qx="-0.0627778" qy="-0.954958" qz="-0.290025"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="ViperTire_7" meshFile="ViperTire.mesh" castShadows="true" visible="true">
+			<item name="ViperTire_8" meshFile="ViperTire.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="Viper"/>
 				<subitem index="1" datablockName="Viper"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1689544489"/>
+					<property type="7" name="Id" data="1127676214"/>
 					<property type="7" name="Category" data="Vehicle"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -907,16 +823,16 @@
 				</userData>
 			</item>
 		</node>
-		<node name="ViperTire_5" id="2549725269">
-			<position x="321.973" y="80.1559" z="-200.836"/>
-			<rotation qw="0.727232" qx="-0.211366" qy="-0.101493" qz="-0.645102"/>
+		<node name="ViperTire_9" id="2549727009">
+			<position x="-13.9178" y="410.838" z="150.623"/>
+			<rotation qw="0.954958" qx="0.290026" qy="-0.000282588" qz="-0.0627778"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="ViperTire_5" meshFile="ViperTire.mesh" castShadows="true" visible="true">
+			<item name="ViperTire_9" meshFile="ViperTire.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="Viper"/>
 				<subitem index="1" datablockName="Viper"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1578563958"/>
+					<property type="7" name="Id" data="3369069305"/>
 					<property type="7" name="Category" data="Vehicle"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -936,6 +852,199 @@
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="Viper"/>
 					<property type="7" name="DataBlock1" data="Viper"/>
+				</userData>
+			</item>
+		</node>
+		<node name="River_1" id="3462083105">
+			<position x="-85.2506" y="373.042" z="208.001"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3585450263"/>
+					<property type="7" name="Category" data="River"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="ComponentRiverComponent" data="RiverComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Width" data="8"/>
+					<property type="6" name="Depth" data="1.5"/>
+					<property type="6" name="Sample Interval" data="2"/>
+					<property type="6" name="Surface Offset" data="0.3"/>
+					<property type="6" name="Flow Speed" data="1.5"/>
+					<property type="6" name="Slope Influence" data="1"/>
+					<property type="10" name="Water Color" data="0.08 0.2 0.18 0.72"/>
+					<property type="6" name="Roughness" data="0.06"/>
+					<property type="6" name="Normal Strength" data="1"/>
+					<property type="6" name="Normal Size" data="4"/>
+					<property type="6" name="Foam Width" data="1.2"/>
+					<property type="6" name="Foam Alpha" data="0.8"/>
+					<property type="6" name="Section Length" data="64"/>
+					<property type="7" name="Ground Categories" data="All"/>
+					<property type="6" name="Bank Width" data="2"/>
+					<property type="6" name="Max Bank Slope" data="35"/>
+					<property type="6" name="Flat Bed Ratio" data="0.5"/>
+					<property type="6" name="Current Strength" data="1.5"/>
+					<property type="7" name="Current Categories" data="All"/>
+					<property type="6" name="Water Density" data="0.9"/>
+					<property type="6" name="Water Viscosity" data="0.995"/>
+					<property type="9" name="Buoyancy Gravity" data="0 -9.81 0"/>
+					<property type="6" name="Physics Segment Length" data="8"/>
+					<property type="6" name="Waterfall Min Height" data="1.5"/>
+					<property type="6" name="Waterfall Slope" data="50"/>
+					<property type="6" name="Waterfall Foam Alpha" data="0.9"/>
+					<property type="6" name="Waterfall Foam Speed" data="4"/>
+					<property type="6" name="Plunge Foam Length" data="4"/>
+					<property type="7" name="Water Shader" data="Pbs"/>
+					<property type="9" name="Deep Color" data="0.02 0.09 0.08"/>
+					<property type="9" name="Shallow Color" data="0.32 0.36 0.24"/>
+					<property type="6" name="Absorption Depth" data="1.5"/>
+					<property type="6" name="Ocean Transparency" data="0.8"/>
+					<property type="6" name="Waves Intensity" data="0.6"/>
+					<property type="6" name="Rapids Foam Speed" data="2.5"/>
+					<property type="6" name="Bank Foam Width" data="0.8"/>
+					<property type="7" name="Path Data" data="-3.7507858 -1.9056702 0.6156311 8 1.5;44.887329 10.923676 -12.910583 8 1.5;71.577759 16.512421 -23.737244 8 1.5;97.864891 27.449768 -47.839447 8 1.5;115.3306 39.390747 -69.493042 8 1.5;120.39574 50.664978 -90.838493 8 1.5;133.12869 58.423798 -111.6706 8 1.5;160.25652 61.506927 -133.20401 8 1.5;163.94702 73.773895 -170.09189 8 1.5;"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Viper_0" id="3810698542">
+			<position x="-13.4086" y="409.92" z="151.383"/>
+			<rotation qw="0.956802" qx="0.284154" qy="0.00334058" qz="-0.0614442"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Viper_2" meshFile="Viper.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="Viper"/>
+				<subitem index="1" datablockName="Viper"/>
+				<subitem index="2" datablockName="Viper"/>
+				<subitem index="3" datablockName="[Default]"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1524325150"/>
+					<property type="7" name="Category" data="Vehicle"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="Viper"/>
+					<property type="7" name="DataBlock1" data="Viper"/>
+					<property type="7" name="DataBlock2" data="Viper"/>
+					<property type="7" name="DataBlock3" data="[Default]"/>
+					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="ScriptFile" data="Viper_0.lua"/>
+					<property type="12" name="CloneScript" data="true"/>
+					<property type="12" name="HasCommonScript" data="false"/>
+					<property type="12" name="ScriptGlobal" data="false"/>
+					<property type="2" name="OrderIndex" data="0"/>
+					<property type="7" name="ComponentPhysicsActiveVehicleComponentV2" data="PhysicsActiveVehicleComponentV2"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="9" name="CollisionSize" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetDirection" data="0 0 0"/>
+					<property type="6" name="Mass" data="1200"/>
+					<property type="9" name="MassOrigin" data="0 -0.3 0"/>
+					<property type="6" name="LinearDamping" data="0.05"/>
+					<property type="9" name="AngularDamping" data="0.9 0.05 0.9"/>
+					<property type="6" name="Density" data="1"/>
+					<property type="9" name="Gravity" data="0 -19.8 0"/>
+					<property type="7" name="GravitySourceCategory" data=""/>
+					<property type="9" name="ConstraintDirection" data="0 0 0"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="6" name="MinSpeed" data="1"/>
+					<property type="6" name="MaxSpeed" data="5"/>
+					<property type="7" name="CollisionType" data="ConvexHull"/>
+					<property type="9" name="ConstraintAxis" data="0 0 0"/>
+					<property type="12" name="EnableGyroscopicTorque" data="false"/>
+					<property type="12" name="Collidable" data="true"/>
+					<property type="2" name="TireId_0" data="1127676214"/>
+					<property type="2" name="TireId_1" data="4126164946"/>
+					<property type="2" name="TireId_2" data="3113249078"/>
+					<property type="2" name="TireId_3" data="3369069305"/>
+					<property type="2" name="TireId_4" data="0"/>
+					<property type="2" name="TireId_5" data="0"/>
+					<property type="2" name="TireId_6" data="0"/>
+					<property type="2" name="TireId_7" data="0"/>
+					<property type="7" name="OnSteerAngleFunctionName" data="onSteeringAngleChanged"/>
+					<property type="7" name="OnMotorForceFunctionName" data="onMotorForceChanged"/>
+					<property type="7" name="OnHandBrakeFunctionName" data="onHandBrakeChanged"/>
+					<property type="7" name="OnBrakeFunctionName" data="onBrakeChanged"/>
+					<property type="12" name="TireDirectionSwap" data="false"/>
+					<property type="6" name="SteeringStrength" data="3"/>
+					<property type="7" name="TireSpinAxis" data="X"/>
+					<property type="7" name="ComponentInputDeviceComponent" data="InputDeviceComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="DeviceName" data="Auto"/>
+					<property type="12" name="IsExclusive" data="false"/>
+					<property type="7" name="ComponentPlayerControllerComponent" data="PlayerControllerComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="6" name="RotationSpeed" data="10"/>
+					<property type="6" name="GoalRadius" data="0.5"/>
+					<property type="6" name="AnimationSpeed" data="1"/>
+					<property type="6" name="Acceleration" data="0"/>
+					<property type="7" name="Categories" data="All"/>
+					<property type="12" name="UseStandUp" data="false"/>
+					<property type="12" name="Use Wall Separation Mode" data="true"/>
+					<property type="7" name="PushCategories" data=""/>
+					<property type="7" name="ComponentCameraBehaviorThirdPersonOcclusionComponent" data="CameraBehaviorThirdPersonOcclusionComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="6" name="CameraGameObjectId" data="0"/>
+					<property type="9" name="YOffset" data="0 3 4"/>
+					<property type="9" name="LookAtOffset" data="0 1 0"/>
+					<property type="6" name="SpringForce" data="0.8"/>
+					<property type="6" name="Friction" data="0.6"/>
+					<property type="6" name="SpringLength" data="6"/>
+					<property type="6" name="OcclusionMaxSpeed" data="100"/>
+					<property type="6" name="ProbeRadius" data="0.25"/>
+					<property type="6" name="SkinMargin" data="0.15"/>
+					<property type="6" name="MinDistance" data="3"/>
+					<property type="6" name="ReleaseSmoothValue" data="0.85"/>
+					<property type="6" name="PullInSmoothValue" data="20"/>
+					<property type="6" name="ProbeOriginLift" data="0"/>
+					<property type="7" name="IgnoreTagName" data=""/>
 				</userData>
 			</item>
 		</node>

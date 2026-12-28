@@ -560,7 +560,12 @@ BRACHIOSAURUS =
         { clip = 3, time = 2.0, hitTime = 0.7, frontMin = -1.0, frontMax = 3.5, minDy = -1.0, maxDy = 3.0, strength = 1.1, knockbackHorizontal = 12.0, knockbackUp = 5.0 }
     },
     -- Playback speed per clip name (missing = 1). It is a giant: walking a bit slower looks heavier.
-    clipSpeeds = { Walk = 0.8 }
+    clipSpeeds = { Walk = 0.8 },
+    -- The stomp of Attack_1 shakes the ground: a player on the ground within stompDazeReachX (x from its middle) and stompDazeMaxDy (height
+    -- from its feet) is dazed for stompDazeTime seconds (dazePlayer in PrehistoricLax.lua), also outside the zone of the blow. A jump saves him.
+    stompDazeReachX = 7.0,
+    stompDazeMaxDy = 1.5,
+    stompDazeTime = 0.7
 };
 
 -- The boss of the canyon, Level35 (BrachioBoss.lua, TagNames BrachioBoss, BrachioBoss2, BrachioBoss3): brachiosaurs in pits under the floor
@@ -767,6 +772,83 @@ PTERODACTYL2 =
     hitStunTime = 0.5
 };
 
+-- The red crocodile in the water (CrocodileWater.lua, TagName CrocodileRed, datablock CrocodileRed in ToonCharactersExtra.material.json).
+-- Lurks with only its eyes above the surface (eyeHeight above its feet) and swims to the x of the player at lurkSpeed. The player
+-- within lungeReachX (x) and between lungeMaxDepth below and lungeMaxHeight above the surface: it sinks by sinkDepth for warnTime (the
+-- "Telegraph" sound), then shoots up at riseSpeed until its feet are riseHeight below the surface and kicks (the attack of
+-- EnemyProfiles.CrocodileRed, vertical reach attackReachVertical). Up for upTime: only then a blow hurts it, on the eyes it only
+-- splashes (optional SimpleSoundComponent "Splash"). Then down again at sinkSpeed, at least lungeCooldown until the next lunge.
+-- pools: per scene the water surface (y) and the x range it swims in.
+CROC_WATER =
+{
+    eyeHeight = 1.45,
+    lurkSpeed = 2.0,
+    lungeReachX = 1.8,
+    lungeMaxHeight = 1.5,
+    lungeMaxDepth = 3.0,
+    sinkDepth = 0.3,
+    warnTime = 0.5,
+    riseSpeed = 9.0,
+    riseHeight = 0.6,
+    lungeSpeedX = 3.0,
+    attackReachVertical = 1.6,
+    upTime = 1.4,
+    sinkSpeed = 3.0,
+    lungeCooldown = 1.5,
+    firstLungeDelay = 1.0,
+    turnStrength = 10.0,
+    pools =
+    {
+        Level13 = { surfaceY = 3.5, minX = 50.8, maxX = 60.2 }
+    }
+};
+
+-- The violet pterodactyl (Pterodactyl4.lua, TagName Pterodactyl4, datablock Pterodactyl4 in ToonCharactersExtra.material.json,
+-- scale 1.1): the grabber. Patrols along its waypoints like the red one, but instead of eggs it grabs the player and carries him away.
+PTERODACTYL4 =
+{
+    -- The box it may fly in and the depth plane. Its waypoints are clamped into it. Other levels: their own box in arenas (scene name).
+    minX = 0.0,
+    maxX = 1000.0,
+    minY = 2.0,
+    maxY = 60.0,
+    z = -7.0,
+    arenas =
+    {
+    },
+    -- Its patrol: the Node game objects "<its name>_0", "<its name>_1", ... Without them: its start x +- patrolHalfWidth at its start
+    -- height. About 6 m above the ground the player walks on.
+    patrolHalfWidth = 6.0,
+    patrolSpeed = 5.0,
+    goalRadius = 0.8,
+    rotationSpeed = 10.0,
+    -- When it is hit outside the grab (dazed after letting go a blow kills it): thrown back, then it patrols on.
+    hitKnockbackHorizontal = 6.0,
+    hitKnockbackUp = 4.0,
+    hitStunTime = 0.5,
+    -- The grab (Pterodactyl4.lua GrabState / CarryState): the player on the ground below it (grabHalfWidth to the side,
+    -- grabMinHeight..grabMaxHeight lower) and at least grabCooldown since the last grab: it swoops down at grabDiveSpeed (aims anew every
+    -- retargetTime, gives up after grabDiveTime) and grabs him when its body is within grabRadius of the point carryHangDistance above
+    -- his feet. Lifts him at carrySpeed until it is carryHeight above the ground he stood on and holds him there. After
+    -- grabSwingsToRelease swings it lets go, sinks to dazedHeight (jump height) and is open for releaseTime. carryFlinchTime: the twitch
+    -- after each swing.
+    grabHalfWidth = 2.0,
+    grabMinHeight = 2.0,
+    grabMaxHeight = 8.0,
+    grabCooldown = 6.0,
+    grabDiveSpeed = 10.0,
+    retargetTime = 0.25,
+    grabDiveTime = 2.5,
+    grabRadius = 0.9,
+    carryHangDistance = 1.9,
+    carrySpeed = 3.0,
+    carryHeight = 5.0,
+    grabSwingsToRelease = 5,
+    carryFlinchTime = 0.3,
+    dazedHeight = 3.2,
+    releaseTime = 2.0
+};
+
 -- The yellow pterodactyl of Level30 (Pterodactyl3.lua, TagName Pterodactyl3, datablock Pterodactyl3): patrols around its place and swoops
 -- down onto the player (like the dive of the boss of Level1). Two blows kill it (EnemyProfiles.Pterodactyl3).
 PTERODACTYL3 =
@@ -870,6 +952,109 @@ FROG =
     -- Farther away from the player the frog just sits there.
     activeDistanceX = 30.0,
     activeDistanceY = 20.0
+};
+
+-- The stomp of the elephants (Elephant.lua, every scene with elephants, Level2: three of them). The player within stompRangeX (x) and
+-- waveMaxDy (y) of an elephant, outside its kick reach: it rears up for rearTime (Elephant_Jump_Up, the "Telegraph" sound) and stomps
+-- (Elephant_Land, optional SimpleSoundComponent "Stomp" and ParticleFxComponent "Stomp"). Every awake elephant within herdRadius /
+-- herdMaxDy of it joins in, all stomp at the same moment. Each stomp sends a wave along the ground in both directions (waveSpeed m/s, up to
+-- waveReach m): a player on the ground within waveMaxDy of its height is hit once when the front passes him. Jump over it! Damage =
+-- strength of EnemyProfiles.Elephant times waveStrengthFactor. After the stomp it stands for recoverTime, at least stompCooldown until its
+-- next one, the first one not before firstStompDelay after the start. A hit while it rears up breaks its stomp off.
+ELEPHANT =
+{
+    stompRangeX = 10.0,
+    rearTime = 0.9,
+    recoverTime = 0.8,
+    stompCooldown = 5.0,
+    firstStompDelay = 2.0,
+    herdRadius = 12.0,
+    herdMaxDy = 3.0,
+    waveSpeed = 9.0,
+    waveReach = 9.0,
+    waveMaxDy = 1.2,
+    waveStrengthFactor = 0.6,
+    waveKnockbackHorizontal = 5.0,
+    waveKnockbackUp = 6.0,
+    -- Every waveDustStep m of the wave a puff of dust on each side (ParticleFxComponents "WaveLeft" / "WaveRight").
+    waveDustStep = 1.5
+};
+
+-- The charge of the rhino (Rhino.lua). It only looks straight ahead: the player in front of it within sightDistance (x) and sightMaxDy (y)
+-- and a free ray of sight (eyeHeight above its feet, sightBlockingCategories): it scrapes for windupTime (Rhino_Idle_2, the "Telegraph"
+-- sound), then runs at runSpeed (Rhino_Run_In_Place). It brakes (brakeTime) when it reaches the player (the blow at once), runs
+-- overshootDistance past him, has a wall within wallCheckDistance in front of it or no ground edgeCheckDistance ahead (edgeCheckDepth down),
+-- or after maxRunTime. Then back to its path, which turns it round. No new charge before chargeCooldown, the first one not before
+-- firstChargeDelay after the start.
+RHINO =
+{
+    sightDistance = 10.0,
+    sightMaxDy = 1.5,
+    eyeHeight = 0.8,
+    windupTime = 0.5,
+    runSpeed = 8.0,
+    maxRunTime = 2.5,
+    brakeTime = 0.5,
+    overshootDistance = 2.0,
+    wallCheckDistance = 1.6,
+    edgeCheckDistance = 1.4,
+    edgeCheckDepth = 1.5,
+    chargeCooldown = 2.5,
+    firstChargeDelay = 1.0,
+    sightBlockingCategories = "Platform+Default+Door+BossAreaDoor+Mechanics+Object+Slider+PuzzleSlider+Conveyor"
+};
+
+---------------------------------------------------------------------------------------------------
+-- Lemurs on the ceiling (Level10, Level23), Lemur.lua only reads these values. A lemur hangs upside down under a ceiling (its gravity
+-- points up) and walks to and fro between the two waypoints of its AiPathFollowComponent (the component only holds them, Activated false).
+-- When the player will be below it, it chatters (Idle_2 + "Telegraph" sound), lets go and falls on him with a somersault. On the ground it
+-- is a small fighter (EnemyProfiles.Lemur, Roll_In_Place as its blow). After a while or after some hits it jumps back up to the ceiling.
+---------------------------------------------------------------------------------------------------
+LEMUR =
+{
+    -- Walking speed along the ceiling and the pause at each end of the way.
+    ceilingWalkSpeed = 1.2,
+    endPauseTime = 1.0,
+    -- A waypoint this close counts as reached.
+    goalRadius = 0.3,
+    -- Without two waypoints it walks this far to both sides of its start position.
+    fallbackRange = 2.0,
+    -- Drop: the player has to be at most dropMaxHeight below the lemur and, where he will be after the wind-up and the fall, at most
+    -- dropTriggerX away sideways. The fall time is estimated from fallEstimateHeight. So a running player gets hit, a player who stops
+    -- or turns at the chatter does not.
+    dropTriggerX = 0.9,
+    dropMaxHeight = 8.0,
+    fallEstimateHeight = 4.0,
+    -- Wind-up on the ceiling before it lets go (Idle_2 and the "Telegraph" sound): the warning for the player.
+    telegraphTime = 0.35,
+    -- A small push down when letting go, and the somersault from upside down to upright (or back when climbing) in about this time.
+    dropPushVelocity = 2.0,
+    flipTime = 0.45,
+    -- After a drop it waits this long before it may drop again (only relevant after it climbed back).
+    dropCooldown = 2.0,
+    -- Landed: at least this long in the air and almost no vertical speed anymore. After maxAirTime it counts as landed anyway.
+    minAirTime = 0.2,
+    landVelocity = 0.5,
+    maxAirTime = 3.0,
+    -- The touch while falling: half the width and half the height of the lemur plus the player (about 0.3 to each side, 1.4 high).
+    touchHalfWidth = 0.75,
+    touchHalfHeight = 1.35,
+    -- Centre of the body above its feet (Lemur.mesh is 1.13 high).
+    bodyCenterHeight = 0.55,
+    -- On the ground: running speed towards the player, the time until it climbs back up and the hits after which it flees up at once.
+    groundRunSpeed = 3.5,
+    groundTime = 6.0,
+    climbAfterHits = 2,
+    -- Jump back up: a push upwards (its gravity already points up) and the highest ceiling it climbs to.
+    climbJumpVelocity = 4.0,
+    climbMaxHeight = 8.0,
+    -- Strength of the turn towards its direction (applyOmegaForceRotateTo, all axes: there is no up vector, it hangs upside down).
+    turnStrength = 10.0,
+    -- Farther away from the player it does not look for him.
+    activeDistanceX = 30.0,
+    activeDistanceY = 15.0,
+    -- What blocks its view down to the player and what counts as a ceiling to climb to.
+    sightBlockingCategories = "Platform+Default+Door+BossAreaDoor+Mechanics+Object+Slider+PuzzleSlider+Conveyor"
 };
 
 ---------------------------------------------------------------------------------------------------
@@ -980,6 +1165,14 @@ MANDRILL2 =
     restSpeed = 0.4,
     restTime = 1.0,
     fallDepth = 40.0,
+    -- The duel: the first real blow of the player stops the boulders, the mandrill fights him close up (Mandrill2.lua). It guards: a blow
+    -- from the front is blocked (ENEMY_FRONT_GUARD) and answered at once with its swipe. After every swipe it is open for duelOpenTime
+    -- seconds (or until duelOpenHits blows hit), then it guards again. A player who stays in front of it without hitting is swiped after
+    -- duelGuardAttackDelay. Farther than duelLeaveX away the duel ends and the boulders come again.
+    duelGuardAttackDelay = 1.6,
+    duelOpenTime = 1.2,
+    duelOpenHits = 2,
+    duelLeaveX = 14.0,
 };
 
 ---------------------------------------------------------------------------------------------------
@@ -1178,6 +1371,10 @@ ANKYLOSAURUS =
     chaseStartX = 3.0,
     chaseAttackX = 2.4,
     chaseMaxY = 1.5,
+    -- Front armor (frontArmor in EnemyProfiles.Ankylosaurus): blows on its head are blocked and count towards the tail blow. After every
+    -- tail blow it is open for openTime seconds (EnemyVulnerableEvent, the armor is off): it stands panting and does not attack, now every
+    -- blow counts. Afterwards the armor is on again and the hits until the next tail blow start anew.
+    openTime = 1.5,
     -- The clips are registered in Ankylosaurus.lua (registerAnimations), like in Pterodactyl.lua.
     -- It does not see the player through these (like ToonDeer).
     sightBlockingCategories = "Platform+Default+Door+BossAreaDoor+Mechanics+Object+Slider+PuzzleSlider+Conveyor"
@@ -3010,6 +3207,25 @@ HEAVY_ATTACK_SPEED = 0.7;             -- playback speed of "Boy 1 Punch 2" (the 
 HEAVY_ATTACK_HIT_START = 0.45;
 HEAVY_ATTACK_HIT_END = 0.75;
 
+-- Directional swings: up + attack swings the cudgel up over the head (enemies above Lax), down + attack in the air chops below his feet
+-- and bounces him off the enemy he hits (PrehistoricLax.lua getSwingDirectionFromInput / bounceFromDownSwing, WeaponStick.lua). Down on the
+-- ground stays the ducked normal swing. The clips come from the Blender script create_lax_directional_swings.py; without them the normal swing.
+DIRECTIONAL_SWING =
+{
+    upClip = "Boy 1 Swing Up",
+    downClip = "Boy 1 Swing Down",
+    -- Playback speed of the clips (the punch runs at 1.0).
+    upSpeed = 1.0,
+    downSpeed = 1.0,
+    -- The part of the swing that hurts, as a fraction of the clip (frames 6..12 of 20 and 5..11 of 16 in the Blender script).
+    upHitStart = 0.3,
+    upHitEnd = 0.6,
+    downHitStart = 0.3,
+    downHitEnd = 0.7,
+    -- Upward speed of the bounce off an enemy below (the jump has 15).
+    downBounceVelocity = 11.0
+};
+
 -- How much further an enemy flies, sent along by WeaponStick.lua in EnemyHitEvent and EnemyDeadEvent. 1 when not set.
 function getKnockbackFactor(eventData)
     local factor = eventData["knockbackFactor"];
@@ -4131,6 +4347,9 @@ ENEMY_HEAD_OPEN = ENEMY_HEAD_OPEN or {};
 -- Level35 while they are below the floor (BrachioBoss.lua): the cudgel could reach the top of a hidden head through the hole. Read in
 -- WeaponStick.lua (damageEnemy).
 ENEMY_SHIELDED = ENEMY_SHIELDED or {};
+-- Enemies that guard right now, by game object id: a blow from the front is blocked like by frontArmor in the profile, from behind it hits.
+-- The mandrill on the hill in its duel (Mandrill2.lua). Read in WeaponStick.lua (isBlockedByFrontArmor).
+ENEMY_FRONT_GUARD = ENEMY_FRONT_GUARD or {};
 PLAYER_WATER_JUMP_FORCE = 22.5;
 -- Gravity of the player (y, m/s^2) out of the water. The water (Water.lua) lowers it in pools and waterfalls and sets it back to this
 -- value, not to one read at runtime (lower gravity = higher jump).
@@ -6106,6 +6325,21 @@ EnemyProfiles =
         energyBarOffsetY = 2,
         canSleep = true
     },
+    CrocodileRed =
+    {
+        level = 3, energy = 70, strength = 20, experience = 40,
+        -- Kicked far too late, the player had beaten it before. Formerly impact delay 0.2, cooldown 1.2.
+        attackImpactDelay = 0.15, attackDuration = 1.1, attackCooldown = 0.8, damageDuration = 1.0,
+        attackReach = 1.3, attackReachVertical = 1,
+        -- Enemy balance 2026-12-07: short snap, its counter after a hit stays (Crocodile.lua). Wind-up formerly 0.3.
+        -- Hit from the front it kicks back at once with the wind-up frontCounter (like the elephant): hit and get away.
+        telegraphTime = 0.15, activeTime = 0.1, frontCounter = 0.1,
+        playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
+        deathKnockbackHorizontal = 30.0, deathKnockbackUp = 25.0, deathDeleteDelay = 3.5,
+        locomotionAnimation = "ANIM_RUN",
+        energyBarOffsetY = 2,
+        canSleep = false
+    },
     -- Sleeps until the player comes close, roars (Success) and attacks with Roll_In_Place (1 s), see Gorilla.lua. There is no damage
     -- clip, the beginning of Failure is the hit reaction. canSleep is false: Gorilla.lua has its own sleep (Sleep animation, zzz, snoring).
     -- Hit and run. It rolls at once when the player stands next to it (no wind-up), then runs off for retreatTime and comes
@@ -6431,6 +6665,17 @@ EnemyProfiles =
         energyBarOffsetY = 1.5,
         canSleep = false
     },
+    Pterodactyl4 =
+    {
+        level = 9, energy = 20, strength = 15, experience = 60,
+        attackImpactDelay = 0.05, attackDuration = 1.33, attackCooldown = 1.5, damageDuration = 1.33,
+        attackReach = 1.2, attackReachVertical = 1.2,
+        playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
+        deathKnockbackHorizontal = 15.0, deathKnockbackUp = 6.0, deathDeleteDelay = 3.0,
+        locomotionAnimation = "ANIM_WALK_NORTH",
+        energyBarOffsetY = 1.5,
+        canSleep = false
+    },
     -- The yellow pterodactyl of Level30 (PTERODACTYL3, Pterodactyl3.lua): swoops down onto the player. Two blows kill it.
     -- attackImpactDelay short like the boss: the dive passes the player fast.
     Pterodactyl3 =
@@ -6468,6 +6713,8 @@ EnemyProfiles.Sabertooth2 = EnemyProfiles.Sabertooth;
 EnemyProfiles.Ankylosaurus =
 {
     scriptedAttacksOnly = true,
+    -- Its head is armored: blows from the front are blocked, except in its open time after a tail blow (ANKYLOSAURUS.openTime).
+    frontArmor = true,
     level = 7, energy = 500, strength = 10, experience = 600,
     attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0.5,
     attackReach = 0, attackReachVertical = 0,
@@ -6475,6 +6722,21 @@ EnemyProfiles.Ankylosaurus =
     deathKnockbackHorizontal = 0, deathKnockbackUp = 0, deathDeleteDelay = 6.0,
     locomotionAnimation = "ANIM_IDLE_2",
     energyBarOffsetY = 2.2,
+    canSleep = false
+};
+
+-- The lemur on the ceiling (Level10, Level23), see LEMUR above and Lemur.lua. Its drop hurts by the touch itself (EnemyNearPlayerEvent with
+-- touch, hitPlayerByTouch). On the ground it fights like a small coyote: wind-up, Roll_In_Place as its blow. Killed: ragdoll (Lemur.rag).
+EnemyProfiles.Lemur =
+{
+    level = 3, energy = 40, strength = 15, experience = 40,
+    attackImpactDelay = 0.15, attackDuration = 0.67, attackCooldown = 1.0, damageDuration = 0.4,
+    attackReach = 1.0, attackReachVertical = 1.0,
+    telegraphTime = 0.25, activeTime = 0.15,
+    playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
+    deathKnockbackHorizontal = 8.0, deathKnockbackUp = 9.0, deathDeleteDelay = 3.5,
+    locomotionAnimation = "ANIM_IDLE_1",
+    energyBarOffsetY = 1.5,
     canSleep = false
 };
 

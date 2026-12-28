@@ -18,6 +18,13 @@ require("init");
 --          retreat: it stands briefly (flinch), then it chases him.
 --
 -- A hit wakes a sleeping gorilla at once, without the roar, and it strikes back right away (counter).
+--
+-- Guard: while it hunts and is not rolling, flinching or open, it guards (ENEMY_FRONT_GUARD, see WeaponStick.lua): a blow from the front
+-- is blocked and answered at once with its roll (counter). After a roll it runs off (hit and run, its back is open) or, when it can not
+-- (wall, edge), it stands open for GUARD_OPEN_TIME. So the player has to bait its roll, dodge it and then hit.
+-- Slam: is the player SLAM_MIN_X to SLAM_MAX_X away, it jumps up and beats the ground with its fists when it lands, at most every
+-- SLAM_COOLDOWN seconds. The shock wave hurts only a player on the ground within SLAM_REACH_X (BossStrikeEvent onlyGrounded): jump over it.
+-- Optional on the game object: SimpleSoundComponent "Telegraph" (before the jump) and "Slam" (the landing).
 -- Counter: when hit it only flinches briefly and then rolls at the player (EnemyNearPlayerEvent with counter = true, see Enemy combat
 -- in PrehistoricLax.lua). Formerly every hit restarted the damage reaction, and a player who kept hitting beat it before it did anything.
 ---------------------------------------------------------------------------------------------------
@@ -43,11 +50,30 @@ local RETREAT_TURN_STRENGTH = 10.0;
 -- The retreat stops at a wall or an edge: rays this far in front of its middle. Categories like the Ground Categories of the hunt.
 local RETREAT_LOOK_AHEAD_X = 0.9;
 local RETREAT_BLOCK_CATEGORIES = "Default+Platform+Conveyor+Door+BossAreaDoor+Object+Slider";
+-- After a roll that is not followed by a retreat it stands open this long (no guard).
+local GUARD_OPEN_TIME = 1.0;
+-- The slam: player distance (x) for it, the pause between two, the crouch before the jump (Idle_2, the warning), the jump speed up,
+-- the reach of the shock wave, its strength (times the profile strength) and knockback, the pause after the landing.
+local SLAM_MIN_X = 2.6;
+local SLAM_MAX_X = 6.0;
+local SLAM_MAX_Y = 1.5;
+local SLAM_COOLDOWN = 4.0;
+local SLAM_CROUCH_TIME = 0.35;
+local SLAM_JUMP_VELOCITY = 9.0;
+local SLAM_REACH_X = 6.5;
+local SLAM_STRENGTH_FACTOR = 0.8;
+local SLAM_KNOCKBACK_HORIZONTAL = 6.0;
+local SLAM_KNOCKBACK_UP = 6.0;
+local SLAM_RECOVER_TIME = 0.6;
+-- Landed: at least this long in the air and almost no vertical speed. After SLAM_MAX_AIR_TIME it counts as landed anyway.
+local SLAM_MIN_AIR_TIME = 0.25;
+local SLAM_MAX_AIR_TIME = 2.0;
 
 local STATE_SLEEP = "Sleep";
 local STATE_ROAR = "Roar";
 local STATE_HUNT = "Hunt";
 local STATE_RETREAT = "Retreat";
+local STATE_SLAM = "Slam";
 
 local gorilla = nil;
 local player = nil;
@@ -82,6 +108,9 @@ local needsBehaviorStop = true;
 local isDead = false;
 -- > 0: the gorilla wants to strike back (after the flinch).
 local counterTimer = 0;
+-- Guard and slam in one table (Lua 5.1 allows at most 60 upvalues per function). openTimer: > 0 no guard. slamPhase: "crouch", "air",
+-- "recover".
+local fight = { openTimer = 0, slamCooldown = 0, slamPhase = "crouch", slamTimer = 0 };
 
 Gorilla = {}
 
@@ -218,6 +247,109 @@ local function isPlayerNear(distanceX, distanceY)
     return math.abs(delta.x) <= distanceX and math.abs(delta.y) <= distanceY;
 end
 
+-- Front guard on or off, read by WeaponStick.lua (isBlockedByFrontArmor).
+local function setGuard(on)
+    if (nil == gorillaId) then
+        do return end;
+    end
+    if (true == on) then
+        ENEMY_FRONT_GUARD[gorillaId] = true;
+    else
+        ENEMY_FRONT_GUARD[gorillaId] = nil;
+    end
+end
+
+local function playOptionalSound(name)
+    local sound = gorilla:getSimpleSoundComponentFromName(name);
+    if (nil ~= sound) then
+        sound:setActivated(false);
+        sound:setActivated(true);
+    end
+end
+
+local function getPlayerSign()
+    if (player:getPosition().x < gorilla:getPosition().x) then
+        return -1;
+    end
+    return 1;
+end
+
+local function canSlam()
+    if (fight.slamCooldown > 0 or nil == physicsComponent) then
+        return false;
+    end
+    local delta = player:getPosition() - gorilla:getPosition();
+    local distanceX = math.abs(delta.x);
+    return distanceX >= SLAM_MIN_X and distanceX <= SLAM_MAX_X and math.abs(delta.y) <= SLAM_MAX_Y;
+end
+
+-- Crouches (the warning), then jumps. The hunt is paused meanwhile, it does not steer.
+local function enterSlam()
+    state = STATE_SLAM;
+    fight.slamPhase = "crouch";
+    fight.slamTimer = 0;
+    setGuard(false);
+    huntComponent:setPaused(true);
+    drive(0);
+    faceDirection(getPlayerSign());
+    animationBlender:blend5(AnimationBlender.ANIM_IDLE_2, AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, true);
+    playOptionalSound("Telegraph");
+end
+
+-- The fists hit the ground: the shock wave, only for a player on the ground (onlyGrounded), see onBossStrike in PrehistoricLax.lua.
+local function slamGround()
+    animationBlender:blend5(AnimationBlender.ANIM_JUMP_END, AnimationBlender.BLEND_WHILE_ANIMATING, 0.05, false);
+    playOptionalSound("Slam");
+    local slamParticle = gorilla:getParticleFxComponentFromName("Slam");
+    if (nil ~= slamParticle) then
+        slamParticle:setActivated(false);
+        slamParticle:setActivated(true);
+    end
+    if (true == isPlayerNear(SLAM_REACH_X, SLAM_MAX_Y)) then
+        local eventData = {};
+        eventData["enemyId"] = gorillaId;
+        eventData["sourcePosition"] = gorilla:getPosition();
+        eventData["strengthFactor"] = SLAM_STRENGTH_FACTOR;
+        eventData["knockbackHorizontal"] = SLAM_KNOCKBACK_HORIZONTAL;
+        eventData["knockbackUp"] = SLAM_KNOCKBACK_UP;
+        eventData["onlyGrounded"] = true;
+        AppStateManager:getScriptEventManager():queueEvent(EventType.BossStrikeEvent, eventData);
+    end
+end
+
+local function updateSlam(dt)
+    fight.slamTimer = fight.slamTimer + dt;
+    if ("crouch" == fight.slamPhase) then
+        drive(0);
+        faceDirection(getPlayerSign());
+        if (fight.slamTimer >= SLAM_CROUCH_TIME) then
+            fight.slamPhase = "air";
+            fight.slamTimer = 0;
+            physicsComponent:applyRequiredForceForJumpVelocity(Vector3(0, SLAM_JUMP_VELOCITY, 0));
+            animationBlender:blend5(AnimationBlender.ANIM_JUMP_START, AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, false);
+        end
+    elseif ("air" == fight.slamPhase) then
+        drive(0);
+        local velocityY = physicsComponent:getVelocity().y;
+        if (fight.slamTimer > 0.15 and velocityY < -1.0) then
+            animationBlender:blend5(AnimationBlender.ANIM_FALL, AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, true);
+        end
+        if ((fight.slamTimer > SLAM_MIN_AIR_TIME and math.abs(velocityY) < 0.5) or fight.slamTimer > SLAM_MAX_AIR_TIME) then
+            fight.slamPhase = "recover";
+            fight.slamTimer = 0;
+            slamGround();
+        end
+    else
+        drive(0);
+        if (fight.slamTimer >= SLAM_RECOVER_TIME) then
+            fight.slamCooldown = SLAM_COOLDOWN;
+            huntComponent:setPaused(false);
+            animationBlender:blend5(AnimationBlender.ANIM_IDLE_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+            enterHunt();
+        end
+    end
+end
+
 Gorilla["connect"] = function(gameObject)
     gorilla = AppStateManager:getGameObjectController():castGameObject(gameObject);
     gorillaId = gorilla:getId();
@@ -230,6 +362,10 @@ Gorilla["connect"] = function(gameObject)
 
     damageTimer = 0;
     counterTimer = 0;
+    fight.openTimer = 0;
+    fight.slamCooldown = 0;
+    fight.slamPhase = "crouch";
+    fight.slamTimer = 0;
     isDead = false;
     needsBehaviorStop = true;
 
@@ -286,6 +422,7 @@ Gorilla["connect"] = function(gameObject)
 end
 
 Gorilla["disconnect"] = function()
+    setGuard(false);
     -- Called at simulation stop AND when the gorilla is deleted while the simulation runs (killed).
     AppStateManager:getScriptEventManager():removeEventListener(enemyHitListenerId);
     AppStateManager:getScriptEventManager():removeEventListener(enemyDeadListenerId);
@@ -330,6 +467,20 @@ Gorilla["onEnemyHit"] = function(eventData)
 
     showEnergyBar(eventData["remainingEnergy"]);
 
+    -- Blocked by its guard: no flinch, it rolls at the player at once (counter).
+    if (true == eventData["blocked"]) then
+        playOptionalSound("Telegraph");
+        counterTimer = COUNTER_WINDOW;
+        do return end;
+    end
+
+    -- Hit in the middle of the slam: it is broken off, the hunt goes on.
+    if (STATE_SLAM == state) then
+        fight.slamCooldown = SLAM_COOLDOWN;
+        huntComponent:setPaused(false);
+        enterHunt();
+    end
+
     -- Hit while running off: it stops, flinches (below) and chases him.
     if (STATE_RETREAT == state) then
         endRetreat();
@@ -357,6 +508,8 @@ Gorilla["onEnemyAttackEnded"] = function(eventData)
     if (eventData["enemyId"] ~= gorillaId or true == isDead or STATE_HUNT ~= state or damageTimer > 0) then
         do return end;
     end
+    -- After the roll it is open: running off (its back) or standing.
+    fight.openTimer = GUARD_OPEN_TIME;
     enterRetreat();
 end
 
@@ -373,6 +526,7 @@ Gorilla["onEnemyDead"] = function(eventData)
     -- The hunt stops steering. Its velocity is latched by the physics though, and WeaponStick switched the path follow off
     -- before this event arrived - setBehavior(NONE) once more releases the latch, else it brakes the death knockback.
     isDead = true;
+    setGuard(false);
     retreatTimer = 0;
     setSleepEffects(false);
     huntComponent:setActivated(false);
@@ -438,6 +592,22 @@ Gorilla["update"] = function(dt)
         do return end;
     end
 
+    if (fight.slamCooldown > 0) then
+        fight.slamCooldown = fight.slamCooldown - dt;
+    end
+    if (fight.openTimer > 0) then
+        fight.openTimer = fight.openTimer - dt;
+    end
+
+    if (STATE_SLAM == state) then
+        updateSlam(dt);
+        do return end;
+    end
+
+    -- Guards while it hunts, except while it rolls, flinches or is open after a roll.
+    setGuard(STATE_HUNT == state and damageTimer <= 0 and fight.openTimer <= 0
+        and false == animationBlender:isAnimationActive(AnimationBlender.ANIM_ATTACK_1));
+
     -- Runs away from the player, then it comes back (hunt). An edge or a wall ends it early.
     if (STATE_RETREAT == state) then
         retreatTimer = retreatTimer - dt;
@@ -468,6 +638,12 @@ Gorilla["update"] = function(dt)
         if (true == animationBlender:isAnimationActive(AnimationBlender.ANIM_ATTACK_1)) then
             counterTimer = 0;
         end
+    end
+
+    -- Keeps his distance: the slam (not while it wants to strike back or rolls).
+    if (counterTimer <= 0 and false == animationBlender:isAnimationActive(AnimationBlender.ANIM_ATTACK_1) and true == canSlam()) then
+        enterSlam();
+        do return end;
     end
 
     if (true == isPlayerNear(profile.attackReach, profile.attackReachVertical)) then

@@ -23,7 +23,7 @@
     <ClInclude Include="code\NOWAPrecompiled.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
-    <ProjectGuid>{42F31C93-38C2-40B0-AD33-EAD1E691952C}</ProjectGuid>
+    <ProjectGuid>{D6B7B568-5D26-4D79-B853-ACFC7A3BC12D}</ProjectGuid>
     <Keyword>Win32Proj</Keyword>
     <RootNamespace>RimLightComponent</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
@@ -91,7 +91,7 @@
       </UndefinePreprocessorDefinitions>
       <RuntimeTypeInfo>true</RuntimeTypeInfo>
       <UseFullPaths>false</UseFullPaths>
-	  <LanguageStandard>stdcpp20</LanguageStandard>
+      <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -123,7 +123,7 @@
       <IntrinsicFunctions>false</IntrinsicFunctions>
       <PreprocessorDefinitions>WIN32;LUABIND_DYNAMIC_LINK;D_NEWTON_USE_AVX2_OPTION;_SILENCE_CXX17_STRSTREAM_DEPRECATION_WARNING;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(NOWA)/NOWA_Engine/;$(NOWA)/external/Ogre2.2SDK;$(NOWA)/external/Ogre2.2SDK/VCBuild/include;$(NOWA)/external/Ogre2.2SDK/OgreMain/include;$(NOWA)/external/Ogre2.2SDK/Components/Overlay/Include;$(NOWA)/external/Ogre2.2SDK/Components/Hlms/Common/include;$(NOWA)/external/Ogre2.2SDK/Components/Hlms/Pbs/include;$(NOWA)/external/Ogre2.2SDK/Components/Hlms/Unlit/include;$(NOWA)/external/Ogre2.2SDK/Components/PlanarReflections/Include;$(NOWA)/external/Ogre2.2SDK/Components/MeshLodGenerator/Include;$(NOWA)/external/Ogre2.2SDK/Components/Atmosphere/include;$(NOWA)/external/Ogre2.2SDK/Components/SceneFormat/include;$(NOWA)/external/ois/includes;$(NOWA)/external/boost;$(NOWA)/external/newton-4.00/sdk/dBrain/gpu;$(NOWA)/external/newton-4.00/sdk/dBrain;$(NOWA)/external/newton-4.00/sdk/dCollision;$(NOWA)/external/newton-4.00/sdk/dCollision/dMesh;$(NOWA)/external/newton-4.00/sdk/dCore;$(NOWA)/external/newton-4.00/sdk/dCore/tinyxml;$(NOWA)/external/newton-4.00/sdk/dModel;$(NOWA)/external/newton-4.00/sdk/dNewton/dMesh;$(NOWA)/external/newton-4.00/sdk/dNewton;$(NOWA)/external/newton-4.00/sdk/dNewton/dIkSolver;$(NOWA)/external/newton-4.00/sdk/dNewton/dJoints;$(NOWA)/external/newton-4.00/sdk/dNewton/dModels;$(NOWA)/external/newton-4.00/sdk/dNewton/dModels/dVehicle;$(NOWA)/external/newton-4.00/sdk/dProfiler;$(NOWA)/external/OgreNewt4_0/inc;$(NOWA)/external/Ogg/include;$(NOWA)/external/Vorbis/include;$(NOWA)/external/RakNet_4_0_81/Source;$(NOWA)/NOWA_Engine/plugins/FaderPlugin/FaderPlugin/inc;$(NOWA)/external/lua-5_2/src;$(NOWA)/external/lua-5_2/LuaBind;$(NOWA)/external/OgreRecast/include;$(NOWA)/external/openal-soft-master/include/AL;$(NOWA)/external/OgreAL/include;$(NOWA)/external/fparser4.5.1;$(NOWA)/external/MeshSplitter;$(NOWA)/external/MyGUIEngine/Common;$(NOWA)/external/MyGUIEngine/include;$(NOWA)/external/MyGUIEngine/Ogre2Platform/include;$(NOWA)/external/terra;$(NOWA)/NOWA_Engine/plugins/;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-	  <EnableParallelCodeGeneration>
+      <EnableParallelCodeGeneration>
       </EnableParallelCodeGeneration>
       <EnableEnhancedInstructionSet>NotSet</EnableEnhancedInstructionSet>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
@@ -140,7 +140,7 @@
       <AdditionalOptions>/Zm1000 %(AdditionalOptions)</AdditionalOptions>
       <RuntimeTypeInfo>true</RuntimeTypeInfo>
       <UseFullPaths>false</UseFullPaths>
-	  <LanguageStandard>stdcpp20</LanguageStandard>
+      <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>

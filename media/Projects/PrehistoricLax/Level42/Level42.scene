@@ -35570,7 +35570,7 @@
 					<property type="6" name="Splash Strength" data="0.35"/>
 					<property type="6" name="Splash Radius" data="0.6"/>
 					<property type="6" name="Idle Wave Height" data="0.06"/>
-					<property type="6" name="Flow Speed" data="0.4"/>
+					<property type="6" name="Flow Speed" data="0"/>
 					<property type="7" name="Categories" data="Player+Enemy+Object"/>
 					<property type="10" name="Surface Color" data="0.03 0.2 0.38 0.9"/>
 					<property type="10" name="Front Color" data="0.1 0.3 0.48 0.15"/>

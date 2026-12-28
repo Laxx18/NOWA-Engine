@@ -4,185 +4,246 @@ Copyright (c) 2026 Lukas Kalinowski
 GPL v3
 */
 
-#ifndef RIMLIGHTCOMPONENT_H
-#define RIMLIGHTCOMPONENT_H
+#ifndef RIM_LIGHT_COMPONENT_H
+#define RIM_LIGHT_COMPONENT_H
 
-#include "gameobject/GameObjectComponent.h"
-#include "main/Events.h"
 #include "OgrePlugin.h"
+#include "gameobject/GameObjectComponent.h"
+#include "gameobject/GameObjectController.h"
+
+namespace Ogre
+{
+    class HlmsPbsDatablock;
+}
 
 namespace NOWA
 {
+    class HlmsRim;
 
-	/**
-	  * @brief		Your documentation
-	  */
-	class EXPORTED RimLightComponent : public GameObjectComponent, public Ogre::Plugin
-	{
-	public:
-		typedef boost::shared_ptr<RimLightComponent> RimLightComponentPtr;
-	public:
+    /**
+     * @class RimLightComponent
+     * @brief Gives the item of the owner GameObject a rim light: a bright edge along its silhouette, so that it stands out against a background of similar colour.
+     *        For every sub item a copy of its current PBS datablock is made in HlmsRim (media/Hlms/Rim). The copy has the same textures and settings,
+     *        the rim is added in the pixel shader from normal and view direction. Works with skinned meshes, needs no extra pass.
+     *
+     *        Attention: Changes of the original datablock after the copy (e.g. by a DatablockPbsComponent at runtime) are not seen by the copy.
+     *        The copy is made again when the component is activated, when the simulation starts and when a sub item got another datablock.
+     *
+     * Lua example:
+     * @code
+     *   local rim = go:getRimLightComponent()
+     *   rim:setIntensity(1.5)
+     *   rim:pulse(Vector3(1, 0.2, 0.1), 4, 0.4)   -- red flash when hit, fades back to the normal rim within 0.4 s
+     * @endcode
+     */
+    class EXPORTED RimLightComponent : public GameObjectComponent, public Ogre::Plugin
+    {
+    public:
+        typedef boost::shared_ptr<RimLightComponent> RimLightCompPtr;
 
-		RimLightComponent();
+    public:
+        RimLightComponent();
 
-		virtual ~RimLightComponent();
+        virtual ~RimLightComponent();
 
-		/**
-		* @see		Ogre::Plugin::install
-		*/
-		virtual void install(const Ogre::NameValuePairList* options) override;
+        /**
+         * @see Ogre::Plugin::install
+         */
+        virtual void install(const Ogre::NameValuePairList* options) override;
 
-		/**
-		* @see		Ogre::Plugin::initialise
-		* @note		Do nothing here, because its called far to early and nothing is there of NOWA-Engine yet!
-		*/
-		virtual void initialise() override {};
+        /**
+         * @see Ogre::Plugin::initialise
+         */
+        virtual void initialise() override;
 
-		/**
-		* @see		Ogre::Plugin::shutdown
-		* @note		Do nothing here, because its called far to late and nothing is there of NOWA-Engine anymore! Use @onRemoveComponent in order to destroy something.
-		*/
-		virtual void shutdown() override {};
+        /**
+         * @see Ogre::Plugin::shutdown
+         */
+        virtual void shutdown() override;
 
-		/**
-		* @see		Ogre::Plugin::uninstall
-		* @note		Do nothing here, because its called far to late and nothing is there of NOWA-Engine anymore! Use @onRemoveComponent in order to destroy something.
-		*/
-		virtual void uninstall() override {};
+        /**
+         * @see Ogre::Plugin::uninstall
+         */
+        virtual void uninstall() override;
 
-		/**
-		* @see		Ogre::Plugin::getName
-		*/
-		virtual const Ogre::String& getName() const override;
-		
-		/**
-		* @see		Ogre::Plugin::getAbiCookie
-		*/
-		virtual void getAbiCookie(Ogre::AbiCookie& outAbiCookie) override;
+        /**
+         * @see Ogre::Plugin::getName
+         */
+        virtual const Ogre::String& getName() const override;
 
-		/**
-		* @see		GameObjectComponent::init
-		*/
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        /**
+         * @see Ogre::Plugin::getAbiCookie
+         */
+        virtual void getAbiCookie(Ogre::AbiCookie& outAbiCookie) override;
 
-		/**
-		* @see		GameObjectComponent::postInit
-		*/
-		virtual bool postInit(void) override;
+        virtual unsigned int getClassId(void) const override
+        {
+            return RimLightComponent::getStaticClassId();
+        }
 
-		/**
-		* @see		GameObjectComponent::connect
-		*/
-		virtual bool connect(void) override;
+        virtual Ogre::String getClassName(void) const override
+        {
+            return RimLightComponent::getStaticClassName();
+        }
 
-		/**
-		* @see		GameObjectComponent::disconnect
-		*/
-		virtual bool disconnect(void) override;
+        /**
+         * @see		GameObjectComponent::getParentClassName
+         */
+        virtual Ogre::String getParentClassName(void) const override
+        {
+            return "GameObjectComponent";
+        }
 
-		/**
-		* @see		GameObjectComponent::onCloned
-		*/
-		virtual bool onCloned(void) override;
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("RimLightComponent");
+        }
 
-		/**
-		* @see		GameObjectComponent::onRemoveComponent
-		*/
-		virtual void onRemoveComponent(void);
-		
-		/**
-		 * @see		GameObjectComponent::onOtherComponentRemoved
-		 */
-		virtual void onOtherComponentRemoved(unsigned int index) override;
+        static Ogre::String getStaticClassName(void)
+        {
+            return "RimLightComponent";
+        }
 
-		/**
-		 * @see		GameObjectComponent::onOtherComponentAdded
-		 */
-		virtual void onOtherComponentAdded(unsigned int index) override;
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Usage: Gives the item of this game object a rim light, a bright edge along the silhouette, so that it stands out against a background of similar colour. "
+                   "Rim Color and Intensity set the colour and strength, Power the width (higher = thinner edge), Shadow Side how much more rim the side away from the sun gets. "
+                   "Lua: pulse(color, intensity, duration) flashes the rim, e.g. when hit. Requires an item (mesh) and HlmsRim (media/Hlms/Rim).";
+        }
 
-		/**
-		* @see		GameObjectComponent::getClassName
-		*/
-		virtual Ogre::String getClassName(void) const override;
+        /**
+         * @see		GameObjectComponent::clone
+         */
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		/**
-		* @see		GameObjectComponent::getParentClassName
-		*/
-		virtual Ogre::String getParentClassName(void) const override;
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		/**
-		* @see		GameObjectComponent::clone
-		*/
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        virtual bool postInit(void) override;
 
-		/**
-		* @see		GameObjectComponent::update
-		*/
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        virtual void onRemoveComponent(void) override;
 
-		/**
-		* @see		GameObjectComponent::actualizeValue
-		*/
-		virtual void actualizeValue(Variant* attribute) override;
+        virtual bool connect(void) override;
 
-		/**
-		* @see		GameObjectComponent::writeXML
-		*/
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        virtual bool disconnect(void) override;
 
-		/**
-		* @see		GameObjectComponent::setActivated
-		*/
-		virtual void setActivated(bool activated) override;
+        virtual void update(Ogre::Real dt, bool notSimulating) override;
 
-		/**
-		* @see		GameObjectComponent::isActivated
-		*/
-		virtual bool isActivated(void) const override;
+        virtual void actualizeValue(Variant* attribute) override;
 
-	public:
-		/**
-		* @see		GameObjectComponent::getStaticClassId
-		*/
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("RimLightComponent");
-		}
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		/**
-		* @see		GameObjectComponent::getStaticClassName
-		*/
-		static Ogre::String getStaticClassName(void)
-		{
-			return "RimLightComponent";
-		}
-	
-		/**
-		* @see		GameObjectComponent::canStaticAddComponent
-		*/
-		static bool canStaticAddComponent(GameObject* gameObject);
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObject, luabind::class_<GameObjectController>& gameObjectController);
 
-		/**
-		 * @see	GameObjectComponent::getStaticInfoText
-		 */
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Usage: My usage text.";
-		}
-		
-		/**
-		 * @see	GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
-	public:
-		static const Ogre::String AttrActivated(void) { return "Activated"; }
-	private:
-		Ogre::String name;
+        static bool canStaticAddComponent(GameObject* gameObject);
 
-		Variant* activated;
-	};
+        /**
+         * @brief Switches the rim light on or off. Off gives the sub items their original datablocks back.
+         */
+        virtual void setActivated(bool activated) override;
 
-}; // namespace end
+        virtual bool isActivated(void) const override;
+
+        /**
+         * @brief Sets the rim colour (linear RGB, values above 1 are allowed for HDR).
+         */
+        void setRimColor(const Ogre::Vector3& rimColor);
+
+        Ogre::Vector3 getRimColor(void) const;
+
+        /**
+         * @brief Sets the strength of the rim (0 - 10). 0 shows no rim.
+         */
+        void setIntensity(Ogre::Real intensity);
+
+        Ogre::Real getIntensity(void) const;
+
+        /**
+         * @brief Sets the width of the rim as power (0.5 - 16). Higher values give a thinner edge.
+         */
+        void setPower(Ogre::Real power);
+
+        Ogre::Real getPower(void) const;
+
+        /**
+         * @brief Sets how much more rim the side away from the sun gets (0 - 1). 0 = same rim everywhere, 1 = rim only on the side away from the sun.
+         */
+        void setShadowSide(Ogre::Real shadowSide);
+
+        Ogre::Real getShadowSide(void) const;
+
+        /**
+         * @brief Flashes the rim: it jumps to the given colour and intensity and fades back to the normal rim within the duration (seconds). Only while the simulation runs.
+         */
+        void pulse(const Ogre::Vector3& color, Ogre::Real intensity, Ogre::Real duration);
+
+    public:
+        static const Ogre::String AttrActivated(void)
+        {
+            return "Activated";
+        }
+        static const Ogre::String AttrRimColor(void)
+        {
+            return "Rim Color";
+        }
+        static const Ogre::String AttrIntensity(void)
+        {
+            return "Intensity";
+        }
+        static const Ogre::String AttrPower(void)
+        {
+            return "Power";
+        }
+        static const Ogre::String AttrShadowSide(void)
+        {
+            return "Shadow Side";
+        }
+
+    private:
+        /**
+         * @brief Gives every sub item a rim copy of its datablock (render thread, waits).
+         */
+        void applyRim(void);
+
+        /**
+         * @brief Gives every sub item its original datablock back and destroys the rim copies (render thread, waits).
+         */
+        void removeRim(void);
+
+        /**
+         * @brief Sends the given rim values to the rim copies (render thread, does not wait).
+         */
+        void pushRimValues(const Ogre::Vector3& color, Ogre::Real intensity);
+
+        void applyRimOnRenderThread(const Ogre::Vector3& color, Ogre::Real currentIntensity, Ogre::Real currentPower, Ogre::Real currentShadowSide);
+
+        void removeRimOnRenderThread(void);
+
+        HlmsRim* getHlmsRim(void) const;
+
+    private:
+        Ogre::String name;
+
+        Variant* activated;
+        Variant* rimColor;
+        Variant* intensity;
+        Variant* power;
+        Variant* shadowSide;
+
+        // Written only in render commands, that the logic thread waits for (applyRim, removeRim), so the logic thread may read them
+        std::vector<Ogre::HlmsPbsDatablock*> originalDatablocks;
+        std::vector<Ogre::String> rimDatablockNames;
+        std::vector<Ogre::HlmsDatablock*> seenDatablocks;
+        unsigned int rimCopyCounter;
+
+        // Only used on the logic thread
+        bool pulseActive;
+        Ogre::Vector3 pulseColor;
+        Ogre::Real pulseIntensity;
+        Ogre::Real pulseDuration;
+        Ogre::Real pulseTime;
+        Ogre::Real checkTimer;
+    };
+
+} // namespace NOWA
 
 #endif
-

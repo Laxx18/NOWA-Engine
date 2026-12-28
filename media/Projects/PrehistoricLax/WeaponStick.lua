@@ -34,6 +34,8 @@ local currentAttackId = 0;
 -- direction of a killing hit ("enemy minus stick position" pointed back at the player about half of
 -- the time, because the stick is usually already inside the enemy at the moment of the contact).
 local attackDirectionX = 1;
+-- "up", "down" or "front" (DIRECTIONAL_SWING in init.lua). Only the down swing hits an enemy below the player, see ENEMY_BELOW_HEIGHT.
+local swingDirection = "front";
 
 -- Sent along with the PlayerAttackEvent: 1 for the punch, more for the heavy blow of the black belt (see init.lua).
 local damageFactor = 1.0;
@@ -592,6 +594,7 @@ WeaponStick["connect"] = function(gameObject)
     isPlayerAttacking = false;
     currentAttackId = 0;
     attackDirectionX = 1;
+    swingDirection = "front";
     damageFactor = 1.0;
     knockbackFactor = 1.0;
     alreadyHitThisSwing = {};
@@ -639,6 +642,7 @@ end
 WeaponStick["onPlayerAttacking"] = function(eventData)
     isPlayerAttacking = eventData["isActive"];
     attackDirectionX = eventData["attackDirectionX"];
+    swingDirection = eventData["swing"] or "front";
     damageFactor = eventData["damageFactor"] or 1.0;
     knockbackFactor = eventData["knockbackFactor"] or 1.0;
 
@@ -758,8 +762,8 @@ function onWeaponKinematicContact(otherGameObject, weaponName)
     if (true == blockedThisSwing[enemyId]) then
         do return end;
     end
-    -- Standing on it (or right above it) does not count, see ENEMY_BELOW_HEIGHT.
-    if (true == isEnemyBelowPlayer(otherGameObject)) then
+    -- Standing on it (or right above it) does not count, see ENEMY_BELOW_HEIGHT. The down swing in the air is meant for exactly that.
+    if ("down" ~= swingDirection and true == isEnemyBelowPlayer(otherGameObject)) then
         blockedThisSwing[enemyId] = true;
         do return end;
     end

@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="11.465" y="21.5243" z="2.89835"/>
-			<rotation qw="0.994937" qx="-0.0456438" qy="0.0894408" qz="0.0041032"/>
+			<position x="11.8727" y="6.69303" z="3.89666"/>
+			<rotation qw="0.989765" qx="-0.0998778" qy="0.101416" qz="0.010234"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="11.8727 6.69303 3.89666"/>
-					<property type="9" name="CameraOrientation" data="-11.5245 11.7008 0"/>
+					<property type="9" name="CameraPosition" data="3.13587 2.74327 -3.80935"/>
+					<property type="9" name="CameraOrientation" data="-14.1425 -0.625735 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -996,6 +996,7 @@
 					<property type="2" name="Tree Branch Clusters" data="8"/>
 					<property type="6" name="Tree Scale Variation" data="0"/>
 					<property type="6" name="Stream Distance" data="0"/>
+					<property type="7" name="Tree Gaps X" data=""/>
 					<property type="2" name="Curve Subdivisions" data="10"/>
 					<property type="7" name="Surface Datablock" data="grass_clean"/>
 					<property type="7" name="Ground Datablock" data="blockSandstone"/>
@@ -1063,6 +1064,7 @@
 					<property type="2" name="Tree Branch Clusters" data="8"/>
 					<property type="6" name="Tree Scale Variation" data="0"/>
 					<property type="6" name="Stream Distance" data="0"/>
+					<property type="7" name="Tree Gaps X" data=""/>
 					<property type="2" name="Curve Subdivisions" data="10"/>
 					<property type="7" name="Surface Datablock" data="grass_clean"/>
 					<property type="7" name="Ground Datablock" data="blockSandstone"/>
@@ -1130,6 +1132,7 @@
 					<property type="2" name="Tree Branch Clusters" data="8"/>
 					<property type="6" name="Tree Scale Variation" data="0"/>
 					<property type="6" name="Stream Distance" data="0"/>
+					<property type="7" name="Tree Gaps X" data=""/>
 					<property type="2" name="Curve Subdivisions" data="10"/>
 					<property type="7" name="Surface Datablock" data="grass_clean"/>
 					<property type="7" name="Ground Datablock" data="blockSandstone"/>
@@ -1197,6 +1200,7 @@
 					<property type="2" name="Tree Branch Clusters" data="8"/>
 					<property type="6" name="Tree Scale Variation" data="0"/>
 					<property type="6" name="Stream Distance" data="0"/>
+					<property type="7" name="Tree Gaps X" data=""/>
 					<property type="2" name="Curve Subdivisions" data="10"/>
 					<property type="7" name="Surface Datablock" data="blockJungleMoss"/>
 					<property type="7" name="Ground Datablock" data="blockSandstone"/>
@@ -1264,6 +1268,7 @@
 					<property type="2" name="Tree Branch Clusters" data="8"/>
 					<property type="6" name="Tree Scale Variation" data="0"/>
 					<property type="6" name="Stream Distance" data="0"/>
+					<property type="7" name="Tree Gaps X" data=""/>
 					<property type="2" name="Curve Subdivisions" data="10"/>
 					<property type="7" name="Surface Datablock" data="grass_clean"/>
 					<property type="7" name="Ground Datablock" data="blockSandstone"/>
@@ -1331,6 +1336,7 @@
 					<property type="2" name="Tree Branch Clusters" data="8"/>
 					<property type="6" name="Tree Scale Variation" data="0"/>
 					<property type="6" name="Stream Distance" data="0"/>
+					<property type="7" name="Tree Gaps X" data=""/>
 					<property type="2" name="Curve Subdivisions" data="10"/>
 					<property type="7" name="Surface Datablock" data="blockJungleMoss"/>
 					<property type="7" name="Ground Datablock" data="blockSandstone"/>
