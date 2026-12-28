@@ -1160,6 +1160,12 @@ namespace NOWA
          */
         void updatePlanetOccupancy(void);
 
+        /**
+         * @brief Logs a warning for every CityRoads game object that no city in the scene references anymore (e.g. left over from a
+         *        deleted or regenerated city). Its cached road mesh would otherwise stay visible, and on a planet it cuts through the terrain.
+         */
+        void reportOrphanCityRoads(void) const;
+
         // ---- Planet layout (cube sphere) -------------------------------------
 
         /**

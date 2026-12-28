@@ -28,6 +28,7 @@
 #include "utilities/MathHelper.h"
 
 #include "OgreHlmsTerra.h"
+#include "shader/HlmsRiverOcean.h"
 #include "shader/HlmsWind.h"
 
 // Lua console
@@ -1763,6 +1764,7 @@ namespace NOWA
             Ogre::HlmsPbs* hlmsPbs = nullptr;
             Ogre::HlmsTerra* hlmsTerra = nullptr;
             HlmsWind* hlmsWind = nullptr;
+            HlmsRiverOcean* hlmsRiverOcean = nullptr;
             Ogre::HlmsOcean* hlmsOcean = nullptr;
 
             Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingletonPtr()->getHlmsManager();
@@ -1878,6 +1880,21 @@ namespace NOWA
                 hlmsManager->registerHlms(hlmsWind, Ogre::HLMS_USER0);
             }
 
+            // HlmsRiverOcean: river water of the RiverComponent ('Water Shader' Ocean), PBS plus its own pieces in Hlms/RiverOcean/Any
+            {
+                HlmsRiverOcean::getDefaultPaths(mainFolderPath, libraryFoldersPaths);
+
+                Ogre::ArchiveVec archiveRiverOceanLibraryFolders;
+                for (const Ogre::String& path : libraryFoldersPaths)
+                {
+                    archiveRiverOceanLibraryFolders.push_back(archiveManager.load(dataFolder + path, "FileSystem", true));
+                }
+
+                Ogre::Archive* archiveRiverOcean = archiveManager.load(dataFolder + mainFolderPath, "FileSystem", true);
+                hlmsRiverOcean = OGRE_NEW HlmsRiverOcean(archiveRiverOcean, &archiveRiverOceanLibraryFolders);
+                hlmsManager->registerHlms(hlmsRiverOcean, Ogre::HLMS_USER2);
+            }
+
             if (renderSystem->getName() == "Direct3D11 Rendering Subsystem")
             {
                 // Set lower limits 512kb instead of the default 4MB per Hlms in D3D 11.0
@@ -1893,6 +1910,7 @@ namespace NOWA
                     hlmsTerra->setTextureBufferDefaultSize(512 * 1024);
                     hlmsWind->setTextureBufferDefaultSize(512 * 1024);
                     hlmsOcean->setTextureBufferDefaultSize(512 * 1024);
+                    hlmsRiverOcean->setTextureBufferDefaultSize(512 * 1024);
                 }
             }
 
@@ -1901,6 +1919,7 @@ namespace NOWA
             hlmsUnlit->setDebugOutputPath(false, false);
             hlmsTerra->setDebugOutputPath(false, false);
             hlmsOcean->setDebugOutputPath(false, false);
+            hlmsRiverOcean->setDebugOutputPath(false, false);
 
             // Set shader cache for faster loading
             this->loadHlmsDiskCache();

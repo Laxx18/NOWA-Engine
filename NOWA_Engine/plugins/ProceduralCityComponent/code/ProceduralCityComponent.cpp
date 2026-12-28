@@ -1360,6 +1360,7 @@ namespace NOWA
             this->createCityOnRenderThread(std::move(batches));
         }
         this->updatePlanetOccupancy();
+        this->reportOrphanCityRoads();
         auto tCreate = std::chrono::high_resolution_clock::now();
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralCityComponent] Timing: layout total " +
                                                                                 Ogre::StringConverter::toString(static_cast<Ogre::Real>(std::chrono::duration<double, std::milli>(tLayout - t0).count())) + " ms, save " +
@@ -1369,9 +1370,17 @@ namespace NOWA
         auto t1 = std::chrono::high_resolution_clock::now();
         double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
         size_t total = 0;
-        for (const auto& b : this->cityBatches)
+        if (true == this->isPlanetLayout())
         {
-            total += b.instances.size();
+            // Planet layout: the buildings are only instances, their geometry is built per tile
+            total = this->storedBuildings.size();
+        }
+        else
+        {
+            for (const auto& b : this->cityBatches)
+            {
+                total += b.instances.size();
+            }
         }
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralCityComponent] Generated " + Ogre::StringConverter::toString(total) + " buildings in " + Ogre::StringConverter::toString(ms * 0.001) + "s");
         this->isDirty = false;
@@ -1479,6 +1488,7 @@ namespace NOWA
             this->createCityOnRenderThread(std::move(batches));
         }
         this->updatePlanetOccupancy();
+        this->reportOrphanCityRoads();
         this->isDirty = false;
     }
 
@@ -2446,13 +2456,46 @@ namespace NOWA
 
         this->planetDockPoints.clear();
 
-        // Corner directions of neighbouring blocks (also across cube edges) are the same points: a quantised key joins them
-        auto cornerKey = [](const Ogre::Vector3& dir) -> uint64_t
+        // Corner directions of neighbouring blocks (also across cube edges) are the same points, but computed on different faces they differ
+        // in the last bits. A fixed rounding grid splits such a point into two nodes when it lies on a cell border (doubled streets, junctions
+        // with two almost identical ends). Nodes are therefore merged by distance: spatial hash plus a search in the neighbouring cells.
+        const Ogre::Real nodeCellSize = 1e-4f;
+        const Ogre::Real nodeMergeDistanceSquared = 1e-5f * 1e-5f;
+        std::unordered_map<uint64_t, std::vector<std::pair<uint64_t, Ogre::Vector3>>> nodeCells;
+        uint64_t nextNodeKey = 1u;
+        auto nodeCellKey = [](int64_t x, int64_t y, int64_t z) -> uint64_t
         {
-            const int64_t x = static_cast<int64_t>(std::floor(dir.x * 100000.0f + 0.5f)) + 0x100000;
-            const int64_t y = static_cast<int64_t>(std::floor(dir.y * 100000.0f + 0.5f)) + 0x100000;
-            const int64_t z = static_cast<int64_t>(std::floor(dir.z * 100000.0f + 0.5f)) + 0x100000;
-            return (static_cast<uint64_t>(x) & 0x1FFFFFull) | ((static_cast<uint64_t>(y) & 0x1FFFFFull) << 21) | ((static_cast<uint64_t>(z) & 0x1FFFFFull) << 42);
+            return (static_cast<uint64_t>(x + 0x100000) & 0x1FFFFFull) | ((static_cast<uint64_t>(y + 0x100000) & 0x1FFFFFull) << 21) | ((static_cast<uint64_t>(z + 0x100000) & 0x1FFFFFull) << 42);
+        };
+        auto cornerKey = [&](const Ogre::Vector3& dir) -> uint64_t
+        {
+            const int64_t cx = static_cast<int64_t>(std::floor(dir.x / nodeCellSize));
+            const int64_t cy = static_cast<int64_t>(std::floor(dir.y / nodeCellSize));
+            const int64_t cz = static_cast<int64_t>(std::floor(dir.z / nodeCellSize));
+            for (int64_t dx = -1; dx <= 1; ++dx)
+            {
+                for (int64_t dy = -1; dy <= 1; ++dy)
+                {
+                    for (int64_t dz = -1; dz <= 1; ++dz)
+                    {
+                        const auto found = nodeCells.find(nodeCellKey(cx + dx, cy + dy, cz + dz));
+                        if (found == nodeCells.end())
+                        {
+                            continue;
+                        }
+                        for (const std::pair<uint64_t, Ogre::Vector3>& node : found->second)
+                        {
+                            if (node.second.squaredDistance(dir) <= nodeMergeDistanceSquared)
+                            {
+                                return node.first;
+                            }
+                        }
+                    }
+                }
+            }
+            const uint64_t key = nextNodeKey++;
+            nodeCells[nodeCellKey(cx, cy, cz)].push_back(std::make_pair(key, dir));
+            return key;
         };
 
         struct StreetEdge
@@ -2859,6 +2902,25 @@ namespace NOWA
                     {
                         return lhs.angle < rhs.angle;
                     });
+                // Two ends in (almost) the same direction are the same street: a gap of nearly zero would be taken as a dead end
+                // and the lines of both borders would meet far away from the junction
+                {
+                    const Ogre::Real minEndAngle = Ogre::Degree(2.0f).valueRadians();
+                    std::vector<JunctionEnd> uniqueEnds;
+                    for (const JunctionEnd& junctionEnd : ends)
+                    {
+                        if (false == uniqueEnds.empty() && junctionEnd.angle - uniqueEnds.back().angle < minEndAngle)
+                        {
+                            continue;
+                        }
+                        uniqueEnds.push_back(junctionEnd);
+                    }
+                    if (uniqueEnds.size() > 1u && uniqueEnds.front().angle + twoPi - uniqueEnds.back().angle < minEndAngle)
+                    {
+                        uniqueEnds.pop_back();
+                    }
+                    ends.swap(uniqueEnds);
+                }
 
                 Ogre::Vector3 centre;
                 Ogre::Vector3 centreNormal;
@@ -2896,6 +2958,12 @@ namespace NOWA
                     const Ogre::Vector2 outerLeftI = ei.d * ei.e + ei.l * streetHalf;
                     const Ogre::Vector2 rightJ = ej.d * ej.e - ej.l * roadOuter;
                     const Ogre::Vector2 outerRightJ = ej.d * ej.e - ej.l * streetHalf;
+                    // A corner point must stay at the junction: nearly parallel borders meet far away and would stretch a triangle over the planet
+                    const Ogre::Real maxCornerReach = std::max(ei.e, ej.e) + streetHalf * 2.0f;
+                    auto cornerNear = [maxCornerReach](const Ogre::Vector2& p) -> bool
+                    {
+                        return p.length() <= maxCornerReach;
+                    };
 
                     // Inner chain = road border from the left edge of street i to the right edge of street j, outer chain = sidewalk border
                     std::vector<Ogre::Vector2> inner;
@@ -2925,12 +2993,12 @@ namespace NOWA
                     {
                         // Outer side of a bend: sharp corner where both borders meet
                         Ogre::Vector2 corner;
-                        if (true == intersectLines(leftI, ei.d, rightJ, ej.d, corner))
+                        if (true == intersectLines(leftI, ei.d, rightJ, ej.d, corner) && true == cornerNear(corner))
                         {
                             inner.push_back(corner);
                         }
                         Ogre::Vector2 outerCorner;
-                        if (true == intersectLines(outerLeftI, ei.d, outerRightJ, ej.d, outerCorner))
+                        if (true == intersectLines(outerLeftI, ei.d, outerRightJ, ej.d, outerCorner) && true == cornerNear(outerCorner))
                         {
                             outer.push_back(outerCorner);
                         }
@@ -2939,7 +3007,7 @@ namespace NOWA
                     {
                         // Inner corner: rounded kerb
                         Ogre::Vector2 corner;
-                        if (true == intersectLines(leftI, ei.d, rightJ, ej.d, corner))
+                        if (true == intersectLines(leftI, ei.d, rightJ, ej.d, corner) && true == cornerNear(corner))
                         {
                             const Ogre::Real halfGap = gap * 0.5f;
                             const Ogre::Real available = std::max(0.0f, std::min(ei.e - corner.dotProduct(ei.d), ej.e - corner.dotProduct(ej.d)) * 0.95f);
@@ -2977,7 +3045,7 @@ namespace NOWA
                             }
                         }
                         Ogre::Vector2 outerCorner;
-                        if (true == intersectLines(outerLeftI, ei.d, outerRightJ, ej.d, outerCorner))
+                        if (true == intersectLines(outerLeftI, ei.d, outerRightJ, ej.d, outerCorner) && true == cornerNear(outerCorner))
                         {
                             outer.push_back(outerCorner);
                         }
@@ -6154,6 +6222,42 @@ namespace NOWA
 
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralCityComponent] Registered " + Ogre::StringConverter::toString(areas.size()) + " occupied areas (" + Ogre::StringConverter::toString(this->storedBuildings.size()) +
                                                                                " buildings, " + Ogre::StringConverter::toString(segmentCount) + " road segments) at the planet for city '" + this->gameObjectPtr->getName() + "'.");
+    }
+
+    void ProceduralCityComponent::reportOrphanCityRoads(void) const
+    {
+        GameObjectController* controller = AppStateManager::getSingletonPtr()->getGameObjectController();
+        if (nullptr == controller)
+        {
+            return;
+        }
+
+        std::set<unsigned long> usedRoadIds;
+        for (const GameObjectPtr& cityGameObject : controller->getGameObjectsFromComponent(ProceduralCityComponent::getStaticClassName()))
+        {
+            if (nullptr == cityGameObject)
+            {
+                continue;
+            }
+            const auto cityCompPtr = NOWA::makeStrongPtr(cityGameObject->getComponent<ProceduralCityComponent>());
+            if (nullptr != cityCompPtr)
+            {
+                usedRoadIds.insert(cityCompPtr->getRoadComponentId());
+            }
+        }
+
+        for (const GameObjectPtr& roadGameObject : controller->getGameObjectsFromComponent(ProceduralRoadComponent::getStaticClassName()))
+        {
+            if (nullptr == roadGameObject || 0 != roadGameObject->getName().find("CityRoads_") || usedRoadIds.find(roadGameObject->getId()) != usedRoadIds.end())
+            {
+                continue;
+            }
+            const auto roadCompPtr = NOWA::makeStrongPtr(roadGameObject->getComponent<ProceduralRoadComponent>());
+            const int segmentCount = nullptr != roadCompPtr ? roadCompPtr->getSegmentCount() : 0;
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralCityComponent] WARNING: '" + roadGameObject->getName() + "' (id=" + Ogre::StringConverter::toString(roadGameObject->getId()) +
+                                                                                    ") is a CityRoads game object that no city uses (" + Ogre::StringConverter::toString(segmentCount) +
+                                                                                    " segments). Its road mesh stays in the scene: delete this game object.");
+        }
     }
 
     ProceduralRoadComponent* ProceduralCityComponent::findRoadComponent(void) const
