@@ -1,0 +1,83 @@
+// Colour grading, see ColorGradingComponent and ColorGradingCompositorNode.compositor.
+// Texture unit 0: the image (input 0 of the compositor pass). Texture unit 1 (LutTex): the look up table strip,
+// set by ColorGradingComponent (Lut Texture attribute), sampled without mipmaps.
+
+fragment_program Postprocess/ColorGrading_ps_GLSL glsl
+{
+	source ColorGrading_ps.glsl
+	default_params
+	{
+		param_named RT int 0
+		param_named LutTex int 1
+	}
+}
+
+fragment_program Postprocess/ColorGrading_ps_VK glslvk
+{
+	source ColorGrading_ps.glsl
+}
+
+fragment_program Postprocess/ColorGrading_ps_HLSL hlsl
+{
+	source ColorGrading_ps.hlsl
+	target ps_5_0 ps_4_0
+	entry_point main
+}
+
+fragment_program Postprocess/ColorGrading_ps_Metal metal
+{
+	source ColorGrading_ps.metal
+	shader_reflection_pair_hint Ogre/Compositor/Quad_vs
+}
+
+fragment_program Postprocess/ColorGrading_ps unified
+{
+	delegate Postprocess/ColorGrading_ps_GLSL
+	delegate Postprocess/ColorGrading_ps_VK
+	delegate Postprocess/ColorGrading_ps_HLSL
+	delegate Postprocess/ColorGrading_ps_Metal
+}
+
+material Postprocess/ColorGrading
+{
+	technique
+	{
+		pass
+		{
+			depth_check off
+			depth_write off
+
+			cull_hardware none
+
+			vertex_program_ref Ogre/Compositor/Quad_vs
+			{
+			}
+
+			fragment_program_ref Postprocess/ColorGrading_ps
+			{
+				param_named exposure float 1.0
+				param_named colorBalance float3 1.0 1.0 1.0
+				param_named contrast float 1.0
+				param_named saturation float 1.0
+				param_named shadowTint float3 1.0 1.0 1.0
+				param_named highlightTint float3 1.0 1.0 1.0
+				param_named lutStrength float 0.0
+				param_named lutSize float 32.0
+				param_named vignetteStrength float 0.0
+				param_named vignetteSoftness float 0.6
+			}
+
+			texture_unit RT
+			{
+				tex_address_mode clamp
+				filtering none
+			}
+
+			texture_unit LutTex
+			{
+				tex_address_mode clamp
+				filtering linear linear none
+			}
+		}
+	}
+}

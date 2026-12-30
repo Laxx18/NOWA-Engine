@@ -325,6 +325,25 @@
 					<property type="6" name="Gust Push Strength" data="1"/>
 					<property type="6" name="Gust Radius" data="10"/>
 					<property type="6" name="Gust Travel Speed" data="4.5"/>
+					<property type="7" name="ComponentBackgroundBlurComponent" data="BackgroundBlurComponent"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="WorkspaceGameObjectId" data="2431390518"/>
+					<property type="6" name="Strength" data="0.85"/>
+					<property type="6" name="Blur Radius" data="0.004"/>
+					<property type="7" name="ComponentColorGradingComponent" data="ColorGradingComponent"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="WorkspaceGameObjectId" data="2431390518"/>
+					<property type="7" name="Lut Texture" data="ColorGradingLut_Desert.png"/>
+					<property type="6" name="Lut Strength" data="1"/>
+					<property type="6" name="Exposure" data="0"/>
+					<property type="6" name="Temperature" data="0"/>
+					<property type="6" name="Tint" data="0"/>
+					<property type="6" name="Contrast" data="1"/>
+					<property type="6" name="Saturation" data="1"/>
+					<property type="9" name="Shadow Tint" data="1 1 1"/>
+					<property type="9" name="Highlight Tint" data="1 1 1"/>
+					<property type="6" name="Vignette" data="0.2"/>
+					<property type="6" name="Vignette Softness" data="0.6"/>
 				</userData>
 			</item>
 		</node>

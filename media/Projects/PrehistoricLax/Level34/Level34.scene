@@ -353,6 +353,25 @@
 					<property type="9" name="Cloud Wind Velocity" data="0.8 0 0.3"/>
 					<property type="9" name="Cloud Color" data="16 16.5 17"/>
 					<property type="2" name="Cloud Steps" data="8"/>
+					<property type="7" name="ComponentBackgroundBlurComponent" data="BackgroundBlurComponent"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="WorkspaceGameObjectId" data="1255209972"/>
+					<property type="6" name="Strength" data="0.85"/>
+					<property type="6" name="Blur Radius" data="0.004"/>
+					<property type="7" name="ComponentColorGradingComponent" data="ColorGradingComponent"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="WorkspaceGameObjectId" data="1255209972"/>
+					<property type="7" name="Lut Texture" data="ColorGradingLut_Canyon.png"/>
+					<property type="6" name="Lut Strength" data="1"/>
+					<property type="6" name="Exposure" data="0"/>
+					<property type="6" name="Temperature" data="0"/>
+					<property type="6" name="Tint" data="0"/>
+					<property type="6" name="Contrast" data="1"/>
+					<property type="6" name="Saturation" data="1"/>
+					<property type="9" name="Shadow Tint" data="1 1 1"/>
+					<property type="9" name="Highlight Tint" data="1 1 1"/>
+					<property type="6" name="Vignette" data="0.2"/>
+					<property type="6" name="Vignette Softness" data="0.6"/>
 				</userData>
 			</item>
 		</node>
@@ -2176,6 +2195,15 @@
 					<property type="6" name="LedgeDropHeight" data="2.5"/>
 					<property type="7" name="GroundCategories" data="Default+Platform+Conveyor"/>
 					<property type="12" name="AutoAnimation" data="true"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.6"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -5992,6 +6020,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.9"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -6230,6 +6267,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.9"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -6447,6 +6493,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.8"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -6664,6 +6719,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.8"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -6881,6 +6945,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.8"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -7098,6 +7171,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.8"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -7315,6 +7397,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.8"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -7464,6 +7555,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.8"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -7613,6 +7713,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.8"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -7952,6 +8061,15 @@
 					<property type="6" name="FadeInTime" data="0"/>
 					<property type="12" name="FadeOut" data="true"/>
 					<property type="6" name="FadeOutTime" data="300"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.8"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -8291,6 +8409,15 @@
 					<property type="6" name="FadeInTime" data="0"/>
 					<property type="12" name="FadeOut" data="true"/>
 					<property type="6" name="FadeOutTime" data="300"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.8"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -8508,6 +8635,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.7"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -8725,6 +8861,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.7"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -8942,6 +9087,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.7"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -9159,6 +9313,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.7"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -9376,6 +9539,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.7"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -9593,6 +9765,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.7"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -9810,6 +9991,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.7"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -10027,6 +10217,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.7"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -10204,6 +10403,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="10 45"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.5"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -10381,6 +10589,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="10 45"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.5"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -10558,6 +10775,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="10 45"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.5"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -10806,6 +11032,15 @@
 					<property type="6" name="LedgeDropHeight" data="2.5"/>
 					<property type="7" name="GroundCategories" data="Default+Platform+Conveyor"/>
 					<property type="12" name="AutoAnimation" data="true"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.6"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -11054,6 +11289,15 @@
 					<property type="6" name="LedgeDropHeight" data="2.5"/>
 					<property type="7" name="GroundCategories" data="Default+Platform+Conveyor"/>
 					<property type="12" name="AutoAnimation" data="true"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.6"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -11376,6 +11620,15 @@
 					<property type="6" name="FadeInTime" data="0"/>
 					<property type="12" name="FadeOut" data="true"/>
 					<property type="6" name="FadeOutTime" data="300"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.8"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -27426,6 +27679,15 @@
 					<property type="7" name="AnimationName" data="Idle_2"/>
 					<property type="6" name="AnimationSpeed" data="1"/>
 					<property type="12" name="AnimationRepeat" data="true"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.7"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -27652,6 +27914,15 @@
 					<property type="7" name="AnimationName" data="Idle_2"/>
 					<property type="6" name="AnimationSpeed" data="1"/>
 					<property type="12" name="AnimationRepeat" data="true"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.7"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -27957,6 +28228,15 @@
 					<property type="6" name="FadeInTime" data="0"/>
 					<property type="12" name="FadeOut" data="true"/>
 					<property type="6" name="FadeOutTime" data="300"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.8"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -28314,6 +28594,15 @@
 					<property type="6" name="FadeInTime" data="0"/>
 					<property type="12" name="FadeOut" data="true"/>
 					<property type="6" name="FadeOutTime" data="300"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.8"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -28597,6 +28886,15 @@
 					<property type="12" name="SpawnAtOrigin" data="false"/>
 					<property type="2" name="SpawnTarget" data="2759935019"/>
 					<property type="12" name="CloneDatablock" data="false"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.8"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -28792,6 +29090,15 @@
 					<property type="12" name="SpawnAtOrigin" data="false"/>
 					<property type="2" name="SpawnTarget" data="849188950"/>
 					<property type="12" name="CloneDatablock" data="false"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.8"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -29453,6 +29760,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="10 45"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.5"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -29723,6 +30039,15 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.7"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>
@@ -29992,6 +30317,15 @@
 					<property type="6" name="FadeInTime" data="0"/>
 					<property type="12" name="FadeOut" data="true"/>
 					<property type="6" name="FadeOutTime" data="300"/>
+					<property type="7" name="ComponentContactShadowComponent" data="ContactShadowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Size Factor" data="0.8"/>
+					<property type="6" name="Darkness" data="0.55"/>
+					<property type="6" name="Max Height" data="3"/>
+					<property type="7" name="Ground Categories" data="All-Player-Enemy-Weapon-Item-Projectile"/>
 				</userData>
 			</item>
 		</node>

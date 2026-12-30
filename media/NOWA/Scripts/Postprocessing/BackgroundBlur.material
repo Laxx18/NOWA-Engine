@@ -1,0 +1,442 @@
+//---------------------------------------------------
+// Background blur (BackgroundBlurComponent), see BackgroundBlurCompositorNode.compositor.
+//
+//   Postprocess/BackgroundBlurMask(Msaa)      - half resolution: colour of the background pixels, background share in alpha
+//   Postprocess/BackgroundBlurH / V           - 9 tap gaussian on the premultiplied colour (background only)
+//   Postprocess/BackgroundBlurComposite(Msaa) - background pixels get the blurred colour, everything else stays sharp
+//
+// Msaa variants (MSAA=1) read the multisampled depth buffer (sample 0). 'blurStep' and 'strength' are set by the component.
+//---------------------------------------------------
+
+fragment_program BackgroundBlurMask_ps_GLSL glsl
+{
+    source BackgroundBlurMask_ps.glsl
+    preprocessor_defines MSAA=0
+    default_params
+    {
+        param_named RT int 0
+        param_named DepthTex int 1
+    }
+}
+
+fragment_program BackgroundBlurMask_ps_VK glslvk
+{
+    source BackgroundBlurMask_ps.glsl
+    preprocessor_defines MSAA=0
+    default_params
+    {
+        param_named RT int 0
+        param_named DepthTex int 1
+    }
+}
+
+fragment_program BackgroundBlurMask_ps_HLSL hlsl
+{
+    source BackgroundBlurMask_ps.hlsl
+    preprocessor_defines MSAA=0
+    target ps_5_0 ps_4_1
+    entry_point main
+}
+
+fragment_program BackgroundBlurMask_ps_Metal metal
+{
+    source BackgroundBlurMask_ps.metal
+    preprocessor_defines MSAA=0
+    shader_reflection_pair_hint Ogre/Compositor/Quad_vs
+}
+
+fragment_program BackgroundBlurMask_ps unified
+{
+    delegate BackgroundBlurMask_ps_HLSL
+    delegate BackgroundBlurMask_ps_GLSL
+    delegate BackgroundBlurMask_ps_VK
+    delegate BackgroundBlurMask_ps_Metal
+}
+
+fragment_program BackgroundBlurMask_Msaa_ps_GLSL glsl
+{
+    source BackgroundBlurMask_ps.glsl
+    preprocessor_defines MSAA=1
+    default_params
+    {
+        param_named RT int 0
+        param_named DepthTex int 1
+    }
+}
+
+fragment_program BackgroundBlurMask_Msaa_ps_VK glslvk
+{
+    source BackgroundBlurMask_ps.glsl
+    preprocessor_defines MSAA=1
+    default_params
+    {
+        param_named RT int 0
+        param_named DepthTex int 1
+    }
+}
+
+fragment_program BackgroundBlurMask_Msaa_ps_HLSL hlsl
+{
+    source BackgroundBlurMask_ps.hlsl
+    preprocessor_defines MSAA=1
+    target ps_5_0 ps_4_1
+    entry_point main
+}
+
+fragment_program BackgroundBlurMask_Msaa_ps_Metal metal
+{
+    source BackgroundBlurMask_ps.metal
+    preprocessor_defines MSAA=1
+    shader_reflection_pair_hint Ogre/Compositor/Quad_vs
+}
+
+fragment_program BackgroundBlurMask_Msaa_ps unified
+{
+    delegate BackgroundBlurMask_Msaa_ps_HLSL
+    delegate BackgroundBlurMask_Msaa_ps_GLSL
+    delegate BackgroundBlurMask_Msaa_ps_VK
+    delegate BackgroundBlurMask_Msaa_ps_Metal
+}
+
+fragment_program BackgroundBlurPass_ps_GLSL glsl
+{
+    source BackgroundBlurPass_ps.glsl
+    default_params
+    {
+        param_named RT int 0
+    }
+}
+
+fragment_program BackgroundBlurPass_ps_VK glslvk
+{
+    source BackgroundBlurPass_ps.glsl
+    default_params
+    {
+        param_named RT int 0
+    }
+}
+
+fragment_program BackgroundBlurPass_ps_HLSL hlsl
+{
+    source BackgroundBlurPass_ps.hlsl
+    target ps_5_0 ps_4_1
+    entry_point main
+}
+
+fragment_program BackgroundBlurPass_ps_Metal metal
+{
+    source BackgroundBlurPass_ps.metal
+    shader_reflection_pair_hint Ogre/Compositor/Quad_vs
+}
+
+fragment_program BackgroundBlurPass_ps unified
+{
+    delegate BackgroundBlurPass_ps_HLSL
+    delegate BackgroundBlurPass_ps_GLSL
+    delegate BackgroundBlurPass_ps_VK
+    delegate BackgroundBlurPass_ps_Metal
+}
+
+fragment_program BackgroundBlurComposite_ps_GLSL glsl
+{
+    source BackgroundBlurComposite_ps.glsl
+    preprocessor_defines MSAA=0
+    default_params
+    {
+        param_named RT int 0
+        param_named BlurTex int 1
+        param_named DepthTex int 2
+    }
+}
+
+fragment_program BackgroundBlurComposite_ps_VK glslvk
+{
+    source BackgroundBlurComposite_ps.glsl
+    preprocessor_defines MSAA=0
+    default_params
+    {
+        param_named RT int 0
+        param_named BlurTex int 1
+        param_named DepthTex int 2
+    }
+}
+
+fragment_program BackgroundBlurComposite_ps_HLSL hlsl
+{
+    source BackgroundBlurComposite_ps.hlsl
+    preprocessor_defines MSAA=0
+    target ps_5_0 ps_4_1
+    entry_point main
+}
+
+fragment_program BackgroundBlurComposite_ps_Metal metal
+{
+    source BackgroundBlurComposite_ps.metal
+    preprocessor_defines MSAA=0
+    shader_reflection_pair_hint Ogre/Compositor/Quad_vs
+}
+
+fragment_program BackgroundBlurComposite_ps unified
+{
+    delegate BackgroundBlurComposite_ps_HLSL
+    delegate BackgroundBlurComposite_ps_GLSL
+    delegate BackgroundBlurComposite_ps_VK
+    delegate BackgroundBlurComposite_ps_Metal
+}
+
+fragment_program BackgroundBlurComposite_Msaa_ps_GLSL glsl
+{
+    source BackgroundBlurComposite_ps.glsl
+    preprocessor_defines MSAA=1
+    default_params
+    {
+        param_named RT int 0
+        param_named BlurTex int 1
+        param_named DepthTex int 2
+    }
+}
+
+fragment_program BackgroundBlurComposite_Msaa_ps_VK glslvk
+{
+    source BackgroundBlurComposite_ps.glsl
+    preprocessor_defines MSAA=1
+    default_params
+    {
+        param_named RT int 0
+        param_named BlurTex int 1
+        param_named DepthTex int 2
+    }
+}
+
+fragment_program BackgroundBlurComposite_Msaa_ps_HLSL hlsl
+{
+    source BackgroundBlurComposite_ps.hlsl
+    preprocessor_defines MSAA=1
+    target ps_5_0 ps_4_1
+    entry_point main
+}
+
+fragment_program BackgroundBlurComposite_Msaa_ps_Metal metal
+{
+    source BackgroundBlurComposite_ps.metal
+    preprocessor_defines MSAA=1
+    shader_reflection_pair_hint Ogre/Compositor/Quad_vs
+}
+
+fragment_program BackgroundBlurComposite_Msaa_ps unified
+{
+    delegate BackgroundBlurComposite_Msaa_ps_HLSL
+    delegate BackgroundBlurComposite_Msaa_ps_GLSL
+    delegate BackgroundBlurComposite_Msaa_ps_VK
+    delegate BackgroundBlurComposite_Msaa_ps_Metal
+}
+
+material Postprocess/BackgroundBlurMask
+{
+    technique
+    {
+        pass
+        {
+            depth_check off
+            depth_write off
+
+            cull_hardware none
+
+            vertex_program_ref Ogre/Compositor/Quad_vs
+            {
+            }
+
+            fragment_program_ref BackgroundBlurMask_ps
+            {
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}
+
+material Postprocess/BackgroundBlurMaskMsaa
+{
+    technique
+    {
+        pass
+        {
+            depth_check off
+            depth_write off
+
+            cull_hardware none
+
+            vertex_program_ref Ogre/Compositor/Quad_vs
+            {
+            }
+
+            fragment_program_ref BackgroundBlurMask_Msaa_ps
+            {
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}
+
+material Postprocess/BackgroundBlurH
+{
+    technique
+    {
+        pass
+        {
+            depth_check off
+            depth_write off
+
+            cull_hardware none
+
+            vertex_program_ref Ogre/Compositor/Quad_vs
+            {
+            }
+
+            fragment_program_ref BackgroundBlurPass_ps
+            {
+                param_named blurDirection float2 1 0
+                param_named blurStep float 0.005
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering linear linear none
+            }
+        }
+    }
+}
+
+material Postprocess/BackgroundBlurV
+{
+    technique
+    {
+        pass
+        {
+            depth_check off
+            depth_write off
+
+            cull_hardware none
+
+            vertex_program_ref Ogre/Compositor/Quad_vs
+            {
+            }
+
+            fragment_program_ref BackgroundBlurPass_ps
+            {
+                param_named blurDirection float2 0 1
+                param_named blurStep float 0.005
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering linear linear none
+            }
+        }
+    }
+}
+
+material Postprocess/BackgroundBlurComposite
+{
+    technique
+    {
+        pass
+        {
+            depth_check off
+            depth_write off
+
+            cull_hardware none
+
+            vertex_program_ref Ogre/Compositor/Quad_vs
+            {
+            }
+
+            fragment_program_ref BackgroundBlurComposite_ps
+            {
+                param_named strength float 1
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering linear linear none
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}
+
+material Postprocess/BackgroundBlurCompositeMsaa
+{
+    technique
+    {
+        pass
+        {
+            depth_check off
+            depth_write off
+
+            cull_hardware none
+
+            vertex_program_ref Ogre/Compositor/Quad_vs
+            {
+            }
+
+            fragment_program_ref BackgroundBlurComposite_Msaa_ps
+            {
+                param_named strength float 1
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering linear linear none
+            }
+
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}

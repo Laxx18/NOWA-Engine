@@ -1,0 +1,155 @@
+// Background blur post process effect (depth of field for the parallax background), see BackgroundBlur.material and BackgroundBlurComponent.
+//
+// Only pixels without scene geometry (depth = far plane: the background layers and the sky) are blurred, everything in the level stays sharp.
+// The blur only takes background pixels, so characters and platforms do not bleed into the blurred background.
+//
+// Two nodes: BackgroundBlur (workspace without MSAA) and BackgroundBlurMsaa (workspace with MSAA, the depth buffer is multisampled).
+// The component enables the one that matches the workspace. Both declare "in 2 depthTexture", reconnectAllNodes() wires the depth channel.
+//
+// Passes: mask + half resolution (colour * background share, share in alpha), gaussian H, V, H, V, composite at full resolution.
+
+compositor_node BackgroundBlur
+{
+	in 0 rt_input
+	in 1 rt_output
+	in 2 depthTexture
+
+	custom_id Ogre/Postprocess
+
+	texture rt_backgroundBlur0 target_width_scaled 0.5 target_height_scaled 0.5 PFG_RGBA16_FLOAT depth_pool 0
+	texture rt_backgroundBlur1 target_width_scaled 0.5 target_height_scaled 0.5 PFG_RGBA16_FLOAT depth_pool 0
+
+	target rt_backgroundBlur0
+	{
+		pass render_quad
+		{
+			load { all dont_care }
+			material Postprocess/BackgroundBlurMask
+			input 0 rt_input
+			input 1 depthTexture
+		}
+	}
+	target rt_backgroundBlur1
+	{
+		pass render_quad
+		{
+			load { all dont_care }
+			material Postprocess/BackgroundBlurH
+			input 0 rt_backgroundBlur0
+		}
+	}
+	target rt_backgroundBlur0
+	{
+		pass render_quad
+		{
+			load { all dont_care }
+			material Postprocess/BackgroundBlurV
+			input 0 rt_backgroundBlur1
+		}
+	}
+	target rt_backgroundBlur1
+	{
+		pass render_quad
+		{
+			load { all dont_care }
+			material Postprocess/BackgroundBlurH
+			input 0 rt_backgroundBlur0
+		}
+	}
+	target rt_backgroundBlur0
+	{
+		pass render_quad
+		{
+			load { all dont_care }
+			material Postprocess/BackgroundBlurV
+			input 0 rt_backgroundBlur1
+		}
+	}
+	target rt_output
+	{
+		pass render_quad
+		{
+			load { all dont_care }
+			material Postprocess/BackgroundBlurComposite
+			input 0 rt_input
+			input 1 rt_backgroundBlur0
+			input 2 depthTexture
+		}
+	}
+
+	out 0 rt_output
+	out 1 rt_input
+}
+
+compositor_node BackgroundBlurMsaa
+{
+	in 0 rt_input
+	in 1 rt_output
+	in 2 depthTexture
+
+	custom_id Ogre/Postprocess
+
+	texture rt_backgroundBlur0 target_width_scaled 0.5 target_height_scaled 0.5 PFG_RGBA16_FLOAT depth_pool 0
+	texture rt_backgroundBlur1 target_width_scaled 0.5 target_height_scaled 0.5 PFG_RGBA16_FLOAT depth_pool 0
+
+	target rt_backgroundBlur0
+	{
+		pass render_quad
+		{
+			load { all dont_care }
+			material Postprocess/BackgroundBlurMaskMsaa
+			input 0 rt_input
+			input 1 depthTexture
+		}
+	}
+	target rt_backgroundBlur1
+	{
+		pass render_quad
+		{
+			load { all dont_care }
+			material Postprocess/BackgroundBlurH
+			input 0 rt_backgroundBlur0
+		}
+	}
+	target rt_backgroundBlur0
+	{
+		pass render_quad
+		{
+			load { all dont_care }
+			material Postprocess/BackgroundBlurV
+			input 0 rt_backgroundBlur1
+		}
+	}
+	target rt_backgroundBlur1
+	{
+		pass render_quad
+		{
+			load { all dont_care }
+			material Postprocess/BackgroundBlurH
+			input 0 rt_backgroundBlur0
+		}
+	}
+	target rt_backgroundBlur0
+	{
+		pass render_quad
+		{
+			load { all dont_care }
+			material Postprocess/BackgroundBlurV
+			input 0 rt_backgroundBlur1
+		}
+	}
+	target rt_output
+	{
+		pass render_quad
+		{
+			load { all dont_care }
+			material Postprocess/BackgroundBlurCompositeMsaa
+			input 0 rt_input
+			input 1 rt_backgroundBlur0
+			input 2 depthTexture
+		}
+	}
+
+	out 0 rt_output
+	out 1 rt_input
+}

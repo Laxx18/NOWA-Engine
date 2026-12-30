@@ -1,0 +1,25 @@
+// Colour grading post process effect, see ColorGrading.material and ColorGradingComponent.
+//
+// One fullscreen pass: exposure, white balance, contrast, saturation, split toning, look up table (LUT) and vignette.
+// The node runs in the post process chain before the HDR tone mapping (the colours may be brighter than 1).
+
+compositor_node ColorGrading
+{
+	in 0 rt_input
+	in 1 rt_output
+
+	custom_id Ogre/Postprocess
+
+	target rt_output
+	{
+		pass render_quad
+		{
+			load { all dont_care }
+			material Postprocess/ColorGrading
+			input 0 rt_input
+		}
+	}
+
+	out 0 rt_output
+	out 1 rt_input
+}

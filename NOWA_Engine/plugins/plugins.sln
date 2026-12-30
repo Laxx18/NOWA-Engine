@@ -221,6 +221,12 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "RimLightComponent", "RimLig
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "PlanetSkyComponent", "PlanetSkyComponent\PlanetSkyComponent.vcxproj", "{057A3117-2677-4512-A2F6-08BF0303A9F8}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ColorGradingComponent", "ColorGradingComponent\ColorGradingComponent.vcxproj", "{9930F5FA-957F-4066-8166-F7E2696F4C9E}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "BackgroundBlurComponent", "BackgroundBlurComponent\BackgroundBlurComponent.vcxproj", "{CC7504EF-2915-44F4-8272-C385EF44A7ED}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ContactShadowComponent", "ContactShadowComponent\ContactShadowComponent.vcxproj", "{53320359-21F1-43D9-82CC-205D34BEEF60}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -623,6 +629,18 @@ Global
 		{057A3117-2677-4512-A2F6-08BF0303A9F8}.Debug|x64.Build.0 = Debug|x64
 		{057A3117-2677-4512-A2F6-08BF0303A9F8}.Release|x64.ActiveCfg = Release|x64
 		{057A3117-2677-4512-A2F6-08BF0303A9F8}.Release|x64.Build.0 = Release|x64
+		{9930F5FA-957F-4066-8166-F7E2696F4C9E}.Debug|x64.ActiveCfg = Debug|x64
+		{9930F5FA-957F-4066-8166-F7E2696F4C9E}.Debug|x64.Build.0 = Debug|x64
+		{9930F5FA-957F-4066-8166-F7E2696F4C9E}.Release|x64.ActiveCfg = Release|x64
+		{9930F5FA-957F-4066-8166-F7E2696F4C9E}.Release|x64.Build.0 = Release|x64
+		{CC7504EF-2915-44F4-8272-C385EF44A7ED}.Debug|x64.ActiveCfg = Debug|x64
+		{CC7504EF-2915-44F4-8272-C385EF44A7ED}.Debug|x64.Build.0 = Debug|x64
+		{CC7504EF-2915-44F4-8272-C385EF44A7ED}.Release|x64.ActiveCfg = Release|x64
+		{CC7504EF-2915-44F4-8272-C385EF44A7ED}.Release|x64.Build.0 = Release|x64
+		{53320359-21F1-43D9-82CC-205D34BEEF60}.Debug|x64.ActiveCfg = Debug|x64
+		{53320359-21F1-43D9-82CC-205D34BEEF60}.Debug|x64.Build.0 = Debug|x64
+		{53320359-21F1-43D9-82CC-205D34BEEF60}.Release|x64.ActiveCfg = Release|x64
+		{53320359-21F1-43D9-82CC-205D34BEEF60}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
