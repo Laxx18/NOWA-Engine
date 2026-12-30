@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="17.4388 5.13512 3.607"/>
-					<property type="9" name="CameraOrientation" data="-5.19799 4.71491 0"/>
+					<property type="9" name="CameraPosition" data="4.85837 1.24442 -1.74411"/>
+					<property type="9" name="CameraOrientation" data="-11.7377 -5.62774 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -81,6 +81,7 @@
 					<property type="8" name="OrthoWindowSize" data="10 10"/>
 					<property type="12" name="FixedYawAxis" data="true"/>
 					<property type="12" name="ShowDummyEntity" data="false"/>
+					<property type="6" name="DesignAspectRatio" data="1.77778"/>
 					<property type="7" name="ComponentWorkspacePbsComponent" data="WorkspacePbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -192,6 +193,7 @@
 					<property type="8" name="OrthoWindowSize" data="10 10"/>
 					<property type="12" name="FixedYawAxis" data="true"/>
 					<property type="12" name="ShowDummyEntity" data="false"/>
+					<property type="6" name="DesignAspectRatio" data="1.77778"/>
 					<property type="7" name="ComponentWorkspaceBackgroundComponent" data="WorkspaceBackgroundComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -217,6 +219,7 @@
 					<property type="6" name="ShadowSplitPadding" data="1"/>
 					<property type="12" name="AutoShadowDistance" data="false"/>
 					<property type="12" name="HardwareGammaEnabled" data="true"/>
+					<property type="6" name="BackgroundBrightness" data="1"/>
 					<property type="7" name="ComponentBackgroundScrollComponent" data="BackgroundScrollComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -5179,53 +5182,6 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Thorn_2" id="1042310202">
-			<position x="61.991" y="4" z="-7.10544"/>
-			<rotation qw="0.707107" qx="0" qy="0" qz="0.707107"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="Platform Thorn_2" meshFile="Procedural.mesh" castShadows="false" visible="true">
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2400871953"/>
-					<property type="7" name="Category" data="Danger"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="0 0 -1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="ComponentProceduralThornComponent" data="ProceduralThornComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="Thorn Length" data="2"/>
-					<property type="6" name="Thorn Width" data="4"/>
-					<property type="6" name="Thorn Height" data="1"/>
-					<property type="6" name="Thorn Base Size" data="0.5"/>
-					<property type="7" name="Datablock" data="SOLID/TEX/thorn.png"/>
-					<property type="8" name="UV Tiling" data="1 2"/>
-					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="6" name="Mass" data="10000"/>
-					<property type="12" name="Serialize" data="false"/>
-					<property type="7" name="Collidable" data="true"/>
-					<property type="7" name="CollisionType" data="Box"/>
-				</userData>
-			</item>
-		</node>
 		<node name="Geometry_0" id="4266517486">
 			<position x="109.5" y="7" z="-4.999"/>
 			<rotation qw="0.707107" qx="0.707107" qy="0" qz="0"/>
@@ -5838,7 +5794,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CrocodileRed_0" id="3654678647">
+		<node name="CrocodileRed_0" id="3353135325">
 			<position x="56" y="2.05" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -7733,7 +7689,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Item_Level13_Meat1_0" id="3004849285">
+		<node name="Item_Level13_Meat1_0" id="2765073369">
 			<position x="46.5" y="1.10302" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -7811,7 +7767,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Item_Level13_Meat1_1" id="3004848850">
+		<node name="Item_Level13_Meat1_1" id="2765072934">
 			<position x="102.5" y="17" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0" qz="-0.707107"/>
 			<scale x="1" y="1" z="1"/>
@@ -9913,7 +9869,7 @@
 			</item>
 		</node>
 		<node name="Geometry_1" id="4266517921">
-			<position x="4" y="-0.25" z="-4.999"/>
+			<position x="4" y="0.25" z="-4.999"/>
 			<rotation qw="0.5" qx="0.5" qy="-0.5" qz="-0.5"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">

@@ -94,7 +94,12 @@ local function clampX(x)
     return math.max(croc.minX, math.min(croc.maxX, x));
 end
 
+local function vecText(v)
+    return string.format("%.2f %.2f %.2f", v.x, v.y, v.z);
+end
+
 local function enterPhase(phase, time)
+    log("[CrocodileWater] phase " .. tostring(croc.phase) .. " -> " .. phase);
     croc.phase = phase;
     croc.timer = time or 0;
 end
@@ -201,6 +206,9 @@ CrocodileWater["connect"] = function(gameObject)
 
     readPool();
     startLurk();
+    croc.diagTimer = 0;
+    log("[CrocodileWater] connect: surfaceY " .. tostring(croc.surfaceY) .. " x " .. tostring(croc.minX) .. ".." .. tostring(croc.maxX)
+        .. " physics " .. vecText(croc.physics:getPosition()) .. " node " .. vecText(croc.gameObject:getPosition()) .. " player found " .. tostring(nil ~= croc.player));
 
     croc.enemyHitListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyHitEvent, CrocodileWater["onEnemyHit"]);
     croc.enemyDeadListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyDeadEvent, CrocodileWater["onEnemyDead"]);
@@ -260,6 +268,13 @@ end
 CrocodileWater["update"] = function(dt)
     if (nil == croc.gameObject or true == croc.isDead) then
         do return end;
+    end
+    croc.diagTimer = croc.diagTimer - dt;
+    if (croc.diagTimer <= 0) then
+        croc.diagTimer = 1.0;
+        log("[CrocodileWater] update: phase " .. tostring(croc.phase) .. " cooldown " .. string.format("%.2f", croc.cooldown) .. " damageTimer " .. tostring(croc.damageTimer)
+            .. " physics " .. vecText(croc.physics:getPosition()) .. " node " .. vecText(croc.gameObject:getPosition()) .. " player " .. vecText(croc.player:getPosition())
+            .. " inReach " .. tostring(isPlayerInReach()) .. " clip " .. tostring(croc.currentClip) .. " clipActive " .. tostring(croc.animationBlender:isAnimationActive(croc.currentClip or AnimationBlender.ANIM_IDLE_1)));
     end
     if (croc.energyBarTimer > 0) then
         croc.energyBarTimer = croc.energyBarTimer - dt;

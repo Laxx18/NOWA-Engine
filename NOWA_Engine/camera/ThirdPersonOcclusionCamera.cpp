@@ -515,6 +515,7 @@ namespace NOWA
         Ogre::Vector3 stableForward = stableRight.crossProduct(localUp).normalisedCopy();
 
         // The look at offset is meant relative to the local up, so that on a planet it still points away from the ground.
+        const Ogre::Vector3 playerBasePosition = playerPosition;
         playerPosition += stableRight * this->lookAtOffset.x + localUp * this->lookAtOffset.y + stableForward * this->lookAtOffset.z;
 
         Ogre::Vector3 camForward = playerOrientation * this->defaultDirection;
@@ -710,9 +711,12 @@ namespace NOWA
 
         // Ground guard: the camera never goes below the player (e.g. a vehicle driving down a steep slope), and if an obstacle
         // closer than minDistance left the camera inside the ground, it is lifted onto the ground surface above it.
+        // A negative offset y means the camera is meant to sit BELOW the look at point and look up (e.g. into the sky over the player): then the
+        // guard only keeps it 0.5 above the player himself, measured from his position without the look at offset.
         {
-            const Ogre::Real minHeight = std::max(0.5f, this->offsetPosition.y * 0.3f);
-            const Ogre::Real height = (finalPositionVector - playerPosition).dotProduct(localUp);
+            const bool looksUp = this->offsetPosition.y < 0.0f;
+            const Ogre::Real minHeight = (true == looksUp) ? 0.5f : std::max(0.5f, this->offsetPosition.y * 0.3f);
+            const Ogre::Real height = (finalPositionVector - ((true == looksUp) ? playerBasePosition : playerPosition)).dotProduct(localUp);
             if (height < minHeight)
             {
                 finalPositionVector += localUp * (minHeight - height);

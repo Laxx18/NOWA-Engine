@@ -98,7 +98,34 @@ local function stompGround()
         stompParticle:setActivated(true);
     end
     local position = elephant:getPosition();
-    stomp.wave = { originX = position.x, originY = position.y, front = 0, hasHit = false };
+    stomp.wave = { originX = position.x, originY = position.y, z = position.z, front = 0, hasHit = false, nextDust = ELEPHANT.waveDustStep, pending = nil };
+    -- The ground shakes: the camera of the player, when he is within the reach of the wave. Several elephants of the herd stomp at the same
+    -- moment, each adds its share (ELEPHANT.stompShake, without it 0.3).
+    if (nil ~= player and math.abs(player:getPosition().x - position.x) <= ELEPHANT.waveReach) then
+        local camera = player:getCameraBehaviorFollow2DComponent();
+        if (nil ~= camera) then
+            camera:addShake(ELEPHANT.stompShake or 0.3);
+        end
+    end
+end
+
+-- A puff of dust where the front of the wave is (ParticleFxComponents "WaveLeft" / "WaveRight", optional). Restarted at every
+-- waveDustStep; its particles stay in the world, so a trail of dust runs along the ground. The position is set again one frame later,
+-- the restarted effect may only exist then.
+local function puffWaveDust(wave)
+    local names = { "WaveLeft", "WaveRight" };
+    local signs = { -1, 1 };
+    wave.pending = {};
+    for i = 1, 2 do
+        local particle = elephant:getParticleFxComponentFromName(names[i]);
+        if (nil ~= particle) then
+            local position = Vector3(wave.originX + signs[i] * wave.nextDust, wave.originY + 0.05, wave.z);
+            particle:setActivated(false);
+            particle:setActivated(true);
+            particle:setGlobalPosition(position);
+            wave.pending[#wave.pending + 1] = { particle = particle, position = position };
+        end
+    end
 end
 
 -- Ends a stomp at once (hit, death, disconnect). The elephant that leads the herd hands the herd over: the stomp of the others still comes.
@@ -120,8 +147,18 @@ local function updateWave(dt)
     if (nil == wave) then
         do return end;
     end
+    if (nil ~= wave.pending) then
+        for i = 1, #wave.pending do
+            wave.pending[i].particle:setGlobalPosition(wave.pending[i].position);
+        end
+        wave.pending = nil;
+    end
     local lastFront = wave.front;
     wave.front = wave.front + ELEPHANT.waveSpeed * dt;
+    if (wave.front >= wave.nextDust and wave.nextDust <= ELEPHANT.waveReach) then
+        puffWaveDust(wave);
+        wave.nextDust = wave.nextDust + ELEPHANT.waveDustStep;
+    end
     if (false == wave.hasHit) then
         local playerPosition = player:getPosition();
         local distanceX = math.abs(playerPosition.x - wave.originX);

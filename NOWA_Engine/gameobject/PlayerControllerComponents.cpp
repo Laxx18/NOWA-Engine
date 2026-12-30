@@ -1871,11 +1871,14 @@ namespace NOWA
         }
 
         this->stateMachine = new NOWA::KI::StateMachine<GameObject>(this->gameObjectPtr.get());
-        this->stateMachine->registerState<WalkingStateJumpNRun>(WalkingStateJumpNRun::getName());
+        // Both walking states are registered, each under its own key. Which one runs is decided by 'For 2D' when the machine is seeded (setActivated)
+        // and when 'For 2D' is changed while it runs (setFor2D). To the outside there is only the one name WalkingStateJumpNRunBase::getName().
+        this->stateMachine->registerState<WalkingStateJumpNRun2D>(WalkingStateJumpNRun2D::getStateKey());
+        this->stateMachine->registerState<WalkingStateJumpNRun3D>(WalkingStateJumpNRun3D::getStateKey());
         // Mirrored here, because StateMachine has no way to ask whether a name is known:
         // changeState() asserts on an unknown one, and an assert is a poor error message for
         // a typo in a lua script.
-        this->cppStateNames.insert(WalkingStateJumpNRun::getName());
+        this->cppStateNames.insert(WalkingStateJumpNRunBase::getName());
 
         return PlayerControllerComponent::postInit();
     }
@@ -2312,8 +2315,8 @@ namespace NOWA
             // setCurrentState() only enters, it never exits - that is exactly what is wanted
             // for seeding the machine. Every later switch goes through requestState(), which
             // uses changeState() and therefore gets a proper exit / enter pair.
-            this->stateMachine->setCurrentState(WalkingStateJumpNRun::getName());
-            this->currentStateName = WalkingStateJumpNRun::getName();
+            this->stateMachine->setCurrentState(this->getWalkingStateKey());
+            this->currentStateName = WalkingStateJumpNRunBase::getName();
             this->previousStateName.clear();
 
             // Activated = the scene (re)starts, e.g. after a level change. A left/right still held from the previous scene must be
@@ -2370,7 +2373,28 @@ namespace NOWA
 
     void PlayerControllerJumpNRunComponent::setFor2D(bool for2D)
     {
+        const bool changed = for2D != this->for2D->getBool();
         this->for2D->setValue(for2D);
+
+        // Switched while the player walks: the other walking state takes over at once (exit / enter), the name stays WalkingStateJumpNRun.
+        if (true == changed && nullptr != this->stateMachine && nullptr != this->stateMachine->getCurrentState() && WalkingStateJumpNRunBase::getName() == this->currentStateName)
+        {
+            this->stateMachine->changeState(this->getWalkingStateKey());
+        }
+    }
+
+    Ogre::String PlayerControllerJumpNRunComponent::getWalkingStateKey(void) const
+    {
+        return (true == this->for2D->getBool()) ? WalkingStateJumpNRun2D::getStateKey() : WalkingStateJumpNRun3D::getStateKey();
+    }
+
+    Ogre::String PlayerControllerJumpNRunComponent::toMachineStateName(const Ogre::String& stateName) const
+    {
+        if (WalkingStateJumpNRunBase::getName() == stateName)
+        {
+            return this->getWalkingStateKey();
+        }
+        return stateName;
     }
 
     bool PlayerControllerJumpNRunComponent::getIsFor2D(void) const
@@ -2735,7 +2759,7 @@ namespace NOWA
         }
         else
         {
-            this->stateMachine->setChildState(newChildStateName);
+            this->stateMachine->setChildState(this->toMachineStateName(newChildStateName));
         }
 
         this->currentChildStateName = newChildStateName;
@@ -2767,8 +2791,8 @@ namespace NOWA
         // would otherwise take the whole game down.
         if (nullptr == this->stateMachine->getCurrentState())
         {
-            this->stateMachine->setCurrentState(WalkingStateJumpNRun::getName());
-            this->currentStateName = WalkingStateJumpNRun::getName();
+            this->stateMachine->setCurrentState(this->getWalkingStateKey());
+            this->currentStateName = WalkingStateJumpNRunBase::getName();
 
             if (newStateName == this->currentStateName)
             {
@@ -2788,7 +2812,7 @@ namespace NOWA
         }
         else
         {
-            this->stateMachine->changeState(newStateName);
+            this->stateMachine->changeState(this->toMachineStateName(newStateName));
         }
 
         this->previousStateName = oldStateName;
@@ -3658,9 +3682,9 @@ namespace NOWA
         }
     }
 
-    //---------------------------WalkingStateJumpNRun-------------------
+    //---------------------------WalkingStateJumpNRunBase-------------------
 
-    WalkingStateJumpNRun::WalkingStateJumpNRun() :
+    WalkingStateJumpNRunBase::WalkingStateJumpNRunBase() :
         playerController(nullptr),
         direction(Direction::NONE),
         directionChanged(false),
@@ -3719,7 +3743,7 @@ namespace NOWA
     {
     }
 
-    WalkingStateJumpNRun::~WalkingStateJumpNRun()
+    WalkingStateJumpNRunBase::~WalkingStateJumpNRunBase()
     {
         if (nullptr != this->walkSound)
         {
@@ -3733,7 +3757,7 @@ namespace NOWA
         }
     }
 
-    void WalkingStateJumpNRun::enter(GameObject* player)
+    void WalkingStateJumpNRunBase::enter(GameObject* player)
     {
         this->playerController = NOWA::makeStrongPtr(player->getComponent<PlayerControllerJumpNRunComponent>()).get();
         this->walkSound = OgreALModule::getInstance()->createSound(this->playerController->getOwner()->getSceneManager(), "PlayerWalk1", "step0.wav");
@@ -3768,7 +3792,7 @@ namespace NOWA
         // so nothing holds the yaw and the first ground contact spins the player. And seeding
         // it from the current orientation means there is nothing to correct on the first
         // frame, so the player does not snap around the moment the simulation starts.
-        if (true == this->playerController->getIsFor2D())
+        if (true == this->isFor2DState())
         {
             const Ogre::Real currentDegree = this->playerController->getPhysicsComponent()->getOrientation().getYaw().valueDegrees();
             this->direction = (currentDegree < 0.0f) ? Direction::LEFT : Direction::RIGHT;
@@ -3838,7 +3862,7 @@ namespace NOWA
         this->sceneManager = this->playerController->getOwner()->getSceneManager();
     }
 
-    bool WalkingStateJumpNRun::isRunAnimationOnRamp(Ogre::Real rampFactor) const
+    bool WalkingStateJumpNRunBase::isRunAnimationOnRamp(Ogre::Real rampFactor) const
     {
         if (this->playerController->getRunAfterWalkTime() > 0.0f)
         {
@@ -3847,7 +3871,7 @@ namespace NOWA
         return rampFactor >= 0.5f;
     }
 
-    bool WalkingStateJumpNRun::shouldBlendAnimation(NOWA::AnimationBlenderV2::AnimID animId)
+    bool WalkingStateJumpNRunBase::shouldBlendAnimation(NOWA::AnimationBlenderV2::AnimID animId)
     {
         // Attention: AnimationBlenderV2::isAnimationActive asks OGRE's list of ENABLED animations, and during a cross fade BOTH the outgoing
         // and the incoming clip are enabled. It therefore cannot answer the question "is this animation the one that is playing".
@@ -3863,13 +3887,13 @@ namespace NOWA
         return false == this->playerController->getAnimationBlender()->isAnimationActive(animId);
     }
 
-    void WalkingStateJumpNRun::blendAnimation(NOWA::AnimationBlenderV2::AnimID animId, NOWA::AnimationBlenderV2::BlendingTransition transition, Ogre::Real duration, bool loop)
+    void WalkingStateJumpNRunBase::blendAnimation(NOWA::AnimationBlenderV2::AnimID animId, NOWA::AnimationBlenderV2::BlendingTransition transition, Ogre::Real duration, bool loop)
     {
         this->currentRequestedAnimId = animId;
         this->playerController->getAnimationBlender()->blend(animId, transition, duration, loop);
     }
 
-    void WalkingStateJumpNRun::setDucked(bool ducked)
+    void WalkingStateJumpNRunBase::setDucked(bool ducked)
     {
         // Standing up (up key, jump, drop through) always ends the crouched walk, see updateDuckWalkOverlay.
         if (false == ducked)
@@ -3929,7 +3953,7 @@ namespace NOWA
         }
     }
 
-    void WalkingStateJumpNRun::update(GameObject* player, Ogre::Real dt)
+    void WalkingStateJumpNRunBase::update(GameObject* player, Ogre::Real dt)
     {
         this->hasInputDevice = true;
 
@@ -4102,7 +4126,7 @@ namespace NOWA
         // In 2D only left/right translate the player. Up/down move him nowhere (up ends the duck, down is the duck toggle via duckKeyDown).
         // Counting them as movement skipped the idle branch, the movement blend and the landing blend (ANIM_JUMP_END), so with UP held
         // the player kept the jump up pose on the ground. Jump up must only be visible while inAir.
-        const bool anyMove = (true == this->playerController->getIsFor2D()) ? (movingLeft || movingRight) : (movingUp || movingDown || movingLeft || movingRight);
+        const bool anyMove = (true == this->isFor2DState()) ? (movingLeft || movingRight) : (movingUp || movingDown || movingLeft || movingRight);
 
         // -------------------------------------------------------------------------
         // While a CHILD state is running it owns the animation - an attack, a pickup, a
@@ -4132,7 +4156,8 @@ namespace NOWA
             this->duckToggleCooldown -= dt;
         }
 
-        const bool duckKeyDown = (false == movementLocked && inputDeviceModule->isActionDown(NOWA_A_DUCK)) || movingDown;
+        // In 3D the down key walks backwards, so there only the duck key ducks.
+        const bool duckKeyDown = (false == movementLocked && inputDeviceModule->isActionDown(NOWA_A_DUCK)) || (true == movingDown && true == this->isFor2DState());
         // Attention: 'false == this->inAir' only blocks STARTING to duck. Standing up has to stay possible at any time, otherwise the player
         // could get stuck in the crouch if he ever ends up airborne while ducking.
         const bool mayStartDucking = false == this->duckedOnce && false == this->inAir;
@@ -4173,7 +4198,7 @@ namespace NOWA
         {
             this->duckWalkArmed = true;
         }
-        const bool duckWalkEnabled = this->playerController->getDuckWalkSpeed() > 0.0f && true == this->playerController->getIsFor2D() && true == this->duckWalkArmed;
+        const bool duckWalkEnabled = this->playerController->getDuckWalkSpeed() > 0.0f && true == this->isFor2DState() && true == this->duckWalkArmed;
         if (true == this->duckedOnce && (true == movingUp || (false == duckWalkEnabled && (true == movingLeft || true == movingRight))))
         {
             this->setDucked(false);
@@ -4186,11 +4211,19 @@ namespace NOWA
             // ------------------------------------------------------------------
             this->walkCount = 0.0f;
 
+            // In 3D standing still ends the run: the next walk starts slow again. (In 2D the ramp deliberately survives a short stop.)
+            if (false == this->isFor2DState() && this->accelerationTimer > 0.0f)
+            {
+                this->accelerationTimer = 0.0f;
+                this->lastReportedSpeed = 0.0f;
+                enqueuePlayerClosure(this->playerController->getAccelerationChangedClosure(), "reactOnAccelerationChanged", this->playerController->getPhysicsComponent()->getSpeed(), this->playerController->getPhysicsComponent()->getMaxSpeed());
+            }
+
             // In 2D the facing direction must SURVIVE releasing the key. Clearing it here
             // made the pending 180 degree turn abort the moment the key went up - the
             // player only turned while the key was held - and set direction to NONE, which
             // the next frame then detected as yet another direction change.
-            if (false == this->playerController->getIsFor2D())
+            if (false == this->isFor2DState())
             {
                 this->keyDirection = Ogre::Vector3::ZERO;
             }
@@ -4217,7 +4250,7 @@ namespace NOWA
 
             // Same reasoning: in 2D the player keeps facing LEFT or RIGHT while idle.
             // Resetting to NONE restarted the turn detection on the next key press.
-            if (false == this->playerController->getIsFor2D())
+            if (false == this->isFor2DState())
             {
                 this->direction = Direction::NONE;
             }
@@ -4292,293 +4325,7 @@ namespace NOWA
 
             NOWA::AnimationBlenderV2::AnimID animId = NOWA::AnimationBlenderV2::AnimID::ANIM_NONE;
 
-            if (false == this->playerController->getIsFor2D())
-            {
-                // ---- 3D movement ------------------------------------------------
-                if (true == movingUp)
-                {
-                    tempSpeed = this->playerController->getPhysicsComponent()->getSpeed() * this->playerController->getMoveWeight();
-                    animId = NOWA::AnimationBlenderV2::ANIM_WALK_NORTH;
-                    this->direction = Direction::UP;
-                    this->keyDirection = this->playerController->getPhysicsComponent()->getForward();
-                }
-                else if (true == movingDown)
-                {
-                    tempAnimationSpeed = this->playerController->getAnimationSpeed() * 0.75f;
-                    this->playerController->setMoveWeight(1.0f);
-                    tempSpeed = -this->playerController->getPhysicsComponent()->getSpeed() * 0.5f * this->playerController->getMoveWeight();
-                    animId = NOWA::AnimationBlenderV2::ANIM_WALK_SOUTH;
-                    this->direction = Direction::DOWN;
-                    this->keyDirection = this->playerController->getPhysicsComponent()->getForward();
-                }
-
-                if (true == movingLeft)
-                {
-                    animId = NOWA::AnimationBlenderV2::ANIM_WALK_WEST;
-                    this->direction = Direction::LEFT;
-                    yawAtSpeed = this->playerController->getRotationSpeed();
-                    heading = heading + Ogre::Radian(this->playerController->getRotationSpeed()) * 0.1f;
-                }
-                else if (true == movingRight)
-                {
-                    animId = NOWA::AnimationBlenderV2::ANIM_WALK_EAST;
-                    this->direction = Direction::RIGHT;
-                    yawAtSpeed = -this->playerController->getRotationSpeed();
-                    heading = heading - Ogre::Radian(this->playerController->getRotationSpeed()) * 0.1f;
-                }
-
-                // Run or sneak -- only when a forward direction is active.
-                if (inputDeviceModule->isActionDown(NOWA_A_RUN))
-                {
-                    this->direction = Direction::UP;
-                    tempSpeed = this->playerController->getPhysicsComponent()->getMaxSpeed() * this->playerController->getMoveWeight();
-                    tempAnimationSpeed *= 0.8f;
-                    animId = NOWA::AnimationBlenderV2::ANIM_RUN;
-                }
-                else if (inputDeviceModule->isActionDown(NOWA_A_SNEAK) && true == movingUp)
-                {
-                    this->direction = Direction::UP;
-                    tempSpeed = this->playerController->getPhysicsComponent()->getMinSpeed() * this->playerController->getMoveWeight();
-                    tempAnimationSpeed *= 0.5f;
-                    animId = NOWA::AnimationBlenderV2::ANIM_SNEAK;
-                }
-            }
-            else
-            {
-                // ---- 2D JumpNRun ------------------------------------------------
-                if (true == this->directionChanged)
-                {
-                    // Direction just reversed -- movement weight could be zeroed here
-                    // while the 90-degree turn completes.
-                }
-
-                if (true == movingLeft)
-                {
-                    if (true == this->playerController->getUseAcceleration())
-                    {
-                        // Ramp instead of the hard switch the old code did at
-                        // runAfterWalkTime: the speed rises continuously from getSpeed() to
-                        // getMaxSpeed() over accelerationDuration seconds of uninterrupted
-                        // running. Jumping deliberately does NOT reset the timer - only a
-                        // direction change or hitting something in front does.
-                        this->accelerationTimer += dt;
-
-                        const Ogre::Real rampDuration = this->playerController->getAccelerationDuration();
-                        Ogre::Real rampFactor = this->accelerationTimer / rampDuration;
-                        if (rampFactor > 1.0f)
-                        {
-                            rampFactor = 1.0f;
-                        }
-
-                        const Ogre::Real baseSpeed = this->playerController->getPhysicsComponent()->getSpeed();
-                        const Ogre::Real topSpeed = this->playerController->getPhysicsComponent()->getMaxSpeed();
-                        tempSpeed = (baseSpeed + (topSpeed - baseSpeed) * rampFactor) * this->playerController->getMoveWeight();
-
-                        // Walk first, then run while accelerating: after RunAfterWalkTime of uninterrupted running, or with
-                        // RunAfterWalkTime 0 from the middle of the ramp. Attention: formerly left and right had different rules
-                        // here (left: at once with RunAfterWalkTime 0, right: only from 80 % of the ramp).
-                        if (true == this->isRunAnimationOnRamp(rampFactor))
-                        {
-                            animId = NOWA::AnimationBlenderV2::ANIM_RUN;
-                            tempAnimationSpeed *= 0.5f;
-                        }
-                        else
-                        {
-                            animId = NOWA::AnimationBlenderV2::ANIM_WALK_NORTH;
-                        }
-
-                        // Reported only on a real change, so a script is not flooded with
-                        // one call per frame.
-                        if (Ogre::Math::Abs(tempSpeed - this->lastReportedSpeed) > 0.01f)
-                        {
-                            this->lastReportedSpeed = tempSpeed;
-                            enqueuePlayerClosure(this->playerController->getAccelerationChangedClosure(), "reactOnAccelerationChanged", tempSpeed, topSpeed);
-                        }
-                    }
-                    else
-                    {
-                        // RunAfterWalkTime 0 means: never run, see the attribute description. Attention: formerly 0 meant
-                        // running at once, because walkCount (0) >= 0 was always true.
-                        if (this->playerController->getRunAfterWalkTime() > 0.0f)
-                        {
-                            this->walkCount += dt;
-                        }
-                        if (this->playerController->getRunAfterWalkTime() > 0.0f && this->walkCount >= this->playerController->getRunAfterWalkTime())
-                        {
-                            animId = NOWA::AnimationBlenderV2::ANIM_RUN;
-                            tempSpeed = this->playerController->getPhysicsComponent()->getMaxSpeed() * this->playerController->getMoveWeight();
-                            tempAnimationSpeed *= 0.5f;
-                        }
-                        else
-                        {
-                            tempSpeed = this->playerController->getPhysicsComponent()->getSpeed() * this->playerController->getMoveWeight();
-                            animId = NOWA::AnimationBlenderV2::ANIM_WALK_NORTH;
-                        }
-                    }
-                    this->direction = Direction::LEFT;
-                    this->keyDirection = Ogre::Vector3(-1.0f, 0.0f, 0.0f);
-                }
-                else if (true == movingRight)
-                {
-                    if (true == this->playerController->getUseAcceleration())
-                    {
-                        // Ramp instead of the hard switch the old code did at
-                        // runAfterWalkTime: the speed rises continuously from getSpeed() to
-                        // getMaxSpeed() over accelerationDuration seconds of uninterrupted
-                        // running. Jumping deliberately does NOT reset the timer - only a
-                        // direction change or hitting something in front does.
-                        this->accelerationTimer += dt;
-
-                        const Ogre::Real rampDuration = this->playerController->getAccelerationDuration();
-                        Ogre::Real rampFactor = this->accelerationTimer / rampDuration;
-                        if (rampFactor > 1.0f)
-                        {
-                            rampFactor = 1.0f;
-                        }
-
-                        const Ogre::Real baseSpeed = this->playerController->getPhysicsComponent()->getSpeed();
-                        const Ogre::Real topSpeed = this->playerController->getPhysicsComponent()->getMaxSpeed();
-                        tempSpeed = (baseSpeed + (topSpeed - baseSpeed) * rampFactor) * this->playerController->getMoveWeight();
-
-                        // Same rule as for the left direction, see isRunAnimationOnRamp.
-                        if (true == this->isRunAnimationOnRamp(rampFactor))
-                        {
-                            animId = NOWA::AnimationBlenderV2::ANIM_RUN;
-                            tempAnimationSpeed *= 0.5f;
-                        }
-                        else
-                        {
-                            animId = NOWA::AnimationBlenderV2::ANIM_WALK_NORTH;
-                        }
-
-                        // Reported only on a real change, so a script is not flooded with
-                        // one call per frame.
-                        if (Ogre::Math::Abs(tempSpeed - this->lastReportedSpeed) > 0.01f)
-                        {
-                            this->lastReportedSpeed = tempSpeed;
-                            enqueuePlayerClosure(this->playerController->getAccelerationChangedClosure(), "reactOnAccelerationChanged", tempSpeed, topSpeed);
-                        }
-                    }
-                    else
-                    {
-                        // RunAfterWalkTime 0 means: never run, see the attribute description. Attention: formerly 0 meant
-                        // running at once, because walkCount (0) >= 0 was always true.
-                        if (this->playerController->getRunAfterWalkTime() > 0.0f)
-                        {
-                            this->walkCount += dt;
-                        }
-                        if (this->playerController->getRunAfterWalkTime() > 0.0f && this->walkCount >= this->playerController->getRunAfterWalkTime())
-                        {
-                            animId = NOWA::AnimationBlenderV2::ANIM_RUN;
-                            tempSpeed = this->playerController->getPhysicsComponent()->getMaxSpeed() * this->playerController->getMoveWeight();
-                            tempAnimationSpeed *= 0.5f;
-                        }
-                        else
-                        {
-                            tempSpeed = this->playerController->getPhysicsComponent()->getSpeed() * this->playerController->getMoveWeight();
-                            animId = NOWA::AnimationBlenderV2::ANIM_WALK_NORTH;
-                        }
-                    }
-                    this->direction = Direction::RIGHT;
-                    this->keyDirection = Ogre::Vector3(1.0f, 0.0f, 0.0f);
-                }
-
-                // Against a wall the player stands instead of walking on the spot, against a pushable body ('Push Categories', e.g. a crate)
-                // he pushes it. Both normals come from the physics contact callback and only count, when the key points into them.
-                // They are valid for one frame and do not arrive in every frame (deferred contacts), so the animation is held a moment,
-                // else it flickers between walking and standing. A reversed key ends both at once.
-                {
-                    const Ogre::Real wallAnimationHoldTime = 0.15f;
-                    // How straight the key has to point into the wall: a wall touched at the side does not stop the walk animation.
-                    const Ogre::Real minIntoWall = 0.7f;
-                    const Ogre::Vector3 pushNormal = this->playerController->getPushNormal();
-                    const Ogre::Vector3 blockedNormal = this->playerController->getBlockedWallNormal();
-
-                    if (this->oldDirection != this->direction)
-                    {
-                        this->wallStandTimer = 0.0f;
-                        this->pushAnimationTimer = 0.0f;
-                    }
-
-                    if (pushNormal.squaredLength() > 0.0001f && this->keyDirection.dotProduct(-pushNormal) > minIntoWall)
-                    {
-                        this->pushAnimationTimer = wallAnimationHoldTime;
-                        this->wallStandTimer = 0.0f;
-                    }
-                    else if (blockedNormal.squaredLength() > 0.0001f && this->keyDirection.dotProduct(-blockedNormal) > minIntoWall)
-                    {
-                        this->wallStandTimer = wallAnimationHoldTime;
-                        this->pushAnimationTimer = 0.0f;
-                    }
-                    else
-                    {
-                        this->wallStandTimer = std::max(0.0f, this->wallStandTimer - dt);
-                        this->pushAnimationTimer = std::max(0.0f, this->pushAnimationTimer - dt);
-                    }
-
-                    if (this->pushAnimationTimer > 0.0f)
-                    {
-                        // Pushing is slower than walking. The velocity servo steers the player to this speed with whatever force it takes,
-                        // at full walking speed even a heavy crate would be shoved along as if it weighed nothing.
-                        const Ogre::Real pushSpeedFactor = 0.5f;
-                        tempSpeed *= pushSpeedFactor;
-                        this->accelerationTimer = 0.0f;
-                        this->walkCount = 0.0f;
-                        // Without 'Anim Push' the walk animation stays. Attention: hasAnimation alone is not enough, "None" is registered as well.
-                        const Ogre::String pushAnimationName = this->playerController->getAnimationName(15);
-                        if (false == pushAnimationName.empty() && "None" != pushAnimationName)
-                        {
-                            animId = NOWA::AnimationBlenderV2::ANIM_PUSH;
-                        }
-                        else
-                        {
-                            animId = NOWA::AnimationBlenderV2::ANIM_WALK_NORTH;
-                        }
-                    }
-                    else if (this->wallStandTimer > 0.0f)
-                    {
-                        // The movement into the wall is dropped anyway (see blockedWallNormal below), so he just stands there.
-                        animId = NOWA::AnimationBlenderV2::ANIM_IDLE_1;
-                        this->accelerationTimer = 0.0f;
-                        this->walkCount = 0.0f;
-                    }
-                }
-
-                if (this->oldDirection != this->direction)
-                {
-                    this->directionChanged = true;
-                    this->walkCount = 0.0f;
-
-                    // A reversal kills the momentum, so the ramp starts over.
-                    this->accelerationTimer = 0.0f;
-                    this->lastReportedSpeed = 0.0f;
-
-                    enqueuePlayerClosure(this->playerController->getDirectionChangedClosure(), "reactOnDirectionChanged", static_cast<int>(this->oldDirection), static_cast<int>(this->direction));
-                }
-
-                // Running into a wall stops the acceleration as well - the player is no
-                // longer making progress, so the ramp must not keep filling up.
-                // Attention: only a wall. The lower front ray (0.2 above the feet, 0.5 long) also hits the ground in front on
-                // a slope or a small step, which reset the ramp again and again, so there was no run animation and no wind.
-                if (nullptr != this->playerController->getHitGameObjectFront())
-                {
-                    Ogre::Vector3 frontNormal = this->playerController->getFrontNormal();
-                    if (frontNormal.squaredLength() > 0.0001f)
-                    {
-                        frontNormal.normalise();
-                        // More than 75 degrees away from up counts as a wall (cos(75) = 0.2588).
-                        if (Ogre::Math::Abs(frontNormal.y) < 0.2588f)
-                        {
-                            this->accelerationTimer = 0.0f;
-                            this->lastReportedSpeed = 0.0f;
-                        }
-                    }
-                }
-
-                // The turn itself is NOT handled here anymore, see the block after the
-                // movement branch: it has to keep running even when the key is released,
-                // otherwise a 180 degree turn aborts halfway through.
-            }
+            this->updateMovement(dt, inputDeviceModule, movingUp, movingDown, movingLeft, movingRight, upDir, tempSpeed, tempAnimationSpeed, yawAtSpeed, heading, animId);
 
             // Blend to the movement animation -- only if not already active and
             // the player is on the ground and not in a jump transition.
@@ -4814,6 +4561,12 @@ namespace NOWA
                             speedFactor = flipDuration / restTime;
                         }
 
+                        // In 3D (walking around on a planet) one flip is enough, a jump off a high place (the ship) gave several flips in a row.
+                        if (false == this->isFor2DState() && flips > 1.0f)
+                        {
+                            flips = 1.0f;
+                        }
+
                         if (flips >= 1.0f && this->fallTimer + restTime >= this->playerController->getFallSaltoTime())
                         {
                             this->saltoTimer = 0.0f;
@@ -5045,112 +4798,8 @@ namespace NOWA
             this->tryJump = true;
         }
 
-        // -------------------------------------------------------------------------
-        // Angular velocity (yaw) -- gravity-relative axis, already correct.
-        // -------------------------------------------------------------------------
-        Ogre::Vector3 desiredAngularVelocity = -gravityDir * yawAtSpeed;
-
-        // Skipped entirely in 2D: the dedicated 2D turning block below is the ONLY place
-        // allowed to drive the rotation there. Running both meant two competing angular
-        // commands were written into omegaForceCommand in the same frame - this one
-        // (applyOmegaForceKeepUpright) and then applyOmegaForceRotateTo - and the body was
-        // pulled between them every frame, which is the flickering while walking. In 3D
-        // nothing changes, this branch stays the only rotation source.
-        if (false == this->hasPhysicsPlayerControllerComponent && false == this->playerController->getIsFor2D())
-        {
-            if (yawAtSpeed != 0.0f)
-            {
-                this->playerController->getPhysicsComponent()->applyOmegaForce(desiredAngularVelocity);
-            }
-            else
-            {
-                this->playerController->getPhysicsComponent()->applyOmegaForceKeepUpright(10.0f);
-            }
-        }
-
-        // -------------------------------------------------------------------------
-        // 2D turning -- runs EVERY frame, independent of the movement branch above.
-        //
-        // This used to sit inside the movement branch, so it only ran while a direction
-        // key was held down: releasing the key mid turn left the player half rotated, and
-        // the idle branch reset direction to NONE so the next press was detected as yet
-        // another change. One tap now turns the player a full 180 degrees, as intended.
-        // -------------------------------------------------------------------------
-        if (true == this->playerController->getIsFor2D())
-        {
-            // setOrientation() is deliberately NOT used anywhere in here.
-            //
-            // It overwrites the very transform the physics step just handed to the render
-            // thread for interpolation, so the node is yanked back and forth between the
-            // interpolated and the forced value - that is the flickering. The 3D branch
-            // never calls it either; it steers purely through omega forces. The original lua
-            // version noted the same thing, adding that setOrientation also corrupts the
-            // ragdoll and makes the arms fly around.
-            const Ogre::Real targetDegree = (Direction::LEFT == this->direction) ? -90.0f : 90.0f;
-            if (true == this->directionChanged)
-            {
-                this->boringTimer = 0.0f;
-
-                const Ogre::Real currentDegree = this->playerController->getPhysicsComponent()->getOrientation().getYaw().valueDegrees();
-
-                // The angle that is still to be turned, measured IN the turn direction (RIGHT turns with a positive, LEFT with a negative
-                // yaw speed), 0 .. 360.
-                // Attention: formerly the turn only ended inside a fixed window of +-2 degrees. With the rotation speed (10 rad/s) the
-                // player turns about 5 degrees per logic step (120 per second), so the window was jumped over most of the time and the
-                // player turned on for a whole second round until he happened to land inside it - he turned twice, only sometimes once.
-                // Now the turn ends as soon as the rest is not more than what one step turns, or when the target has just been passed
-                // (the rest then is almost 360). The few remaining degrees are done by the holding branch below (applyOmegaForceRotateTo).
-                Ogre::Real remainingDegree = (Direction::RIGHT == this->direction) ? (targetDegree - currentDegree) : (currentDegree - targetDegree);
-                remainingDegree = std::fmod(remainingDegree, 360.0f);
-                if (remainingDegree < 0.0f)
-                {
-                    remainingDegree += 360.0f;
-                }
-
-                const Ogre::Real degreePerStep = Ogre::Radian(this->playerController->getRotationSpeed() * dt).valueDegrees();
-                const bool targetReached = remainingDegree <= std::max(2.0f, degreePerStep);
-                const bool targetPassed = remainingDegree >= 270.0f;
-
-                if (true == targetReached || true == targetPassed)
-                {
-                    this->directionChanged = false;
-                    this->playerController->getPhysicsComponent()->applyOmegaForce(Ogre::Vector3::ZERO);
-                }
-                else
-                {
-                    const Ogre::Real turnSpeed = (Direction::RIGHT == this->direction) ? this->playerController->getRotationSpeed() : -this->playerController->getRotationSpeed();
-                    this->playerController->getPhysicsComponent()->applyOmegaForce(Ogre::Vector3(0.0f, turnSpeed, 0.0f));
-                }
-            }
-
-            else if (Direction::NONE != this->direction)
-            {
-                // Holds the facing against collisions and ragdoll disturbances, driven by
-                // the physics instead of forcing the transform - but only once it has
-                // actually drifted. Issuing a rotation command on every single frame keeps
-                // overwriting omegaForceCommand and never lets the body settle.
-                const Ogre::Real currentDegree = this->playerController->getPhysicsComponent()->getOrientation().getYaw().valueDegrees();
-
-                if (Ogre::Math::Abs(currentDegree - targetDegree) > 2.0f)
-                {
-                    const Ogre::Quaternion targetOrientation(Ogre::Degree(targetDegree), Ogre::Vector3::UNIT_Y);
-                    this->playerController->getPhysicsComponent()->applyOmegaForceRotateTo(targetOrientation, Ogre::Vector3::UNIT_Y, 10.0f);
-                }
-                else
-                {
-                    // Attention: the dead zone MUST command a zero omega, it cannot just stop
-                    // commanding.
-                    //
-                    // PhysicsActiveComponent::moveCallback latches the last omega and keeps
-                    // applying it on every substep; the latch is only released by a command of
-                    // ZERO. Falling silent here therefore left the previous rotation running:
-                    // the player turned into the dead zone, kept spinning on the old omega,
-                    // overshot, got a fresh command, overshot again - an endless wobble that
-                    // looks like the player spinning on the spot.
-                    this->playerController->getPhysicsComponent()->applyOmegaForce(Ogre::Vector3::ZERO);
-                }
-            }
-        }
+        // Rotation: the 3D steering or the 2D turn, see updateRotation of WalkingStateJumpNRun3D / WalkingStateJumpNRun2D.
+        this->updateRotation(dt, gravityDir, yawAtSpeed);
 
         // -------------------------------------------------------------------------
         // Velocity decomposition -- preserve vertical (gravity) component, apply
@@ -5730,13 +5379,13 @@ namespace NOWA
         this->playerController->getAnimationBlender()->addTime(dt * tempAnimationSpeed * saltoFactor / this->playerController->getAnimationBlender()->getLength(), this->playerController->getClassName());
     }
 
-    void WalkingStateJumpNRun::exit(GameObject* player)
+    void WalkingStateJumpNRunBase::exit(GameObject* player)
     {
         // E.g. the knockback or the ragdoll state takes over in the middle of a crouched walk: its walk overlay must not stay.
         this->stopDuckWalkOverlay();
     }
 
-    void WalkingStateJumpNRun::updateDuckWalkOverlay(void)
+    void WalkingStateJumpNRunBase::updateDuckWalkOverlay(void)
     {
         NOWA::AnimationBlenderV2* animationBlender = this->playerController->getAnimationBlender();
         if (nullptr == animationBlender || false == animationBlender->hasAnimation(NOWA::AnimationBlenderV2::ANIM_WALK_NORTH))
@@ -5816,7 +5465,7 @@ namespace NOWA
         this->duckWalkOverlayLength = 0.0f;
     }
 
-    void WalkingStateJumpNRun::stopDuckWalkOverlay(void)
+    void WalkingStateJumpNRunBase::stopDuckWalkOverlay(void)
     {
         if (false == this->duckWalkOverlayOwned)
         {
@@ -5842,6 +5491,497 @@ namespace NOWA
         animationBlender->clearOverlayAnimation(0.0f);
         animationBlender->setOverlaySpeed(this->duckWalkSavedOverlaySpeed);
         animationBlender->setOverlayInfluence(this->duckWalkSavedChainInfluence, this->duckWalkSavedOutsideInfluence);
+    }
+
+    //---------------------------WalkingStateJumpNRun2D-------------------
+
+    WalkingStateJumpNRun2D::WalkingStateJumpNRun2D() : WalkingStateJumpNRunBase()
+    {
+    }
+
+    WalkingStateJumpNRun2D::~WalkingStateJumpNRun2D()
+    {
+    }
+
+    bool WalkingStateJumpNRun2D::isFor2DState(void) const
+    {
+        return true;
+    }
+
+    void WalkingStateJumpNRun2D::updateMovement(Ogre::Real dt, InputDeviceModule* inputDeviceModule, bool movingUp, bool movingDown, bool movingLeft, bool movingRight, const Ogre::Vector3& upDir, Ogre::Real& tempSpeed, Ogre::Real& tempAnimationSpeed,
+        Ogre::Real& yawAtSpeed, Ogre::Radian& heading, NOWA::AnimationBlenderV2::AnimID& animId)
+    {
+        // ---- 2D JumpNRun ------------------------------------------------
+        if (true == this->directionChanged)
+        {
+            // Direction just reversed -- movement weight could be zeroed here
+            // while the 90-degree turn completes.
+        }
+
+        if (true == movingLeft)
+        {
+            if (true == this->playerController->getUseAcceleration())
+            {
+                // Ramp instead of the hard switch the old code did at
+                // runAfterWalkTime: the speed rises continuously from getSpeed() to
+                // getMaxSpeed() over accelerationDuration seconds of uninterrupted
+                // running. Jumping deliberately does NOT reset the timer - only a
+                // direction change or hitting something in front does.
+                this->accelerationTimer += dt;
+
+                const Ogre::Real rampDuration = this->playerController->getAccelerationDuration();
+                Ogre::Real rampFactor = this->accelerationTimer / rampDuration;
+                if (rampFactor > 1.0f)
+                {
+                    rampFactor = 1.0f;
+                }
+
+                const Ogre::Real baseSpeed = this->playerController->getPhysicsComponent()->getSpeed();
+                const Ogre::Real topSpeed = this->playerController->getPhysicsComponent()->getMaxSpeed();
+                tempSpeed = (baseSpeed + (topSpeed - baseSpeed) * rampFactor) * this->playerController->getMoveWeight();
+
+                // Walk first, then run while accelerating: after RunAfterWalkTime of uninterrupted running, or with
+                // RunAfterWalkTime 0 from the middle of the ramp. Attention: formerly left and right had different rules
+                // here (left: at once with RunAfterWalkTime 0, right: only from 80 % of the ramp).
+                if (true == this->isRunAnimationOnRamp(rampFactor))
+                {
+                    animId = NOWA::AnimationBlenderV2::ANIM_RUN;
+                    tempAnimationSpeed *= 0.5f;
+                }
+                else
+                {
+                    animId = NOWA::AnimationBlenderV2::ANIM_WALK_NORTH;
+                }
+
+                // Reported only on a real change, so a script is not flooded with
+                // one call per frame.
+                if (Ogre::Math::Abs(tempSpeed - this->lastReportedSpeed) > 0.01f)
+                {
+                    this->lastReportedSpeed = tempSpeed;
+                    enqueuePlayerClosure(this->playerController->getAccelerationChangedClosure(), "reactOnAccelerationChanged", tempSpeed, topSpeed);
+                }
+            }
+            else
+            {
+                // RunAfterWalkTime 0 means: never run, see the attribute description. Attention: formerly 0 meant
+                // running at once, because walkCount (0) >= 0 was always true.
+                if (this->playerController->getRunAfterWalkTime() > 0.0f)
+                {
+                    this->walkCount += dt;
+                }
+                if (this->playerController->getRunAfterWalkTime() > 0.0f && this->walkCount >= this->playerController->getRunAfterWalkTime())
+                {
+                    animId = NOWA::AnimationBlenderV2::ANIM_RUN;
+                    tempSpeed = this->playerController->getPhysicsComponent()->getMaxSpeed() * this->playerController->getMoveWeight();
+                    tempAnimationSpeed *= 0.5f;
+                }
+                else
+                {
+                    tempSpeed = this->playerController->getPhysicsComponent()->getSpeed() * this->playerController->getMoveWeight();
+                    animId = NOWA::AnimationBlenderV2::ANIM_WALK_NORTH;
+                }
+            }
+            this->direction = Direction::LEFT;
+            this->keyDirection = Ogre::Vector3(-1.0f, 0.0f, 0.0f);
+        }
+        else if (true == movingRight)
+        {
+            if (true == this->playerController->getUseAcceleration())
+            {
+                // Ramp instead of the hard switch the old code did at
+                // runAfterWalkTime: the speed rises continuously from getSpeed() to
+                // getMaxSpeed() over accelerationDuration seconds of uninterrupted
+                // running. Jumping deliberately does NOT reset the timer - only a
+                // direction change or hitting something in front does.
+                this->accelerationTimer += dt;
+
+                const Ogre::Real rampDuration = this->playerController->getAccelerationDuration();
+                Ogre::Real rampFactor = this->accelerationTimer / rampDuration;
+                if (rampFactor > 1.0f)
+                {
+                    rampFactor = 1.0f;
+                }
+
+                const Ogre::Real baseSpeed = this->playerController->getPhysicsComponent()->getSpeed();
+                const Ogre::Real topSpeed = this->playerController->getPhysicsComponent()->getMaxSpeed();
+                tempSpeed = (baseSpeed + (topSpeed - baseSpeed) * rampFactor) * this->playerController->getMoveWeight();
+
+                // Same rule as for the left direction, see isRunAnimationOnRamp.
+                if (true == this->isRunAnimationOnRamp(rampFactor))
+                {
+                    animId = NOWA::AnimationBlenderV2::ANIM_RUN;
+                    tempAnimationSpeed *= 0.5f;
+                }
+                else
+                {
+                    animId = NOWA::AnimationBlenderV2::ANIM_WALK_NORTH;
+                }
+
+                // Reported only on a real change, so a script is not flooded with
+                // one call per frame.
+                if (Ogre::Math::Abs(tempSpeed - this->lastReportedSpeed) > 0.01f)
+                {
+                    this->lastReportedSpeed = tempSpeed;
+                    enqueuePlayerClosure(this->playerController->getAccelerationChangedClosure(), "reactOnAccelerationChanged", tempSpeed, topSpeed);
+                }
+            }
+            else
+            {
+                // RunAfterWalkTime 0 means: never run, see the attribute description. Attention: formerly 0 meant
+                // running at once, because walkCount (0) >= 0 was always true.
+                if (this->playerController->getRunAfterWalkTime() > 0.0f)
+                {
+                    this->walkCount += dt;
+                }
+                if (this->playerController->getRunAfterWalkTime() > 0.0f && this->walkCount >= this->playerController->getRunAfterWalkTime())
+                {
+                    animId = NOWA::AnimationBlenderV2::ANIM_RUN;
+                    tempSpeed = this->playerController->getPhysicsComponent()->getMaxSpeed() * this->playerController->getMoveWeight();
+                    tempAnimationSpeed *= 0.5f;
+                }
+                else
+                {
+                    tempSpeed = this->playerController->getPhysicsComponent()->getSpeed() * this->playerController->getMoveWeight();
+                    animId = NOWA::AnimationBlenderV2::ANIM_WALK_NORTH;
+                }
+            }
+            this->direction = Direction::RIGHT;
+            this->keyDirection = Ogre::Vector3(1.0f, 0.0f, 0.0f);
+        }
+
+        // Against a wall the player stands instead of walking on the spot, against a pushable body ('Push Categories', e.g. a crate)
+        // he pushes it. Both normals come from the physics contact callback and only count, when the key points into them.
+        // They are valid for one frame and do not arrive in every frame (deferred contacts), so the animation is held a moment,
+        // else it flickers between walking and standing. A reversed key ends both at once.
+        {
+            const Ogre::Real wallAnimationHoldTime = 0.15f;
+            // How straight the key has to point into the wall: a wall touched at the side does not stop the walk animation.
+            const Ogre::Real minIntoWall = 0.7f;
+            const Ogre::Vector3 pushNormal = this->playerController->getPushNormal();
+            const Ogre::Vector3 blockedNormal = this->playerController->getBlockedWallNormal();
+
+            if (this->oldDirection != this->direction)
+            {
+                this->wallStandTimer = 0.0f;
+                this->pushAnimationTimer = 0.0f;
+            }
+
+            if (pushNormal.squaredLength() > 0.0001f && this->keyDirection.dotProduct(-pushNormal) > minIntoWall)
+            {
+                this->pushAnimationTimer = wallAnimationHoldTime;
+                this->wallStandTimer = 0.0f;
+            }
+            else if (blockedNormal.squaredLength() > 0.0001f && this->keyDirection.dotProduct(-blockedNormal) > minIntoWall)
+            {
+                this->wallStandTimer = wallAnimationHoldTime;
+                this->pushAnimationTimer = 0.0f;
+            }
+            else
+            {
+                this->wallStandTimer = std::max(0.0f, this->wallStandTimer - dt);
+                this->pushAnimationTimer = std::max(0.0f, this->pushAnimationTimer - dt);
+            }
+
+            if (this->pushAnimationTimer > 0.0f)
+            {
+                // Pushing is slower than walking. The velocity servo steers the player to this speed with whatever force it takes,
+                // at full walking speed even a heavy crate would be shoved along as if it weighed nothing.
+                const Ogre::Real pushSpeedFactor = 0.5f;
+                tempSpeed *= pushSpeedFactor;
+                this->accelerationTimer = 0.0f;
+                this->walkCount = 0.0f;
+                // Without 'Anim Push' the walk animation stays. Attention: hasAnimation alone is not enough, "None" is registered as well.
+                const Ogre::String pushAnimationName = this->playerController->getAnimationName(15);
+                if (false == pushAnimationName.empty() && "None" != pushAnimationName)
+                {
+                    animId = NOWA::AnimationBlenderV2::ANIM_PUSH;
+                }
+                else
+                {
+                    animId = NOWA::AnimationBlenderV2::ANIM_WALK_NORTH;
+                }
+            }
+            else if (this->wallStandTimer > 0.0f)
+            {
+                // The movement into the wall is dropped anyway (see blockedWallNormal below), so he just stands there.
+                animId = NOWA::AnimationBlenderV2::ANIM_IDLE_1;
+                this->accelerationTimer = 0.0f;
+                this->walkCount = 0.0f;
+            }
+        }
+
+        if (this->oldDirection != this->direction)
+        {
+            this->directionChanged = true;
+            this->walkCount = 0.0f;
+
+            // A reversal kills the momentum, so the ramp starts over. In 3D steering left / right while walking forward changes the direction
+            // too, there only releasing the forward key resets the ramp (see the 3D movement above).
+            if (true == this->isFor2DState())
+            {
+                this->accelerationTimer = 0.0f;
+                this->lastReportedSpeed = 0.0f;
+            }
+
+            enqueuePlayerClosure(this->playerController->getDirectionChangedClosure(), "reactOnDirectionChanged", static_cast<int>(this->oldDirection), static_cast<int>(this->direction));
+        }
+
+        // Running into a wall stops the acceleration as well - the player is no
+        // longer making progress, so the ramp must not keep filling up.
+        // Attention: only a wall. The lower front ray (0.2 above the feet, 0.5 long) also hits the ground in front on
+        // a slope or a small step, which reset the ramp again and again, so there was no run animation and no wind.
+        if (nullptr != this->playerController->getHitGameObjectFront())
+        {
+            Ogre::Vector3 frontNormal = this->playerController->getFrontNormal();
+            if (frontNormal.squaredLength() > 0.0001f)
+            {
+                frontNormal.normalise();
+                // More than 75 degrees away from up counts as a wall (cos(75) = 0.2588). Up is the opposite of the gravity, not world Y:
+                // on a planet the ground in front of the player is tilted against world Y, and was taken for a wall, which reset the ramp every frame.
+                const Ogre::Vector3 wallUpDir = upDir.isZeroLength() ? Ogre::Vector3::UNIT_Y : upDir.normalisedCopy();
+                if (Ogre::Math::Abs(frontNormal.dotProduct(wallUpDir)) < 0.2588f)
+                {
+                    this->accelerationTimer = 0.0f;
+                    this->lastReportedSpeed = 0.0f;
+                }
+            }
+        }
+
+        // The turn itself is NOT handled here anymore, see updateRotation: it has to
+        // keep running even when the key is released, otherwise a 180 degree turn
+        // aborts halfway through.
+    }
+
+    void WalkingStateJumpNRun2D::updateRotation(Ogre::Real dt, const Ogre::Vector3& gravityDir, Ogre::Real yawAtSpeed)
+    {
+        // 2D turning -- runs EVERY frame, independent of the movement (updateMovement).
+        //
+        // This used to sit inside the movement branch, so it only ran while a direction
+        // key was held down: releasing the key mid turn left the player half rotated, and
+        // the idle branch reset direction to NONE so the next press was detected as yet
+        // another change. One tap now turns the player a full 180 degrees, as intended.
+        //
+        // setOrientation() is deliberately NOT used anywhere in here.
+        //
+        // It overwrites the very transform the physics step just handed to the render
+        // thread for interpolation, so the node is yanked back and forth between the
+        // interpolated and the forced value - that is the flickering. The 3D branch
+        // never calls it either; it steers purely through omega forces. The original lua
+        // version noted the same thing, adding that setOrientation also corrupts the
+        // ragdoll and makes the arms fly around.
+        const Ogre::Real targetDegree = (Direction::LEFT == this->direction) ? -90.0f : 90.0f;
+        if (true == this->directionChanged)
+        {
+            this->boringTimer = 0.0f;
+
+            const Ogre::Real currentDegree = this->playerController->getPhysicsComponent()->getOrientation().getYaw().valueDegrees();
+
+            // The angle that is still to be turned, measured IN the turn direction (RIGHT turns with a positive, LEFT with a negative
+            // yaw speed), 0 .. 360.
+            // Attention: formerly the turn only ended inside a fixed window of +-2 degrees. With the rotation speed (10 rad/s) the
+            // player turns about 5 degrees per logic step (120 per second), so the window was jumped over most of the time and the
+            // player turned on for a whole second round until he happened to land inside it - he turned twice, only sometimes once.
+            // Now the turn ends as soon as the rest is not more than what one step turns, or when the target has just been passed
+            // (the rest then is almost 360). The few remaining degrees are done by the holding branch below (applyOmegaForceRotateTo).
+            Ogre::Real remainingDegree = (Direction::RIGHT == this->direction) ? (targetDegree - currentDegree) : (currentDegree - targetDegree);
+            remainingDegree = std::fmod(remainingDegree, 360.0f);
+            if (remainingDegree < 0.0f)
+            {
+                remainingDegree += 360.0f;
+            }
+
+            const Ogre::Real degreePerStep = Ogre::Radian(this->playerController->getRotationSpeed() * dt).valueDegrees();
+            const bool targetReached = remainingDegree <= std::max(2.0f, degreePerStep);
+            const bool targetPassed = remainingDegree >= 270.0f;
+
+            if (true == targetReached || true == targetPassed)
+            {
+                this->directionChanged = false;
+                this->playerController->getPhysicsComponent()->applyOmegaForce(Ogre::Vector3::ZERO);
+            }
+            else
+            {
+                const Ogre::Real turnSpeed = (Direction::RIGHT == this->direction) ? this->playerController->getRotationSpeed() : -this->playerController->getRotationSpeed();
+                this->playerController->getPhysicsComponent()->applyOmegaForce(Ogre::Vector3(0.0f, turnSpeed, 0.0f));
+            }
+        }
+
+        else if (Direction::NONE != this->direction)
+        {
+            // Holds the facing against collisions and ragdoll disturbances, driven by
+            // the physics instead of forcing the transform - but only once it has
+            // actually drifted. Issuing a rotation command on every single frame keeps
+            // overwriting omegaForceCommand and never lets the body settle.
+            const Ogre::Real currentDegree = this->playerController->getPhysicsComponent()->getOrientation().getYaw().valueDegrees();
+
+            if (Ogre::Math::Abs(currentDegree - targetDegree) > 2.0f)
+            {
+                const Ogre::Quaternion targetOrientation(Ogre::Degree(targetDegree), Ogre::Vector3::UNIT_Y);
+                this->playerController->getPhysicsComponent()->applyOmegaForceRotateTo(targetOrientation, Ogre::Vector3::UNIT_Y, 10.0f);
+            }
+            else
+            {
+                // Attention: the dead zone MUST command a zero omega, it cannot just stop
+                // commanding.
+                //
+                // PhysicsActiveComponent::moveCallback latches the last omega and keeps
+                // applying it on every substep; the latch is only released by a command of
+                // ZERO. Falling silent here therefore left the previous rotation running:
+                // the player turned into the dead zone, kept spinning on the old omega,
+                // overshot, got a fresh command, overshot again - an endless wobble that
+                // looks like the player spinning on the spot.
+                this->playerController->getPhysicsComponent()->applyOmegaForce(Ogre::Vector3::ZERO);
+            }
+        }
+    }
+
+    //---------------------------WalkingStateJumpNRun3D-------------------
+
+    WalkingStateJumpNRun3D::WalkingStateJumpNRun3D() : WalkingStateJumpNRunBase()
+    {
+    }
+
+    WalkingStateJumpNRun3D::~WalkingStateJumpNRun3D()
+    {
+    }
+
+    bool WalkingStateJumpNRun3D::isFor2DState(void) const
+    {
+        return false;
+    }
+
+    void WalkingStateJumpNRun3D::updateMovement(Ogre::Real dt, InputDeviceModule* inputDeviceModule, bool movingUp, bool movingDown, bool movingLeft, bool movingRight, const Ogre::Vector3& upDir, Ogre::Real& tempSpeed, Ogre::Real& tempAnimationSpeed,
+        Ogre::Real& yawAtSpeed, Ogre::Radian& heading, NOWA::AnimationBlenderV2::AnimID& animId)
+    {
+        // ---- 3D movement ------------------------------------------------
+        if (true == movingUp)
+        {
+            if (true == this->playerController->getUseAcceleration())
+            {
+                // Same ramp as in 2D: walking off at getSpeed(), then the speed rises to getMaxSpeed() over accelerationDuration
+                // seconds of uninterrupted forward movement, and from the middle of the ramp (or after RunAfterWalkTime) the run clip plays.
+                // Steering left / right does not break it, only releasing the forward key (see below) or a wall in front.
+                this->accelerationTimer += dt;
+
+                const Ogre::Real rampDuration = this->playerController->getAccelerationDuration();
+                Ogre::Real rampFactor = rampDuration > 0.0f ? this->accelerationTimer / rampDuration : 1.0f;
+                if (rampFactor > 1.0f)
+                {
+                    rampFactor = 1.0f;
+                }
+
+                const Ogre::Real baseSpeed = this->playerController->getPhysicsComponent()->getSpeed();
+                const Ogre::Real topSpeed = this->playerController->getPhysicsComponent()->getMaxSpeed();
+                tempSpeed = (baseSpeed + (topSpeed - baseSpeed) * rampFactor) * this->playerController->getMoveWeight();
+
+                if (true == this->isRunAnimationOnRamp(rampFactor))
+                {
+                    animId = NOWA::AnimationBlenderV2::ANIM_RUN;
+                    tempAnimationSpeed *= 0.5f;
+                }
+                else
+                {
+                    animId = NOWA::AnimationBlenderV2::ANIM_WALK_NORTH;
+                }
+
+                // Reported only on a real change, so a script is not flooded with one call per frame.
+                if (Ogre::Math::Abs(tempSpeed - this->lastReportedSpeed) > 0.01f)
+                {
+                    this->lastReportedSpeed = tempSpeed;
+                    enqueuePlayerClosure(this->playerController->getAccelerationChangedClosure(), "reactOnAccelerationChanged", tempSpeed, topSpeed);
+                }
+            }
+            else
+            {
+                tempSpeed = this->playerController->getPhysicsComponent()->getSpeed() * this->playerController->getMoveWeight();
+                animId = NOWA::AnimationBlenderV2::ANIM_WALK_NORTH;
+            }
+            this->direction = Direction::UP;
+            this->keyDirection = this->playerController->getPhysicsComponent()->getForward();
+        }
+        else if (this->accelerationTimer > 0.0f)
+        {
+            // Forward released: the ramp starts over, and the script hears that the top speed is gone (e.g. the speed wind).
+            this->accelerationTimer = 0.0f;
+            this->lastReportedSpeed = 0.0f;
+            enqueuePlayerClosure(this->playerController->getAccelerationChangedClosure(), "reactOnAccelerationChanged", this->playerController->getPhysicsComponent()->getSpeed(), this->playerController->getPhysicsComponent()->getMaxSpeed());
+        }
+
+        else if (true == movingDown)
+        {
+            tempAnimationSpeed = this->playerController->getAnimationSpeed() * 0.75f;
+            this->playerController->setMoveWeight(1.0f);
+            tempSpeed = -this->playerController->getPhysicsComponent()->getSpeed() * 0.5f * this->playerController->getMoveWeight();
+            animId = NOWA::AnimationBlenderV2::ANIM_WALK_SOUTH;
+            this->direction = Direction::DOWN;
+            this->keyDirection = this->playerController->getPhysicsComponent()->getForward();
+        }
+
+        // Steering while walking forward or backward only turns the player: the walk / run clip and the direction stay, so the ramp, the
+        // run clip and the wind are not broken by every steering correction. Only turning on the spot plays the turn clips.
+        const bool walkingStraight = true == movingUp || true == movingDown;
+        if (true == movingLeft)
+        {
+            if (false == walkingStraight)
+            {
+                animId = NOWA::AnimationBlenderV2::ANIM_WALK_WEST;
+                this->direction = Direction::LEFT;
+            }
+            yawAtSpeed = this->playerController->getRotationSpeed();
+            heading = heading + Ogre::Radian(this->playerController->getRotationSpeed()) * 0.1f;
+        }
+        else if (true == movingRight)
+        {
+            if (false == walkingStraight)
+            {
+                animId = NOWA::AnimationBlenderV2::ANIM_WALK_EAST;
+                this->direction = Direction::RIGHT;
+            }
+            yawAtSpeed = -this->playerController->getRotationSpeed();
+            heading = heading - Ogre::Radian(this->playerController->getRotationSpeed()) * 0.1f;
+        }
+
+        // Run or sneak -- only when a forward direction is active.
+        if (inputDeviceModule->isActionDown(NOWA_A_RUN))
+        {
+            this->direction = Direction::UP;
+            tempSpeed = this->playerController->getPhysicsComponent()->getMaxSpeed() * this->playerController->getMoveWeight();
+            tempAnimationSpeed *= 0.8f;
+            animId = NOWA::AnimationBlenderV2::ANIM_RUN;
+        }
+        else if (inputDeviceModule->isActionDown(NOWA_A_SNEAK) && true == movingUp)
+        {
+            this->direction = Direction::UP;
+            tempSpeed = this->playerController->getPhysicsComponent()->getMinSpeed() * this->playerController->getMoveWeight();
+            tempAnimationSpeed *= 0.5f;
+            animId = NOWA::AnimationBlenderV2::ANIM_SNEAK;
+        }
+    }
+
+    void WalkingStateJumpNRun3D::updateRotation(Ogre::Real dt, const Ogre::Vector3& gravityDir, Ogre::Real yawAtSpeed)
+    {
+        // -------------------------------------------------------------------------
+        // Angular velocity (yaw) -- gravity-relative axis, already correct.
+        // -------------------------------------------------------------------------
+        Ogre::Vector3 desiredAngularVelocity = -gravityDir * yawAtSpeed;
+
+        // Only in 3D: in 2D WalkingStateJumpNRun2D::updateRotation is the ONLY place
+        // allowed to drive the rotation. Running both meant two competing angular
+        // commands were written into omegaForceCommand in the same frame - this one
+        // (applyOmegaForceKeepUpright) and then applyOmegaForceRotateTo - and the body was
+        // pulled between them every frame, which is the flickering while walking. In 3D
+        // nothing changes, this branch stays the only rotation source.
+        if (false == this->hasPhysicsPlayerControllerComponent)
+        {
+            if (yawAtSpeed != 0.0f)
+            {
+                this->playerController->getPhysicsComponent()->applyOmegaForce(desiredAngularVelocity);
+            }
+            else
+            {
+                this->playerController->getPhysicsComponent()->applyOmegaForceKeepUpright(10.0f);
+            }
+        }
     }
 
     //---------------------------PathFollowState3D-------------------

@@ -18,6 +18,7 @@ namespace NOWA
     class PhysicsRagDollComponentV2;
     class CameraBehaviorComponent;
     class InputDeviceComponent;
+    class InputDeviceModule;
     class OgreRecastModule;
     class LuaPlayerState;
 
@@ -25,7 +26,9 @@ namespace NOWA
     {
     public:
         friend class PathFollowState3D;
-        friend class WalkingStateJumpNRun;
+        friend class WalkingStateJumpNRunBase;
+        friend class WalkingStateJumpNRun2D;
+        friend class WalkingStateJumpNRun3D;
         typedef boost::shared_ptr<PlayerControllerComponent> PlayerControllerCompPtr;
 
     public:
@@ -999,6 +1002,20 @@ namespace NOWA
 
         void internalApplyStateRequest(void);
         void internalApplyChildStateRequest(void);
+
+        /**
+         * @brief   Gets the key under which the walking state for the current 'For 2D' value is registered in the state machine.
+         * @note    Both walking states (WalkingStateJumpNRun2D and WalkingStateJumpNRun3D) are registered, but to the outside (lua, isInState,
+         *          requestState) there is only the one name WalkingStateJumpNRunBase::getName(), i.e. "WalkingStateJumpNRun".
+         */
+        Ogre::String getWalkingStateKey(void) const;
+
+        /**
+         * @brief   Translates a state name as lua and the component use it into the key of the state machine: the walking state name becomes the key
+         *          of the 2D or 3D walking state, every other name stays as it is.
+         * @param[in] stateName    The state name.
+         */
+        Ogre::String toMachineStateName(const Ogre::String& stateName) const;
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1356,16 +1373,25 @@ namespace NOWA
         Ogre::String stateName;
     };
 
-    //---------------------------WalkingStateJumpNRun-------------------
+    //---------------------------WalkingStateJumpNRunBase-------------------
 
-    class EXPORTED WalkingStateJumpNRun : public NOWA::KI::IState<GameObject>
+    /**
+     * @brief   The walking state of PlayerControllerJumpNRunComponent: everything that 2D and 3D share (ground rays, jump, double jump,
+     *          landing, salto, duck, slopes, the acceleration ramp, the animation lock, the velocity). What differs is in the derived states:
+     *          WalkingStateJumpNRun2D (left / right, 180 degree turn) and WalkingStateJumpNRun3D (tank controls: forward / backward, steering).
+     *          The component registers both and starts the one that fits 'For 2D'. To the outside both are called getName(), "WalkingStateJumpNRun".
+     */
+    class EXPORTED WalkingStateJumpNRunBase : public NOWA::KI::IState<GameObject>
     {
     public:
-        WalkingStateJumpNRun();
+        WalkingStateJumpNRunBase();
 
-        virtual ~WalkingStateJumpNRun();
+        virtual ~WalkingStateJumpNRunBase();
 
     public:
+        /**
+         * @brief   The name of the walking state, as lua, isInState and requestState use it. The same for 2D and 3D.
+         */
         static Ogre::String getName(void)
         {
             return "WalkingStateJumpNRun";
@@ -1377,7 +1403,38 @@ namespace NOWA
 
         virtual void exit(GameObject* player) override;
 
-    private:
+    protected:
+        /**
+         * @brief   Whether this is the 2D state. Used in the shared code for the few places that differ only a little.
+         */
+        virtual bool isFor2DState(void) const = 0;
+
+        /**
+         * @brief   Turns the movement keys into speed, animation, direction and key direction. Called in update while a movement key is held.
+         * @param[in] dt                    The frame time.
+         * @param[in] inputDeviceModule     The input device of the player.
+         * @param[in] movingUp              Up key held.
+         * @param[in] movingDown            Down key held.
+         * @param[in] movingLeft            Left key held.
+         * @param[in] movingRight           Right key held.
+         * @param[in] upDir                 The up direction (opposite of the gravity).
+         * @param[in,out] tempSpeed         The speed of this frame.
+         * @param[in,out] tempAnimationSpeed The animation speed of this frame.
+         * @param[in,out] yawAtSpeed        The yaw speed of this frame (3D steering).
+         * @param[in,out] heading           The heading of this frame.
+         * @param[in,out] animId            The movement animation to blend.
+         */
+        virtual void updateMovement(Ogre::Real dt, InputDeviceModule* inputDeviceModule, bool movingUp, bool movingDown, bool movingLeft, bool movingRight, const Ogre::Vector3& upDir, Ogre::Real& tempSpeed, Ogre::Real& tempAnimationSpeed,
+            Ogre::Real& yawAtSpeed, Ogre::Radian& heading, NOWA::AnimationBlenderV2::AnimID& animId) = 0;
+
+        /**
+         * @brief   Drives the rotation of the player. Called every frame in update, also without a key, so a started turn is finished.
+         * @param[in] dt            The frame time.
+         * @param[in] gravityDir    The gravity direction.
+         * @param[in] yawAtSpeed    The yaw speed of this frame, see updateMovement.
+         */
+        virtual void updateRotation(Ogre::Real dt, const Ogre::Vector3& gravityDir, Ogre::Real yawAtSpeed) = 0;
+
         /**
          * @brief   Gets whether the given animation still has to be blended.
          * @note    Do NOT use AnimationBlenderV2::isAnimationActive for this. During a cross fade both the outgoing and the incoming
@@ -1420,7 +1477,7 @@ namespace NOWA
          */
         void stopDuckWalkOverlay(void);
 
-    private:
+    protected:
         PlayerControllerJumpNRunComponent* playerController;
         Direction direction;
         bool directionChanged;
@@ -1501,6 +1558,66 @@ namespace NOWA
         OgreAL::Sound* jumpSound;
         bool hasInputDevice;
         Ogre::SceneManager* sceneManager;
+    };
+
+    //---------------------------WalkingStateJumpNRun2D-------------------
+
+    /**
+     * @brief   The walking state for a 2.5D jump 'n' run: only left and right move the player, a direction change turns him by 180 degrees,
+     *          the down key ducks, the crouched walk ('Duck Walk Speed'), walls and pushable bodies in walking direction.
+     */
+    class EXPORTED WalkingStateJumpNRun2D : public WalkingStateJumpNRunBase
+    {
+    public:
+        WalkingStateJumpNRun2D();
+
+        virtual ~WalkingStateJumpNRun2D();
+
+        /**
+         * @brief   The key of this state in the state machine. Lua only knows WalkingStateJumpNRunBase::getName().
+         */
+        static Ogre::String getStateKey(void)
+        {
+            return "WalkingStateJumpNRun2D";
+        }
+
+    protected:
+        virtual bool isFor2DState(void) const override;
+
+        virtual void updateMovement(Ogre::Real dt, InputDeviceModule* inputDeviceModule, bool movingUp, bool movingDown, bool movingLeft, bool movingRight, const Ogre::Vector3& upDir, Ogre::Real& tempSpeed, Ogre::Real& tempAnimationSpeed,
+            Ogre::Real& yawAtSpeed, Ogre::Radian& heading, NOWA::AnimationBlenderV2::AnimID& animId) override;
+
+        virtual void updateRotation(Ogre::Real dt, const Ogre::Vector3& gravityDir, Ogre::Real yawAtSpeed) override;
+    };
+
+    //---------------------------WalkingStateJumpNRun3D-------------------
+
+    /**
+     * @brief   The walking state for 3D (e.g. on a planet): tank controls, up walks forward (with the acceleration ramp), down walks backward,
+     *          left / right steer, the duck key ducks.
+     */
+    class EXPORTED WalkingStateJumpNRun3D : public WalkingStateJumpNRunBase
+    {
+    public:
+        WalkingStateJumpNRun3D();
+
+        virtual ~WalkingStateJumpNRun3D();
+
+        /**
+         * @brief   The key of this state in the state machine. Lua only knows WalkingStateJumpNRunBase::getName().
+         */
+        static Ogre::String getStateKey(void)
+        {
+            return "WalkingStateJumpNRun3D";
+        }
+
+    protected:
+        virtual bool isFor2DState(void) const override;
+
+        virtual void updateMovement(Ogre::Real dt, InputDeviceModule* inputDeviceModule, bool movingUp, bool movingDown, bool movingLeft, bool movingRight, const Ogre::Vector3& upDir, Ogre::Real& tempSpeed, Ogre::Real& tempAnimationSpeed,
+            Ogre::Real& yawAtSpeed, Ogre::Radian& heading, NOWA::AnimationBlenderV2::AnimID& animId) override;
+
+        virtual void updateRotation(Ogre::Real dt, const Ogre::Vector3& gravityDir, Ogre::Real yawAtSpeed) override;
     };
 
     //---------------------------PathFollowState3D-------------------

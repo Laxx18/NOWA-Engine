@@ -1022,6 +1022,8 @@ namespace NOWA
         float landingDebugTimer;
         float fakeLightElapsed;
         float fakeLightAxialSpeed;
+        // The sun direction the light (and so the shadows) got last time on the surface: it only follows the turning sun in steps, see update.
+        Ogre::Vector3 shadowSunDirection;
         // Spin axis of the body the player landed on (world, frozen with the planet): the faked sun turns around it (day/night)
         Ogre::Vector3 landingSpinAxis;
 

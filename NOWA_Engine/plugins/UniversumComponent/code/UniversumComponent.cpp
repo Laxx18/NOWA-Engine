@@ -247,6 +247,7 @@ namespace NOWA
         landingDebugTimer(0.0f),
         fakeLightElapsed(0.0f),
         fakeLightAxialSpeed(0.0f),
+        shadowSunDirection(Ogre::Vector3::ZERO),
         landingSpinAxis(Ogre::Vector3::UNIT_Y),
         shadowsConfiguredForSurface(false),
         landingContactActive(false),
@@ -3244,6 +3245,18 @@ namespace NOWA
         this->diagCameraGameObjectPosition = camPos;
         this->updatePlanetAtmosphere(renderCameraPosition, -dir, dt);
 
+        // On the surface the sun turns slowly but all the time (day / night). Every new light direction moves the whole shadow map a tiny bit,
+        // the shadow texels crawl over the ground and the shadows of grass, leaves and the player flicker. So the light follows the sun only
+        // in steps of shadowStepDegree: in between the shadows stand still. In space (blend below 1) the direction changes fast anyway and is
+        // passed on every frame.
+        const Ogre::Real shadowStepDegree = 0.25f;
+        const Ogre::Real shadowStepCos = Ogre::Math::Cos(Ogre::Degree(shadowStepDegree).valueRadians());
+        if (blend < 0.999f || true == this->shadowSunDirection.isZeroLength() || this->shadowSunDirection.dotProduct(dir) < shadowStepCos)
+        {
+            this->shadowSunDirection = dir;
+        }
+        const Ogre::Vector3 lightDirection = this->shadowSunDirection;
+
         Ogre::Light* light = this->cachedSunLight;
         Ogre::Vector3 color = this->currentLightColor;
         float power = finalLightPower;
@@ -3251,9 +3264,9 @@ namespace NOWA
         Ogre::Vector3 ambLower = ambientLower;
 
         // Totally expensive and does freeze for half second the scene
-        auto closureFunction = [light, dir, color, power, ambUpper, ambLower](Ogre::Real)
+        auto closureFunction = [light, dir, lightDirection, color, power, ambUpper, ambLower](Ogre::Real)
         {
-            light->setDirection(dir);
+            light->setDirection(lightDirection);
             light->setDiffuseColour(color.x, color.y, color.z);
             light->setPowerScale(power);
             light->_getManager()->setAmbientLight(Ogre::ColourValue(ambUpper.x, ambUpper.y, ambUpper.z), Ogre::ColourValue(ambLower.x, ambLower.y, ambLower.z), -dir, 1.0f,

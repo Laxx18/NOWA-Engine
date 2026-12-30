@@ -26,6 +26,11 @@ namespace NOWA
         const Ogre::Real TOUCH_HEIGHT = 0.5f;
         // Waypoint mode: how strongly a waiting slider is pulled back to its point (1/s), e.g. when the player lands on it.
         const Ogre::Real HOLD_GAIN = 4.0f;
+        // Joint mode: below this speed along the pin (m/s) the slider counts as standing still. If it stands still that long (s) on its way
+        // out or back, it counts as arrived there. Otherwise a slider that the joint stops a little before its target (stop distance, stiffness,
+        // something in the way) stayed in its state for ever: it never drove back to the player.
+        const Ogre::Real STALL_SPEED = 0.05f;
+        const Ogre::Real STALL_TIME = 0.75f;
 
         // All connected sliders, for the group rule. Only touched on the logic thread (connect, disconnect, update).
         std::vector<RideSliderComponent*>& getConnectedSliders(void)
@@ -400,6 +405,8 @@ namespace NOWA
     void RideSliderComponent::startReturn(JointSliderActuatorComponent* sliderJoint)
     {
         this->rideState = RideState::RETURN;
+        // Counts the standing still on the way back from now on
+        this->offTimer = 0.0f;
         sliderJoint->setLinearRate(this->returnRate->getReal());
         sliderJoint->setTargetPosition(0.0f);
     }
@@ -574,8 +581,14 @@ namespace NOWA
         }
         case RideState::OUTBOUND:
         {
-            if (Ogre::Math::Abs(this->getActuatorPosition() - this->farEnd) <= ARRIVE_TOLERANCE)
+            const bool arrived = Ogre::Math::Abs(this->getActuatorPosition() - this->farEnd) <= ARRIVE_TOLERANCE;
+            if (true == arrived || true == this->isStalled(dt))
             {
+                if (false == arrived)
+                {
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[RideSliderComponent] " + this->gameObjectPtr->getName() + " stopped at " + Ogre::StringConverter::toString(this->getActuatorPosition()) + " instead of " +
+                                                                                          Ogre::StringConverter::toString(this->farEnd) + ", counts as arrived at the far end");
+                }
                 this->rideState = RideState::AWAY;
                 this->offTimer = 0.0f;
             }
@@ -600,8 +613,14 @@ namespace NOWA
         }
         case RideState::RETURN:
         {
-            if (Ogre::Math::Abs(this->getActuatorPosition()) <= ARRIVE_TOLERANCE)
+            const bool arrived = Ogre::Math::Abs(this->getActuatorPosition()) <= ARRIVE_TOLERANCE;
+            if (true == arrived || true == this->isStalled(dt))
             {
+                if (false == arrived)
+                {
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
+                        "[RideSliderComponent] " + this->gameObjectPtr->getName() + " stopped at " + Ogre::StringConverter::toString(this->getActuatorPosition()) + " on the way back, counts as home");
+                }
                 this->rideState = RideState::HOME;
                 // The player jumped on it during the way back: he must step off once, before it starts again
                 this->armed = false == playerOn;
@@ -612,6 +631,24 @@ namespace NOWA
             break;
         }
         }
+    }
+
+    bool RideSliderComponent::isStalled(Ogre::Real dt)
+    {
+        // Joint mode, OUTBOUND and RETURN: offTimer counts how long the slider has stood still along its pin
+        PhysicsActiveComponent* physics = this->getPhysics();
+        if (nullptr == physics)
+        {
+            return false;
+        }
+        const Ogre::Vector3 velocity = physics->getVelocity();
+        if (true == velocity.isNaN() || Ogre::Math::Abs(velocity.dotProduct(this->pinDirection)) > STALL_SPEED)
+        {
+            this->offTimer = 0.0f;
+            return false;
+        }
+        this->offTimer += dt;
+        return this->offTimer >= STALL_TIME;
     }
 
     void RideSliderComponent::updateWaypoints(Ogre::Real dt)

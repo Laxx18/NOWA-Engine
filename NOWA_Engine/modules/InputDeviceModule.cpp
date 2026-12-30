@@ -555,7 +555,8 @@ namespace NOWA
         this->buttonMapping[Action::MAP] = JoyStickButton::BUTTON_RB;
         // LB (Steam Deck: L1) is the shortcut for 'Use'. WEAPON_CHANGE_BACKWARD formerly sat here, it has no default button anymore (like WEAPON_CHANGE_FORWARD).
         this->buttonMapping[Action::USE] = JoyStickButton::BUTTON_LB;
-        this->buttonMapping[Action::COWER] = JoyStickButton::BUTTON_LEFT_STICK;
+        // L3 (pressing the left stick) ducks. In 2D the stick down ducks as well, in 3D (planets) it walks backwards, so there L3 is the only way to duck.
+        this->buttonMapping[Action::DUCK] = JoyStickButton::BUTTON_LEFT_STICK;
         // R3 (pressing the right stick) switches the camera between 3D and 2D. The right stick is not used for anything else in PrehistoricLax, so it is
         // never pressed by accident in a hard jump passage (L3 is, while running). RELOAD formerly sat here, it has no default button anymore.
         this->buttonMapping[Action::CAMERA_MODE] = JoyStickButton::BUTTON_RIGHT_STICK;

@@ -1613,6 +1613,11 @@ namespace NOWA
     void CameraBehaviorThirdPersonOcclusionComponent::setOffsetPosition(const Ogre::Vector3& offsetPosition)
     {
         this->offsetPosition->setValue(offsetPosition);
+        // Also at runtime, e.g. a script that moves the camera closer while the player stands. The camera runs on the logic thread like Lua.
+        if (nullptr != this->baseCamera)
+        {
+            static_cast<ThirdPersonOcclusionCamera*>(this->baseCamera)->setOffsetPosition(offsetPosition);
+        }
     }
 
     Ogre::Vector3 CameraBehaviorThirdPersonOcclusionComponent::getOffsetPosition(void) const
@@ -1623,6 +1628,11 @@ namespace NOWA
     void CameraBehaviorThirdPersonOcclusionComponent::setLookAtOffset(const Ogre::Vector3& lookAtOffset)
     {
         this->lookAtOffset->setValue(lookAtOffset);
+        // Also at runtime, e.g. a script that moves the camera closer while the player stands. The camera runs on the logic thread like Lua.
+        if (nullptr != this->baseCamera)
+        {
+            static_cast<ThirdPersonOcclusionCamera*>(this->baseCamera)->setLookAtOffset(lookAtOffset);
+        }
     }
 
     const Ogre::Vector3 CameraBehaviorThirdPersonOcclusionComponent::getLookAtOffset(void) const
@@ -1633,6 +1643,11 @@ namespace NOWA
     void CameraBehaviorThirdPersonOcclusionComponent::setSpringForce(Ogre::Real springForce)
     {
         this->springForce->setValue(springForce);
+        // Also at runtime, e.g. a script that moves the camera closer while the player stands. The camera runs on the logic thread like Lua.
+        if (nullptr != this->baseCamera)
+        {
+            static_cast<ThirdPersonOcclusionCamera*>(this->baseCamera)->setCameraSpring(springForce);
+        }
     }
 
     Ogre::Real CameraBehaviorThirdPersonOcclusionComponent::getSpringForce(void) const
@@ -1653,6 +1668,11 @@ namespace NOWA
     void CameraBehaviorThirdPersonOcclusionComponent::setSpringLength(Ogre::Real springLength)
     {
         this->springLength->setValue(springLength);
+        // Also at runtime, e.g. a script that moves the camera closer while the player stands. The camera runs on the logic thread like Lua.
+        if (nullptr != this->baseCamera)
+        {
+            static_cast<ThirdPersonOcclusionCamera*>(this->baseCamera)->setCameraSpringLength(springLength);
+        }
     }
 
     Ogre::Real CameraBehaviorThirdPersonOcclusionComponent::getSpringLength(void) const

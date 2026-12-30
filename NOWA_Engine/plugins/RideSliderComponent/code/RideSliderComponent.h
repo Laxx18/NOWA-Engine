@@ -321,6 +321,8 @@ namespace NOWA
         void startOutbound(JointSliderActuatorComponent* sliderJoint);
 
         void startReturn(JointSliderActuatorComponent* sliderJoint);
+        // Joint mode: true, once the slider has stood still along its pin for a while on its way out or back (uses offTimer)
+        bool isStalled(Ogre::Real dt);
 
         PhysicsActiveComponent* getPhysics(void) const;
 

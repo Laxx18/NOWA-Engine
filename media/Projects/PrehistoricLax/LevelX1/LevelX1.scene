@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="47.5815" y="14.7543" z="9.79967"/>
-			<rotation qw="0.995744" qx="-0.0835397" qy="0.0387945" qz="0.00325473"/>
+			<position x="43.6513" y="19.9189" z="18.0597"/>
+			<rotation qw="0.997129" qx="-0.0503148" qy="0.0565157" qz="0.00285176"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="43.6513 19.9189 18.0597"/>
-					<property type="9" name="CameraOrientation" data="-5.77735 6.48793 0"/>
+					<property type="9" name="CameraPosition" data="28.3539 26.5192 13.6629"/>
+					<property type="9" name="CameraOrientation" data="3.80946 17.9995 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -81,6 +81,7 @@
 					<property type="8" name="OrthoWindowSize" data="10 10"/>
 					<property type="12" name="FixedYawAxis" data="true"/>
 					<property type="12" name="ShowDummyEntity" data="false"/>
+					<property type="6" name="DesignAspectRatio" data="1.77778"/>
 					<property type="7" name="ComponentWorkspacePbsComponent" data="WorkspacePbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -92,7 +93,7 @@
 					<property type="6" name="ReflectionCameraGameObjectId" data="0"/>
 					<property type="12" name="UsePlanarReflection" data="false"/>
 					<property type="12" name="UseDistortion" data="false"/>
-					<property type="12" name="UseWaterVolume" data="false"/>
+					<property type="12" name="UseWaterVolume" data="true"/>
 					<property type="12" name="UseCustomVolume" data="false"/>
 					<property type="12" name="UseMSAA" data="true"/>
 					<property type="12" name="UsePCC" data="false"/>
@@ -192,6 +193,7 @@
 					<property type="8" name="OrthoWindowSize" data="10 10"/>
 					<property type="12" name="FixedYawAxis" data="true"/>
 					<property type="12" name="ShowDummyEntity" data="false"/>
+					<property type="6" name="DesignAspectRatio" data="1.77778"/>
 					<property type="7" name="ComponentWorkspaceBackgroundComponent" data="WorkspaceBackgroundComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -872,7 +874,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="TorchLight_1" id="360268589">
+		<node name="TorchLight_1" id="4229869015">
 			<position x="54.4404" y="10.0547" z="-4.8017"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -1667,9 +1669,9 @@
 			</item>
 		</node>
 		<node name="StoneRoofBlock_03_176_6" id="2446456159">
-			<position x="43.3419" y="12.9016" z="-5.21108"/>
+			<position x="43.3419" y="12.9016" z="-3.73506"/>
 			<rotation qw="-8.74228e-08" qx="0" qy="1" qz="0"/>
-			<scale x="1" y="1" z="1"/>
+			<scale x="1" y="1" z="0.5"/>
 			<item name="StoneRoofBlock_03_176_6" meshFile="StoneRoofBlock_03_176.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="M_MasterMaterial"/>
 				<userData>
@@ -1886,7 +1888,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="TorchLight_0" id="2998778070">
+		<node name="TorchLight_0" id="4229868580">
 			<position x="54.4404" y="10.0547" z="-8.4862"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -2098,7 +2100,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="TorchLight_2" id="1276127306">
+		<node name="TorchLight_2" id="4229869450">
 			<position x="42.6703" y="14.3411" z="-4.3884"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -2193,7 +2195,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="TorchLight_4" id="4081685393">
+		<node name="TorchLight_4" id="4229866840">
 			<position x="51.5" y="9.3411" z="-4.45"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -2532,36 +2534,6 @@
 				</userData>
 			</item>
 		</node>
-		<node name="StoneRoofBlock_01_170_6" id="4116732491">
-			<position x="42.7312" y="13.0046" z="-9.00314"/>
-			<rotation qw="-0.707107" qx="0" qy="0.707107" qz="0"/>
-			<scale x="0.3" y="1" z="1"/>
-			<item name="StoneRoofBlock_01_170_6" meshFile="StoneRoofBlock_01_170.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="M_MasterMaterial"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3693587674"/>
-					<property type="7" name="Category" data="Default"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="0 0 1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="M_MasterMaterial"/>
-				</userData>
-			</item>
-		</node>
 		<node name="Geometry_0" id="4266517486">
 			<position x="65.25" y="7.15" z="-4.99"/>
 			<rotation qw="0.707107" qx="0.707107" qy="0" qz="0"/>
@@ -2840,6 +2812,9 @@
 					<property type="6" name="Tree Z Start" data="0.5"/>
 					<property type="6" name="Tree Scale" data="1"/>
 					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="6" name="Tree Scale Variation" data="0"/>
+					<property type="6" name="Stream Distance" data="0"/>
+					<property type="7" name="Tree Gaps X" data=""/>
 					<property type="2" name="Curve Subdivisions" data="10"/>
 					<property type="7" name="Surface Datablock" data="blockDesertSand"/>
 					<property type="7" name="Ground Datablock" data="blockDesertStrataDark"/>
@@ -2905,6 +2880,9 @@
 					<property type="6" name="Tree Z Start" data="0.5"/>
 					<property type="6" name="Tree Scale" data="1"/>
 					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="6" name="Tree Scale Variation" data="0"/>
+					<property type="6" name="Stream Distance" data="0"/>
+					<property type="7" name="Tree Gaps X" data=""/>
 					<property type="2" name="Curve Subdivisions" data="10"/>
 					<property type="7" name="Surface Datablock" data="blockDesertSand"/>
 					<property type="7" name="Ground Datablock" data="blockDesertStrataDark"/>
@@ -5472,7 +5450,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="TorchLight_10" id="1263717912">
+		<node name="TorchLight_10" id="1747025797">
 			<position x="38.5" y="29.54" z="-8.1"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5567,7 +5545,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="TorchLight_11" id="2479627392">
+		<node name="TorchLight_11" id="1747025362">
 			<position x="26.5" y="35.54" z="-8.1"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5662,7 +5640,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="TorchLight_12" id="2711539344">
+		<node name="TorchLight_12" id="1747024927">
 			<position x="14.5" y="41.54" z="-8.1"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5757,7 +5735,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="TorchLight_13" id="3467898165">
+		<node name="TorchLight_13" id="1747024492">
 			<position x="2.5" y="47.54" z="-8.1"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5852,7 +5830,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="TorchLight_14" id="1347586853">
+		<node name="TorchLight_14" id="1747024057">
 			<position x="42.5" y="26.54" z="-8.1"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5947,7 +5925,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="TorchLight_15" id="1967349229">
+		<node name="TorchLight_15" id="1747023622">
 			<position x="52.5" y="26.54" z="-8.1"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -6042,7 +6020,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="TorchLight_16" id="2373352713">
+		<node name="TorchLight_16" id="1747023187">
 			<position x="60" y="29.54" z="-8.1"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -9043,6 +9021,72 @@
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data=""/>
 					<property type="12" name="Bevel Left" data="true"/>
+					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Use Grass" data="false"/>
+					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
+					<property type="6" name="Grass Density" data="20"/>
+					<property type="6" name="Grass Blade Width" data="0.15"/>
+					<property type="6" name="Grass Blade Height" data="0.5"/>
+					<property type="12" name="Use Trees" data="false"/>
+					<property type="7" name="Tree Mesh" data="treeAOG-17birTall.mesh"/>
+					<property type="6" name="Tree Spacing" data="8"/>
+					<property type="6" name="Tree Z Start" data="0.5"/>
+					<property type="6" name="Tree Scale" data="1"/>
+					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Platform Block_22" id="3213535920">
+			<position x="0" y="50" z="-10"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Platform Block_22" meshFile="Procedural.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="blockDesertStrataDark"/>
+				<subitem index="1" datablockName="blockDesertStrataDark"/>
+				<subitem index="2" datablockName="blockDesertStrataDark"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="2120640931"/>
+					<property type="7" name="Category" data="Platform"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Decor"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="true"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="blockDesertStrataDark"/>
+					<property type="7" name="DataBlock1" data="blockDesertStrataDark"/>
+					<property type="7" name="DataBlock2" data="blockDesertStrataDark"/>
+					<property type="7" name="ComponentProceduralBlockComponent" data="ProceduralBlockComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="2" name="Columns" data="66"/>
+					<property type="2" name="Rows" data="1"/>
+					<property type="6" name="Depth" data="10"/>
+					<property type="7" name="Datablock" data="blockDesertStrataDark"/>
+					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="12" name="Use Gradient" data="false"/>
+					<property type="6" name="Bevel Size" data="0"/>
+					<property type="7" name="Top Datablock" data="blockDesertStrataDark"/>
+					<property type="6" name="Top Cap Height" data="0.3"/>
+					<property type="7" name="Cap Datablock" data="blockDesertStrataDark"/>
+					<property type="12" name="Bevel Left" data="false"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
 					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
