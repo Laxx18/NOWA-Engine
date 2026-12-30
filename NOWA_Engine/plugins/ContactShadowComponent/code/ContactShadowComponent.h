@@ -171,6 +171,15 @@ namespace NOWA
         Ogre::String getGroundCategories(void) const;
 
         /**
+         * @brief Sets how deep the spot is along the world z axis (towards the camera) in metres. 0 = from the bounding box.
+         * @note  The 2.5D camera looks almost flat over the ground, so a spot is seen very foreshortened. A deep spot (e.g. 3 m on a 4 m deep platform)
+         *        still shows as a soft dark patch around the feet. Keep it smaller than the depth of the platforms, else it hangs over their front edge.
+         */
+        void setShadowDepth(Ogre::Real shadowDepth);
+
+        Ogre::Real getShadowDepth(void) const;
+
+        /**
          * @brief Gets the height of the character above the ground, as measured in the last frame (0 = stands on the ground, -1 = no ground found).
          */
         Ogre::Real getHeightAboveGround(void) const;
@@ -200,6 +209,10 @@ namespace NOWA
         {
             return "Ground Categories";
         }
+        static const Ogre::String AttrShadowDepth(void)
+        {
+            return "Shadow Depth";
+        }
 
     private:
         void createShadow(void);
@@ -210,6 +223,8 @@ namespace NOWA
 
         void setShadowAlpha(Ogre::Real alpha);
 
+        void updateShadowSize(void);
+
     private:
         Ogre::String name;
 
@@ -218,6 +233,7 @@ namespace NOWA
         Variant* darkness;
         Variant* maxHeight;
         Variant* groundCategories;
+        Variant* shadowDepth;
 
         PhysicsActiveComponent* physicsActiveComponent;
         Ogre::SceneNode* shadowNode;
@@ -231,6 +247,7 @@ namespace NOWA
         Ogre::Real currentAlpha;
         bool shadowVisible;
         bool firstPlacement;
+        bool shownLogged;
     };
 
 } // namespace NOWA

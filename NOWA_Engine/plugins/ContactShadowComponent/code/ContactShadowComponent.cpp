@@ -26,9 +26,8 @@ namespace NOWA
 
     namespace
     {
-        // One plane mesh (1 x 1 m, normal +Y) for all spots, created once
+        // One plane mesh (1 x 1 m, normal +Y) for all spots, created once (v1 and v2 under the same name)
         const Ogre::String SHADOW_MESH_NAME = "ContactShadowPlane";
-        const Ogre::String SHADOW_MESH_NAME_V1 = "ContactShadowPlaneV1";
         const Ogre::String SHADOW_TEXTURE_NAME = "ContactShadow.png";
         // Metres the spot lies above the hit surface, so that it does not flicker with the ground (z fighting)
         const Ogre::Real SURFACE_LIFT = 0.02f;
@@ -37,27 +36,20 @@ namespace NOWA
 
         Ogre::MeshPtr getOrCreateShadowMesh(void)
         {
+            // The v1 plane stays loaded: Item creation looks the v2 mesh up by name and, if it is not registered (anymore), imports it
+            // again from the v1 mesh of the same name. Without the v1 mesh that lookup crashed (meshV1 nullptr in ItemFactory).
+            Ogre::v1::MeshPtr planeMeshV1 = Ogre::v1::MeshManager::getSingletonPtr()->getByName(SHADOW_MESH_NAME, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME);
+            if (true == planeMeshV1.isNull())
+            {
+                planeMeshV1 = Ogre::v1::MeshManager::getSingleton().createPlane(SHADOW_MESH_NAME, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME, Ogre::Plane(Ogre::Vector3::UNIT_Y, 0.0f), 1.0f, 1.0f, 1, 1, true, 1, 1.0f, 1.0f,
+                    Ogre::Vector3::UNIT_Z, Ogre::v1::HardwareBuffer::HBU_STATIC, Ogre::v1::HardwareBuffer::HBU_STATIC);
+            }
+
             Ogre::MeshPtr mesh = Ogre::MeshManager::getSingletonPtr()->getByName(SHADOW_MESH_NAME, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME);
-            if (false == mesh.isNull())
+            if (true == mesh.isNull())
             {
-                return mesh;
+                mesh = Ogre::MeshManager::getSingletonPtr()->createByImportingV1(SHADOW_MESH_NAME, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME, planeMeshV1.get(), true, true, true);
             }
-
-            // Remove a potential v1 plane left over, else createPlane throws (plane with name ... already exists)
-            Ogre::ResourcePtr resourceV1 = Ogre::v1::MeshManager::getSingletonPtr()->getResourceByName(SHADOW_MESH_NAME_V1);
-            if (nullptr != resourceV1)
-            {
-                Ogre::v1::MeshManager::getSingletonPtr()->remove(resourceV1->getHandle());
-            }
-
-            Ogre::v1::MeshPtr planeMeshV1 = Ogre::v1::MeshManager::getSingleton().createPlane(SHADOW_MESH_NAME_V1, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME, Ogre::Plane(Ogre::Vector3::UNIT_Y, 0.0f), 1.0f, 1.0f, 1, 1, true, 1, 1.0f,
-                1.0f, Ogre::Vector3::UNIT_Z, Ogre::v1::HardwareBuffer::HBU_STATIC, Ogre::v1::HardwareBuffer::HBU_STATIC);
-
-            mesh = Ogre::MeshManager::getSingletonPtr()->createByImportingV1(SHADOW_MESH_NAME, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME, planeMeshV1.get(), true, true, true);
-
-            planeMeshV1->unload();
-            Ogre::v1::MeshManager::getSingletonPtr()->remove(planeMeshV1->getHandle());
-            planeMeshV1.setNull();
 
             return mesh;
         }
@@ -70,7 +62,8 @@ namespace NOWA
         sizeFactor(new Variant(ContactShadowComponent::AttrSizeFactor(), 0.9f, this->attributes)),
         darkness(new Variant(ContactShadowComponent::AttrDarkness(), 0.55f, this->attributes)),
         maxHeight(new Variant(ContactShadowComponent::AttrMaxHeight(), 3.0f, this->attributes)),
-        groundCategories(new Variant(ContactShadowComponent::AttrGroundCategories(), Ogre::String("All-Player-Enemy-Weapon-Item-Projectile"), this->attributes)),
+        groundCategories(new Variant(ContactShadowComponent::AttrGroundCategories(), Ogre::String("All-Player-Enemy-Weapon-Item"), this->attributes)),
+        shadowDepth(new Variant(ContactShadowComponent::AttrShadowDepth(), 3.0f, this->attributes)),
         physicsActiveComponent(nullptr),
         shadowNode(nullptr),
         shadowItem(nullptr),
@@ -81,7 +74,8 @@ namespace NOWA
         heightAboveGround(-1.0f),
         currentAlpha(-1.0f),
         shadowVisible(false),
-        firstPlacement(true)
+        firstPlacement(true),
+        shownLogged(false)
     {
         this->activated->setDescription("If false, no spot is shown.");
         this->sizeFactor->setDescription("Size of the spot relative to the bounding box of the game object (1 = as wide and deep as the bounding box). "
@@ -91,8 +85,12 @@ namespace NOWA
         this->darkness->setConstraints(0.0f, 1.0f);
         this->maxHeight->setDescription("Height in metres above the ground at which the spot is gone. Up to this height it gets fainter and smaller.");
         this->maxHeight->setConstraints(0.1f, 50.0f);
-        this->groundCategories->setDescription("Categories the ray hits as ground, e.g. 'All-Player-Enemy-Weapon-Item-Projectile'. The own body is always ignored. "
+        this->groundCategories->setDescription("Categories the ray hits as ground, e.g. 'All-Player-Enemy-Weapon-Item'. The own body is always ignored. "
                                                "Used from the next start of the simulation on.");
+        this->shadowDepth->setDescription("How deep the spot is along the world z axis (towards the camera) in metres, 0 = from the bounding box. The 2.5D camera looks almost "
+                                          "flat over the ground, so the spot is seen very foreshortened; a deep spot still shows as a dark patch around the feet. "
+                                          "Keep it smaller than the depth of the platforms (usually 4 m), else it hangs over their front edge.");
+        this->shadowDepth->setConstraints(0.0f, 20.0f);
     }
 
     ContactShadowComponent::~ContactShadowComponent()
@@ -155,6 +153,11 @@ namespace NOWA
             this->groundCategories->setValue(XMLConverter::getAttrib(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ContactShadowComponent::AttrShadowDepth())
+        {
+            this->shadowDepth->setValue(XMLConverter::getAttribReal(propertyElement, "data", 3.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         return true;
     }
 
@@ -167,6 +170,7 @@ namespace NOWA
         clonedCompPtr->setDarkness(this->darkness->getReal());
         clonedCompPtr->setMaxHeight(this->maxHeight->getReal());
         clonedCompPtr->setGroundCategories(this->groundCategories->getString());
+        clonedCompPtr->setShadowDepth(this->shadowDepth->getReal());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
         clonedCompPtr->setOwner(clonedGameObjectPtr);
@@ -207,16 +211,8 @@ namespace NOWA
         }
         this->physicsActiveComponent = physicsActiveCompPtr.get();
 
-        // Size on the ground from the bounding box as it stands in the world (2.5D characters only turn around the vertical axis)
-        const Ogre::Vector3 size = this->gameObjectPtr->getSize();
-        Ogre::Matrix3 rotation;
-        this->gameObjectPtr->getOrientation().ToRotationMatrix(rotation);
-        const Ogre::Real extentX = Ogre::Math::Abs(rotation[0][0]) * size.x + Ogre::Math::Abs(rotation[0][1]) * size.y + Ogre::Math::Abs(rotation[0][2]) * size.z;
-        const Ogre::Real extentZ = Ogre::Math::Abs(rotation[2][0]) * size.x + Ogre::Math::Abs(rotation[2][1]) * size.y + Ogre::Math::Abs(rotation[2][2]) * size.z;
-        const Ogre::Real factor = this->sizeFactor->getReal();
-        // In 2.5D the characters are long along x and thin along z, a spot that is at least half as deep as long reads better
-        this->shadowSize.x = std::max(0.3f, extentX * factor);
-        this->shadowSize.y = std::max(std::max(0.3f, extentZ * factor), this->shadowSize.x * 0.5f);
+        this->shownLogged = false;
+        this->updateShadowSize();
 
         this->createShadow();
 
@@ -231,6 +227,27 @@ namespace NOWA
         this->physicsActiveComponent = nullptr;
 
         return true;
+    }
+
+    void ContactShadowComponent::updateShadowSize(void)
+    {
+        // Size on the ground from the bounding box as it stands in the world (2.5D characters only turn around the vertical axis)
+        const Ogre::Vector3 size = this->gameObjectPtr->getSize();
+        Ogre::Matrix3 rotation;
+        this->gameObjectPtr->getOrientation().ToRotationMatrix(rotation);
+        const Ogre::Real extentX = Ogre::Math::Abs(rotation[0][0]) * size.x + Ogre::Math::Abs(rotation[0][1]) * size.y + Ogre::Math::Abs(rotation[0][2]) * size.z;
+        const Ogre::Real extentZ = Ogre::Math::Abs(rotation[2][0]) * size.x + Ogre::Math::Abs(rotation[2][1]) * size.y + Ogre::Math::Abs(rotation[2][2]) * size.z;
+        const Ogre::Real factor = this->sizeFactor->getReal();
+        this->shadowSize.x = std::max(0.3f, extentX * factor);
+        if (this->shadowDepth->getReal() > 0.0f)
+        {
+            this->shadowSize.y = this->shadowDepth->getReal();
+        }
+        else
+        {
+            // In 2.5D the characters are long along x and thin along z, a spot that is at least half as deep as long reads better
+            this->shadowSize.y = std::max(std::max(0.3f, extentZ * factor), this->shadowSize.x * 0.5f);
+        }
     }
 
     void ContactShadowComponent::createShadow(void)
@@ -448,6 +465,13 @@ namespace NOWA
 
         this->setShadowAlpha(this->darkness->getReal() * (1.0f - airFactor));
         this->setShadowVisible(true);
+
+        if (false == this->shownLogged)
+        {
+            this->shownLogged = true;
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ContactShadowComponent] Spot of game object: " + this->gameObjectPtr->getName() + " shown at: " + Ogre::StringConverter::toString(position) +
+                                                                                   " size: " + Ogre::StringConverter::toString(scale) + " on: " + (nullptr != contact.getHitGameObject() ? contact.getHitGameObject()->getName() : Ogre::String("?")));
+        }
     }
 
     void ContactShadowComponent::actualizeValue(Variant* attribute)
@@ -473,6 +497,10 @@ namespace NOWA
         else if (ContactShadowComponent::AttrGroundCategories() == attribute->getName())
         {
             this->setGroundCategories(attribute->getString());
+        }
+        else if (ContactShadowComponent::AttrShadowDepth() == attribute->getName())
+        {
+            this->setShadowDepth(attribute->getReal());
         }
     }
 
@@ -516,6 +544,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("name", "Ground Categories"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->groundCategories->getString())));
         propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Shadow Depth"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->shadowDepth->getReal())));
+        propertiesXML->append_node(propertyXML);
     }
 
     void ContactShadowComponent::setActivated(bool activated)
@@ -534,12 +568,11 @@ namespace NOWA
 
     void ContactShadowComponent::setSizeFactor(Ogre::Real sizeFactor)
     {
-        const Ogre::Real oldFactor = this->sizeFactor->getReal();
         this->sizeFactor->setValue(Ogre::Math::Clamp(sizeFactor, 0.05f, 5.0f));
-        // While the simulation runs: scale the size measured in connect
-        if (oldFactor > 0.0f)
+        // While the simulation runs the spot follows at once
+        if (nullptr != this->shadowNode)
         {
-            this->shadowSize *= this->sizeFactor->getReal() / oldFactor;
+            this->updateShadowSize();
         }
     }
 
@@ -578,6 +611,20 @@ namespace NOWA
         return this->groundCategories->getString();
     }
 
+    void ContactShadowComponent::setShadowDepth(Ogre::Real shadowDepth)
+    {
+        this->shadowDepth->setValue(Ogre::Math::Clamp(shadowDepth, 0.0f, 20.0f));
+        if (nullptr != this->shadowNode)
+        {
+            this->updateShadowSize();
+        }
+    }
+
+    Ogre::Real ContactShadowComponent::getShadowDepth(void) const
+    {
+        return this->shadowDepth->getReal();
+    }
+
     Ogre::Real ContactShadowComponent::getHeightAboveGround(void) const
     {
         return this->heightAboveGround;
@@ -608,6 +655,8 @@ namespace NOWA
                 .def("getMaxHeight", &ContactShadowComponent::getMaxHeight)
                 .def("setGroundCategories", &ContactShadowComponent::setGroundCategories)
                 .def("getGroundCategories", &ContactShadowComponent::getGroundCategories)
+                .def("setShadowDepth", &ContactShadowComponent::setShadowDepth)
+                .def("getShadowDepth", &ContactShadowComponent::getShadowDepth)
                 .def("getHeightAboveGround", &ContactShadowComponent::getHeightAboveGround)];
 
         LuaScriptApi::getInstance()->addClassToCollection("ContactShadowComponent", "class inherits GameObjectComponent", ContactShadowComponent::getStaticInfoText());
@@ -621,6 +670,8 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("ContactShadowComponent", "float getMaxHeight()", "Gets the max height.");
         LuaScriptApi::getInstance()->addClassToCollection("ContactShadowComponent", "void setGroundCategories(String groundCategories)", "Sets the categories the ray hits as ground. Used from the next start of the simulation on.");
         LuaScriptApi::getInstance()->addClassToCollection("ContactShadowComponent", "String getGroundCategories()", "Gets the ground categories.");
+        LuaScriptApi::getInstance()->addClassToCollection("ContactShadowComponent", "void setShadowDepth(float shadowDepth)", "Sets how deep the spot is along the world z axis in metres (0 = from the bounding box).");
+        LuaScriptApi::getInstance()->addClassToCollection("ContactShadowComponent", "float getShadowDepth()", "Gets the shadow depth.");
         LuaScriptApi::getInstance()->addClassToCollection("ContactShadowComponent", "float getHeightAboveGround()", "Gets the height of the character above the ground of the last frame (0 = on the ground, -1 = no ground found).");
 
         gameObjectClass.def("getContactShadowComponent", (ContactShadowComponent * (*)(GameObject*)) & getContactShadowComponent);

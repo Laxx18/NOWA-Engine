@@ -1,7 +1,7 @@
 //-------------------------------
 // Background blur (BackgroundBlurComponent), last pass: composite at full resolution.
 //
-// Background pixels (depth = far plane) get the blurred background colour (rgb / a of the blurred mask), mixed by 'strength'.
+// Background pixels (depth = far plane, reverse depth: 0) get the blurred background colour (rgb / a of the blurred mask), mixed by 'strength'.
 // All other pixels (platforms, characters, items) are passed through unchanged, so the level stays sharp and gets no halo.
 // MSAA=1 (material Postprocess/BackgroundBlurCompositeMsaa): the depth buffer is a multisampled texture, sample 0 is read.
 //-------------------------------
@@ -36,7 +36,7 @@ float4 main
 #else
     float rawDepth = DepthTex.Load(int3(pixel, 0)).x;
 #endif
-    if (rawDepth < 0.99999f)
+    if (rawDepth > 0.000001f && rawDepth < 0.999999f)
     {
         return sceneColor;
     }

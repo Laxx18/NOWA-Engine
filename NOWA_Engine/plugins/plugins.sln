@@ -227,6 +227,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "BackgroundBlurComponent", "
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ContactShadowComponent", "ContactShadowComponent\ContactShadowComponent.vcxproj", "{53320359-21F1-43D9-82CC-205D34BEEF60}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "GlobalIlluminationComponent", "GlobalIlluminationComponent\GlobalIlluminationComponent.vcxproj", "{5F06F31B-67CA-4174-AFB5-E7826FB413A0}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -641,6 +643,10 @@ Global
 		{53320359-21F1-43D9-82CC-205D34BEEF60}.Debug|x64.Build.0 = Debug|x64
 		{53320359-21F1-43D9-82CC-205D34BEEF60}.Release|x64.ActiveCfg = Release|x64
 		{53320359-21F1-43D9-82CC-205D34BEEF60}.Release|x64.Build.0 = Release|x64
+		{5F06F31B-67CA-4174-AFB5-E7826FB413A0}.Debug|x64.ActiveCfg = Debug|x64
+		{5F06F31B-67CA-4174-AFB5-E7826FB413A0}.Debug|x64.Build.0 = Debug|x64
+		{5F06F31B-67CA-4174-AFB5-E7826FB413A0}.Release|x64.ActiveCfg = Release|x64
+		{5F06F31B-67CA-4174-AFB5-E7826FB413A0}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

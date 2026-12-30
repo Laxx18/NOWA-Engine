@@ -2,7 +2,10 @@
 #include "ColorGradingComponent.h"
 #include "gameobject/CameraComponent.h"
 #include "gameobject/GameObjectFactory.h"
+#include "gameobject/WorkspaceComponents.h"
 #include "main/AppStateManager.h"
+#include "main/EventManager.h"
+#include "main/Events.h"
 #include "modules/GraphicsModule.h"
 #include "modules/LuaScriptApi.h"
 #include "utilities/XMLConverter.h"
@@ -31,6 +34,7 @@ namespace NOWA
         pass(nullptr),
         lutValid(false),
         lutSize(32.0f),
+        simulating(false),
         lutTexture(new Variant(ColorGradingComponent::AttrLutTexture(), Ogre::String("ColorGradingLut_Neutral.png"), this->attributes)),
         lutStrength(new Variant(ColorGradingComponent::AttrLutStrength(), 1.0f, this->attributes)),
         exposure(new Variant(ColorGradingComponent::AttrExposure(), 0.0f, this->attributes)),
@@ -173,6 +177,8 @@ namespace NOWA
 
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ColorGradingComponent] Init component for game object: " + this->gameObjectPtr->getName());
 
+        AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &ColorGradingComponent::handleWorkspaceRecreated), EventDataHdrActivated::getStaticEventType());
+
         this->material = Ogre::MaterialManager::getSingletonPtr()->getByName(MATERIAL_NAME);
         if (true == this->material.isNull())
         {
@@ -193,6 +199,47 @@ namespace NOWA
         this->setLutTexture(this->lutTexture->getString());
 
         return success;
+    }
+
+    bool ColorGradingComponent::connect(void)
+    {
+        bool success = CompositorEffectBaseComponent::connect();
+        this->simulating = true;
+        return success;
+    }
+
+    bool ColorGradingComponent::disconnect(void)
+    {
+        this->simulating = false;
+        return CompositorEffectBaseComponent::disconnect();
+    }
+
+    void ColorGradingComponent::onRemoveComponent(void)
+    {
+        CompositorEffectBaseComponent::onRemoveComponent();
+
+        AppStateManager::getSingletonPtr()->getEventManager()->removeListener(fastdelegate::MakeDelegate(this, &ColorGradingComponent::handleWorkspaceRecreated), EventDataHdrActivated::getStaticEventType());
+    }
+
+    void ColorGradingComponent::handleWorkspaceRecreated(NOWA::EventDataPtr eventData)
+    {
+        if (false == NOWA::AppStateManager::getSingletonPtr()->isSafeToDispatchEvents())
+        {
+            return;
+        }
+
+        boost::shared_ptr<EventDataHdrActivated> castEventData = boost::static_pointer_cast<EventDataHdrActivated>(eventData);
+
+        // Only the workspace this effect belongs to. Outside of the simulation the effect stays off (like after WorkspaceBaseComponent::disconnect).
+        if (castEventData->getGameObjectId() != this->workspaceGameObjectId->getULong() || false == this->simulating || false == this->isActivated())
+        {
+            return;
+        }
+
+        // The new workspace has added the node switched off: enable it again. Goes through the base class, only it is a friend of WorkspaceBaseComponent (also enables the other active effects and chains all nodes)
+        CompositorEffectBaseComponent::setActivated(true);
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ColorGradingComponent] Workspace recreated, effect: " + this->effectName + " switched on again for game object: " + this->gameObjectPtr->getName());
     }
 
     void ColorGradingComponent::actualizeValue(Variant* attribute)

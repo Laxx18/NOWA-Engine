@@ -115,6 +115,21 @@ namespace NOWA
         virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
         /**
+         * @see GameObjectComponent::connect
+         */
+        virtual bool connect(void) override;
+
+        /**
+         * @see GameObjectComponent::disconnect
+         */
+        virtual bool disconnect(void) override;
+
+        /**
+         * @see CompositorEffectBaseComponent::onRemoveComponent
+         */
+        virtual void onRemoveComponent(void) override;
+
+        /**
          * @brief Sets the look up table texture (file name, e.g. "ColorGradingLut_Desert.png"). Empty or a missing / wrong sized file switches the LUT off.
          */
         void setLutTexture(const Ogre::String& lutTexture);
@@ -270,6 +285,13 @@ namespace NOWA
 
     private:
         /**
+         * @brief Called whenever the workspace has been (re)created (EventDataHdrActivated is sent by every createWorkspace, e.g. when the game
+         *        switches HDR on or off after the scene has been loaded). A new workspace adds all postprocess nodes switched off,
+         *        so during the simulation the effect is switched on again.
+         */
+        void handleWorkspaceRecreated(NOWA::EventDataPtr eventData);
+
+        /**
          * @brief Sends all shader values to the material (render thread, not waiting). Called by every setter.
          */
         void pushParameters(void);
@@ -280,6 +302,7 @@ namespace NOWA
         Ogre::Pass* pass;
         bool lutValid;
         Ogre::Real lutSize;
+        bool simulating;
 
         Variant* lutTexture;
         Variant* lutStrength;

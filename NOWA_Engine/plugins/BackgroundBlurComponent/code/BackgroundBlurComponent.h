@@ -1,308 +1,224 @@
-#include "NOWAPrecompiled.h"
-#include "BackgroundBlurComponent.h"
-#include "gameobject/CameraComponent.h"
-#include "gameobject/GameObjectFactory.h"
-#include "gameobject/WorkspaceComponents.h"
-#include "main/AppStateManager.h"
-#include "modules/GraphicsModule.h"
-#include "modules/LuaScriptApi.h"
-#include "utilities/XMLConverter.h"
+/*
+Copyright (c) 2026 Lukas Kalinowski
 
-#include "OgreAbiUtils.h"
-#include "OgreMaterialManager.h"
-#include "OgrePass.h"
-#include "OgreTechnique.h"
+GPL v3
+*/
+
+#ifndef BACKGROUND_BLUR_COMPONENT_H
+#define BACKGROUND_BLUR_COMPONENT_H
+
+#include "OgrePlugin.h"
+#include "gameobject/CompositorEffectComponents.h"
 
 namespace NOWA
 {
-    using namespace rapidxml;
-    using namespace luabind;
-
-    namespace
+    /**
+     * @class BackgroundBlurComponent
+     * @brief Depth blur for the background: blurs everything behind the level (parallax background layers of the
+     *        WorkspaceBackgroundComponent and the sky), the level itself (platforms, characters, items) stays sharp.
+     *        Gives a 2.5D scene the look of a camera with a small depth of field, the playfield stands out from the background.
+     *
+     *        Background = pixels whose depth is the far plane (nothing of the level was drawn there). The blur only collects
+     *        background pixels (premultiplied with the background share), so no character or platform bleeds into the blurred background
+     *        and the edges of the level get no halo.
+     *
+     *        Runs as compositor node "BackgroundBlur" or, in a workspace with MSAA, "BackgroundBlurMsaa"
+     *        (media/NOWA/Scripts/BackgroundBlurCompositorNode.compositor) with the materials of
+     *        media/NOWA/Scripts/Postprocessing/BackgroundBlur.material and their own shaders. Blur at half resolution, 2 x separable 9 tap gaussian.
+     *
+     *        Requirements: Must be placed on the game object with the CameraComponent and the workspace.
+     *
+     * Lua example:
+     * @code
+     *   local backgroundBlur = GameCamera:getBackgroundBlurComponent()
+     *   backgroundBlur:setStrength(0.5)
+     * @endcode
+     */
+    class EXPORTED BackgroundBlurComponent : public CompositorEffectBaseComponent, public Ogre::Plugin
     {
-        const Ogre::String NODE_NAME = "BackgroundBlur";
-        const Ogre::String NODE_NAME_MSAA = "BackgroundBlurMsaa";
+    public:
+        typedef boost::shared_ptr<BackgroundBlurComponent> BackgroundBlurCompPtr;
 
-        Ogre::Pass* getFirstPass(const Ogre::String& materialName)
+    public:
+        BackgroundBlurComponent();
+
+        virtual ~BackgroundBlurComponent();
+
+        /**
+         * @see Ogre::Plugin::install
+         */
+        virtual void install(const Ogre::NameValuePairList* options) override;
+
+        /**
+         * @see Ogre::Plugin::initialise
+         * @note Does nothing, it is called far too early, nothing of NOWA-Engine exists yet.
+         */
+        virtual void initialise() override {};
+
+        /**
+         * @see Ogre::Plugin::shutdown
+         * @note Does nothing, it is called far too late, nothing of NOWA-Engine exists anymore.
+         */
+        virtual void shutdown() override {};
+
+        /**
+         * @see Ogre::Plugin::uninstall
+         * @note Does nothing, it is called far too late, nothing of NOWA-Engine exists anymore.
+         */
+        virtual void uninstall() override {};
+
+        /**
+         * @see Ogre::Plugin::getName
+         */
+        virtual const Ogre::String& getName() const override;
+
+        /**
+         * @see Ogre::Plugin::getAbiCookie
+         */
+        virtual void getAbiCookie(Ogre::AbiCookie& outAbiCookie) override;
+
+        /**
+         * @see GameObjectComponent::init
+         */
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+
+        /**
+         * @see GameObjectComponent::postInit
+         */
+        virtual bool postInit(void) override;
+
+        /**
+         * @see GameObjectComponent::getClassName
+         */
+        virtual Ogre::String getClassName(void) const override;
+
+        /**
+         * @see GameObjectComponent::getParentClassName
+         */
+        virtual Ogre::String getParentClassName(void) const override;
+
+        /**
+         * @see GameObjectComponent::clone
+         */
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+
+        /**
+         * @see GameObjectComponent::actualizeValue
+         */
+        virtual void actualizeValue(Variant* attribute) override;
+
+        /**
+         * @see GameObjectComponent::writeXML
+         */
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+
+        /**
+         * @see GameObjectComponent::connect
+         */
+        virtual bool connect(void) override;
+
+        /**
+         * @see GameObjectComponent::disconnect
+         */
+        virtual bool disconnect(void) override;
+
+        /**
+         * @see CompositorEffectBaseComponent::onRemoveComponent
+         */
+        virtual void onRemoveComponent(void) override;
+
+        /**
+         * @brief Sets how strong the background is blurred (0 = sharp, 1 = fully blurred).
+         */
+        void setStrength(Ogre::Real strength);
+
+        Ogre::Real getStrength(void) const;
+
+        /**
+         * @brief Sets the blur radius: distance between two blur taps in screen height units (0.004 = 0.4 % of the screen height).
+         *        The visible blur is about 3 times this value.
+         */
+        void setBlurRadius(Ogre::Real blurRadius);
+
+        Ogre::Real getBlurRadius(void) const;
+
+        /**
+         * @see CompositorEffectBaseComponent::enableEffect
+         * @note Picks the node that fits the workspace (BackgroundBlur or BackgroundBlurMsaa: an MSAA workspace has a multisampled
+         *       depth texture, which needs its own shaders), switches the other one off and enables / disables the chosen one.
+         */
+        virtual void enableEffect(const Ogre::String& effectName, bool enabled) override;
+
+    public:
+        static unsigned int getStaticClassId(void)
         {
-            Ogre::MaterialPtr material = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName);
-            if (true == material.isNull())
-            {
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[BackgroundBlurComponent] Material not found: '" + materialName + "'");
-                return nullptr;
-            }
-            return material->getTechnique(0)->getPass(0);
-        }
-    }
-
-    BackgroundBlurComponent::BackgroundBlurComponent() :
-        CompositorEffectBaseComponent(),
-        name("BackgroundBlurComponent"),
-        blurPassH(nullptr),
-        blurPassV(nullptr),
-        compositePass(nullptr),
-        compositePassMsaa(nullptr),
-        strength(new Variant(BackgroundBlurComponent::AttrStrength(), 0.85f, this->attributes)),
-        blurRadius(new Variant(BackgroundBlurComponent::AttrBlurRadius(), 0.004f, this->attributes))
-    {
-        this->effectName = NODE_NAME;
-
-        this->strength->setConstraints(0.0f, 1.0f);
-        this->strength->setDescription("How strong the background (parallax layers and sky) is blurred: 0 = sharp, 1 = fully blurred. The level itself always stays sharp.");
-
-        this->blurRadius->setConstraints(0.0f, 0.02f);
-        this->blurRadius->setDescription("Distance between two blur taps in screen height units (0.004 = 0.4 % of the screen height). The visible blur is about 3 times this value.");
-    }
-
-    BackgroundBlurComponent::~BackgroundBlurComponent()
-    {
-        this->blurPassH = nullptr;
-        this->blurPassV = nullptr;
-        this->compositePass = nullptr;
-        this->compositePassMsaa = nullptr;
-    }
-
-    const Ogre::String& BackgroundBlurComponent::getName() const
-    {
-        return this->name;
-    }
-
-    void BackgroundBlurComponent::install(const Ogre::NameValuePairList* options)
-    {
-        GameObjectFactory::getInstance()->getComponentFactory()->registerPluginComponentClass<BackgroundBlurComponent>(BackgroundBlurComponent::getStaticClassId(), BackgroundBlurComponent::getStaticClassName());
-    }
-
-    void BackgroundBlurComponent::getAbiCookie(Ogre::AbiCookie& outAbiCookie)
-    {
-        outAbiCookie = Ogre::generateAbiCookie();
-    }
-
-    bool BackgroundBlurComponent::init(rapidxml::xml_node<>*& propertyElement)
-    {
-        bool success = CompositorEffectBaseComponent::init(propertyElement);
-
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == BackgroundBlurComponent::AttrStrength())
-        {
-            this->strength->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.85f));
-            propertyElement = propertyElement->next_sibling("property");
-        }
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == BackgroundBlurComponent::AttrBlurRadius())
-        {
-            this->blurRadius->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.004f));
-            propertyElement = propertyElement->next_sibling("property");
-        }
-        return success;
-    }
-
-    GameObjectCompPtr BackgroundBlurComponent::clone(GameObjectPtr clonedGameObjectPtr)
-    {
-        return nullptr;
-    }
-
-    bool BackgroundBlurComponent::postInit(void)
-    {
-        bool success = CompositorEffectBaseComponent::postInit();
-
-        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[BackgroundBlurComponent] Init component for game object: " + this->gameObjectPtr->getName());
-
-        // Both nodes (BackgroundBlur, BackgroundBlurMsaa) share the blur materials, only mask and composite have an Msaa variant.
-        this->blurPassH = getFirstPass("Postprocess/BackgroundBlurH");
-        this->blurPassV = getFirstPass("Postprocess/BackgroundBlurV");
-        this->compositePass = getFirstPass("Postprocess/BackgroundBlurComposite");
-        this->compositePassMsaa = getFirstPass("Postprocess/BackgroundBlurCompositeMsaa");
-
-        if (nullptr == this->blurPassH || nullptr == this->blurPassV || nullptr == this->compositePass || nullptr == this->compositePassMsaa)
-        {
-            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[BackgroundBlurComponent] Could not set: " + this->effectName + " because the materials of BackgroundBlur.material do not exist!");
-            return false;
-        }
-
-        Ogre::Pass* passes[4] = { this->blurPassH, this->blurPassV, this->compositePass, this->compositePassMsaa };
-        NOWA::GraphicsModule::RenderCommand renderCommand = [passes]()
-        {
-            // Values of a uniform the shader compiler removed must not throw
-            for (Ogre::Pass* pass : passes)
-            {
-                pass->getFragmentProgramParameters()->setIgnoreMissingParams(true);
-            }
-        };
-        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "BackgroundBlurComponent::postInit");
-
-        this->pushParameters();
-
-        return success;
-    }
-
-    bool BackgroundBlurComponent::isWorkspaceMsaa(void) const
-    {
-        GameObjectPtr workspaceGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->workspaceGameObjectId->getULong());
-        if (nullptr == workspaceGameObjectPtr)
-        {
-            return false;
-        }
-        auto workspaceCompPtr = NOWA::makeStrongPtr(workspaceGameObjectPtr->getComponent<WorkspaceBaseComponent>());
-        if (nullptr == workspaceCompPtr)
-        {
-            return false;
-        }
-        // Same as msaaLevel of the workspace: with MSAA its depthTexture is multisampled.
-        return true == workspaceCompPtr->getUseMSAA() && workspaceCompPtr->getMSAA() > 1;
-    }
-
-    void BackgroundBlurComponent::enableEffect(const Ogre::String& effectName, bool enabled)
-    {
-        const bool msaa = this->isWorkspaceMsaa();
-        const Ogre::String usedNode = (true == msaa) ? NODE_NAME_MSAA : NODE_NAME;
-        const Ogre::String unusedNode = (true == msaa) ? NODE_NAME : NODE_NAME_MSAA;
-
-        this->effectName = usedNode;
-
-        CompositorEffectBaseComponent::enableEffect(unusedNode, false);
-        CompositorEffectBaseComponent::enableEffect(usedNode, enabled);
-    }
-
-    void BackgroundBlurComponent::actualizeValue(Variant* attribute)
-    {
-        CompositorEffectBaseComponent::actualizeValue(attribute);
-
-        if (BackgroundBlurComponent::AttrStrength() == attribute->getName())
-        {
-            this->setStrength(attribute->getReal());
-        }
-        else if (BackgroundBlurComponent::AttrBlurRadius() == attribute->getName())
-        {
-            this->setBlurRadius(attribute->getReal());
-        }
-    }
-
-    void BackgroundBlurComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
-    {
-        // 2 = int
-        // 6 = real
-        // 7 = string
-        // 8 = vector2
-        // 9 = vector3
-        // 10 = vector4 -> also quaternion
-        // 12 = bool
-        CompositorEffectBaseComponent::writeXML(propertiesXML, doc);
-
-        xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
-        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
-        propertyXML->append_attribute(doc.allocate_attribute("name", "Strength"));
-        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->strength->getReal())));
-        propertiesXML->append_node(propertyXML);
-
-        propertyXML = doc.allocate_node(node_element, "property");
-        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
-        propertyXML->append_attribute(doc.allocate_attribute("name", "Blur Radius"));
-        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->blurRadius->getReal())));
-        propertiesXML->append_node(propertyXML);
-    }
-
-    Ogre::String BackgroundBlurComponent::getClassName(void) const
-    {
-        return "BackgroundBlurComponent";
-    }
-
-    Ogre::String BackgroundBlurComponent::getParentClassName(void) const
-    {
-        return "CompositorEffectBaseComponent";
-    }
-
-    bool BackgroundBlurComponent::canStaticAddComponent(GameObject* gameObject)
-    {
-        // Once, on the game object with the camera (the effect belongs to its workspace)
-        return nullptr != NOWA::makeStrongPtr(gameObject->getComponent<CameraComponent>()) && nullptr == NOWA::makeStrongPtr(gameObject->getComponent<BackgroundBlurComponent>());
-    }
-
-    void BackgroundBlurComponent::pushParameters(void)
-    {
-        if (nullptr == this->blurPassH || nullptr == this->blurPassV || nullptr == this->compositePass || nullptr == this->compositePassMsaa)
-        {
-            return;
+            return NOWA::getIdFromName("BackgroundBlurComponent");
         }
 
-        const Ogre::Real strengthValue = this->strength->getReal();
-        const Ogre::Real blurStep = this->blurRadius->getReal();
-        Ogre::Pass* passH = this->blurPassH;
-        Ogre::Pass* passV = this->blurPassV;
-        Ogre::Pass* passComposite = this->compositePass;
-        Ogre::Pass* passCompositeMsaa = this->compositePassMsaa;
-
-        // Not waiting: Lua may change values every frame (e.g. a fade), the materials live as long as the program
-        NOWA::GraphicsModule::RenderCommand renderCommand = [passH, passV, passComposite, passCompositeMsaa, strengthValue, blurStep]()
+        static Ogre::String getStaticClassName(void)
         {
-            passH->getFragmentProgramParameters()->setNamedConstant("blurStep", blurStep);
-            passV->getFragmentProgramParameters()->setNamedConstant("blurStep", blurStep);
-            passComposite->getFragmentProgramParameters()->setNamedConstant("strength", strengthValue);
-            passCompositeMsaa->getFragmentProgramParameters()->setNamedConstant("strength", strengthValue);
-        };
-        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "BackgroundBlurComponent::pushParameters");
-    }
+            return "BackgroundBlurComponent";
+        }
 
-    void BackgroundBlurComponent::setStrength(Ogre::Real strength)
-    {
-        this->strength->setValue(Ogre::Math::Clamp(strength, 0.0f, 1.0f));
-        this->pushParameters();
-    }
+        /**
+         * @see GameObjectComponent::canStaticAddComponent
+         */
+        static bool canStaticAddComponent(GameObject* gameObject);
 
-    Ogre::Real BackgroundBlurComponent::getStrength(void) const
-    {
-        return this->strength->getReal();
-    }
+        /**
+         * @see GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Usage: Blurs everything behind the level (parallax background layers and sky), the level itself stays sharp. "
+                   "Requirements: Must be placed on the game object with the CameraComponent and the workspace.";
+        }
 
-    void BackgroundBlurComponent::setBlurRadius(Ogre::Real blurRadius)
-    {
-        this->blurRadius->setValue(Ogre::Math::Clamp(blurRadius, 0.0f, 0.02f));
-        this->pushParameters();
-    }
+        /**
+         * @see GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
 
-    Ogre::Real BackgroundBlurComponent::getBlurRadius(void) const
-    {
-        return this->blurRadius->getReal();
-    }
+    public:
+        static const Ogre::String AttrStrength(void)
+        {
+            return "Strength";
+        }
+        static const Ogre::String AttrBlurRadius(void)
+        {
+            return "Blur Radius";
+        }
 
-    // Lua registration part
+    private:
+        /**
+         * @brief Called whenever the workspace has been (re)created (EventDataHdrActivated is sent by every createWorkspace, e.g. when the game
+         *        switches HDR on or off after the scene has been loaded). A new workspace adds all postprocess nodes switched off,
+         *        so during the simulation the effect is switched on again.
+         */
+        void handleWorkspaceRecreated(NOWA::EventDataPtr eventData);
 
-    BackgroundBlurComponent* getBackgroundBlurComponent(GameObject* gameObject)
-    {
-        return makeStrongPtr<BackgroundBlurComponent>(gameObject->getComponent<BackgroundBlurComponent>()).get();
-    }
+        /**
+         * @brief Gets whether the workspace renders with MSAA (its depth texture is multisampled then).
+         */
+        bool isWorkspaceMsaa(void) const;
 
-    BackgroundBlurComponent* getBackgroundBlurComponentFromName(GameObject* gameObject, const Ogre::String& name)
-    {
-        return makeStrongPtr<BackgroundBlurComponent>(gameObject->getComponentFromName<BackgroundBlurComponent>(name)).get();
-    }
+        /**
+         * @brief Sends strength and blur radius to the materials (render thread, not waiting). Called by every setter.
+         */
+        void pushParameters(void);
 
-    void BackgroundBlurComponent::createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
-    {
-        module(lua)
-        [
-            class_<BackgroundBlurComponent, GameObjectComponent>("BackgroundBlurComponent")
-            .def("setActivated", &BackgroundBlurComponent::setActivated)
-            .def("isActivated", &BackgroundBlurComponent::isActivated)
-            .def("setStrength", &BackgroundBlurComponent::setStrength)
-            .def("getStrength", &BackgroundBlurComponent::getStrength)
-            .def("setBlurRadius", &BackgroundBlurComponent::setBlurRadius)
-            .def("getBlurRadius", &BackgroundBlurComponent::getBlurRadius)
-        ];
+    private:
+        Ogre::String name;
+        Ogre::Pass* blurPassH;
+        Ogre::Pass* blurPassV;
+        Ogre::Pass* compositePass;
+        Ogre::Pass* compositePassMsaa;
+        bool simulating;
 
-        LuaScriptApi::getInstance()->addClassToCollection("BackgroundBlurComponent", "class inherits GameObjectComponent", BackgroundBlurComponent::getStaticInfoText());
-        LuaScriptApi::getInstance()->addClassToCollection("BackgroundBlurComponent", "void setActivated(bool activated)", "Switches the background blur on or off.");
-        LuaScriptApi::getInstance()->addClassToCollection("BackgroundBlurComponent", "bool isActivated()", "Gets whether the background blur is on.");
-        LuaScriptApi::getInstance()->addClassToCollection("BackgroundBlurComponent", "void setStrength(float strength)", "Sets how strong the background is blurred (0 = sharp, 1 = fully blurred). Can be faded every frame.");
-        LuaScriptApi::getInstance()->addClassToCollection("BackgroundBlurComponent", "float getStrength()", "Gets the blur strength.");
-        LuaScriptApi::getInstance()->addClassToCollection("BackgroundBlurComponent", "void setBlurRadius(float blurRadius)", "Sets the distance between two blur taps in screen height units (0 - 0.02, default 0.004).");
-        LuaScriptApi::getInstance()->addClassToCollection("BackgroundBlurComponent", "float getBlurRadius()", "Gets the blur radius.");
-
-        gameObjectClass.def("getBackgroundBlurComponent", (BackgroundBlurComponent * (*)(GameObject*)) & getBackgroundBlurComponent);
-        gameObjectClass.def("getBackgroundBlurComponentFromName", &getBackgroundBlurComponentFromName);
-
-        LuaScriptApi::getInstance()->addClassToCollection("GameObject", "BackgroundBlurComponent getBackgroundBlurComponent()", "Gets the BackgroundBlurComponent.");
-        LuaScriptApi::getInstance()->addClassToCollection("GameObject", "BackgroundBlurComponent getBackgroundBlurComponentFromName(String name)", "Gets the BackgroundBlurComponent by its component name.");
-
-        gameObjectControllerClass.def("castBackgroundBlurComponent", &GameObjectController::cast<BackgroundBlurComponent>);
-        LuaScriptApi::getInstance()->addClassToCollection("GameObjectController", "BackgroundBlurComponent castBackgroundBlurComponent(BackgroundBlurComponent other)", "Casts an incoming type from a function for Lua auto completion.");
-    }
+        Variant* strength;
+        Variant* blurRadius;
+    };
 
 }; // namespace end
+
+#endif

@@ -39,7 +39,7 @@ void main()
 #else
     float rawDepth = texelFetch( vkSampler2D( DepthTex, samplerPoint ), pixel, 0 ).x;
 #endif
-    if (rawDepth < 0.99999)
+    if (rawDepth > 0.000001 && rawDepth < 0.999999)
     {
         fragColour = sceneColor;
         return;

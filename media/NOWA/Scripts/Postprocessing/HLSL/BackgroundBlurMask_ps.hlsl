@@ -2,7 +2,7 @@
 // Background blur (BackgroundBlurComponent), pass 1: mask + downsample to half resolution.
 //
 // Each half resolution pixel reads the 2x2 full resolution pixels below it. A pixel counts as background when its depth is
-// the far plane (nothing of the level was drawn there: parallax background layers and sky).
+// the far plane (reverse depth: 0, without reverse depth: 1) (nothing of the level was drawn there: parallax background layers and sky).
 // Output: rgb = sum of the background colours / 4 (premultiplied with the background share), a = background share.
 // The blur passes blur rgb and a together, the composite divides again, so level geometry never bleeds into the background.
 // MSAA=1 (material Postprocess/BackgroundBlurMaskMsaa): the depth buffer is a multisampled texture, sample 0 is read.
@@ -42,7 +42,7 @@ float4 main
 #else
         float rawDepth = DepthTex.Load(int3(pixel, 0)).x;
 #endif
-        float isBackground = rawDepth >= 0.99999f ? 1.0f : 0.0f;
+        float isBackground = (rawDepth <= 0.000001f || rawDepth >= 0.999999f) ? 1.0f : 0.0f;
         float3 color = RT.Load(int3(pixel, 0)).rgb;
         result += float4(color * isBackground, isBackground);
     }

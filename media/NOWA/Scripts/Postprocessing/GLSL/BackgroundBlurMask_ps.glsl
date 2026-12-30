@@ -38,7 +38,7 @@ void main()
 #else
         float rawDepth = texelFetch( vkSampler2D( DepthTex, samplerPoint ), pixel, 0 ).x;
 #endif
-        float isBackground = rawDepth >= 0.99999 ? 1.0 : 0.0;
+        float isBackground = (rawDepth <= 0.000001 || rawDepth >= 0.999999) ? 1.0 : 0.0;
         vec3 color = texelFetch( vkSampler2D( RT, samplerPoint ), pixel, 0 ).rgb;
         result += vec4(color * isBackground, isBackground);
     }

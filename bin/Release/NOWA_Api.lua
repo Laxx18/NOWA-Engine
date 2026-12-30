@@ -3671,6 +3671,63 @@ return {
 				type = "value"
 			}
 	},	},
+	BackgroundBlurComponent =
+	{
+		type = "class",
+		description = "Usage: Blurs everything behind the level (parallax background layers and sky), the level itself stays sharp. Requirements: Must be placed on the game object with the CameraComponent and the workspace.",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Switches the background blur on or off.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the background blur is on.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setStrength =
+			{
+				type = "method",
+				description = "Sets how strong the background is blurred (0 = sharp, 1 = fully blurred). Can be faded every frame.",
+				args = "(number strength)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getStrength =
+			{
+				type = "function",
+				description = "Gets the blur strength.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setBlurRadius =
+			{
+				type = "method",
+				description = "Sets the distance between two blur taps in screen height units (0 - 0.02, default 0.004).",
+				args = "(number blurRadius)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getBlurRadius =
+			{
+				type = "function",
+				description = "Gets the blur radius.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			}
+		}
+	},
 	BehaviorType =
 	{
 		type = "class",
@@ -5367,6 +5424,207 @@ return {
 				args = "()",
 				returns = "(Vector3)",
 				valuetype = "Vector3"
+			}
+		}
+	},
+	ColorGradingComponent =
+	{
+		type = "class",
+		description = "Usage: Colour grading of the whole image: exposure, white balance, contrast, saturation, shadow and highlight tint, a look up table (LUT strip, e.g. 1024 x 32) and a vignette. Give every area its own LUT, so all its scenes share the look. Requirements: Must be placed on the game object with the CameraComponent and the workspace.",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Switches the colour grading on or off.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the colour grading is on.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setLutTexture =
+			{
+				type = "method",
+				description = "Sets the look up table strip (size * size x size pixels, e.g. ColorGradingLut_Desert.png). Loads the texture, so do not call it every frame. Empty = no LUT.",
+				args = "(string lutTexture)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getLutTexture =
+			{
+				type = "function",
+				description = "Gets the look up table texture name.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			setLutStrength =
+			{
+				type = "method",
+				description = "Sets how strong the LUT is applied (0 - 1). Can be faded every frame.",
+				args = "(number lutStrength)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getLutStrength =
+			{
+				type = "function",
+				description = "Gets the LUT strength.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setExposure =
+			{
+				type = "method",
+				description = "Sets the exposure in stops (-4 - 4): +1 doubles the brightness, -1 halves it.",
+				args = "(number exposure)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getExposure =
+			{
+				type = "function",
+				description = "Gets the exposure in stops.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setTemperature =
+			{
+				type = "method",
+				description = "Sets the white balance temperature (-1 = cold blue, 0 = neutral, 1 = warm orange).",
+				args = "(number temperature)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getTemperature =
+			{
+				type = "function",
+				description = "Gets the white balance temperature.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setTint =
+			{
+				type = "method",
+				description = "Sets the white balance tint (-1 = green, 0 = neutral, 1 = magenta).",
+				args = "(number tint)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getTint =
+			{
+				type = "function",
+				description = "Gets the white balance tint.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setContrast =
+			{
+				type = "method",
+				description = "Sets the contrast around mid grey (0 - 3, 1 = unchanged).",
+				args = "(number contrast)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getContrast =
+			{
+				type = "function",
+				description = "Gets the contrast.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setSaturation =
+			{
+				type = "method",
+				description = "Sets the saturation (0 = black and white, 1 = unchanged, up to 3).",
+				args = "(number saturation)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSaturation =
+			{
+				type = "function",
+				description = "Gets the saturation.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setShadowTint =
+			{
+				type = "method",
+				description = "Sets the colour the dark parts are multiplied with (1 1 1 = unchanged).",
+				args = "(Vector3 shadowTint)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getShadowTint =
+			{
+				type = "function",
+				description = "Gets the shadow tint.",
+				args = "()",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			setHighlightTint =
+			{
+				type = "method",
+				description = "Sets the colour the bright parts are multiplied with (1 1 1 = unchanged).",
+				args = "(Vector3 highlightTint)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getHighlightTint =
+			{
+				type = "function",
+				description = "Gets the highlight tint.",
+				args = "()",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			setVignette =
+			{
+				type = "method",
+				description = "Sets how much the corners are darkened (0 - 1).",
+				args = "(number vignette)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getVignette =
+			{
+				type = "function",
+				description = "Gets the vignette strength.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setVignetteSoftness =
+			{
+				type = "method",
+				description = "Sets how far the vignette reaches into the image (0.01 - 1).",
+				args = "(number vignetteSoftness)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getVignetteSoftness =
+			{
+				type = "function",
+				description = "Gets the vignette softness.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
 			}
 		}
 	},
@@ -7512,6 +7770,119 @@ return {
 			{
 				type = "function",
 				description = "Gets the slope in degree to the hit game object.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			}
+		}
+	},
+	ContactShadowComponent =
+	{
+		type = "class",
+		description = "Usage: Soft dark spot on the ground under a character, so that it does not seem to float. Gets smaller and fainter when the character jumps. Requirements: A PhysicsActiveComponent or a derived component (e.g. PhysicsRagDollComponentV2).",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Shows or hides the spot.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the spot is shown.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setSizeFactor =
+			{
+				type = "method",
+				description = "Sets the size of the spot relative to the bounding box of the game object (0.05 - 5).",
+				args = "(number sizeFactor)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSizeFactor =
+			{
+				type = "function",
+				description = "Gets the size factor.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setDarkness =
+			{
+				type = "method",
+				description = "Sets how dark the spot is on the ground (0 = invisible, 1 = black).",
+				args = "(number darkness)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getDarkness =
+			{
+				type = "function",
+				description = "Gets the darkness.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setMaxHeight =
+			{
+				type = "method",
+				description = "Sets the height in metres above the ground at which the spot is gone.",
+				args = "(number maxHeight)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getMaxHeight =
+			{
+				type = "function",
+				description = "Gets the max height.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setGroundCategories =
+			{
+				type = "method",
+				description = "Sets the categories the ray hits as ground. Used from the next start of the simulation on.",
+				args = "(string groundCategories)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getGroundCategories =
+			{
+				type = "function",
+				description = "Gets the ground categories.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			setShadowDepth =
+			{
+				type = "method",
+				description = "Sets how deep the spot is along the world z axis in metres (0 = from the bounding box).",
+				args = "(number shadowDepth)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getShadowDepth =
+			{
+				type = "function",
+				description = "Gets the shadow depth.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			getHeightAboveGround =
+			{
+				type = "function",
+				description = "Gets the height of the character above the ground of the last frame (0 = on the ground, -1 = no ground found).",
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
@@ -12790,6 +13161,22 @@ return {
 				returns = "(AttributesComponent)",
 				valuetype = "AttributesComponent"
 			},
+			getBackgroundBlurComponent =
+			{
+				type = "function",
+				description = "Gets the BackgroundBlurComponent.",
+				args = "()",
+				returns = "(BackgroundBlurComponent)",
+				valuetype = "BackgroundBlurComponent"
+			},
+			getBackgroundBlurComponentFromName =
+			{
+				type = "function",
+				description = "Gets the BackgroundBlurComponent by its component name.",
+				args = "(string name)",
+				returns = "(BackgroundBlurComponent)",
+				valuetype = "BackgroundBlurComponent"
+			},
 			getBillboardComponent =
 			{
 				type = "function",
@@ -12966,6 +13353,22 @@ return {
 				returns = "(CloudsComponent)",
 				valuetype = "CloudsComponent"
 			},
+			getColorGradingComponent =
+			{
+				type = "function",
+				description = "Gets the ColorGradingComponent.",
+				args = "()",
+				returns = "(ColorGradingComponent)",
+				valuetype = "ColorGradingComponent"
+			},
+			getColorGradingComponentFromName =
+			{
+				type = "function",
+				description = "Gets the ColorGradingComponent by its component name.",
+				args = "(string name)",
+				returns = "(ColorGradingComponent)",
+				valuetype = "ColorGradingComponent"
+			},
 			getCompositorEffectAsciiComponent =
 			{
 				type = "function",
@@ -13141,6 +13544,22 @@ return {
 				args = "(string name)",
 				returns = "(CompositorEffectVolumetricLightComponent)",
 				valuetype = "CompositorEffectVolumetricLightComponent"
+			},
+			getContactShadowComponent =
+			{
+				type = "function",
+				description = "Gets the ContactShadowComponent.",
+				args = "()",
+				returns = "(ContactShadowComponent)",
+				valuetype = "ContactShadowComponent"
+			},
+			getContactShadowComponentFromName =
+			{
+				type = "function",
+				description = "Gets the ContactShadowComponent by its component name.",
+				args = "(string name)",
+				returns = "(ContactShadowComponent)",
+				valuetype = "ContactShadowComponent"
 			},
 			getCrashDeformComponent =
 			{
@@ -13333,6 +13752,14 @@ return {
 				args = "(string name)",
 				returns = "(GameObjectPlaceComponent)",
 				valuetype = "GameObjectPlaceComponent"
+			},
+			getGlobalIlluminationComponent =
+			{
+				type = "function",
+				description = "Gets the component.",
+				args = "()",
+				returns = "(GlobalIlluminationComponent)",
+				valuetype = "GlobalIlluminationComponent"
 			},
 			getGraphicsConfigurationComponent =
 			{
@@ -16286,6 +16713,14 @@ return {
 				returns = "(AttributesComponent)",
 				valuetype = "AttributesComponent"
 			},
+			castBackgroundBlurComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from a function for Lua auto completion.",
+				args = "(BackgroundBlurComponent other)",
+				returns = "(BackgroundBlurComponent)",
+				valuetype = "BackgroundBlurComponent"
+			},
 			castBillboardComponent =
 			{
 				type = "function",
@@ -16365,6 +16800,14 @@ return {
 				args = "(CloudsComponent other)",
 				returns = "(CloudsComponent)",
 				valuetype = "CloudsComponent"
+			},
+			castColorGradingComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from a function for Lua auto completion.",
+				args = "(ColorGradingComponent other)",
+				returns = "(ColorGradingComponent)",
+				valuetype = "ColorGradingComponent"
 			},
 			castCompositorEffectAsciiComponent =
 			{
@@ -16454,6 +16897,14 @@ return {
 				returns = "(CompositorEffectVolumetricLightComponent)",
 				valuetype = "CompositorEffectVolumetricLightComponent"
 			},
+			castContactShadowComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from a function for Lua auto completion.",
+				args = "(ContactShadowComponent other)",
+				returns = "(ContactShadowComponent)",
+				valuetype = "ContactShadowComponent"
+			},
 			castCrashDeformComponent =
 			{
 				type = "function",
@@ -16525,6 +16976,14 @@ return {
 				args = "(GameObjectPlaceComponent other)",
 				returns = "(GameObjectPlaceComponent)",
 				valuetype = "GameObjectPlaceComponent"
+			},
+			castGlobalIlluminationComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(GlobalIlluminationComponent other)",
+				returns = "(GlobalIlluminationComponent)",
+				valuetype = "GlobalIlluminationComponent"
 			},
 			castGraphicsConfigurationComponent =
 			{
@@ -17655,6 +18114,111 @@ return {
 			MAIN_LIGHT_ID =
 			{
 				type = "value"
+			}
+		}
+	},
+	GlobalIlluminationComponent =
+	{
+		type = "class",
+		description = "Usage: Real time global illumination (voxel cone tracing): light bounces from surface to surface, coloured walls tint their surroundings, corners get soft coloured shadows, emissive surfaces light the room. Cascades follow the active camera. Only HlmsPbs materials receive it. Requirements: Compute shaders and the Ogre-Next VCT media (media/VCT). Only one per scene. Expensive, meant for showcases on PC, not for the Steam Deck. Lua: rebuild() after spawning big static objects, relight() after moving the sun.",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Switches the global illumination on or off.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the global illumination is on.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setStrength =
+			{
+				type = "method",
+				description = "Sets the brightness of the indirect light (1 = physically based).",
+				args = "(number strength)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getStrength =
+			{
+				type = "function",
+				description = "Gets the brightness of the indirect light.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setNumBounces =
+			{
+				type = "method",
+				description = "Sets how often the light bounces (0 - 6).",
+				args = "(number numBounces)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getNumBounces =
+			{
+				type = "function",
+				description = "Gets how often the light bounces.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setRelightInterval =
+			{
+				type = "method",
+				description = "Sets after how many seconds the lighting is calculated again (0 = only when the cascades move).",
+				args = "(number seconds)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getRelightInterval =
+			{
+				type = "function",
+				description = "Gets the relight interval in seconds.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setShowVoxels =
+			{
+				type = "method",
+				description = "Debug: shows the lit voxels of cascade 0 instead of the scene.",
+				args = "(boolean show)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getShowVoxels =
+			{
+				type = "function",
+				description = "Gets whether the voxels are shown.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			rebuild =
+			{
+				type = "method",
+				description = "Collects the items of 'Categories' again and voxelizes everything again, e.g. after spawning big static objects.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			relight =
+			{
+				type = "method",
+				description = "Calculates the lighting again without new voxelization, e.g. after the sun moved or a light was switched.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
 			}
 		}
 	},

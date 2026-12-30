@@ -650,7 +650,7 @@
 			midf3 emissiveCol = SampleEmissive( textureMaps@value( emissive_map_idx ),
 												samplerState@value(emissive_map_sampler),
 												UV_EMISSIVE( inPs.uv@value(uv_emissive).xy ),
-												texIndex_emissiveMapIdx ).xyzw;
+												texIndex_emissiveMapIdx ).xyz;
 			@property( emissive_constant )
 				emissiveCol.xyz *= midf3_c( material.emissive.xyz );
 			@end

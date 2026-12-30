@@ -35,7 +35,7 @@ fragment float4 main_metal
 #else
         float rawDepth = DepthTex.read(pixel, 0).x;
 #endif
-        float isBackground = rawDepth >= 0.99999f ? 1.0f : 0.0f;
+        float isBackground = (rawDepth <= 0.000001f || rawDepth >= 0.999999f) ? 1.0f : 0.0f;
         float3 color = RT.read(pixel, 0).rgb;
         result += float4(color * isBackground, isBackground);
     }

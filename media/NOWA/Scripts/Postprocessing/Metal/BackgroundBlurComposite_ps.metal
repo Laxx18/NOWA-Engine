@@ -39,7 +39,7 @@ fragment float4 main_metal
 #else
     float rawDepth = DepthTex.read(pixel, 0).x;
 #endif
-    if (rawDepth < 0.99999f)
+    if (rawDepth > 0.000001f && rawDepth < 0.999999f)
     {
         return sceneColor;
     }

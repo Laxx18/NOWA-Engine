@@ -4,6 +4,8 @@
 #include "gameobject/GameObjectFactory.h"
 #include "gameobject/WorkspaceComponents.h"
 #include "main/AppStateManager.h"
+#include "main/EventManager.h"
+#include "main/Events.h"
 #include "modules/GraphicsModule.h"
 #include "modules/LuaScriptApi.h"
 #include "utilities/XMLConverter.h"
@@ -42,6 +44,7 @@ namespace NOWA
         blurPassV(nullptr),
         compositePass(nullptr),
         compositePassMsaa(nullptr),
+        simulating(false),
         strength(new Variant(BackgroundBlurComponent::AttrStrength(), 0.85f, this->attributes)),
         blurRadius(new Variant(BackgroundBlurComponent::AttrBlurRadius(), 0.004f, this->attributes))
     {
@@ -105,6 +108,8 @@ namespace NOWA
 
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[BackgroundBlurComponent] Init component for game object: " + this->gameObjectPtr->getName());
 
+        AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &BackgroundBlurComponent::handleWorkspaceRecreated), EventDataHdrActivated::getStaticEventType());
+
         // Both nodes (BackgroundBlur, BackgroundBlurMsaa) share the blur materials, only mask and composite have an Msaa variant.
         this->blurPassH = getFirstPass("Postprocess/BackgroundBlurH");
         this->blurPassV = getFirstPass("Postprocess/BackgroundBlurV");
@@ -159,6 +164,47 @@ namespace NOWA
 
         CompositorEffectBaseComponent::enableEffect(unusedNode, false);
         CompositorEffectBaseComponent::enableEffect(usedNode, enabled);
+    }
+
+    bool BackgroundBlurComponent::connect(void)
+    {
+        bool success = CompositorEffectBaseComponent::connect();
+        this->simulating = true;
+        return success;
+    }
+
+    bool BackgroundBlurComponent::disconnect(void)
+    {
+        this->simulating = false;
+        return CompositorEffectBaseComponent::disconnect();
+    }
+
+    void BackgroundBlurComponent::onRemoveComponent(void)
+    {
+        CompositorEffectBaseComponent::onRemoveComponent();
+
+        AppStateManager::getSingletonPtr()->getEventManager()->removeListener(fastdelegate::MakeDelegate(this, &BackgroundBlurComponent::handleWorkspaceRecreated), EventDataHdrActivated::getStaticEventType());
+    }
+
+    void BackgroundBlurComponent::handleWorkspaceRecreated(NOWA::EventDataPtr eventData)
+    {
+        if (false == NOWA::AppStateManager::getSingletonPtr()->isSafeToDispatchEvents())
+        {
+            return;
+        }
+
+        boost::shared_ptr<EventDataHdrActivated> castEventData = boost::static_pointer_cast<EventDataHdrActivated>(eventData);
+
+        // Only the workspace this effect belongs to. Outside of the simulation the effect stays off (like after WorkspaceBaseComponent::disconnect).
+        if (castEventData->getGameObjectId() != this->workspaceGameObjectId->getULong() || false == this->simulating || false == this->isActivated())
+        {
+            return;
+        }
+
+        // The new workspace has added the node switched off: enable it again. Goes through the base class, only it is a friend of WorkspaceBaseComponent (also enables the other active effects and chains all nodes)
+        CompositorEffectBaseComponent::setActivated(true);
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[BackgroundBlurComponent] Workspace recreated, effect: " + this->effectName + " switched on again for game object: " + this->gameObjectPtr->getName());
     }
 
     void BackgroundBlurComponent::actualizeValue(Variant* attribute)
