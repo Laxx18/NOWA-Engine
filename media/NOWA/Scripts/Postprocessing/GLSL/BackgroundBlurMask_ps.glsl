@@ -26,8 +26,10 @@ in block
 
 void main()
 {
-    ivec2 maxPixel = textureSize( vkSampler2D( RT, samplerPoint ), 0 ) - ivec2(1, 1);
-    ivec2 basePixel = ivec2(gl_FragCoord.xy) * 2;
+    ivec2 rtSize = textureSize( vkSampler2D( RT, samplerPoint ), 0 );
+    ivec2 maxPixel = rtSize - ivec2(1, 1);
+    // From the uv, not from gl_FragCoord: independent of the real size of the target
+    ivec2 basePixel = max(ivec2(floor(inPs.uv0 * vec2(rtSize) - 0.5)), ivec2(0, 0));
 
     vec4 result = vec4(0.0);
     for (int i = 0; i < 4; ++i)

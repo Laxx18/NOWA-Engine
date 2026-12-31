@@ -327,11 +327,6 @@
 					<property type="6" name="Gust Push Strength" data="1"/>
 					<property type="6" name="Gust Radius" data="10"/>
 					<property type="6" name="Gust Travel Speed" data="4.5"/>
-					<property type="7" name="ComponentBackgroundBlurComponent" data="BackgroundBlurComponent"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="WorkspaceGameObjectId" data="761185287"/>
-					<property type="6" name="Strength" data="0.85"/>
-					<property type="6" name="Blur Radius" data="0.004"/>
 					<property type="7" name="ComponentColorGradingComponent" data="ColorGradingComponent"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="6" name="WorkspaceGameObjectId" data="761185287"/>

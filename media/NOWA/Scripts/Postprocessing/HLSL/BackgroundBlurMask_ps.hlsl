@@ -1,7 +1,8 @@
 //-------------------------------
 // Background blur (BackgroundBlurComponent), pass 1: mask + downsample to half resolution.
 //
-// Each half resolution pixel reads the 2x2 full resolution pixels below it. A pixel counts as background when its depth is
+// Each half resolution pixel reads the 2x2 full resolution pixels below it. The pixels come from the uv, not from SV_Position,
+// so the result does not depend on the real size of the target (else the upper left quarter of the image was enlarged). A pixel counts as background when its depth is
 // the far plane (reverse depth: 0, without reverse depth: 1) (nothing of the level was drawn there: parallax background layers and sky).
 // Output: rgb = sum of the background colours / 4 (premultiplied with the background share), a = background share.
 // The blur passes blur rgb and a together, the composite divides again, so level geometry never bleeds into the background.
@@ -30,7 +31,7 @@ float4 main
     float height;
     RT.GetDimensions(width, height);
     int2 maxPixel = int2((int)width - 1, (int)height - 1);
-    int2 basePixel = int2(gl_FragCoord.xy) * 2;
+    int2 basePixel = max(int2(floor(inPs.uv0 * float2(width, height) - 0.5f)), int2(0, 0));
 
     float4 result = float4(0.0f, 0.0f, 0.0f, 0.0f);
     [unroll]

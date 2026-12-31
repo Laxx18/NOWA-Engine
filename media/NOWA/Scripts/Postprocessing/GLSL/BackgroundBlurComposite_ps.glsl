@@ -32,7 +32,9 @@ in block
 
 void main()
 {
-    ivec2 pixel = ivec2(gl_FragCoord.xy);
+    // From the uv and the size of the scene texture, not from gl_FragCoord: independent of the target size
+    ivec2 rtSize = textureSize( vkSampler2D( RT, samplerPoint ), 0 );
+    ivec2 pixel = min(ivec2(inPs.uv0 * vec2(rtSize)), rtSize - ivec2(1, 1));
     vec4 sceneColor = texelFetch( vkSampler2D( RT, samplerPoint ), pixel, 0 );
 #if MSAA
     float rawDepth = texelFetch( DepthTex, pixel, 0 ).x;

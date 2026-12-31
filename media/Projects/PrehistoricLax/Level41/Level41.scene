@@ -422,11 +422,6 @@
 					<property type="6" name="LinkedAmbientUpperPower5" data="0.01"/>
 					<property type="6" name="LinkedAmbientLowerPower5" data="0.01"/>
 					<property type="6" name="EnvmapScale5" data="1"/>
-					<property type="7" name="ComponentBackgroundBlurComponent" data="BackgroundBlurComponent"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="WorkspaceGameObjectId" data="1255209972"/>
-					<property type="6" name="Strength" data="0.85"/>
-					<property type="6" name="Blur Radius" data="0.004"/>
 					<property type="7" name="ComponentColorGradingComponent" data="ColorGradingComponent"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="6" name="WorkspaceGameObjectId" data="1255209972"/>

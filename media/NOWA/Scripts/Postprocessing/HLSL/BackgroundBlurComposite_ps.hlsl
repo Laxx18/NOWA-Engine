@@ -29,7 +29,11 @@ float4 main
     uniform float strength
 ) : SV_Target
 {
-    int2 pixel = int2(gl_FragCoord.xy);
+    // The pixel comes from the uv and the size of the scene texture, not from SV_Position (independent of the target size)
+    float width;
+    float height;
+    RT.GetDimensions(width, height);
+    int2 pixel = min(int2(inPs.uv0 * float2(width, height)), int2((int)width - 1, (int)height - 1));
     float4 sceneColor = RT.Load(int3(pixel, 0));
 #if MSAA
     float rawDepth = DepthTex.Load(pixel, 0).x;

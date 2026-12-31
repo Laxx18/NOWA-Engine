@@ -32,7 +32,9 @@ fragment float4 main_metal
     constant Params &params [[buffer(PARAMETER_SLOT)]]
 )
 {
-    uint2 pixel = uint2(gl_FragCoord.xy);
+    // From the uv and the size of the scene texture, not from the position: independent of the target size
+    uint2 rtSize = uint2(RT.get_width(), RT.get_height());
+    uint2 pixel = min(uint2(inPs.uv0 * float2(rtSize)), rtSize - uint2(1, 1));
     float4 sceneColor = RT.read(pixel, 0);
 #if MSAA
     float rawDepth = DepthTex.read(pixel, 0).x;

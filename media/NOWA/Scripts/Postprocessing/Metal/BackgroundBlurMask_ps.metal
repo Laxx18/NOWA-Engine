@@ -24,7 +24,8 @@ fragment float4 main_metal
 )
 {
     int2 maxPixel = int2((int)RT.get_width() - 1, (int)RT.get_height() - 1);
-    int2 basePixel = int2(gl_FragCoord.xy) * 2;
+    // From the uv, not from the position: independent of the real size of the target
+    int2 basePixel = max(int2(floor(inPs.uv0 * float2(RT.get_width(), RT.get_height()) - 0.5f)), int2(0, 0));
 
     float4 result = float4(0.0f);
     for (int i = 0; i < 4; ++i)

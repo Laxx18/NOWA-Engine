@@ -364,11 +364,6 @@
 					<property type="6" name="Light Glow Intensity" data="0.35"/>
 					<property type="6" name="Light Glow Size" data="0.3"/>
 					<property type="6" name="Light Glow Range" data="3.5"/>
-					<property type="7" name="ComponentBackgroundBlurComponent" data="BackgroundBlurComponent"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="WorkspaceGameObjectId" data="1255209972"/>
-					<property type="6" name="Strength" data="0.85"/>
-					<property type="6" name="Blur Radius" data="0.004"/>
 					<property type="7" name="ComponentColorGradingComponent" data="ColorGradingComponent"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="6" name="WorkspaceGameObjectId" data="1255209972"/>
