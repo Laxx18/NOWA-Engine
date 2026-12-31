@@ -73,6 +73,19 @@ namespace NOWA
         typedef boost::shared_ptr<PlanetFoliageComponent> PlanetFoliageComponentPtr;
 
         /**
+         * @brief Where a rule may place instances relative to the canyons of PlanetTerra (canyons exist only on the LOD surface, while simulating).
+         */
+        enum class CanyonFilter
+        {
+            Anywhere,      // no canyon test
+            CanyonRim,     // on the plateau just at the edge of a canyon and on the upper lip (rock towers, boulders)
+            CanyonWall,    // on the stepped walls (fallen rocks, overhang pieces)
+            CanyonFloor,   // on the flat canyon floor
+            CanyonRegion,  // anywhere inside a canyon region (mesas)
+            OutsideCanyons // never in or near a canyon
+        };
+
+        /**
          * @brief One vegetation type.
          */
         struct Rule
@@ -90,6 +103,7 @@ namespace NOWA
             Ogre::Vector4 layerWeights = Ogre::Vector4(1.0f, 1.0f, 1.0f, 1.0f); // R dirt, G grass, B sand, A rock
             Ogre::Real collisionRadius = 0.0f;                                  // 0 = no collision
             Ogre::Real collisionHeight = 4.0f;
+            CanyonFilter canyonFilter = CanyonFilter::Anywhere; // canyons of PlanetTerra (LOD surface only)
         };
 
         /**
@@ -345,6 +359,13 @@ namespace NOWA
         Ogre::Real getRuleCollisionHeight(unsigned int index) const;
 
         /**
+         * @brief Canyon filter of a rule: "Anywhere", "Canyon Rim", "Canyon Wall", "Canyon Floor", "Canyon Region" or "Outside Canyons".
+         */
+        void setRuleCanyonFilter(unsigned int index, const Ogre::String& canyonFilter);
+
+        Ogre::String getRuleCanyonFilter(unsigned int index) const;
+
+        /**
          * @brief Destroys all tiles, they are generated again around the camera (e.g. after sculpting the planet or changing a rule).
          */
         void regenerate(void);
@@ -443,6 +464,10 @@ namespace NOWA
         {
             return "Rule Collision Height ";
         }
+        static Ogre::String AttrRuleCanyonFilter(void)
+        {
+            return "Rule Canyon Filter ";
+        }
         static Ogre::String ActionRegenerate(void)
         {
             return "PlanetFoliageComponent.Regenerate";
@@ -477,6 +502,9 @@ namespace NOWA
          */
         void scanTiles(const Ogre::Vector3& cameraLocal, Ogre::Real radius);
 
+        // Destroys the tiles at the cave entrances (surface holes) of the planet, they are generated again without the foliage in the holes
+        void destroyTilesNearSurfaceHoles(PlanetTerraComponent* planetTerraComponent, Ogre::Real radius);
+
         /**
          * @brief Generates one (tile, rule) and sends its creation to the render thread.
          */
@@ -493,6 +521,13 @@ namespace NOWA
          *        (PlanetTerraComponent::sampleLayerWeights, the same query the city uses).
          */
         Ogre::Real getLayerFactor(const Ogre::Vector3& dir, const Ogre::Vector4& layerWeights);
+
+        /**
+         * @brief True if the canyon filter of a rule allows an instance at dir (PlanetTerraComponent::getCanyonSample).
+         */
+        static bool passesCanyonFilter(PlanetTerraComponent* planetTerraComponent, const Ogre::Vector3& dir, CanyonFilter canyonFilter);
+
+        static CanyonFilter canyonFilterFromString(const Ogre::String& canyonFilter);
 
         /**
          * @brief Creates the tile compounds within 'Collision Distance' (one per call at most), destroys the ones out of range.
@@ -533,6 +568,7 @@ namespace NOWA
         std::vector<Variant*> ruleLayerWeights;
         std::vector<Variant*> ruleCollisionRadii;
         std::vector<Variant*> ruleCollisionHeights;
+        std::vector<Variant*> ruleCanyonFilters;
 
         // Copy of the rule values for the generation (logic thread)
         std::vector<Rule> rules;
@@ -556,6 +592,9 @@ namespace NOWA
 
         // Occupancy version of the planet's city areas the tiles were generated with: tiles are generated again when a city changes
         unsigned int cityOccupancyVersion;
+        // Surface hole (cave entrance) version and count of the planet the tiles were generated with
+        unsigned int surfaceHoleVersion = 0u;
+        unsigned int surfaceHoleCount = 0u;
 
         Ogre::Vector3 lastScanCameraLocal;
         bool scanRequested;

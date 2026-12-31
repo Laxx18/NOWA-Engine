@@ -1,95 +1,15 @@
-22:21:34: Exporting bones..
-22:21:34: Bones exported.
-22:21:34: Exporting animations, count=46
-22:21:34: Exporting animation: Boy 1 Air Flip
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Air Flip Loop
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Damage
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Fall
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Fight Stance
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Fight Stance Back
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Fight Stance Back In Place
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Fight Stance Dodge
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Fight Stance Forward
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Fight Stance Forward In Place
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Fight Stance Strafe Left
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Fight Stance Strafe Left In Place
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Fight Stance Strafe Right
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Fight Stance Strafe Right In Place
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Fight Stance Turn Left
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Fight Stance Turn Right
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Get Up
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Heavy Kick
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Idle
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Idle Pick Up Item
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Idle Turn Left
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Idle Turn Right
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Jump Up
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Land
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Light Kick
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Look Back
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Look Side
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Pass Out
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Punch
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Punch 2
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Push
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Run
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Run In Place
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Run Turn Left
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Run Turn Right
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Swing Down
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Swing Up
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Turn Wheel
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Vomit
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Walk
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Walk Backwards
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Walk Backwards In Place
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Walk In Place
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Walk Turn Left
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Walk Turn Right
-22:21:34: Animation exported.
-22:21:34: Exporting animation: Boy 1 Wave
-22:21:34: Animation exported.
+12:49:12: MeshSerializer writing mesh data to stream ...
+12:49:12: File header written.
+12:49:12: Writing mesh data...
+12:49:12: Writing submesh...
+12:49:12: Submesh exported.
+12:49:12: Exporting LOD level thresholds....
+12:49:12: LOD level thresholds exported.
+12:49:12: Exporting bounds information....
+12:49:12: Bounds information exported.
+12:49:12: Exporting submesh name table...
+12:49:12: Submesh name table exported.
+12:49:12: Exporting hash for caches...
+12:49:12: Exporting hash for caches exported.
+12:49:12: Mesh data exported.
+12:49:12: MeshSerializer export successful.

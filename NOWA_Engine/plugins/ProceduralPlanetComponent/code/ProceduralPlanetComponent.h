@@ -117,6 +117,10 @@ namespace NOWA
         {
             return "CanyonSteepness";
         }
+        static Ogre::String AttrCaveCount()
+        {
+            return "CaveCount";
+        }
         static Ogre::String AttrEnableRoads()
         {
             return "EnableRoads";
@@ -347,6 +351,10 @@ namespace NOWA
         void setCanyonSteepness(Ogre::Real steepness);
         Ogre::Real getCanyonSteepness(void) const;
 
+        /** @brief Number of walkable caves. Pushed together with the seed to a PlanetCaveComponent on the same game object. */
+        void setCaveCount(Ogre::uint32 count);
+        Ogre::uint32 getCaveCount(void) const;
+
         void setEnableRoads(bool enable);
         bool getEnableRoads(void) const;
 
@@ -502,6 +510,9 @@ namespace NOWA
         // Finds the sibling PlanetTerraComponentBase; returns nullptr if absent.
         PlanetTerraComponentBase* findPlanetTerraBase(void) const;
 
+        // Sets 'Cave Count' and 'Seed' of a PlanetCaveComponent on the same game object (another plugin: found by its class name, set through its attributes).
+        void pushCaveSettings(void);
+
         // Paints RGBA blend using bilinear grid interpolation + corrected slope.
         // amplitude is passed so depth clamping is available without a member.
         void autoRPaintLayers(const std::vector<float>& heights, const std::vector<Ogre::Vector2>& uvCoords, int vertexCount, float radius, float amplitude, uint32_t blendSize, unsigned char* blendOut) const;
@@ -532,6 +543,7 @@ namespace NOWA
         Variant* canyonWidth = nullptr;
         Variant* canyonDepth = nullptr;
         Variant* canyonSteepness = nullptr;
+        Variant* caveCount = nullptr;
         Variant* enableRoads = nullptr;
         Variant* roadCount = nullptr;
         Variant* roadWidth = nullptr;

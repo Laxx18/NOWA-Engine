@@ -61,6 +61,7 @@ namespace NOWA
         canyonWidth(new Variant(ProceduralPlanetComponent::AttrCanyonWidth(), 8.0f, this->attributes)),
         canyonDepth(new Variant(ProceduralPlanetComponent::AttrCanyonDepth(), 3.0f, this->attributes)),
         canyonSteepness(new Variant(ProceduralPlanetComponent::AttrCanyonSteepness(), 0.7f, this->attributes)),
+        caveCount(new Variant(ProceduralPlanetComponent::AttrCaveCount(), static_cast<Ogre::uint32>(0), this->attributes)),
         enableRoads(new Variant(ProceduralPlanetComponent::AttrEnableRoads(), false, this->attributes)),
         roadCount(new Variant(ProceduralPlanetComponent::AttrRoadCount(), static_cast<Ogre::uint32>(2), this->attributes)),
         roadWidth(new Variant(ProceduralPlanetComponent::AttrRoadWidth(), 10.0f, this->attributes)),
@@ -113,6 +114,8 @@ namespace NOWA
         this->canyonWidth->setDescription("Canyon width in world units.");
         this->canyonDepth->setDescription("Canyon carve depth in world units.");
         this->canyonSteepness->setDescription("Canyon wall profile. Low = U-shaped, high = sharp V walls.");
+        this->caveCount->setDescription("Number of walkable caves (entrance in a slope, tunnel, hall). Needs a PlanetCaveComponent on this game object; "
+                                        "count and seed are passed to it, the caves are generated while simulating.");
         this->enableRoads->setDescription("Flattens Catmull-Rom paths across the surface to simulate roads or riverbeds.");
         this->roadCount->setDescription("Number of road paths.");
         this->roadWidth->setDescription("Road width in world units.");
@@ -135,6 +138,7 @@ namespace NOWA
         this->canyonWidth->setConstraints(5.0f, 500.0f);
         this->canyonDepth->setConstraints(5.0f, 500.0f);
         this->canyonSteepness->setConstraints(0.1f, 5.0f);
+        this->caveCount->setConstraints(0u, 32u);
         this->roadCount->setConstraints(1u, 10u);
         this->roadWidth->setConstraints(2.0f, 100.0f);
         this->roadDepth->setConstraints(0.0f, 50.0f);
@@ -339,6 +343,11 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrCanyonSteepness())
         {
             this->canyonSteepness->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrCaveCount())
+        {
+            this->caveCount->setValue(XMLConverter::getAttribUnsignedInt(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrEnableRoads())
@@ -600,6 +609,7 @@ namespace NOWA
         writeReal(AttrCanyonWidth(), this->canyonWidth->getReal());
         writeReal(AttrCanyonDepth(), this->canyonDepth->getReal());
         writeReal(AttrCanyonSteepness(), this->canyonSteepness->getReal());
+        writeUInt(AttrCaveCount(), this->caveCount->getUInt());
         writeBool(AttrEnableRoads(), this->enableRoads->getBool());
         writeUInt(AttrRoadCount(), this->roadCount->getUInt());
         writeReal(AttrRoadWidth(), this->roadWidth->getReal());
@@ -708,6 +718,10 @@ namespace NOWA
         else if (AttrCanyonSteepness() == attribute->getName())
         {
             this->setCanyonSteepness(attribute->getReal());
+        }
+        else if (AttrCaveCount() == attribute->getName())
+        {
+            this->setCaveCount(attribute->getUInt());
         }
         else if (AttrEnableRoads() == attribute->getName())
         {
@@ -1664,6 +1678,9 @@ namespace NOWA
 
         planetBase->setPlanetData(newData);
 
+        // Caves follow the planet seed
+        this->pushCaveSettings();
+
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralPlanetComponent] Generation complete. " + Ogre::StringConverter::toString(vc) + " vertices updated.");
 
         // Notify navmesh/other systems that geometry changed
@@ -1872,6 +1889,51 @@ namespace NOWA
     Ogre::Real ProceduralPlanetComponent::getCanyonSteepness(void) const
     {
         return this->canyonSteepness->getReal();
+    }
+
+    void ProceduralPlanetComponent::setCaveCount(Ogre::uint32 count)
+    {
+        this->caveCount->setValue(std::min(count, static_cast<Ogre::uint32>(32u)));
+        this->pushCaveSettings();
+    }
+
+    Ogre::uint32 ProceduralPlanetComponent::getCaveCount(void) const
+    {
+        return this->caveCount->getUInt();
+    }
+
+    void ProceduralPlanetComponent::pushCaveSettings(void)
+    {
+        if (nullptr == this->gameObjectPtr)
+        {
+            return;
+        }
+        for (const auto& entry : *this->gameObjectPtr->getComponents())
+        {
+            GameObjectCompPtr component = std::get<COMPONENT>(entry);
+            if (nullptr == component || "PlanetCaveComponent" != component->getClassName())
+            {
+                continue;
+            }
+            Variant* seedAttribute = component->getAttribute("Seed");
+            if (nullptr != seedAttribute)
+            {
+                seedAttribute->setValue(this->seed->getUInt());
+                component->actualizeValue(seedAttribute);
+            }
+            Variant* countAttribute = component->getAttribute("Cave Count");
+            if (nullptr != countAttribute)
+            {
+                countAttribute->setValue(this->caveCount->getUInt());
+                component->actualizeValue(countAttribute);
+            }
+            return;
+        }
+        if (this->caveCount->getUInt() > 0u)
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
+                "[ProceduralPlanetComponent] Cave Count " + Ogre::StringConverter::toString(this->caveCount->getUInt()) + " on '" + this->gameObjectPtr->getName() + "' needs a PlanetCaveComponent on the same game object.");
+        }
     }
 
     void ProceduralPlanetComponent::setEnableRoads(bool v)
@@ -2501,6 +2563,8 @@ namespace NOWA
                 .def("getCanyonDepth", &ProceduralPlanetComponent::getCanyonDepth)
                 .def("setCanyonSteepness", &ProceduralPlanetComponent::setCanyonSteepness)
                 .def("getCanyonSteepness", &ProceduralPlanetComponent::getCanyonSteepness)
+                .def("setCaveCount", &ProceduralPlanetComponent::setCaveCount)
+                .def("getCaveCount", &ProceduralPlanetComponent::getCaveCount)
                 .def("setEnableRoads", &ProceduralPlanetComponent::setEnableRoads)
                 .def("getEnableRoads", &ProceduralPlanetComponent::getEnableRoads)
                 .def("setRoadCount", &ProceduralPlanetComponent::setRoadCount)
@@ -2524,6 +2588,8 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlanetComponent", "void setEnableRivers(bool enable)", "Enables flow-accumulation river carving.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlanetComponent", "void setEnableCanyons(bool enable)", "Enables long canyon trench carving.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlanetComponent", "void setEnableRoads(bool enable)", "Enables Catmull-Rom road path flattening.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlanetComponent", "void setCaveCount(uint count)", "Sets the number of walkable caves and passes it with the seed to the PlanetCaveComponent on the same game object.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlanetComponent", "uint getCaveCount()", "Gets the number of walkable caves.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlanetComponent", "void generateProceduralPlanet()", "Runs the full generation pipeline and applies the result to the sibling PlanetTerraComponent.");
 
         gameObjectClass.def("getProceduralPlanetComponent", (ProceduralPlanetComponent * (*)(GameObject*)) & getProceduralPlanetComponent);

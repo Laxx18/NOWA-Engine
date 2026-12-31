@@ -35,6 +35,7 @@
 #include <limits>
 #include <random>
 #include <system_error>
+#include <thread>
 
 namespace NOWA
 {
@@ -186,6 +187,42 @@ namespace NOWA
 
         this->craterSeed = new Variant(PlanetTerraComponent::AttrCraterSeed(), static_cast<unsigned int>(0), this->attributes);
         this->craterSeed->setDescription("Seed of the crater layout, mixed with the game object id. Change it to get other craters.");
+
+        // ── Canyons (LOD surface) ─────────────────────────────────────────────
+        this->canyonCoverage = new Variant(PlanetTerraComponent::AttrCanyonCoverage(), 0.0f, this->attributes);
+        this->canyonCoverage->setDescription("Share of the planet surface that lies in canyon regions, 0 = no canyons. Inside a region a network of branching canyons "
+                                             "with stepped walls is cut into the terrain (and mesa terraces if 'Mesa Step Height' > 0). Only visible while simulating (LOD), "
+                                             "collision, landing and foliage use the same surface.");
+        this->canyonCoverage->setConstraints(0.0f, 1.0f);
+
+        this->canyonScale = new Variant(PlanetTerraComponent::AttrCanyonScale(), 1200.0f, this->attributes);
+        this->canyonScale->setDescription("Typical distance between two canyons of the network in metres. The canyon regions are about 4 times bigger.");
+        this->canyonScale->setConstraints(20.0f, 20000.0f);
+
+        this->canyonWidth = new Variant(PlanetTerraComponent::AttrCanyonWidth(), 120.0f, this->attributes);
+        this->canyonWidth->setDescription("Width of a main canyon from rim to rim in metres (about, it varies along the canyon). Side canyons are narrower. The flat floor is about a third of it.");
+        this->canyonWidth->setConstraints(2.0f, 5000.0f);
+
+        this->canyonDepth = new Variant(PlanetTerraComponent::AttrCanyonDepth(), 60.0f, this->attributes);
+        this->canyonDepth->setDescription("Depth of the canyon floor below the surrounding terrain in metres.");
+        this->canyonDepth->setConstraints(0.0f, 2000.0f);
+
+        this->canyonTerraceSteps = new Variant(PlanetTerraComponent::AttrCanyonTerraceSteps(), static_cast<unsigned int>(4), this->attributes);
+        this->canyonTerraceSteps->setDescription("Number of steps (benches) in the canyon walls, 0 = smooth walls.");
+        this->canyonTerraceSteps->setConstraints(0u, 16u);
+
+        this->canyonTerraceSharpness = new Variant(PlanetTerraComponent::AttrCanyonTerraceSharpness(), 0.6f, this->attributes);
+        this->canyonTerraceSharpness->setDescription("Share of every step that is flat: 0 = smooth slope, 0.9 = wide flat benches with steep risers. "
+                                                     "Also used for the mesa terraces.");
+        this->canyonTerraceSharpness->setConstraints(0.0f, 0.95f);
+
+        this->mesaStepHeight = new Variant(PlanetTerraComponent::AttrMesaStepHeight(), 0.0f, this->attributes);
+        this->mesaStepHeight->setDescription("Height of the terrain terraces in the canyon regions in metres (mesas, table mountains, stepped hills), 0 = no terraces. "
+                                             "Works on the planet shape, so steeper mountains give more and narrower steps.");
+        this->mesaStepHeight->setConstraints(0.0f, 1000.0f);
+
+        this->canyonSeed = new Variant(PlanetTerraComponent::AttrCanyonSeed(), static_cast<unsigned int>(0), this->attributes);
+        this->canyonSeed->setDescription("Seed of the canyon layout, mixed with the game object id. Change it to get other canyons.");
 
         // ── Constraints ───────────────────────────────────────────────────────
         this->radius->setConstraints(10.0f, 50000.0f);
@@ -367,6 +404,46 @@ namespace NOWA
             this->craterSeed->setValue(XMLConverter::getAttribUnsignedInt(propertyElement, "data", 0u));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrCanyonCoverage())
+        {
+            this->canyonCoverage->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrCanyonScale())
+        {
+            this->canyonScale->setValue(XMLConverter::getAttribReal(propertyElement, "data", 1200.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrCanyonWidth())
+        {
+            this->canyonWidth->setValue(XMLConverter::getAttribReal(propertyElement, "data", 120.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrCanyonDepth())
+        {
+            this->canyonDepth->setValue(XMLConverter::getAttribReal(propertyElement, "data", 60.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrCanyonTerraceSteps())
+        {
+            this->canyonTerraceSteps->setValue(XMLConverter::getAttribUnsignedInt(propertyElement, "data", 4u));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrCanyonTerraceSharpness())
+        {
+            this->canyonTerraceSharpness->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.6f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrMesaStepHeight())
+        {
+            this->mesaStepHeight->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrCanyonSeed())
+        {
+            this->canyonSeed->setValue(XMLConverter::getAttribUnsignedInt(propertyElement, "data", 0u));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         this->planetLoadedFromFile = true;
         return true;
@@ -539,6 +616,14 @@ namespace NOWA
         cloned->craterMinRadius->setValue(this->craterMinRadius->getReal());
         cloned->craterDepth->setValue(this->craterDepth->getReal());
         cloned->craterSeed->setValue(this->craterSeed->getUInt());
+        cloned->canyonCoverage->setValue(this->canyonCoverage->getReal());
+        cloned->canyonScale->setValue(this->canyonScale->getReal());
+        cloned->canyonWidth->setValue(this->canyonWidth->getReal());
+        cloned->canyonDepth->setValue(this->canyonDepth->getReal());
+        cloned->canyonTerraceSteps->setValue(this->canyonTerraceSteps->getUInt());
+        cloned->canyonTerraceSharpness->setValue(this->canyonTerraceSharpness->getReal());
+        cloned->mesaStepHeight->setValue(this->mesaStepHeight->getReal());
+        cloned->canyonSeed->setValue(this->canyonSeed->getUInt());
 
         clonedGameObjectPtr->addComponent(cloned);
         cloned->setOwner(clonedGameObjectPtr);
@@ -613,6 +698,14 @@ namespace NOWA
         addProp(AttrCraterMinRadius(), "6", XMLConverter::ConvertString(doc, this->craterMinRadius->getReal()));
         addProp(AttrCraterDepth(), "6", XMLConverter::ConvertString(doc, this->craterDepth->getReal()));
         addProp(AttrCraterSeed(), "2", XMLConverter::ConvertString(doc, this->craterSeed->getUInt()));
+        addProp(AttrCanyonCoverage(), "6", XMLConverter::ConvertString(doc, this->canyonCoverage->getReal()));
+        addProp(AttrCanyonScale(), "6", XMLConverter::ConvertString(doc, this->canyonScale->getReal()));
+        addProp(AttrCanyonWidth(), "6", XMLConverter::ConvertString(doc, this->canyonWidth->getReal()));
+        addProp(AttrCanyonDepth(), "6", XMLConverter::ConvertString(doc, this->canyonDepth->getReal()));
+        addProp(AttrCanyonTerraceSteps(), "2", XMLConverter::ConvertString(doc, this->canyonTerraceSteps->getUInt()));
+        addProp(AttrCanyonTerraceSharpness(), "6", XMLConverter::ConvertString(doc, this->canyonTerraceSharpness->getReal()));
+        addProp(AttrMesaStepHeight(), "6", XMLConverter::ConvertString(doc, this->mesaStepHeight->getReal()));
+        addProp(AttrCanyonSeed(), "2", XMLConverter::ConvertString(doc, this->canyonSeed->getUInt()));
 
         // Save the heavy geometry data to the binary sidecar
         this->savePlanetDataToFile();
@@ -741,6 +834,38 @@ namespace NOWA
         else if (AttrCraterSeed() == attribute->getName())
         {
             this->setCraterSeed(attribute->getUInt());
+        }
+        else if (AttrCanyonCoverage() == attribute->getName())
+        {
+            this->setCanyonCoverage(attribute->getReal());
+        }
+        else if (AttrCanyonScale() == attribute->getName())
+        {
+            this->setCanyonScale(attribute->getReal());
+        }
+        else if (AttrCanyonWidth() == attribute->getName())
+        {
+            this->setCanyonWidth(attribute->getReal());
+        }
+        else if (AttrCanyonDepth() == attribute->getName())
+        {
+            this->setCanyonDepth(attribute->getReal());
+        }
+        else if (AttrCanyonTerraceSteps() == attribute->getName())
+        {
+            this->setCanyonTerraceSteps(attribute->getUInt());
+        }
+        else if (AttrCanyonTerraceSharpness() == attribute->getName())
+        {
+            this->setCanyonTerraceSharpness(attribute->getReal());
+        }
+        else if (AttrMesaStepHeight() == attribute->getName())
+        {
+            this->setMesaStepHeight(attribute->getReal());
+        }
+        else if (AttrCanyonSeed() == attribute->getName())
+        {
+            this->setCanyonSeed(attribute->getUInt());
         }
     }
 
@@ -2266,6 +2391,8 @@ namespace NOWA
 
         // Crater cells depend on the radius and the crater attributes
         this->lodCraterRefreshParams();
+        // Canyon noise scales depend on the radius and the canyon attributes
+        this->lodCanyonRefreshParams();
     }
 
     Ogre::Real PlanetTerraComponent::lodCoarseHeight(const Ogre::Vector3& dir) const
@@ -2400,7 +2527,7 @@ namespace NOWA
         }
         dir.normalise();
         // Same craters as the finest chunks and the collision tiles
-        const Ogre::Real naturalHeight = this->lodCoarseHeight(dir) + this->lodDetailHeight(dir) + this->lodCraterHeight(dir, lodCraterMinRadius(this->lodFinestQuadMetres()));
+        const Ogre::Real naturalHeight = this->lodCanyonApply(dir, this->lodCoarseHeight(dir)) + this->lodDetailHeight(dir) + this->lodCraterHeight(dir, lodCraterMinRadius(this->lodFinestQuadMetres()));
         const std::shared_ptr<const CityOccupancyGrid> grid = std::atomic_load(&this->cityOccupancy);
         return this->lodApplyCityFlatten(grid.get(), dir, naturalHeight);
     }
@@ -2543,7 +2670,8 @@ namespace NOWA
 
     Ogre::Real PlanetTerraComponent::lodFineMargin(void) const
     {
-        return std::fabs(this->lodDetailAmplitude->getReal()) + (true == this->craterLevels.empty() ? 0.0f : this->craterMaxExtent);
+        const Ogre::Real canyonExtent = false == this->canyonActive ? 0.0f : this->canyonDepthValue + this->mesaStepValue;
+        return std::fabs(this->lodDetailAmplitude->getReal()) + (true == this->craterLevels.empty() ? 0.0f : this->craterMaxExtent) + canyonExtent;
     }
 
     bool PlanetTerraComponent::sampleEditorSurfaceLocal(const Ogre::Vector3& dirLocal, Ogre::Vector3& outLocalPos) const
@@ -3558,6 +3686,300 @@ namespace NOWA
         return height;
     }
 
+    // =========================================================================
+    //  Canyons (LOD height): branching canyon network, stepped walls, mesa terraces
+    // =========================================================================
+
+    namespace
+    {
+        // Lowest frequency (regions) relative to the canyon scale
+        constexpr float CANYON_REGION_FACTOR = 0.25f;
+        // Domain warp: makes the zero lines of the noise meander like eroded canyons
+        constexpr float CANYON_WARP_FREQUENCY = 0.5f;
+        constexpr float CANYON_WARP_STRENGTH = 0.6f;
+        // Side canyons: second, finer noise; its zero lines branch off the main canyons. Narrower than the main canyons
+        // and they run out with the distance to the next main canyon (tributaries instead of a second network).
+        constexpr float CANYON_BRANCH_FREQUENCY = 2.03f;
+        constexpr float CANYON_BRANCH_WIDTH = 0.7f;
+        constexpr float CANYON_BRANCH_FADE = 0.2f;
+        // Soft border of a canyon region in noise units
+        constexpr float CANYON_REGION_SOFTNESS = 0.08f;
+        // Share of the canyon (from the centre line) that is flat floor
+        constexpr float CANYON_FLOOR_SHARE = 0.3f;
+        // Perlin noise: value near a zero line ~ distance in noise units * this factor
+        constexpr float CANYON_NOISE_SLOPE = 1.1f;
+
+        inline Ogre::Real canyonSmoothstep(Ogre::Real edge0, Ogre::Real edge1, Ogre::Real x)
+        {
+            const Ogre::Real t = Ogre::Math::Clamp((x - edge0) / std::max(0.0001f, edge1 - edge0), 0.0f, 1.0f);
+            return t * t * (3.0f - 2.0f * t);
+        }
+    }
+
+    void PlanetTerraComponent::lodCanyonRefreshParams(void)
+    {
+        this->canyonActive = false;
+
+        const Ogre::Real coverage = Ogre::Math::Clamp(this->canyonCoverage->getReal(), 0.0f, 1.0f);
+        const Ogre::Real scale = std::max(20.0f, this->canyonScale->getReal());
+        const Ogre::Real width = std::max(2.0f, this->canyonWidth->getReal());
+        const Ogre::Real depth = std::max(0.0f, this->canyonDepth->getReal());
+        const Ogre::Real mesaStep = std::max(0.0f, this->mesaStepHeight->getReal());
+        if (coverage <= 0.0f || this->lodRadius <= 0.0f || (depth <= 0.0f && mesaStep <= 0.0f))
+        {
+            return;
+        }
+
+        // Perlin noise lies roughly in -0.7..0.7: coverage 0 -> threshold above everything, 1 -> below everything
+        this->canyonRegionThreshold = 0.7f - 1.4f * coverage;
+        this->canyonInvScale = 1.0f / scale;
+        this->canyonHalfWidthNoise = CANYON_NOISE_SLOPE * 0.5f * width / scale;
+        this->canyonDepthValue = depth;
+        this->canyonStepsValue = static_cast<int>(this->canyonTerraceSteps->getUInt());
+        this->canyonSharpnessValue = Ogre::Math::Clamp(this->canyonTerraceSharpness->getReal(), 0.0f, 0.95f);
+        this->mesaStepValue = mesaStep;
+
+        // Seed: offset into the noise lattice (the permutation is shared with the detail noise)
+        const uint32_t baseSeed = static_cast<uint32_t>(this->gameObjectPtr->getId() & 0xFFFFFFFFul);
+        uint32_t state = craterMix(baseSeed ^ craterMix(this->canyonSeed->getUInt() * 0x2545f491u + 0x51ed270bu));
+        const Ogre::Real ox = 31.0f + 97.0f * craterRandom(state);
+        const Ogre::Real oy = 31.0f + 97.0f * craterRandom(state);
+        const Ogre::Real oz = 31.0f + 97.0f * craterRandom(state);
+        this->canyonSeedOffset = Ogre::Vector3(ox, oy, oz);
+        this->canyonActive = true;
+    }
+
+    Ogre::Real PlanetTerraComponent::lodTerrace(Ogre::Real value, Ogre::Real stepSize, Ogre::Real sharpness)
+    {
+        if (stepSize <= 0.0f)
+        {
+            return value;
+        }
+        // Flat part of every step = sharpness, then a smooth rise to the next step (continuous, no cliffs of zero width)
+        const Ogre::Real k = value / stepSize;
+        const Ogre::Real stepIndex = std::floor(k);
+        const Ogre::Real fraction = k - stepIndex;
+        return (stepIndex + canyonSmoothstep(sharpness, 1.0f, fraction)) * stepSize;
+    }
+
+    void PlanetTerraComponent::lodCanyonField(const Ogre::Vector3& dir, CanyonSample& out) const
+    {
+        out = CanyonSample();
+        Ogre::Real& outRegion = out.region;
+        Ogre::Real& outCarve = out.carve;
+        if (false == this->canyonActive)
+        {
+            return;
+        }
+
+        // Metres on the sphere / canyon scale. 3D noise lattice: no seam anywhere on the planet.
+        const Ogre::Vector3 p = dir * (this->lodRadius * this->canyonInvScale) + this->canyonSeedOffset;
+
+        // Canyon regions: big patches of the planet (low frequency), everything else stays untouched
+        const Ogre::Vector3 pr = p * CANYON_REGION_FACTOR;
+        const Ogre::Real regionNoise = this->lodNoise3D(pr.x - 7.13f, pr.y + 3.71f, pr.z + 11.9f);
+        outRegion = canyonSmoothstep(this->canyonRegionThreshold - CANYON_REGION_SOFTNESS, this->canyonRegionThreshold + CANYON_REGION_SOFTNESS, regionNoise);
+        if (outRegion <= 0.0f || this->canyonDepthValue <= 0.0f)
+        {
+            return;
+        }
+
+        // Domain warp: meandering canyons instead of the round blobs of plain noise
+        const Ogre::Vector3 pw = p * CANYON_WARP_FREQUENCY;
+        const Ogre::Vector3 warp(this->lodNoise3D(pw.x + 5.2f, pw.y + 1.3f, pw.z - 2.7f), this->lodNoise3D(pw.x - 9.4f, pw.y + 7.1f, pw.z + 4.4f), this->lodNoise3D(pw.x + 2.8f, pw.y - 6.6f, pw.z + 8.3f));
+        const Ogre::Vector3 q = p + warp * CANYON_WARP_STRENGTH;
+
+        // Canyons follow the zero lines of the noise (inverted ridged noise): main canyons + finer side canyons that branch off
+        // x = distance to the centre line / half width (1 = rim)
+        const Ogre::Real mainX = std::fabs(this->lodNoise3D(q.x, q.y, q.z)) / this->canyonHalfWidthNoise;
+        const Ogre::Vector3 qb = q * CANYON_BRANCH_FREQUENCY;
+        const Ogre::Real sideNoise = std::fabs(this->lodNoise3D(qb.x + 13.7f, qb.y - 4.9f, qb.z + 21.3f));
+        const Ogre::Real sideX = sideNoise / (CANYON_BRANCH_FREQUENCY * CANYON_BRANCH_WIDTH * this->canyonHalfWidthNoise) + std::max(0.0f, mainX - 1.0f) * CANYON_BRANCH_FADE;
+        const Ogre::Real x = std::min(mainX, sideX);
+        out.rimX = x;
+        if (x >= 1.0f)
+        {
+            return;
+        }
+
+        // Wall: 1 at the edge of the flat floor, 0 at the rim
+        const Ogre::Real wall = 1.0f - Ogre::Math::Clamp((x - CANYON_FLOOR_SHARE) / (1.0f - CANYON_FLOOR_SHARE), 0.0f, 1.0f);
+        out.wall = wall;
+        if (this->canyonStepsValue > 0)
+        {
+            // Stepped walls: flat benches with steep risers in between
+            outCarve = lodTerrace(wall, 1.0f / static_cast<Ogre::Real>(this->canyonStepsValue), this->canyonSharpnessValue);
+        }
+        else
+        {
+            outCarve = canyonSmoothstep(0.0f, 1.0f, wall);
+        }
+    }
+
+    Ogre::Real PlanetTerraComponent::lodCanyonApply(const Ogre::Vector3& dir, Ogre::Real coarseHeight) const
+    {
+        if (false == this->canyonActive)
+        {
+            return coarseHeight;
+        }
+
+        CanyonSample sample;
+        this->lodCanyonField(dir, sample);
+        const Ogre::Real region = sample.region;
+        const Ogre::Real carve = sample.carve;
+        if (region <= 0.0f)
+        {
+            return coarseHeight;
+        }
+
+        Ogre::Real height = coarseHeight;
+        if (this->mesaStepValue > 0.0f)
+        {
+            // Mesas: the planet shape in steps, faded in at the region border
+            height += (lodTerrace(coarseHeight, this->mesaStepValue, this->canyonSharpnessValue) - coarseHeight) * region;
+        }
+        return height - this->canyonDepthValue * carve * region;
+    }
+
+    Ogre::Real PlanetTerraComponent::getCanyonMask(const Ogre::Vector3& dirLocal) const
+    {
+        if (false == this->lodRunning || false == this->canyonActive || dirLocal.squaredLength() < 1e-12f)
+        {
+            return 0.0f;
+        }
+        CanyonSample sample;
+        this->lodCanyonField(dirLocal.normalisedCopy(), sample);
+        return sample.carve * sample.region;
+    }
+
+    bool PlanetTerraComponent::getCanyonSample(const Ogre::Vector3& dirLocal, Ogre::Real& outRegion, Ogre::Real& outWall, Ogre::Real& outRimDistance) const
+    {
+        outRegion = 0.0f;
+        outWall = 0.0f;
+        outRimDistance = 1000.0f;
+        if (false == this->lodRunning || false == this->canyonActive || dirLocal.squaredLength() < 1e-12f)
+        {
+            return false;
+        }
+        CanyonSample sample;
+        this->lodCanyonField(dirLocal.normalisedCopy(), sample);
+        outRegion = sample.region;
+        outWall = sample.wall;
+        outRimDistance = sample.rimX;
+        return true;
+    }
+
+    void PlanetTerraComponent::lodCanyonPaintAtlas(int faceSize, int atlasWidth)
+    {
+        if (false == this->canyonActive || faceSize <= 0 || true == this->lodAtlasData.empty())
+        {
+            return;
+        }
+
+        // Blend channels: R dirt, G grass, B sand, A rock (like ProceduralPlanetComponent autoPaint)
+        const Ogre::Real dirt[4] = {1.0f, 0.0f, 0.0f, 0.0f};
+        const Ogre::Real sand[4] = {0.0f, 0.0f, 1.0f, 0.0f};
+        const Ogre::Real rock[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+        const int steps = this->canyonStepsValue;
+        const Ogre::Real sharpness = this->canyonSharpnessValue;
+        const Ogre::Real mesaStep = this->mesaStepValue;
+        const int tile = faceSize + 2;
+
+        // Riser share of a step fraction (the part that rises after the flat bench)
+        auto riserOf = [sharpness](Ogre::Real fraction) -> Ogre::Real
+        {
+            return canyonSmoothstep(sharpness - 0.08f, sharpness + 0.04f, fraction);
+        };
+
+        // One worker per cube face: every face writes only its own tile of the atlas
+        auto paintFace = [&](int face)
+        {
+            const int tileX = face % 3;
+            const int tileY = face / 3;
+            for (int y = 0; y < tile; ++y)
+            {
+                const Ogre::Real t = (static_cast<Ogre::Real>(y - 1) + 0.5f) / static_cast<Ogre::Real>(faceSize) * 2.0f - 1.0f;
+                for (int x = 0; x < tile; ++x)
+                {
+                    const Ogre::Real s = (static_cast<Ogre::Real>(x - 1) + 0.5f) / static_cast<Ogre::Real>(faceSize) * 2.0f - 1.0f;
+                    const Ogre::Vector3 dir = lodFaceToDirection(face, s, t);
+                    CanyonSample sample;
+                    this->lodCanyonField(dir, sample);
+                    if (sample.region <= 0.0f)
+                    {
+                        continue;
+                    }
+
+                    uint8_t* texel = &this->lodAtlasData[(static_cast<size_t>(tileY * tile + y) * static_cast<size_t>(atlasWidth) + static_cast<size_t>(tileX * tile + x)) * 4u];
+                    Ogre::Real weights[4];
+                    for (int channel = 0; channel < 4; ++channel)
+                    {
+                        weights[channel] = static_cast<Ogre::Real>(texel[channel]) / 255.0f;
+                    }
+
+                    // Mesa terraces: rock bands on the risers of the stepped planet shape (strata look on the hills)
+                    if (mesaStep > 0.0f)
+                    {
+                        const Ogre::Real k = this->lodCoarseHeight(dir) / mesaStep;
+                        const Ogre::Real amount = riserOf(k - std::floor(k)) * sample.region;
+                        for (int channel = 0; channel < 4; ++channel)
+                        {
+                            weights[channel] += (rock[channel] - weights[channel]) * amount;
+                        }
+                    }
+
+                    // Canyon: sand on the floor, rock on the risers of the walls, benches alternate dirt and sand (layers)
+                    if (sample.rimX < 1.0f && this->canyonDepthValue > 0.0f)
+                    {
+                        Ogre::Real target[4];
+                        if (sample.wall >= 1.0f)
+                        {
+                            std::copy(sand, sand + 4, target);
+                        }
+                        else if (steps > 0)
+                        {
+                            const Ogre::Real k = sample.wall * static_cast<Ogre::Real>(steps);
+                            const Ogre::Real stepIndex = std::floor(k);
+                            const Ogre::Real riser = riserOf(k - stepIndex);
+                            const Ogre::Real* bench = 0 == (static_cast<int>(stepIndex) & 1) ? dirt : sand;
+                            for (int channel = 0; channel < 4; ++channel)
+                            {
+                                target[channel] = bench[channel] + (rock[channel] - bench[channel]) * riser;
+                            }
+                        }
+                        else
+                        {
+                            std::copy(rock, rock + 4, target);
+                        }
+                        // Soft towards the rim, the terrain around the canyon keeps its own paint
+                        const Ogre::Real amount = (1.0f - canyonSmoothstep(0.85f, 1.0f, sample.rimX)) * sample.region;
+                        for (int channel = 0; channel < 4; ++channel)
+                        {
+                            weights[channel] += (target[channel] - weights[channel]) * amount;
+                        }
+                    }
+
+                    for (int channel = 0; channel < 4; ++channel)
+                    {
+                        texel[channel] = static_cast<uint8_t>(Ogre::Math::Clamp(weights[channel] * 255.0f + 0.5f, 0.0f, 255.0f));
+                    }
+                }
+            }
+        };
+
+        std::vector<std::thread> workers;
+        workers.reserve(5u);
+        for (int face = 1; face < 6; ++face)
+        {
+            workers.emplace_back(paintFace, face);
+        }
+        paintFace(0);
+        for (std::thread& worker : workers)
+        {
+            worker.join();
+        }
+    }
+
     void PlanetTerraComponent::lodSelectNode(int face, int level, int x, int y, const Ogre::Vector3& cameraLocal, std::vector<std::pair<Ogre::Real, uint64_t>>& outLeaves, std::unordered_set<uint64_t>& outSplit) const
     {
         const int n = 1 << level;
@@ -3662,7 +4084,10 @@ namespace NOWA
         // shows them, so the skirt also covers the depth of the left out craters.
         const Ogre::Real chunkCraterMinRadius = lodCraterMinRadius(quadMetres);
         const Ogre::Real craterSkirt = true == this->craterLevels.empty() ? 0.0f : chunkCraterMinRadius * this->craterDepthValue * 2.0f;
-        const Ogre::Real skirtDepth = std::max(1.0f, quadMetres * 3.0f + std::fabs(this->lodDetailAmplitude->getReal()) * 2.0f + craterSkirt);
+        // Canyon walls are steep: an edge of a coarse neighbour can miss a whole wall, so the skirt reaches down to the canyon floor
+        // (only where canyon walls can be between the samples, i.e. the canyon is not much wider than a few quads of this level).
+        const Ogre::Real canyonSkirt = false == this->canyonActive ? 0.0f : this->canyonDepthValue * std::min(1.0f, quadMetres * 4.0f * this->canyonInvScale / std::max(0.0001f, this->canyonHalfWidthNoise));
+        const Ogre::Real skirtDepth = std::max(1.0f, quadMetres * 3.0f + std::fabs(this->lodDetailAmplitude->getReal()) * 2.0f + craterSkirt + canyonSkirt);
 
         // Texture tiling: near chunks use 'Texture Tile Size'. Chunks with a longer edge than 'Texture Detail Distance'
         // (= far away, coarse levels) double the tile size per level, so no fine tiling grid shows from a distance.
@@ -3709,7 +4134,7 @@ namespace NOWA
         for (size_t g = 0u; g < gridCount; ++g)
         {
             const Ogre::Vector3& dir = dirs[g];
-            const Ogre::Real h = this->lodApplyCityFlatten(flattenGrid.get(), dir, this->lodCoarseHeight(dir) + this->lodDetailHeight(dir) + this->lodCraterHeightFromList(dir, craters));
+            const Ogre::Real h = this->lodApplyCityFlatten(flattenGrid.get(), dir, this->lodCanyonApply(dir, this->lodCoarseHeight(dir)) + this->lodDetailHeight(dir) + this->lodCraterHeightFromList(dir, craters));
             heights[g] = h;
             positions[g] = dir * (radius + h);
         }
@@ -3865,6 +4290,10 @@ namespace NOWA
             }
         }
 
+        // Cave entrances touching this chunk: their quads are left out
+        std::vector<const SurfaceHole*> holes;
+        this->lodGatherHoles(lodFaceToDirection(face, s0 + ds * static_cast<Ogre::Real>(LOD_QUADS) * 0.5f, t0 + ds * static_cast<Ogre::Real>(LOD_QUADS) * 0.5f), chunkEdge * 0.75f / radius, holes);
+
         // Indices (16 bit, 1221 vertices)
         outIndexCount = static_cast<size_t>(LOD_QUADS) * LOD_QUADS * 6u + 4u * static_cast<size_t>(LOD_QUADS) * 6u;
         outIndices = reinterpret_cast<Ogre::uint16*>(OGRE_MALLOC_SIMD(outIndexCount * sizeof(Ogre::uint16), Ogre::MEMCATEGORY_GEOMETRY));
@@ -3873,6 +4302,10 @@ namespace NOWA
         {
             for (int i = 0; i < LOD_QUADS; ++i)
             {
+                if (false == holes.empty() && true == this->lodPointInHoles(holes, (dirs[gi(i, j)] + dirs[gi(i + 1, j)] + dirs[gi(i, j + 1)] + dirs[gi(i + 1, j + 1)]).normalisedCopy()))
+                {
+                    continue;
+                }
                 const Ogre::uint16 a = static_cast<Ogre::uint16>(j * LOD_VERTS + i);
                 const Ogre::uint16 b = static_cast<Ogre::uint16>(j * LOD_VERTS + i + 1);
                 const Ogre::uint16 c = static_cast<Ogre::uint16>((j + 1) * LOD_VERTS + i);
@@ -3894,6 +4327,16 @@ namespace NOWA
             {
                 const Ogre::uint16 a = static_cast<Ogre::uint16>(innerIndex(edge, k));
                 const Ogre::uint16 b = static_cast<Ogre::uint16>(innerIndex(edge, k + 1));
+                // No skirt in and around a cave entrance: it would hang into the shallow start of the tunnel
+                if (false == holes.empty())
+                {
+                    const Ogre::Vector3& dirA = dirs[gi(static_cast<int>(a % LOD_VERTS), static_cast<int>(a / LOD_VERTS))];
+                    const Ogre::Vector3& dirB = dirs[gi(static_cast<int>(b % LOD_VERTS), static_cast<int>(b / LOD_VERTS))];
+                    if (true == this->lodPointInHoles(holes, (dirA + dirB).normalisedCopy(), -1.0f))
+                    {
+                        continue;
+                    }
+                }
                 const Ogre::uint16 as = static_cast<Ogre::uint16>(innerCount + static_cast<size_t>(edge) * LOD_VERTS + static_cast<size_t>(k));
                 const Ogre::uint16 bs = static_cast<Ogre::uint16>(innerCount + static_cast<size_t>(edge) * LOD_VERTS + static_cast<size_t>(k + 1));
                 if (true == firstWinding)
@@ -3917,6 +4360,8 @@ namespace NOWA
             }
         }
 
+        // Quads left out for cave entrances: only the written indices are used
+        outIndexCount = w;
         outAabb = Ogre::Aabb::newFromExtents(minPos, maxPos);
     }
 
@@ -4113,19 +4558,57 @@ namespace NOWA
         }
 
         // A face covers 90 degrees: size / 4 texels keep the equator resolution of the equirectangular map
-        const int faceSize = std::max(16, size / 4);
+        int faceSize = std::max(16, size / 4);
+        bool canyonResolution = false;
+        if (true == this->canyonActive && this->canyonDepthValue > 0.0f)
+        {
+            // Canyon walls need finer weights than the blend map: about 12 texels across a main canyon, at most 1024 per face
+            const Ogre::Real faceMetres = this->lodRadius * Ogre::Math::HALF_PI;
+            const Ogre::Real texelMetres = std::max(1.0f, this->canyonWidth->getReal() / 12.0f);
+            const int wanted = std::min(1024, static_cast<int>(std::ceil(faceMetres / texelMetres)));
+            if (wanted > faceSize)
+            {
+                faceSize = wanted;
+                canyonResolution = true;
+            }
+        }
         const int tile = faceSize + 2;
         const int width = tile * 3;
         const int height = tile * 2;
 
-        const BlendAtlasLookup& lookup = getBlendAtlasLookup(size, faceSize, width, height, &PlanetTerraComponent::lodFaceToDirection);
+        // The shared lookup only for the blend map resolution (a canyon resolution lookup would hold up to 50 MB for the whole run)
+        const BlendAtlasLookup* lookup = false == canyonResolution ? &getBlendAtlasLookup(size, faceSize, width, height, &PlanetTerraComponent::lodFaceToDirection) : nullptr;
 
         this->lodAtlasData.resize(static_cast<size_t>(width) * static_cast<size_t>(height) * 4u);
         const size_t texelCount = static_cast<size_t>(width) * static_cast<size_t>(height);
         for (size_t i = 0u; i < texelCount; ++i)
         {
-            const float fx = lookup.coords[i * 2u];
-            const float fy = Ogre::Math::Clamp(lookup.coords[i * 2u + 1u], 0.0f, static_cast<float>(size - 1));
+            float fx = 0.0f;
+            float fy = 0.0f;
+            if (nullptr != lookup)
+            {
+                fx = lookup->coords[i * 2u];
+                fy = lookup->coords[i * 2u + 1u];
+            }
+            else
+            {
+                // Same mapping as getBlendAtlasLookup, computed per texel
+                const int atlasX = static_cast<int>(i % static_cast<size_t>(width));
+                const int atlasY = static_cast<int>(i / static_cast<size_t>(width));
+                const int face = (atlasY / tile) * 3 + atlasX / tile;
+                const Ogre::Real s = (static_cast<Ogre::Real>(atlasX % tile - 1) + 0.5f) / static_cast<Ogre::Real>(faceSize) * 2.0f - 1.0f;
+                const Ogre::Real t = (static_cast<Ogre::Real>(atlasY % tile - 1) + 0.5f) / static_cast<Ogre::Real>(faceSize) * 2.0f - 1.0f;
+                const Ogre::Vector3 dir = lodFaceToDirection(face, s, t);
+                Ogre::Real u = std::atan2(dir.z, dir.x) / Ogre::Math::TWO_PI;
+                if (u < 0.0f)
+                {
+                    u += 1.0f;
+                }
+                const Ogre::Real v = std::acos(Ogre::Math::Clamp(dir.y, -1.0f, 1.0f)) / Ogre::Math::PI;
+                fx = u * static_cast<Ogre::Real>(size) - 0.5f;
+                fy = v * static_cast<Ogre::Real>(size) - 0.5f;
+            }
+            fy = Ogre::Math::Clamp(fy, 0.0f, static_cast<float>(size - 1));
             const int x0 = static_cast<int>(std::floor(fx));
             const int y0 = static_cast<int>(std::floor(fy));
             const float tx = fx - static_cast<float>(x0);
@@ -4148,6 +4631,9 @@ namespace NOWA
                 out[channel] = static_cast<uint8_t>(Ogre::Math::Clamp(top + (bottom - top) * ty + 0.5f, 0.0f, 255.0f));
             }
         }
+
+        // Canyon walls: rock on the risers, layers on the benches, sand on the floor (same canyon field as the height)
+        this->lodCanyonPaintAtlas(faceSize, width);
 
         this->lodAtlasFaceSize = faceSize;
         this->lodAtlasWidth = width;
@@ -4807,6 +5293,118 @@ namespace NOWA
         return this->craterSeed->getUInt();
     }
 
+    void PlanetTerraComponent::setCanyonCoverage(Ogre::Real coverage)
+    {
+        this->canyonCoverage->setValue(Ogre::Math::Clamp(coverage, 0.0f, 1.0f));
+        if (true == this->lodRunning)
+        {
+            this->lodInvalidateAll();
+        }
+    }
+
+    Ogre::Real PlanetTerraComponent::getCanyonCoverage(void) const
+    {
+        return this->canyonCoverage->getReal();
+    }
+
+    void PlanetTerraComponent::setCanyonScale(Ogre::Real scale)
+    {
+        this->canyonScale->setValue(Ogre::Math::Clamp(scale, 20.0f, 20000.0f));
+        if (true == this->lodRunning)
+        {
+            this->lodInvalidateAll();
+        }
+    }
+
+    Ogre::Real PlanetTerraComponent::getCanyonScale(void) const
+    {
+        return this->canyonScale->getReal();
+    }
+
+    void PlanetTerraComponent::setCanyonWidth(Ogre::Real width)
+    {
+        this->canyonWidth->setValue(Ogre::Math::Clamp(width, 2.0f, 5000.0f));
+        if (true == this->lodRunning)
+        {
+            this->lodInvalidateAll();
+        }
+    }
+
+    Ogre::Real PlanetTerraComponent::getCanyonWidth(void) const
+    {
+        return this->canyonWidth->getReal();
+    }
+
+    void PlanetTerraComponent::setCanyonDepth(Ogre::Real depth)
+    {
+        this->canyonDepth->setValue(Ogre::Math::Clamp(depth, 0.0f, 2000.0f));
+        if (true == this->lodRunning)
+        {
+            this->lodInvalidateAll();
+        }
+    }
+
+    Ogre::Real PlanetTerraComponent::getCanyonDepth(void) const
+    {
+        return this->canyonDepth->getReal();
+    }
+
+    void PlanetTerraComponent::setCanyonTerraceSteps(unsigned int steps)
+    {
+        this->canyonTerraceSteps->setValue(std::min(steps, 16u));
+        if (true == this->lodRunning)
+        {
+            this->lodInvalidateAll();
+        }
+    }
+
+    unsigned int PlanetTerraComponent::getCanyonTerraceSteps(void) const
+    {
+        return this->canyonTerraceSteps->getUInt();
+    }
+
+    void PlanetTerraComponent::setCanyonTerraceSharpness(Ogre::Real sharpness)
+    {
+        this->canyonTerraceSharpness->setValue(Ogre::Math::Clamp(sharpness, 0.0f, 0.95f));
+        if (true == this->lodRunning)
+        {
+            this->lodInvalidateAll();
+        }
+    }
+
+    Ogre::Real PlanetTerraComponent::getCanyonTerraceSharpness(void) const
+    {
+        return this->canyonTerraceSharpness->getReal();
+    }
+
+    void PlanetTerraComponent::setMesaStepHeight(Ogre::Real stepHeight)
+    {
+        this->mesaStepHeight->setValue(Ogre::Math::Clamp(stepHeight, 0.0f, 1000.0f));
+        if (true == this->lodRunning)
+        {
+            this->lodInvalidateAll();
+        }
+    }
+
+    Ogre::Real PlanetTerraComponent::getMesaStepHeight(void) const
+    {
+        return this->mesaStepHeight->getReal();
+    }
+
+    void PlanetTerraComponent::setCanyonSeed(unsigned int seed)
+    {
+        this->canyonSeed->setValue(seed);
+        if (true == this->lodRunning)
+        {
+            this->lodInvalidateAll();
+        }
+    }
+
+    unsigned int PlanetTerraComponent::getCanyonSeed(void) const
+    {
+        return this->canyonSeed->getUInt();
+    }
+
     void PlanetTerraComponent::setLodTextureTileSize(Ogre::Real tileSize)
     {
         this->lodTextureTileSize->setValue(Ogre::Math::Clamp(tileSize, 0.25f, 1000.0f));
@@ -4938,6 +5536,9 @@ namespace NOWA
             return heights[static_cast<size_t>(v) * static_cast<size_t>(segH + 1) + static_cast<size_t>(h)];
         };
 
+        // Spacing of the 64x64 rows: a vertex this far outside a cave footprint still carries triangles over it
+        const Ogre::Real cellMetres = Ogre::Math::PI * radius / static_cast<Ogre::Real>(segV);
+
         // Only array lookups (no noise, no interpolation): each vertex at the lowest half-way height
         // towards its 8 neighbours, minus the margin. Cheap enough for one frame.
         std::vector<float> vertices;
@@ -4960,7 +5561,23 @@ namespace NOWA
                     }
                 }
 
-                const Ogre::Vector3 position = dir * (radius + minHeight - margin);
+                // Below cave footprints the hull goes deeper, so it never blocks a cave
+                Ogre::Real caveDrop = 0.0f;
+                for (const auto& entry : this->surfaceHoles)
+                {
+                    const SurfaceHole& hole = entry.second;
+                    if (hole.depth <= 0.0f)
+                    {
+                        continue;
+                    }
+                    const Ogre::Real arc = std::acos(Ogre::Math::Clamp(dir.dotProduct(hole.centreDir), -1.0f, 1.0f)) * radius;
+                    if (arc <= hole.footprintRadius + cellMetres * 1.5f)
+                    {
+                        caveDrop = std::max(caveDrop, hole.depth);
+                    }
+                }
+
+                const Ogre::Vector3 position = dir * (radius + minHeight - margin - caveDrop);
                 vertices.push_back(position.x);
                 vertices.push_back(position.y);
                 vertices.push_back(position.z);
@@ -5237,11 +5854,15 @@ namespace NOWA
         vertices.reserve(static_cast<size_t>(LOD_VERTS) * LOD_VERTS * 3u);
         for (const Ogre::Vector3& dir : dirs)
         {
-            const Ogre::Vector3 position = dir * (radius + this->lodApplyCityFlatten(flattenGrid.get(), dir, this->lodCoarseHeight(dir) + this->lodDetailHeight(dir) + this->lodCraterHeightFromList(dir, craters)));
+            const Ogre::Vector3 position = dir * (radius + this->lodApplyCityFlatten(flattenGrid.get(), dir, this->lodCanyonApply(dir, this->lodCoarseHeight(dir)) + this->lodDetailHeight(dir) + this->lodCraterHeightFromList(dir, craters)));
             vertices.push_back(position.x);
             vertices.push_back(position.y);
             vertices.push_back(position.z);
         }
+
+        // Cave entrances: the same quads as in the visible chunk are left out
+        std::vector<const SurfaceHole*> holes;
+        this->lodGatherHoles(lodFaceToDirection(face, s0 + ds * static_cast<Ogre::Real>(LOD_QUADS) * 0.5f, t0 + ds * static_cast<Ogre::Real>(LOD_QUADS) * 0.5f), Ogre::Math::HALF_PI / static_cast<Ogre::Real>(n) * 0.75f, holes);
 
         std::vector<int> indices;
         indices.reserve(static_cast<size_t>(LOD_QUADS) * LOD_QUADS * 6u);
@@ -5249,6 +5870,14 @@ namespace NOWA
         {
             for (int i = 0; i < LOD_QUADS; ++i)
             {
+                if (false == holes.empty())
+                {
+                    const size_t q = static_cast<size_t>(j) * LOD_VERTS + static_cast<size_t>(i);
+                    if (true == this->lodPointInHoles(holes, (dirs[q] + dirs[q + 1u] + dirs[q + LOD_VERTS] + dirs[q + LOD_VERTS + 1u]).normalisedCopy()))
+                    {
+                        continue;
+                    }
+                }
                 const int a = j * LOD_VERTS + i;
                 const int b = a + 1;
                 const int c = a + LOD_VERTS;
@@ -5327,6 +5956,14 @@ namespace NOWA
         {
             bodies.push_back(this->lodBaseBody);
             this->lodBaseBody = nullptr;
+        }
+        for (auto& entry : this->undergroundCollisions)
+        {
+            if (nullptr != entry.second.body)
+            {
+                bodies.push_back(entry.second.body);
+                entry.second.body = nullptr;
+            }
         }
 
         this->lodDestroyBodies(bodies);
@@ -5408,8 +6045,25 @@ namespace NOWA
         if (nullptr == this->lodBaseBody)
         {
             this->lodBaseBody = this->lodCreateBaseBody();
+            this->lodCollisionHoleVersion = this->surfaceHoleVersion;
             return; // one big Newton build per frame
         }
+        // Cave entrances changed: new base hull (deeper below the caves) first, then the old one goes
+        if (this->lodCollisionHoleVersion != this->surfaceHoleVersion)
+        {
+            OgreNewt::Body* newBaseBody = this->lodCreateBaseBody();
+            if (nullptr != newBaseBody)
+            {
+                std::vector<OgreNewt::Body*> old{this->lodBaseBody};
+                this->lodBaseBody = newBaseBody;
+                this->lodDestroyBodies(old);
+            }
+            this->lodCollisionHoleVersion = this->surfaceHoleVersion;
+            return;
+        }
+
+        // Caves and other underground meshes near the camera
+        this->lodUpdateUndergroundBodies(cameraLocal, distance);
 
         // 2) Exact tiles of the finest level around the camera
         const int level = this->lodMaxDepth;
@@ -5521,6 +6175,289 @@ namespace NOWA
             Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
                 "[PlanetTerraComponent] LOD collision active for '" + this->gameObjectPtr->getName() + "': base hull below the surface + " + Ogre::StringConverter::toString(this->lodCollisionTiles.size()) + " exact tiles around the camera.");
         }
+    }
+
+    // =========================================================================
+    //  Surface holes (cave entrances) and underground collision
+    // =========================================================================
+
+    void PlanetTerraComponent::setSurfaceHole(unsigned long id, const Ogre::Vector3& centreDirLocal, const Ogre::Vector3& axisULocal, Ogre::Real halfU, Ogre::Real halfV, Ogre::Real footprintRadius, Ogre::Real depth, Ogre::Real skirtMargin)
+    {
+        if (centreDirLocal.squaredLength() < 1e-12f)
+        {
+            return;
+        }
+        SurfaceHole hole;
+        hole.centreDir = centreDirLocal.normalisedCopy();
+        // axisU in the tangent plane of the centre
+        Ogre::Vector3 axisU = axisULocal - hole.centreDir * hole.centreDir.dotProduct(axisULocal);
+        if (axisU.squaredLength() < 1e-12f)
+        {
+            axisU = hole.centreDir.perpendicular();
+        }
+        hole.axisU = axisU.normalisedCopy();
+        hole.axisV = hole.centreDir.crossProduct(hole.axisU).normalisedCopy();
+        hole.halfU = std::max(0.1f, halfU);
+        hole.halfV = std::max(0.1f, halfV);
+        hole.footprintRadius = std::max(0.0f, footprintRadius);
+        hole.depth = std::max(0.0f, depth);
+        hole.skirtMargin = std::max(0.0f, skirtMargin);
+        auto previous = this->surfaceHoles.find(id);
+        if (previous != this->surfaceHoles.end())
+        {
+            const SurfaceHole old = previous->second;
+            this->surfaceHoles[id] = hole;
+            this->lodInvalidateHoleArea(old);
+        }
+        else
+        {
+            this->surfaceHoles[id] = hole;
+        }
+        ++this->surfaceHoleVersion;
+        this->lodInvalidateHoleArea(hole);
+    }
+
+    void PlanetTerraComponent::removeSurfaceHole(unsigned long id)
+    {
+        auto found = this->surfaceHoles.find(id);
+        if (found == this->surfaceHoles.end())
+        {
+            return;
+        }
+        const SurfaceHole old = found->second;
+        this->surfaceHoles.erase(found);
+        ++this->surfaceHoleVersion;
+        this->lodInvalidateHoleArea(old);
+    }
+
+    void PlanetTerraComponent::lodInvalidateHoleArea(const SurfaceHole& hole)
+    {
+        if (false == this->lodRunning)
+        {
+            return;
+        }
+        const Ogre::Real radius = std::max(1.0f, this->lodRadius);
+        const Ogre::Real holeAngle = this->lodHoleReachAngle(hole, radius);
+
+        // True if the chunk / tile of this key can contain quads of the hole
+        auto touches = [&hole, holeAngle](uint64_t key) -> bool
+        {
+            int face, level, x, y;
+            lodSplitKey(key, face, level, x, y);
+            const int n = 1 << level;
+            const Ogre::Real half = 1.0f / static_cast<Ogre::Real>(n);
+            const Ogre::Real s = -1.0f + (2.0f * static_cast<Ogre::Real>(x) + 1.0f) * half;
+            const Ogre::Real t = -1.0f + (2.0f * static_cast<Ogre::Real>(y) + 1.0f) * half;
+            const Ogre::Vector3 centre = lodFaceToDirection(face, s, t);
+            // Angle from the chunk centre to its corners (a bit more for the cube distortion)
+            const Ogre::Real chunkAngle = Ogre::Math::HALF_PI * half * 0.75f * 1.5f;
+            const Ogre::Real between = std::acos(Ogre::Math::Clamp(centre.dotProduct(hole.centreDir), -1.0f, 1.0f));
+            return between <= chunkAngle + holeAngle + 1e-4f;
+        };
+
+        // Chunks: marked stale, rebuilt in place by the normal LOD update (old mesh stays visible until the new one is ready)
+        const unsigned int staleVersion = this->lodHeightVersion - 1u;
+        for (auto& entry : this->lodChunks)
+        {
+            if (true == touches(entry.first))
+            {
+                entry.second.builtVersion = staleVersion;
+                entry.second.pendingVersion = staleVersion;
+            }
+        }
+        this->lodSelectionRequested = true;
+
+        // Collision tiles: the new body exists before the old one goes
+        std::vector<OgreNewt::Body*> stale;
+        for (auto& entry : this->lodCollisionTiles)
+        {
+            if (false == touches(entry.first))
+            {
+                continue;
+            }
+            OgreNewt::Body* body = this->lodCreateTileBody(entry.first);
+            if (nullptr != body)
+            {
+                stale.push_back(entry.second);
+                entry.second = body;
+            }
+        }
+        this->lodDestroyBodies(stale);
+    }
+
+    bool PlanetTerraComponent::isInSurfaceHole(const Ogre::Vector3& dirLocal) const
+    {
+        if (true == this->surfaceHoles.empty() || dirLocal.squaredLength() < 1e-12f)
+        {
+            return false;
+        }
+        const Ogre::Vector3 dir = dirLocal.normalisedCopy();
+        std::vector<const SurfaceHole*> holes;
+        this->lodGatherHoles(dir, 0.0f, holes);
+        return this->lodPointInHoles(holes, dir);
+    }
+
+    bool PlanetTerraComponent::isNearSurfaceHole(const Ogre::Vector3& dirLocal, Ogre::Real distance) const
+    {
+        if (true == this->surfaceHoles.empty() || dirLocal.squaredLength() < 1e-12f)
+        {
+            return false;
+        }
+        const Ogre::Vector3 dir = dirLocal.normalisedCopy();
+        std::vector<const SurfaceHole*> holes;
+        this->lodGatherHoles(dir, std::max(0.0f, distance) / std::max(1.0f, true == this->lodRunning ? this->lodRadius : (nullptr != this->planet ? this->planet->getRadius() : this->radius->getReal())), holes);
+        return false == holes.empty();
+    }
+
+    unsigned int PlanetTerraComponent::getSurfaceHoleVersion(void) const
+    {
+        return this->surfaceHoleVersion;
+    }
+
+    unsigned int PlanetTerraComponent::getSurfaceHoleCount(void) const
+    {
+        return static_cast<unsigned int>(this->surfaceHoles.size());
+    }
+
+    void PlanetTerraComponent::lodGatherHoles(const Ogre::Vector3& centreDir, Ogre::Real angle, std::vector<const SurfaceHole*>& outHoles) const
+    {
+        outHoles.clear();
+        if (true == this->surfaceHoles.empty())
+        {
+            return;
+        }
+        const Ogre::Real radius = std::max(1.0f, true == this->lodRunning ? this->lodRadius : (nullptr != this->planet ? this->planet->getRadius() : this->radius->getReal()));
+        for (const auto& entry : this->surfaceHoles)
+        {
+            const SurfaceHole& hole = entry.second;
+            const Ogre::Real holeAngle = this->lodHoleReachAngle(hole, radius);
+            const Ogre::Real between = std::acos(Ogre::Math::Clamp(centreDir.dotProduct(hole.centreDir), -1.0f, 1.0f));
+            if (between <= angle + holeAngle + 1e-4f)
+            {
+                outHoles.push_back(&hole);
+            }
+        }
+    }
+
+    Ogre::Real PlanetTerraComponent::lodHoleReachAngle(const SurfaceHole& hole, Ogre::Real radius) const
+    {
+        const Ogre::Real reachU = hole.halfU + hole.skirtMargin;
+        const Ogre::Real reachV = hole.halfV + hole.skirtMargin;
+        return std::sqrt(reachU * reachU + reachV * reachV) / std::max(1.0f, radius);
+    }
+
+    bool PlanetTerraComponent::lodPointInHoles(const std::vector<const SurfaceHole*>& holes, const Ogre::Vector3& dir, Ogre::Real margin) const
+    {
+        const Ogre::Real radius = std::max(1.0f, true == this->lodRunning ? this->lodRadius : (nullptr != this->planet ? this->planet->getRadius() : this->radius->getReal()));
+        for (const SurfaceHole* hole : holes)
+        {
+            if (dir.dotProduct(hole->centreDir) <= 0.0f)
+            {
+                continue;
+            }
+            // Distance in the tangent plane of the hole centre, in metres
+            const Ogre::Vector3 offset = (dir - hole->centreDir) * radius;
+            // margin < 0: the skirt margin of each hole
+            const Ogre::Real grow = margin < 0.0f ? hole->skirtMargin : margin;
+            if (std::abs(offset.dotProduct(hole->axisU)) <= hole->halfU + grow && std::abs(offset.dotProduct(hole->axisV)) <= hole->halfV + grow)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void PlanetTerraComponent::setUndergroundCollision(unsigned long id, const std::vector<float>& vertices, const std::vector<int>& indices, const Ogre::Vector3& centreLocal, Ogre::Real boundingRadius, bool immediate)
+    {
+        // The new body exists before the old one goes (immediate), else the replaced mesh gets a new body the next time the collision is updated
+        OgreNewt::Body* newBody = nullptr;
+        if (true == immediate && nullptr != this->lodBaseBody && false == vertices.empty() && false == indices.empty())
+        {
+            newBody = this->lodCreateStaticBody(vertices, indices, false);
+        }
+        this->removeUndergroundCollision(id);
+        if (true == vertices.empty() || true == indices.empty())
+        {
+            return;
+        }
+        UndergroundCollision& entry = this->undergroundCollisions[id];
+        entry.vertices = vertices;
+        entry.indices = indices;
+        entry.centre = centreLocal;
+        entry.radius = std::max(0.0f, boundingRadius);
+        entry.body = newBody;
+    }
+
+    void PlanetTerraComponent::setUndergroundCarver(unsigned long id, const UndergroundCarver& carver, const Ogre::Vector3& centreLocal, Ogre::Real boundingRadius)
+    {
+        if (!carver)
+        {
+            this->removeUndergroundCarver(id);
+            return;
+        }
+        UndergroundCarverEntry& entry = this->undergroundCarvers[id];
+        entry.carver = carver;
+        entry.centre = centreLocal;
+        entry.radius = std::max(0.0f, boundingRadius);
+    }
+
+    void PlanetTerraComponent::removeUndergroundCarver(unsigned long id)
+    {
+        this->undergroundCarvers.erase(id);
+    }
+
+    Ogre::Real PlanetTerraComponent::getUndergroundCarveDistance(const Ogre::Vector3& localPos) const
+    {
+        Ogre::Real distance = std::numeric_limits<Ogre::Real>::max();
+        for (const auto& entry : this->undergroundCarvers)
+        {
+            const UndergroundCarverEntry& carver = entry.second;
+            if (localPos.distance(carver.centre) > carver.radius)
+            {
+                continue;
+            }
+            distance = std::min(distance, carver.carver(localPos));
+        }
+        return distance;
+    }
+
+    void PlanetTerraComponent::removeUndergroundCollision(unsigned long id)
+    {
+        auto found = this->undergroundCollisions.find(id);
+        if (found == this->undergroundCollisions.end())
+        {
+            return;
+        }
+        if (nullptr != found->second.body)
+        {
+            std::vector<OgreNewt::Body*> bodies{found->second.body};
+            found->second.body = nullptr;
+            this->lodDestroyBodies(bodies);
+        }
+        this->undergroundCollisions.erase(found);
+    }
+
+    void PlanetTerraComponent::lodUpdateUndergroundBodies(const Ogre::Vector3& cameraLocal, Ogre::Real distance)
+    {
+        // Same hysteresis as the tiles: created within the collision distance, destroyed beyond 1.5x. One Newton build per frame.
+        bool built = false;
+        std::vector<OgreNewt::Body*> remove;
+        for (auto& entry : this->undergroundCollisions)
+        {
+            UndergroundCollision& underground = entry.second;
+            const Ogre::Real cameraDistance = std::max(0.0f, cameraLocal.distance(underground.centre) - underground.radius);
+            if (nullptr != underground.body && cameraDistance > distance * 1.5f)
+            {
+                remove.push_back(underground.body);
+                underground.body = nullptr;
+            }
+            else if (nullptr == underground.body && cameraDistance <= distance && false == built)
+            {
+                underground.body = this->lodCreateStaticBody(underground.vertices, underground.indices, false);
+                built = true;
+            }
+        }
+        this->lodDestroyBodies(remove);
     }
 
     void PlanetTerraComponent::setLodTextureDetailDistance(Ogre::Real distance)

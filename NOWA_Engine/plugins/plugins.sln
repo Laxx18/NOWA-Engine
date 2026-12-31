@@ -229,6 +229,10 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ContactShadowComponent", "C
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "GlobalIlluminationComponent", "GlobalIlluminationComponent\GlobalIlluminationComponent.vcxproj", "{5F06F31B-67CA-4174-AFB5-E7826FB413A0}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "PlanetCaveComponent", "PlanetCaveComponent\PlanetCaveComponent.vcxproj", "{4B037DBD-A20E-42BB-8608-AF93C40E6E58}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "PlanetDigComponent", "PlanetDigComponent\PlanetDigComponent.vcxproj", "{27BC832F-2780-4D41-BA0F-294891111E85}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -647,6 +651,14 @@ Global
 		{5F06F31B-67CA-4174-AFB5-E7826FB413A0}.Debug|x64.Build.0 = Debug|x64
 		{5F06F31B-67CA-4174-AFB5-E7826FB413A0}.Release|x64.ActiveCfg = Release|x64
 		{5F06F31B-67CA-4174-AFB5-E7826FB413A0}.Release|x64.Build.0 = Release|x64
+		{4B037DBD-A20E-42BB-8608-AF93C40E6E58}.Debug|x64.ActiveCfg = Debug|x64
+		{4B037DBD-A20E-42BB-8608-AF93C40E6E58}.Debug|x64.Build.0 = Debug|x64
+		{4B037DBD-A20E-42BB-8608-AF93C40E6E58}.Release|x64.ActiveCfg = Release|x64
+		{4B037DBD-A20E-42BB-8608-AF93C40E6E58}.Release|x64.Build.0 = Release|x64
+		{27BC832F-2780-4D41-BA0F-294891111E85}.Debug|x64.ActiveCfg = Debug|x64
+		{27BC832F-2780-4D41-BA0F-294891111E85}.Debug|x64.Build.0 = Debug|x64
+		{27BC832F-2780-4D41-BA0F-294891111E85}.Release|x64.ActiveCfg = Release|x64
+		{27BC832F-2780-4D41-BA0F-294891111E85}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -22,6 +22,7 @@ GPL v3
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <unordered_map>
@@ -322,6 +323,80 @@ namespace NOWA
         void setCraterSeed(unsigned int seed);
         unsigned int getCraterSeed(void) const;
 
+        // Canyons: share of the planet surface that lies in canyon regions, 0 = no canyons. Only on the LOD surface (while simulating).
+        void setCanyonCoverage(Ogre::Real coverage);
+        Ogre::Real getCanyonCoverage(void) const;
+
+        // Typical distance between two canyons of the network in metres (wavelength of the canyon noise).
+        void setCanyonScale(Ogre::Real scale);
+        Ogre::Real getCanyonScale(void) const;
+
+        // Width of a canyon from rim to rim in metres (about, the noise makes it vary).
+        void setCanyonWidth(Ogre::Real width);
+        Ogre::Real getCanyonWidth(void) const;
+
+        // Depth of the canyon floor below the surrounding terrain in metres.
+        void setCanyonDepth(Ogre::Real depth);
+        Ogre::Real getCanyonDepth(void) const;
+
+        // Number of steps (benches) in the canyon walls, 0 = smooth walls.
+        void setCanyonTerraceSteps(unsigned int steps);
+        unsigned int getCanyonTerraceSteps(void) const;
+
+        // Share of every step that is flat (0 = smooth slope, 0.9 = wide flat benches with steep risers).
+        void setCanyonTerraceSharpness(Ogre::Real sharpness);
+        Ogre::Real getCanyonTerraceSharpness(void) const;
+
+        // Height of the terrain terraces (mesas, table mountains) in the canyon regions in metres, 0 = no terraces.
+        void setMesaStepHeight(Ogre::Real stepHeight);
+        Ogre::Real getMesaStepHeight(void) const;
+
+        // Seed of the canyon layout, mixed with the game object id. Change it to get other canyons.
+        void setCanyonSeed(unsigned int seed);
+        unsigned int getCanyonSeed(void) const;
+
+        // Canyon share at a planet-local direction: 0 = outside of any canyon, 1 = canyon floor (walls in between).
+        // For foliage and rock placement rules. Logic thread only, 0 while the LOD is not active.
+        Ogre::Real getCanyonMask(const Ogre::Vector3& dirLocal) const;
+
+        // Canyon details at a planet-local direction for placement rules (PlanetFoliageComponent): outRegion 0..1 (inside a canyon region),
+        // outWall 0 = rim .. 1 = canyon floor (before the terraces), outRimDistance = distance to the canyon centre line / half width (1 = rim, > 1 = outside).
+        // Logic thread only. False while the LOD is not active or the planet has no canyons.
+        bool getCanyonSample(const Ogre::Vector3& dirLocal, Ogre::Real& outRegion, Ogre::Real& outWall, Ogre::Real& outRimDistance) const;
+
+        // Surface holes (cave entrances): a rectangle in the tangent plane at centreDirLocal (axisULocal along the tunnel, halfU / halfV in metres).
+        // LOD chunks and collision tiles leave out every quad whose centre lies inside. Below the circle footprintRadius around the hole the
+        // base collision hull (which lies a bit below the surface everywhere) is lowered by depth metres, so it never blocks the cave.
+        // The chunk skirts (border strips hanging below every LOD chunk) are left out within skirtMargin metres around the rectangle, so they
+        // never hang into the shallow start of a tunnel behind the entrance.
+        // Takes effect immediately while the LOD runs (chunks and tiles are rebuilt), else when it starts. Logic thread only.
+        void setSurfaceHole(unsigned long id, const Ogre::Vector3& centreDirLocal, const Ogre::Vector3& axisULocal, Ogre::Real halfU, Ogre::Real halfV, Ogre::Real footprintRadius, Ogre::Real depth, Ogre::Real skirtMargin = 12.0f);
+        void removeSurfaceHole(unsigned long id);
+        // True if the planet-local direction lies inside a surface hole (foliage, placement)
+        bool isInSurfaceHole(const Ogre::Vector3& dirLocal) const;
+        // True if a surface hole lies within the given distance (metres on the surface) of the planet-local direction
+        bool isNearSurfaceHole(const Ogre::Vector3& dirLocal, Ogre::Real distance) const;
+        // Counts up with every added, changed or removed hole (foliage regenerates the tiles around a new hole)
+        unsigned int getSurfaceHoleVersion(void) const;
+        unsigned int getSurfaceHoleCount(void) const;
+
+        // Static triangle collision in planet-local metres (e.g. a cave mesh). Created together with the LOD collision (planet standing still,
+        // camera within 'LOD Collision Distance' + boundingRadius of centreLocal) and destroyed with it, exactly like the collision tiles
+        // (same category, material group and PhysicsArtifact user data). Logic thread only.
+        // immediate: while the LOD collision exists, the body is built right now (the old one of this id goes after), e.g. for dug ground
+        // that replaces the terrain in the same frame, so nothing standing on it drops through.
+        void setUndergroundCollision(unsigned long id, const std::vector<float>& vertices, const std::vector<int>& indices, const Ogre::Vector3& centreLocal, Ogre::Real boundingRadius, bool immediate = false);
+        void removeUndergroundCollision(unsigned long id);
+
+        // Hollow spaces in the ground (caves) as signed distance functions in planet-local metres: negative inside the hollow space.
+        // Ground that is built from the height function (PlanetDigComponent) keeps them hollow. Only asked within boundingRadius of centreLocal.
+        // The function must stay valid until removeUndergroundCarver (capture copies, not pointers). Logic thread only.
+        using UndergroundCarver = std::function<Ogre::Real(const Ogre::Vector3&)>;
+        void setUndergroundCarver(unsigned long id, const UndergroundCarver& carver, const Ogre::Vector3& centreLocal, Ogre::Real boundingRadius);
+        void removeUndergroundCarver(unsigned long id);
+        // Smallest signed distance of all carvers at the planet-local position (negative inside a cave), outside of every carver std::numeric_limits<Ogre::Real>::max()
+        Ogre::Real getUndergroundCarveDistance(const Ogre::Vector3& localPos) const;
+
         // True while the chunk LOD is running and its height function is ready (only while simulating).
         bool isLodActive(void) const;
 
@@ -613,6 +688,38 @@ namespace NOWA
         {
             return "Crater Seed";
         }
+        static Ogre::String AttrCanyonCoverage()
+        {
+            return "Canyon Coverage";
+        }
+        static Ogre::String AttrCanyonScale()
+        {
+            return "Canyon Scale";
+        }
+        static Ogre::String AttrCanyonWidth()
+        {
+            return "Canyon Width";
+        }
+        static Ogre::String AttrCanyonDepth()
+        {
+            return "Canyon Depth";
+        }
+        static Ogre::String AttrCanyonTerraceSteps()
+        {
+            return "Canyon Terrace Steps";
+        }
+        static Ogre::String AttrCanyonTerraceSharpness()
+        {
+            return "Canyon Terrace Sharpness";
+        }
+        static Ogre::String AttrMesaStepHeight()
+        {
+            return "Mesa Step Height";
+        }
+        static Ogre::String AttrCanyonSeed()
+        {
+            return "Canyon Seed";
+        }
 
         static Ogre::String ActionBakeMesh()
         {
@@ -737,7 +844,7 @@ namespace NOWA
         Ogre::Real lodNoise3D(Ogre::Real x, Ogre::Real y, Ogre::Real z) const;
         // Edge length of a quad at the finest LOD level in metres
         Ogre::Real lodFinestQuadMetres(void) const;
-        // How far detail noise + craters can move the surface away from the coarse shape (bounds, skirts, base hull)
+        // How far detail noise, craters and canyons can move the surface away from the coarse shape (bounds, skirts, base hull)
         Ogre::Real lodFineMargin(void) const;
 
         // Craters: one crater at most per cell of a cube face grid, one grid per size level (radius halves per level).
@@ -767,6 +874,24 @@ namespace NOWA
         static Ogre::Real lodCraterContribution(const Ogre::Vector3& point, const CraterInstance& crater);
         static Ogre::Real lodCraterMinRadius(Ogre::Real quadMetres);
 
+        // Canyons: a network of branching canyons (zero lines of domain warped noise) inside canyon regions (low frequency noise),
+        // stepped walls and optional mesa terraces. Pure function of the direction, so chunks, collision tiles and samples agree.
+        void lodCanyonRefreshParams(void);
+        struct CanyonSample
+        {
+            Ogre::Real region = 0.0f;  // 0 = outside of the canyon regions, 1 = inside
+            Ogre::Real carve = 0.0f;   // 0 = rim and outside, 1 = canyon floor (terraced)
+            Ogre::Real wall = 0.0f;    // like carve, but before the terraces (0 = rim, 1 = floor)
+            Ogre::Real rimX = 1000.0f; // distance to the centre line / half width (>= 1 = outside of the canyon)
+        };
+        void lodCanyonField(const Ogre::Vector3& dir, CanyonSample& out) const;
+        // Paints rock on the risers, dirt and sand on the benches and sand on the canyon floor into the blend atlas (lodBuildBlendAtlas)
+        void lodCanyonPaintAtlas(int faceSize, int atlasWidth);
+        // Coarse height -> height with mesa terraces and canyons
+        Ogre::Real lodCanyonApply(const Ogre::Vector3& dir, Ogre::Real coarseHeight) const;
+        // Rounds value to steps of stepSize, the share 'sharpness' of every step stays flat, the rest rises smoothly
+        static Ogre::Real lodTerrace(Ogre::Real value, Ogre::Real stepSize, Ogre::Real sharpness);
+
         // Blend weight map as 6 cube faces (3 x 2 atlas, 1 texel border per face) while the LOD runs:
         // the equirectangular map is only resampled, so the poles show no pinch/swirl and no u-seam on the chunks.
         // Built on the logic thread in lodStart, uploaded/bound on the render thread.
@@ -788,6 +913,36 @@ namespace NOWA
         // Collision (logic thread, Newton bodies like PlanetFoliageComponent tile collisions)
         void lodUpdateCollision(const Ogre::Vector3& cameraLocal);
         void lodDestroyCollision(bool reactivateArtifact);
+
+        // Surface holes + underground collision (see setSurfaceHole, setUndergroundCollision)
+        struct SurfaceHole
+        {
+            Ogre::Vector3 centreDir = Ogre::Vector3::UNIT_Y;
+            Ogre::Vector3 axisU = Ogre::Vector3::UNIT_X;
+            Ogre::Vector3 axisV = Ogre::Vector3::UNIT_Z;
+            Ogre::Real halfU = 1.0f;
+            Ogre::Real halfV = 1.0f;
+            Ogre::Real footprintRadius = 0.0f;
+            Ogre::Real depth = 0.0f;
+            Ogre::Real skirtMargin = 0.0f;
+        };
+        struct UndergroundCollision
+        {
+            std::vector<float> vertices;
+            std::vector<int> indices;
+            Ogre::Vector3 centre = Ogre::Vector3::ZERO;
+            Ogre::Real radius = 0.0f;
+            OgreNewt::Body* body = nullptr;
+        };
+        // Holes that can touch the cap around centreDir with the given angle (radians)
+        void lodGatherHoles(const Ogre::Vector3& centreDir, Ogre::Real angle, std::vector<const SurfaceHole*>& outHoles) const;
+        // margin > 0: the rectangle grown by margin metres on all sides (skirt test)
+        bool lodPointInHoles(const std::vector<const SurfaceHole*>& holes, const Ogre::Vector3& dir, Ogre::Real margin = 0.0f) const;
+        // Angle (radians) from the hole centre to the farthest corner, skirt margin included
+        Ogre::Real lodHoleReachAngle(const SurfaceHole& hole, Ogre::Real radius) const;
+        void lodUpdateUndergroundBodies(const Ogre::Vector3& cameraLocal, Ogre::Real distance);
+        // Only the chunks and collision tiles a hole touches are rebuilt (no full height invalidation, which would also re-bake the shore)
+        void lodInvalidateHoleArea(const SurfaceHole& hole);
         void lodDestroyBodies(std::vector<OgreNewt::Body*>& bodies);
         OgreNewt::Body* lodCreateStaticBody(const std::vector<float>& vertices, const std::vector<int>& indices, bool optimize);
         OgreNewt::Body* lodCreateBaseBody(void);
@@ -871,6 +1026,14 @@ namespace NOWA
         Variant* craterMinRadius = nullptr;
         Variant* craterDepth = nullptr;
         Variant* craterSeed = nullptr;
+        Variant* canyonCoverage = nullptr;
+        Variant* canyonScale = nullptr;
+        Variant* canyonWidth = nullptr;
+        Variant* canyonDepth = nullptr;
+        Variant* canyonTerraceSteps = nullptr;
+        Variant* canyonTerraceSharpness = nullptr;
+        Variant* mesaStepHeight = nullptr;
+        Variant* canyonSeed = nullptr;
 
         // Crater parameters cached for the height function (logic thread, refreshed with the LOD height source)
         std::vector<CraterLevel> craterLevels;
@@ -879,6 +1042,17 @@ namespace NOWA
         Ogre::Real craterMaxInfluence = 0.0f;
         Ogre::Real craterMaxExtent = 0.0f;
         uint32_t craterSeedValue = 0u;
+
+        // Canyon parameters cached for the height function (logic thread, refreshed with the LOD height source)
+        bool canyonActive = false;
+        Ogre::Real canyonRegionThreshold = 1.0f;
+        Ogre::Real canyonInvScale = 0.0f;
+        Ogre::Real canyonHalfWidthNoise = 0.0f;
+        Ogre::Real canyonDepthValue = 0.0f;
+        int canyonStepsValue = 0;
+        Ogre::Real canyonSharpnessValue = 0.6f;
+        Ogre::Real mesaStepValue = 0.0f;
+        Ogre::Vector3 canyonSeedOffset = Ogre::Vector3::ZERO;
 
         // Cube face blend atlas (see lodBuildBlendAtlas)
         int lodAtlasFaceSize = 0; // logic thread: > 0 = chunk UV0 points into the atlas
@@ -925,6 +1099,18 @@ namespace NOWA
         // Collision (logic thread)
         std::unordered_map<uint64_t, OgreNewt::Body*> lodCollisionTiles;
         OgreNewt::Body* lodBaseBody = nullptr;
+        // Logic thread: cave entrances and underground collision meshes by id
+        std::unordered_map<unsigned long, SurfaceHole> surfaceHoles;
+        std::unordered_map<unsigned long, UndergroundCollision> undergroundCollisions;
+        struct UndergroundCarverEntry
+        {
+            UndergroundCarver carver;
+            Ogre::Vector3 centre = Ogre::Vector3::ZERO;
+            Ogre::Real radius = 0.0f;
+        };
+        std::unordered_map<unsigned long, UndergroundCarverEntry> undergroundCarvers;
+        unsigned int surfaceHoleVersion = 0u;
+        unsigned int lodCollisionHoleVersion = 0u; // surfaceHoleVersion the base hull was built with
         bool lodArtifactDeactivated = false;
         int lodStationaryFrames = 0;
         Ogre::Vector3 lodCollisionPlanetPosition = Ogre::Vector3::ZERO;

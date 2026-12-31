@@ -304,6 +304,11 @@ namespace NOWA
                 this->ruleCollisionHeights[i]->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
                 propertyElement = propertyElement->next_sibling("property");
             }
+            if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrRuleCanyonFilter() + index)
+            {
+                this->ruleCanyonFilters[i]->setListSelectedValue(XMLConverter::getAttrib(propertyElement, "data"));
+                propertyElement = propertyElement->next_sibling("property");
+            }
         }
 
         this->readRulesFromVariants();
@@ -328,6 +333,7 @@ namespace NOWA
             this->ruleLayerWeights.resize(newSize, nullptr);
             this->ruleCollisionRadii.resize(newSize, nullptr);
             this->ruleCollisionHeights.resize(newSize, nullptr);
+            this->ruleCanyonFilters.resize(newSize, nullptr);
         }
 
         if (nullptr != this->ruleMeshes[i])
@@ -387,6 +393,11 @@ namespace NOWA
         this->ruleCollisionHeights[i] = new Variant(PlanetFoliageComponent::AttrRuleCollisionHeight() + index, 4.0f, this->attributes);
         this->ruleCollisionHeights[i]->setDescription("Only for meshes: height of the collision cylinder at scale 1 (m), from the root upwards.");
         this->ruleCollisionHeights[i]->setConstraints(0.1f, 100.0f);
+
+        this->ruleCanyonFilters[i] = new Variant(PlanetFoliageComponent::AttrRuleCanyonFilter() + index, std::vector<Ogre::String>{"Anywhere", "Canyon Rim", "Canyon Wall", "Canyon Floor", "Canyon Region", "Outside Canyons"}, this->attributes);
+        this->ruleCanyonFilters[i]->setDescription("Placement relative to the canyons of PlanetTerra (Canyon Coverage > 0): Canyon Rim = plateau at the canyon edge "
+                                                   "(rock towers, boulders), Canyon Wall = stepped walls, Canyon Floor = flat floor, Canyon Region = anywhere in a canyon region "
+                                                   "(mesas), Outside Canyons = never in or near a canyon. Canyons exist only on the LOD surface (while simulating).");
     }
 
     void PlanetFoliageComponent::readRulesFromVariants(void)
@@ -409,6 +420,7 @@ namespace NOWA
             rule.layerWeights = this->ruleLayerWeights[i]->getVector4();
             rule.collisionRadius = true == rule.meshName.empty() ? 0.0f : this->ruleCollisionRadii[i]->getReal();
             rule.collisionHeight = this->ruleCollisionHeights[i]->getReal();
+            rule.canyonFilter = canyonFilterFromString(this->ruleCanyonFilters[i]->getListSelectedValue());
         }
     }
 
@@ -696,6 +708,45 @@ namespace NOWA
         }
     }
 
+    void PlanetFoliageComponent::destroyTilesNearSurfaceHoles(PlanetTerraComponent* planetTerraComponent, Ogre::Real radius)
+    {
+        const int tilesPerFace = this->getTilesPerFace(radius);
+        const Ogre::Real tileStep = 2.0f / static_cast<Ogre::Real>(tilesPerFace);
+        const Ogre::Real tileArc = radius * Ogre::Math::HALF_PI / static_cast<Ogre::Real>(tilesPerFace);
+
+        std::vector<uint64_t> removeKeys;
+        for (const auto& entry : this->activeTiles)
+        {
+            unsigned int ruleIndex;
+            int face, i, j;
+            splitTileKey(entry.first, ruleIndex, face, i, j);
+            const Ogre::Vector3 centre = faceToDirection(face, -1.0f + (static_cast<Ogre::Real>(i) + 0.5f) * tileStep, -1.0f + (static_cast<Ogre::Real>(j) + 0.5f) * tileStep);
+            if (true == planetTerraComponent->isNearSurfaceHole(centre, tileArc))
+            {
+                removeKeys.push_back(entry.first);
+            }
+        }
+        for (uint64_t key : removeKeys)
+        {
+            auto it = this->activeTiles.find(key);
+            if (it != this->activeTiles.end())
+            {
+                this->destroyTile(it->second);
+                this->activeTiles.erase(it);
+            }
+            auto collisionIt = this->tileCollisions.find(key);
+            if (collisionIt != this->tileCollisions.end())
+            {
+                this->destroyTileCollision(collisionIt->second);
+                this->tileCollisions.erase(collisionIt);
+            }
+        }
+        if (false == removeKeys.empty())
+        {
+            this->scanRequested = true;
+        }
+    }
+
     void PlanetFoliageComponent::createTile(uint64_t key, Ogre::Real radius)
     {
         unsigned int ruleIndex;
@@ -790,6 +841,15 @@ namespace NOWA
                     continue;
                 }
                 if (true == avoidCity && true == planetTerraComponent->isCityOccupied(dir))
+                {
+                    continue;
+                }
+                // Nothing grows in a cave entrance (the terrain there is cut away)
+                if (nullptr != planetTerraComponent && true == planetTerraComponent->isInSurfaceHole(dir))
+                {
+                    continue;
+                }
+                if (CanyonFilter::Anywhere != rule.canyonFilter && false == passesCanyonFilter(planetTerraComponent, dir, rule.canyonFilter))
                 {
                     continue;
                 }
@@ -1183,6 +1243,24 @@ namespace NOWA
             }
         }
 
+        // A cave entrance was added, changed or removed: the tiles around it are generated again
+        const unsigned int holeVersion = planetTerraComponent->getSurfaceHoleVersion();
+        if (holeVersion != this->surfaceHoleVersion)
+        {
+            this->surfaceHoleVersion = holeVersion;
+            const unsigned int holeCount = planetTerraComponent->getSurfaceHoleCount();
+            if (holeCount < this->surfaceHoleCount)
+            {
+                // A removed hole is not known anymore: everything is generated again
+                this->destroyAllTiles(false);
+            }
+            else
+            {
+                this->destroyTilesNearSurfaceHoles(planetTerraComponent, radius);
+            }
+            this->surfaceHoleCount = holeCount;
+        }
+
         // Camera in planet-local coordinates: the foliage hangs below the planet node
         const Ogre::Vector3 planetScale = this->gameObjectPtr->getScale();
         Ogre::Vector3 cameraLocal = this->gameObjectPtr->getOrientation().Inverse() * (camera->getDerivedPosition() - this->gameObjectPtr->getPosition());
@@ -1519,6 +1597,11 @@ namespace NOWA
                 this->setRuleCollisionHeight(i, attribute->getReal());
                 return;
             }
+            if (PlanetFoliageComponent::AttrRuleCanyonFilter() + index == attribute->getName())
+            {
+                this->setRuleCanyonFilter(i, attribute->getListSelectedValue());
+                return;
+            }
         }
     }
 
@@ -1561,6 +1644,7 @@ namespace NOWA
             writeProperty("10", PlanetFoliageComponent::AttrRuleLayerWeights() + index, Ogre::StringConverter::toString(this->ruleLayerWeights[i]->getVector4()));
             writeProperty("6", PlanetFoliageComponent::AttrRuleCollisionRadius() + index, Ogre::StringConverter::toString(this->ruleCollisionRadii[i]->getReal()));
             writeProperty("6", PlanetFoliageComponent::AttrRuleCollisionHeight() + index, Ogre::StringConverter::toString(this->ruleCollisionHeights[i]->getReal()));
+            writeProperty("7", PlanetFoliageComponent::AttrRuleCanyonFilter() + index, this->ruleCanyonFilters[i]->getListSelectedValue());
         }
     }
 
@@ -1662,6 +1746,7 @@ namespace NOWA
             this->eraseVariants(this->ruleLayerWeights, ruleCount);
             this->eraseVariants(this->ruleCollisionRadii, ruleCount);
             this->eraseVariants(this->ruleCollisionHeights, ruleCount);
+            this->eraseVariants(this->ruleCanyonFilters, ruleCount);
         }
         this->regenerate();
     }
@@ -1851,6 +1936,80 @@ namespace NOWA
     Ogre::Real PlanetFoliageComponent::getRuleCollisionHeight(unsigned int index) const
     {
         return index < this->ruleCollisionHeights.size() && nullptr != this->ruleCollisionHeights[index] ? this->ruleCollisionHeights[index]->getReal() : 4.0f;
+    }
+
+    void PlanetFoliageComponent::setRuleCanyonFilter(unsigned int index, const Ogre::String& canyonFilter)
+    {
+        if (index < this->ruleCanyonFilters.size() && nullptr != this->ruleCanyonFilters[index])
+        {
+            this->ruleCanyonFilters[index]->setListSelectedValue(canyonFilter);
+            this->regenerate();
+        }
+    }
+
+    Ogre::String PlanetFoliageComponent::getRuleCanyonFilter(unsigned int index) const
+    {
+        return index < this->ruleCanyonFilters.size() && nullptr != this->ruleCanyonFilters[index] ? this->ruleCanyonFilters[index]->getListSelectedValue() : Ogre::String("Anywhere");
+    }
+
+    PlanetFoliageComponent::CanyonFilter PlanetFoliageComponent::canyonFilterFromString(const Ogre::String& canyonFilter)
+    {
+        if ("Canyon Rim" == canyonFilter)
+        {
+            return CanyonFilter::CanyonRim;
+        }
+        if ("Canyon Wall" == canyonFilter)
+        {
+            return CanyonFilter::CanyonWall;
+        }
+        if ("Canyon Floor" == canyonFilter)
+        {
+            return CanyonFilter::CanyonFloor;
+        }
+        if ("Canyon Region" == canyonFilter)
+        {
+            return CanyonFilter::CanyonRegion;
+        }
+        if ("Outside Canyons" == canyonFilter)
+        {
+            return CanyonFilter::OutsideCanyons;
+        }
+        return CanyonFilter::Anywhere;
+    }
+
+    bool PlanetFoliageComponent::passesCanyonFilter(PlanetTerraComponent* planetTerraComponent, const Ogre::Vector3& dir, CanyonFilter canyonFilter)
+    {
+        if (CanyonFilter::Anywhere == canyonFilter)
+        {
+            return true;
+        }
+
+        // Without PlanetTerra canyons (no LOD, Canyon Coverage 0) there is no canyon anywhere
+        Ogre::Real region = 0.0f;
+        Ogre::Real wall = 0.0f;
+        Ogre::Real rimDistance = 1000.0f;
+        if (nullptr == planetTerraComponent || false == planetTerraComponent->getCanyonSample(dir, region, wall, rimDistance))
+        {
+            return CanyonFilter::OutsideCanyons == canyonFilter;
+        }
+
+        // rimDistance: distance to the canyon centre line / half width (1 = rim), wall: 0 = rim, 1 = floor
+        const bool inRegion = region >= 0.5f;
+        switch (canyonFilter)
+        {
+        case CanyonFilter::CanyonRim:
+            return true == inRegion && rimDistance >= 0.9f && rimDistance <= 1.5f;
+        case CanyonFilter::CanyonWall:
+            return true == inRegion && rimDistance < 1.0f && wall > 0.02f && wall < 0.98f;
+        case CanyonFilter::CanyonFloor:
+            return true == inRegion && rimDistance < 1.0f && wall >= 0.98f;
+        case CanyonFilter::CanyonRegion:
+            return true == inRegion;
+        case CanyonFilter::OutsideCanyons:
+            return false == inRegion || rimDistance > 1.5f;
+        default:
+            return true;
+        }
     }
 
     void PlanetFoliageComponent::setCollisionDistance(Ogre::Real collisionDistance)
