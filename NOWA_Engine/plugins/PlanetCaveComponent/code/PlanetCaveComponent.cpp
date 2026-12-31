@@ -8,6 +8,7 @@
 #include "modules/LuaScriptApi.h"
 #include "planetterra/PlanetTerra.h"
 #include "utilities/Helper.h"
+#include "utilities/MathHelper.h"
 #include "utilities/XMLConverter.h"
 
 #include "RenderQueueEnums.h"
@@ -99,6 +100,13 @@ namespace NOWA
         textureScale(new Variant(PlanetCaveComponent::AttrTextureScale(), 4.0f, this->attributes)),
         viewDistance(new Variant(PlanetCaveComponent::AttrViewDistance(), 600.0f, this->attributes)),
         castShadows(new Variant(PlanetCaveComponent::AttrCastShadows(), false, this->attributes)),
+        caveDarkness(new Variant(PlanetCaveComponent::AttrCaveDarkness(), 0.95f, this->attributes)),
+        darknessDepth(new Variant(PlanetCaveComponent::AttrDarknessDepth(), 12.0f, this->attributes)),
+        torchSpacing(new Variant(PlanetCaveComponent::AttrTorchSpacing(), 14.0f, this->attributes)),
+        torchColor(new Variant(PlanetCaveComponent::AttrTorchColor(), Ogre::Vector3(1.0f, 0.55f, 0.25f), this->attributes)),
+        torchPower(new Variant(PlanetCaveComponent::AttrTorchPower(), 4.0f, this->attributes)),
+        torchRange(new Variant(PlanetCaveComponent::AttrTorchRange(), 12.0f, this->attributes)),
+        maxTorchLights(new Variant(PlanetCaveComponent::AttrMaxTorchLights(), static_cast<unsigned int>(6), this->attributes)),
         regenerateButton(new Variant(PlanetCaveComponent::AttrRegenerate(), Ogre::String("Regenerate"), this->attributes)),
         rootNode(nullptr),
         nextCaveIndex(0u),
@@ -138,6 +146,19 @@ namespace NOWA
         this->viewDistance->setDescription("Up to this camera distance the caves are rendered (m). 0 = always.");
         this->viewDistance->setConstraints(0.0f, 100000.0f);
         this->castShadows->setDescription("Whether the cave meshes cast shadows.");
+        this->caveDarkness->setDescription("How much the sun and the ambient light are taken away deep inside a cave (0 = not at all, 1 = black, only the torches light).");
+        this->caveDarkness->setConstraints(0.0f, 1.0f);
+        this->darknessDepth->setDescription("Metres behind the entrance until it is fully dark. The camera position counts.");
+        this->darknessDepth->setConstraints(1.0f, 200.0f);
+        this->torchSpacing->setDescription("Distance between two torch lights on the walls in metres (left and right in turn). 0 = no torches.");
+        this->torchSpacing->setConstraints(0.0f, 200.0f);
+        this->torchColor->setDescription("Colour of the torch lights.");
+        this->torchPower->setDescription("Brightness of one torch light (it flickers a little).");
+        this->torchPower->setConstraints(0.0f, 100.0f);
+        this->torchRange->setDescription("Reach of one torch light in metres.");
+        this->torchRange->setConstraints(1.0f, 100.0f);
+        this->maxTorchLights->setDescription("At most this many torch lights are on at once: the nearest to the camera (point lights cost, keep it low on the Steam Deck).");
+        this->maxTorchLights->setConstraints(0u, 16u);
 
         this->regenerateButton->setDescription("Destroys all caves, they are generated again (while simulating).");
         this->regenerateButton->addUserData(GameObject::AttrActionExec());
@@ -271,6 +292,41 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetCaveComponent::AttrCastShadows())
         {
             this->castShadows->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetCaveComponent::AttrCaveDarkness())
+        {
+            this->caveDarkness->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetCaveComponent::AttrDarknessDepth())
+        {
+            this->darknessDepth->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetCaveComponent::AttrTorchSpacing())
+        {
+            this->torchSpacing->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetCaveComponent::AttrTorchColor())
+        {
+            this->torchColor->setValue(XMLConverter::getAttribVector3(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetCaveComponent::AttrTorchPower())
+        {
+            this->torchPower->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetCaveComponent::AttrTorchRange())
+        {
+            this->torchRange->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetCaveComponent::AttrMaxTorchLights())
+        {
+            this->maxTorchLights->setValue(XMLConverter::getAttribUnsignedInt(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
         return true;
@@ -1032,6 +1088,7 @@ namespace NOWA
             cave.pathUp.push_back(ring.up);
             cave.pathHalfWidth.push_back(ring.halfWidth);
             cave.pathHeight.push_back(ring.height);
+            cave.pathS.push_back(ring.s);
             centre += ring.floor;
             maxSize = std::max(maxSize, std::max(ring.halfWidth, ring.height));
         }
@@ -1104,6 +1161,9 @@ namespace NOWA
             };
             planetTerraComponent->setUndergroundCarver(cave.id, carver, cave.boundsCentre, cave.boundsRadius + 4.0f);
         }
+
+        cave.mouthEnd = mouthEnd;
+        this->placeTorches(cave, rings);
 
         cave.render = std::make_shared<CaveRender>();
         this->createCaveRender(cave, mesh);
@@ -1306,6 +1366,14 @@ namespace NOWA
         this->caves.clear();
         this->nextCaveIndex = 0u;
 
+        // Daylight again, torches off
+        this->currentDarkness = 0.0f;
+        if (nullptr != planetTerraComponent)
+        {
+            planetTerraComponent->setCaveShelter(0.0f);
+        }
+        this->destroyTorchLights();
+
         if (true == wait && true == hadCaves)
         {
             // An empty command after the destroys: when it ran, all of them ran
@@ -1373,6 +1441,215 @@ namespace NOWA
             this->buildCave(planetTerraComponent, this->nextCaveIndex);
             ++this->nextCaveIndex;
         }
+
+        this->updateAtmosphere(planetTerraComponent, dt);
+    }
+
+    void PlanetCaveComponent::placeTorches(Cave& cave, const std::vector<Ring>& rings) const
+    {
+        cave.torches.clear();
+        const Ogre::Real spacing = this->torchSpacing->getReal();
+        if (spacing <= 0.0f || true == rings.empty())
+        {
+            return;
+        }
+
+        // The first torch a few metres behind the entrance (outside it is bright anyway), then every 'Torch Spacing' metres, left and right in turn
+        Ogre::Real nextS = cave.mouthEnd + 4.0f;
+        Ogre::Real sideSign = 1.0f;
+        for (const Ring& ring : rings)
+        {
+            if (ring.s < nextS)
+            {
+                continue;
+            }
+            nextS = ring.s + spacing;
+
+            // Cross section: ellipse with the half axes halfWidth and B = height / 1.6, centre 0.6 B above the floor (see buildMesh).
+            // The torch hangs at 55 % of the height, a little in front of the wall (the wall noise may reach in by the roughness).
+            const Ogre::Real b = ring.height / 1.6f;
+            const Ogre::Real centreY = 0.6f * b;
+            const Ogre::Real torchY = ring.height * 0.55f;
+            const Ogre::Real v = Ogre::Math::Clamp((torchY - centreY) / b, -1.0f, 1.0f);
+            const Ogre::Real wallX = ring.halfWidth * std::sqrt(std::max(0.0f, 1.0f - v * v));
+            const Ogre::Real torchX = std::max(0.3f, wallX - ring.roughness - 0.4f);
+
+            cave.torches.push_back(ring.floor + ring.up * torchY + ring.side * (torchX * sideSign));
+            sideSign = -sideSign;
+        }
+    }
+
+    void PlanetCaveComponent::updateAtmosphere(PlanetTerraComponent* planetTerraComponent, Ogre::Real dt)
+    {
+        Ogre::Camera* camera = nullptr;
+        if (nullptr != AppStateManager::getSingletonPtr()->getCameraManager())
+        {
+            camera = AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCamera();
+        }
+        if (nullptr == camera)
+        {
+            return;
+        }
+
+        Ogre::Vector3 cameraLocal = this->gameObjectPtr->getOrientation().Inverse() * (camera->getDerivedPosition() - this->gameObjectPtr->getPosition());
+        cameraLocal /= this->gameObjectPtr->getScale();
+
+        // 1) Darkness: how far the camera is behind the entrance of the cave it is in (deepest path point that holds it)
+        const Ogre::Real depth = std::max(1.0f, this->darknessDepth->getReal());
+        Ogre::Real targetDarkness = 0.0f;
+        for (const Cave& cave : this->caves)
+        {
+            if (cameraLocal.distance(cave.boundsCentre) > cave.boundsRadius)
+            {
+                continue;
+            }
+            for (size_t i = 0; i < cave.pathFloor.size(); ++i)
+            {
+                const Ogre::Vector3 offset = cameraLocal - cave.pathFloor[i];
+                const Ogre::Real above = offset.dotProduct(cave.pathUp[i]);
+                if (above < -0.5f || above > cave.pathHeight[i] + 0.5f)
+                {
+                    continue;
+                }
+                const Ogre::Vector3 across = offset - cave.pathUp[i] * above;
+                if (across.length() > cave.pathHalfWidth[i] + 0.5f)
+                {
+                    continue;
+                }
+                // Darkness starts in the middle of the entrance
+                Ogre::Real t = Ogre::Math::Clamp((cave.pathS[i] - cave.mouthEnd * 0.5f) / depth, 0.0f, 1.0f);
+                t = t * t * (3.0f - 2.0f * t);
+                targetDarkness = std::max(targetDarkness, t);
+            }
+        }
+        targetDarkness *= Ogre::Math::Clamp(this->caveDarkness->getReal(), 0.0f, 1.0f);
+        // Eyes adapt: a short fade instead of a jump
+        this->currentDarkness = MathHelper::getInstance()->lowPassFilter(targetDarkness, this->currentDarkness, std::min(1.0f, dt * 3.0f));
+        if (this->currentDarkness < 0.001f && targetDarkness <= 0.0f)
+        {
+            this->currentDarkness = 0.0f;
+        }
+        planetTerraComponent->setCaveShelter(this->currentDarkness);
+
+        // 2) Torches: the nearest ones get one of the 'Max Torch Lights' point lights
+        const unsigned int maxLights = std::min(this->maxTorchLights->getUInt(), 16u);
+        if (0u == maxLights || nullptr == this->rootNode)
+        {
+            return;
+        }
+
+        const Ogre::Real range = std::max(1.0f, this->torchRange->getReal());
+        const Ogre::Real reach = range * 2.5f;
+        std::vector<std::pair<Ogre::Real, Ogre::Vector3>> nearTorches;
+        for (const Cave& cave : this->caves)
+        {
+            if (cameraLocal.distance(cave.boundsCentre) > cave.boundsRadius + reach)
+            {
+                continue;
+            }
+            for (const Ogre::Vector3& torch : cave.torches)
+            {
+                const Ogre::Real distance = torch.distance(cameraLocal);
+                if (distance < reach)
+                {
+                    nearTorches.emplace_back(distance, torch);
+                }
+            }
+        }
+        std::sort(nearTorches.begin(), nearTorches.end(),
+            [](const std::pair<Ogre::Real, Ogre::Vector3>& a, const std::pair<Ogre::Real, Ogre::Vector3>& b)
+            {
+                return a.first < b.first;
+            });
+        if (nearTorches.size() > maxLights)
+        {
+            nearTorches.resize(maxLights);
+        }
+
+        if (true == nearTorches.empty() && false == this->torchClosureActive)
+        {
+            return;
+        }
+
+        this->torchTime += dt;
+        std::vector<Ogre::Vector3> positions;
+        std::vector<Ogre::Real> powers;
+        positions.reserve(nearTorches.size());
+        powers.reserve(nearTorches.size());
+        const Ogre::Real basePower = this->torchPower->getReal();
+        for (const auto& torch : nearTorches)
+        {
+            // Flicker from the position (each torch its own rhythm), two sines that do not repeat in step
+            const Ogre::Real phase = torch.second.x * 0.37f + torch.second.y * 0.71f + torch.second.z * 0.53f;
+            const Ogre::Real flicker = 0.86f + 0.09f * std::sin(this->torchTime * 13.0f + phase) + 0.05f * std::sin(this->torchTime * 29.0f + phase * 1.7f);
+            positions.push_back(torch.second);
+            powers.push_back(basePower * flicker);
+        }
+
+        Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
+        const Ogre::Vector3 colour = this->torchColor->getVector3();
+        auto closureFunction = [this, sceneManager, positions, powers, colour, range, maxLights](Ogre::Real)
+        {
+            if (nullptr == this->rootNode)
+            {
+                return;
+            }
+            while (this->torchLights.size() < maxLights)
+            {
+                Ogre::Light* light = sceneManager->createLight();
+                light->setType(Ogre::Light::LT_POINT);
+                light->setCastShadows(false);
+                Ogre::SceneNode* node = this->rootNode->createChildSceneNode(Ogre::SCENE_DYNAMIC);
+                node->attachObject(light);
+                light->setVisible(false);
+                this->torchLights.push_back(light);
+            }
+            for (size_t i = 0; i < this->torchLights.size(); ++i)
+            {
+                Ogre::Light* light = this->torchLights[i];
+                if (i < positions.size())
+                {
+                    light->getParentSceneNode()->setPosition(positions[i]);
+                    light->setDiffuseColour(colour.x, colour.y, colour.z);
+                    light->setSpecularColour(colour.x, colour.y, colour.z);
+                    light->setPowerScale(powers[i]);
+                    light->setAttenuationBasedOnRadius(range, 0.01f);
+                    light->setVisible(true);
+                }
+                else
+                {
+                    light->setVisible(false);
+                }
+            }
+        };
+        const Ogre::String closureId = this->gameObjectPtr->getName() + "::PlanetCaveTorches";
+        NOWA::GraphicsModule::getInstance()->updateTrackedClosure(closureId, closureFunction, false);
+        this->torchClosureActive = false == positions.empty();
+    }
+
+    void PlanetCaveComponent::destroyTorchLights(void)
+    {
+        const Ogre::String closureId = this->gameObjectPtr->getName() + "::PlanetCaveTorches";
+        NOWA::GraphicsModule::getInstance()->removeTrackedClosure(closureId);
+        this->torchClosureActive = false;
+        this->torchTime = 0.0f;
+
+        Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, sceneManager]()
+        {
+            for (Ogre::Light* light : this->torchLights)
+            {
+                Ogre::SceneNode* node = light->getParentSceneNode();
+                if (nullptr != node)
+                {
+                    node->detachObject(light);
+                    sceneManager->destroySceneNode(node);
+                }
+                sceneManager->destroyLight(light);
+            }
+            this->torchLights.clear();
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PlanetCaveComponent::destroyTorchLights");
     }
 
     Ogre::Vector3 PlanetCaveComponent::localToWorld(const Ogre::Vector3& local) const
@@ -1521,6 +1798,34 @@ namespace NOWA
         {
             this->setCastShadows(attribute->getBool());
         }
+        else if (PlanetCaveComponent::AttrCaveDarkness() == attribute->getName())
+        {
+            this->setCaveDarkness(attribute->getReal());
+        }
+        else if (PlanetCaveComponent::AttrDarknessDepth() == attribute->getName())
+        {
+            this->setDarknessDepth(attribute->getReal());
+        }
+        else if (PlanetCaveComponent::AttrTorchSpacing() == attribute->getName())
+        {
+            this->setTorchSpacing(attribute->getReal());
+        }
+        else if (PlanetCaveComponent::AttrTorchColor() == attribute->getName())
+        {
+            this->setTorchColor(attribute->getVector3());
+        }
+        else if (PlanetCaveComponent::AttrTorchPower() == attribute->getName())
+        {
+            this->setTorchPower(attribute->getReal());
+        }
+        else if (PlanetCaveComponent::AttrTorchRange() == attribute->getName())
+        {
+            this->setTorchRange(attribute->getReal());
+        }
+        else if (PlanetCaveComponent::AttrMaxTorchLights() == attribute->getName())
+        {
+            this->setMaxTorchLights(attribute->getUInt());
+        }
     }
 
     void PlanetCaveComponent::writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc)
@@ -1554,6 +1859,13 @@ namespace NOWA
         writeProperty("6", PlanetCaveComponent::AttrTextureScale(), Ogre::StringConverter::toString(this->textureScale->getReal()));
         writeProperty("6", PlanetCaveComponent::AttrViewDistance(), Ogre::StringConverter::toString(this->viewDistance->getReal()));
         writeProperty("12", PlanetCaveComponent::AttrCastShadows(), Ogre::StringConverter::toString(this->castShadows->getBool()));
+        writeProperty("6", PlanetCaveComponent::AttrCaveDarkness(), Ogre::StringConverter::toString(this->caveDarkness->getReal()));
+        writeProperty("6", PlanetCaveComponent::AttrDarknessDepth(), Ogre::StringConverter::toString(this->darknessDepth->getReal()));
+        writeProperty("6", PlanetCaveComponent::AttrTorchSpacing(), Ogre::StringConverter::toString(this->torchSpacing->getReal()));
+        writeProperty("9", PlanetCaveComponent::AttrTorchColor(), Ogre::StringConverter::toString(this->torchColor->getVector3()));
+        writeProperty("6", PlanetCaveComponent::AttrTorchPower(), Ogre::StringConverter::toString(this->torchPower->getReal()));
+        writeProperty("6", PlanetCaveComponent::AttrTorchRange(), Ogre::StringConverter::toString(this->torchRange->getReal()));
+        writeProperty("2", PlanetCaveComponent::AttrMaxTorchLights(), Ogre::StringConverter::toString(this->maxTorchLights->getUInt()));
     }
 
     bool PlanetCaveComponent::executeAction(const Ogre::String& actionId, NOWA::Variant* attribute)
@@ -1757,6 +2069,83 @@ namespace NOWA
         return this->viewDistance->getReal();
     }
 
+    Ogre::Real PlanetCaveComponent::getCaveDarkness(void) const
+    {
+        return this->currentDarkness;
+    }
+
+    void PlanetCaveComponent::setCaveDarkness(Ogre::Real caveDarkness)
+    {
+        this->caveDarkness->setValue(Ogre::Math::Clamp(caveDarkness, 0.0f, 1.0f));
+    }
+
+    Ogre::Real PlanetCaveComponent::getCaveDarknessStrength(void) const
+    {
+        return this->caveDarkness->getReal();
+    }
+
+    void PlanetCaveComponent::setDarknessDepth(Ogre::Real darknessDepth)
+    {
+        this->darknessDepth->setValue(Ogre::Math::Clamp(darknessDepth, 1.0f, 200.0f));
+    }
+
+    Ogre::Real PlanetCaveComponent::getDarknessDepth(void) const
+    {
+        return this->darknessDepth->getReal();
+    }
+
+    void PlanetCaveComponent::setTorchSpacing(Ogre::Real torchSpacing)
+    {
+        this->torchSpacing->setValue(Ogre::Math::Clamp(torchSpacing, 0.0f, 200.0f));
+        // The torches are placed when a cave is built
+        this->generationRequested = true;
+    }
+
+    Ogre::Real PlanetCaveComponent::getTorchSpacing(void) const
+    {
+        return this->torchSpacing->getReal();
+    }
+
+    void PlanetCaveComponent::setTorchColor(const Ogre::Vector3& torchColor)
+    {
+        this->torchColor->setValue(torchColor);
+    }
+
+    Ogre::Vector3 PlanetCaveComponent::getTorchColor(void) const
+    {
+        return this->torchColor->getVector3();
+    }
+
+    void PlanetCaveComponent::setTorchPower(Ogre::Real torchPower)
+    {
+        this->torchPower->setValue(Ogre::Math::Clamp(torchPower, 0.0f, 100.0f));
+    }
+
+    Ogre::Real PlanetCaveComponent::getTorchPower(void) const
+    {
+        return this->torchPower->getReal();
+    }
+
+    void PlanetCaveComponent::setTorchRange(Ogre::Real torchRange)
+    {
+        this->torchRange->setValue(Ogre::Math::Clamp(torchRange, 1.0f, 100.0f));
+    }
+
+    Ogre::Real PlanetCaveComponent::getTorchRange(void) const
+    {
+        return this->torchRange->getReal();
+    }
+
+    void PlanetCaveComponent::setMaxTorchLights(unsigned int maxTorchLights)
+    {
+        this->maxTorchLights->setValue(std::min(maxTorchLights, 16u));
+    }
+
+    unsigned int PlanetCaveComponent::getMaxTorchLights(void) const
+    {
+        return this->maxTorchLights->getUInt();
+    }
+
     void PlanetCaveComponent::setCastShadows(bool castShadows)
     {
         this->castShadows->setValue(castShadows);
@@ -1795,7 +2184,8 @@ namespace NOWA
                 .def("getGeneratedCaveCount", &PlanetCaveComponent::getGeneratedCaveCount)
                 .def("getEntrancePosition", &PlanetCaveComponent::getEntrancePosition)
                 .def("getHallPosition", &PlanetCaveComponent::getHallPosition)
-                .def("isInsideCave", &PlanetCaveComponent::isInsideCave)];
+                .def("isInsideCave", &PlanetCaveComponent::isInsideCave)
+                .def("getCaveDarkness", &PlanetCaveComponent::getCaveDarkness)];
 
         LuaScriptApi::getInstance()->addClassToCollection("PlanetCaveComponent", "class inherits GameObjectComponent", getStaticInfoText());
         LuaScriptApi::getInstance()->addClassToCollection("PlanetCaveComponent", "void setActivated(bool activated)", "Generates the caves (while simulating), or destroys all of them.");
@@ -1808,6 +2198,8 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("PlanetCaveComponent", "number getGeneratedCaveCount()", "Gets the number of caves that exist right now (fewer than wanted if no fitting place was found).");
         LuaScriptApi::getInstance()->addClassToCollection("PlanetCaveComponent", "Vector3 getEntrancePosition(number index)", "Gets the world position of the entrance floor of a cave (0 0 0 if the index does not exist).");
         LuaScriptApi::getInstance()->addClassToCollection("PlanetCaveComponent", "Vector3 getHallPosition(number index)", "Gets the world position of the floor in the middle of the hall of a cave (0 0 0 if the index does not exist).");
+        LuaScriptApi::getInstance()->addClassToCollection("PlanetCaveComponent", "number getCaveDarkness()",
+            "Gets how dark it is around the camera right now: 0 outside, up to 'Cave Darkness' deep in a cave (e.g. for music, sounds or the player's lamp).");
         LuaScriptApi::getInstance()->addClassToCollection("PlanetCaveComponent", "bool isInsideCave(Vector3 worldPosition)", "Gets whether the world position lies inside one of the caves (e.g. for darkness, music or sounds).");
 
         gameObjectClass.def("getPlanetCaveComponent", (PlanetCaveComponent * (*)(GameObject*)) & getPlanetCaveComponent);

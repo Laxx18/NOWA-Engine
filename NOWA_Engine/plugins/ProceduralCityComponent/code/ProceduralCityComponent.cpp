@@ -2432,7 +2432,8 @@ namespace NOWA
         const Ogre::Real curbHeight = profile.curbHeight;
         const Ogre::Real carriageWidth = roadOuter - roadInner;
         const Ogre::Real raisedLift = PLANET_ROAD_LIFT + curbHeight;
-        const Ogre::Real skirtDepth = curbHeight + PLANET_ROAD_LIFT + 0.3f;
+        // The street can lie up to about a metre above the ground at a valley (see surfacePoint): the skirts reach deep enough to close it
+        const Ogre::Real skirtDepth = curbHeight + PLANET_ROAD_LIFT + 1.3f;
         const Ogre::Real maxRoadSlope = this->maxRoadSlopeAttr->getReal();
         const bool avoidWater = this->avoidWaterAttr->getBool();
         const bool buildRoads = this->generateRoadsAttr->getBool();
@@ -2542,16 +2543,51 @@ namespace NOWA
             return area;
         };
 
-        // Surface point of a planet-local direction in city coordinates, lifted along the surface normal
-        auto surfacePoint = [this](const Ogre::Vector3& dirLocal, Ogre::Real lift, Ogre::Vector3& outPosition, Ogre::Vector3& outNormal) -> bool
+        // Surface point of a planet-local direction in city coordinates, lifted along the surface normal.
+        // The city ground is the editor mesh with its large flat triangles: on a slope a street that follows it exactly gets a sharp
+        // kink at every triangle edge, and in a valley the finer LOD chunks (they cut across the kink) lie above it and poke through
+        // the road. So the height is smoothed: the mean of four points around (ROAD_SMOOTH_RADIUS), never below the ground itself.
+        // Only the position decides the result, so a street end and its junction still meet exactly.
+        static constexpr Ogre::Real ROAD_SMOOTH_RADIUS = 4.0f;
+        auto surfacePoint = [this, worldRadius](const Ogre::Vector3& dirLocal, Ogre::Real lift, Ogre::Vector3& outPosition, Ogre::Vector3& outNormal) -> bool
         {
             PlanetTerraComponent::SurfaceInfo info;
             if (false == this->planetTerraComponent->sampleSurfaceInfo(dirLocal, info, true))
             {
                 return false;
             }
-            outNormal = this->planetDirectionToCity(info.localNormal);
-            outPosition = this->planetLocalToCity(info.localPos) + outNormal * lift;
+
+            const Ogre::Vector3 dir = dirLocal.normalisedCopy();
+            const Ogre::Vector3 helper = std::abs(dir.y) < 0.9f ? Ogre::Vector3::UNIT_Y : Ogre::Vector3::UNIT_X;
+            const Ogre::Vector3 tangentA = dir.crossProduct(helper).normalisedCopy();
+            const Ogre::Vector3 tangentB = dir.crossProduct(tangentA);
+            const Ogre::Vector3 offsets[4] = {tangentA, -tangentA, tangentB, -tangentB};
+
+            const Ogre::Real height = info.localPos.length();
+            Ogre::Real heightSum = 0.0f;
+            Ogre::Vector3 normalSum = info.localNormal;
+            int sampleCount = 0;
+            for (const Ogre::Vector3& offset : offsets)
+            {
+                PlanetTerraComponent::SurfaceInfo around;
+                if (true == this->planetTerraComponent->sampleSurfaceInfo((dir + offset * (ROAD_SMOOTH_RADIUS / worldRadius)).normalisedCopy(), around, true))
+                {
+                    heightSum += around.localPos.length();
+                    normalSum += around.localNormal;
+                    ++sampleCount;
+                }
+            }
+
+            Ogre::Vector3 localPos = info.localPos;
+            Ogre::Vector3 localNormal = info.localNormal;
+            if (sampleCount > 0 && height > 1e-6f)
+            {
+                const Ogre::Real smoothHeight = std::max(height, heightSum / static_cast<Ogre::Real>(sampleCount));
+                localPos *= smoothHeight / height;
+                localNormal = normalSum.normalisedCopy();
+            }
+            outNormal = this->planetDirectionToCity(localNormal);
+            outPosition = this->planetLocalToCity(localPos) + outNormal * lift;
             return true;
         };
 

@@ -196,9 +196,19 @@ namespace NOWA
         bool fill(const Ogre::Vector3& worldPosition, Ogre::Real radius);
 
         /**
-         * @brief Removes all dug columns, the original terrain comes back.
+         * @brief Removes all dug columns, the original terrain comes back. With 'Save Digging' the saved digging is deleted as well.
          */
         void reset(void);
+
+        /**
+         * @brief Writes the digging now (otherwise it is written 2 s after the last change and when the simulation stops), e.g. at a save point.
+         */
+        void saveNow(void);
+
+        /**
+         * @brief Number of dig and fill operations remembered (and saved with 'Save Digging').
+         */
+        unsigned int getOperationCount(void) const;
 
         /**
          * @brief Number of voxel columns that exist right now.
@@ -219,6 +229,13 @@ namespace NOWA
         void setRebuildsPerFrame(unsigned int rebuildsPerFrame);
         unsigned int getRebuildsPerFrame(void) const;
 
+        /**
+         * @brief If true, the dug ground uses the material and texture coordinates of the planet terrain (it looks like the ground around it).
+         *        If false, 'Datablock' with box mapping is used.
+         */
+        void setUsePlanetMaterial(bool usePlanetMaterial);
+        bool getUsePlanetMaterial(void) const;
+
         void setDatablockName(const Ogre::String& datablockName);
         Ogre::String getDatablockName(void) const;
 
@@ -227,6 +244,13 @@ namespace NOWA
 
         void setCastShadows(bool castShadows);
         bool getCastShadows(void) const;
+
+        /**
+         * @brief If true, every dig and fill is remembered and saved next to the scene (<game object>_PlanetDig_<id>.dig).
+         *        The next time the simulation starts the dug ground comes back.
+         */
+        void setSaveDigging(bool saveDigging);
+        bool getSaveDigging(void) const;
 
     public:
         static Ogre::String AttrActivated(void)
@@ -249,6 +273,10 @@ namespace NOWA
         {
             return "Rebuilds Per Frame";
         }
+        static Ogre::String AttrUsePlanetMaterial(void)
+        {
+            return "Use Planet Material";
+        }
         static Ogre::String AttrDatablock(void)
         {
             return "Datablock";
@@ -260,6 +288,10 @@ namespace NOWA
         static Ogre::String AttrCastShadows(void)
         {
             return "Cast Shadows";
+        }
+        static Ogre::String AttrSaveDigging(void)
+        {
+            return "Save Digging";
         }
 
     private:
@@ -296,7 +328,7 @@ namespace NOWA
 
         struct Mesh
         {
-            std::vector<float> vertices;          ///< position (relative to the column centre), normal, tangent + w, uv
+            std::vector<float> vertices;          ///< position (relative to the column centre), normal, tangent + w, uv0, uv1
             std::vector<float> collisionVertices; ///< planet-local positions
             std::vector<Ogre::uint32> indices;
             Ogre::Vector3 aabbMin = Ogre::Vector3::ZERO;
@@ -307,17 +339,32 @@ namespace NOWA
 
         bool applySphere(const Ogre::Vector3& worldPosition, Ogre::Real radius, bool dig);
 
+        // The sphere in planet-local coordinates; also used to replay the saved operations
+        bool applySphereLocal(PlanetTerraComponent* planetTerraComponent, const Ogre::Vector3& local, Ogre::Real radius, bool dig);
+
+        // Removes all columns (mesh, collision, holes); the remembered operations stay
+        void clearColumns(void);
+
+        // Applies the saved operations that are not applied yet (at most maxCount, 0 = all)
+        void replayOperations(PlanetTerraComponent* planetTerraComponent, size_t maxCount);
+
+        Ogre::String getDigFilePath(void) const;
+
+        void loadOperations(void);
+
+        void saveOperations(void);
+
         unsigned int findOrCreateSite(PlanetTerraComponent* planetTerraComponent, const Ogre::Vector3& localPosition);
 
         uint64_t columnKey(unsigned int site, int cellX, int cellY) const;
 
         Column* createColumn(PlanetTerraComponent* planetTerraComponent, unsigned int site, int columnX, int columnY);
 
-        void buildColumnMesh(const Column& column, Mesh& outMesh) const;
+        void buildColumnMesh(PlanetTerraComponent* planetTerraComponent, const Column& column, Mesh& outMesh) const;
 
         void rebuildColumn(PlanetTerraComponent* planetTerraComponent, Column& column, bool first);
 
-        void createColumnRender(Column& column, Mesh& mesh);
+        void createColumnRender(PlanetTerraComponent* planetTerraComponent, Column& column, Mesh& mesh);
 
         void destroyColumnRender(const std::shared_ptr<ColumnRender>& columnRender);
 
@@ -337,9 +384,11 @@ namespace NOWA
         Variant* maxDigDepth;
         Variant* maxColumns;
         Variant* rebuildsPerFrame;
+        Variant* usePlanetMaterial;
         Variant* datablock;
         Variant* textureScale;
         Variant* castShadows;
+        Variant* saveDigging;
 
         // Render thread only
         Ogre::SceneNode* rootNode;
@@ -349,6 +398,23 @@ namespace NOWA
         std::unordered_map<uint64_t, Column> columns;
         unsigned long nextColumnId;
         unsigned int meshCounter;
+
+        // Logic thread only: every dig / fill in planet-local coordinates, in order. Replaying them in the same order gives the same sites
+        // and columns again (the columns depend only on the planet and the attributes).
+        struct DigOperation
+        {
+            Ogre::Vector3 local = Ogre::Vector3::ZERO;
+            Ogre::Real radius = 0.0f;
+            bool dig = true;
+        };
+        std::vector<DigOperation> operations;
+        // Operations already applied to the columns (the rest is replayed over the next frames)
+        size_t appliedOperations = 0u;
+        // The file was read for this simulation run
+        bool operationsLoaded = false;
+        // Changed since the last write, written when the timer runs out
+        bool operationsDirty = false;
+        Ogre::Real saveTimer = 0.0f;
     };
 
 } // namespace NOWA

@@ -2532,6 +2532,65 @@ namespace NOWA
         return this->lodApplyCityFlatten(grid.get(), dir, naturalHeight);
     }
 
+    bool PlanetTerraComponent::getLodTerrainUv(const Ogre::Vector3& dirLocal, Ogre::Vector2& outUv0, Ogre::Vector2& outUv1, Ogre::Real& outTileSize) const
+    {
+        if (false == this->lodRunning || dirLocal.squaredLength() < 1e-12f)
+        {
+            return false;
+        }
+        const Ogre::Vector3 dir = dirLocal.normalisedCopy();
+
+        // Cube face and face parameters, the same as lodDirectionToKey
+        const Ogre::Real ax = std::fabs(dir.x);
+        const Ogre::Real ay = std::fabs(dir.y);
+        const Ogre::Real az = std::fabs(dir.z);
+        int face;
+        if (ax >= ay && ax >= az)
+        {
+            face = dir.x >= 0.0f ? 0 : 1;
+        }
+        else if (ay >= az)
+        {
+            face = dir.y >= 0.0f ? 2 : 3;
+        }
+        else
+        {
+            face = dir.z >= 0.0f ? 4 : 5;
+        }
+        const Ogre::Real major = std::max(1e-6f, dir.dotProduct(LOD_FACE_AXIS[face]));
+        const Ogre::Real s = std::atan(dir.dotProduct(LOD_FACE_U[face]) / major) * 4.0f / Ogre::Math::PI;
+        const Ogre::Real t = std::atan(dir.dotProduct(LOD_FACE_V[face]) / major) * 4.0f / Ogre::Math::PI;
+
+        if (this->lodAtlasFaceSize > 0)
+        {
+            outUv0 = this->lodAtlasUv(face, s, t);
+        }
+        else
+        {
+            Ogre::Real u = std::atan2(dir.z, dir.x) / Ogre::Math::TWO_PI;
+            if (u < 0.0f)
+            {
+                u += 1.0f;
+            }
+            outUv0 = Ogre::Vector2(u, std::acos(Ogre::Math::Clamp(dir.y, -1.0f, 1.0f)) / Ogre::Math::PI);
+        }
+
+        // Tile size of the finest level (same rule as lodBuildChunkData)
+        const Ogre::Real radius = this->lodRadius;
+        const int n = 1 << this->lodMaxDepth;
+        Ogre::Real tileSize = std::max(0.1f, this->lodTextureTileSize->getReal());
+        const Ogre::Real chunkEdge = radius * Ogre::Math::HALF_PI / static_cast<Ogre::Real>(n);
+        const Ogre::Real detailDistance = std::max(1.0f, this->lodTextureDetailDistance->getReal());
+        if (chunkEdge > detailDistance)
+        {
+            tileSize *= std::exp2(std::ceil(std::log2(chunkEdge / detailDistance)));
+        }
+        const Ogre::Real uv1Scale = Ogre::Math::PI * 0.25f * radius / tileSize;
+        outUv1 = Ogre::Vector2(s * uv1Scale, t * uv1Scale);
+        outTileSize = tileSize;
+        return true;
+    }
+
     bool PlanetTerraComponent::lodMeshHeight(const Ogre::Vector3& dir, Ogre::Real& outHeight) const
     {
         Ogre::Real t = 0.0f;
@@ -4302,7 +4361,7 @@ namespace NOWA
         {
             for (int i = 0; i < LOD_QUADS; ++i)
             {
-                if (false == holes.empty() && true == this->lodPointInHoles(holes, (dirs[gi(i, j)] + dirs[gi(i + 1, j)] + dirs[gi(i, j + 1)] + dirs[gi(i + 1, j + 1)]).normalisedCopy()))
+                if (false == holes.empty() && true == this->lodQuadInHoles(holes, dirs[gi(i, j)], dirs[gi(i + 1, j)], dirs[gi(i, j + 1)], dirs[gi(i + 1, j + 1)]))
                 {
                     continue;
                 }
@@ -5873,7 +5932,7 @@ namespace NOWA
                 if (false == holes.empty())
                 {
                     const size_t q = static_cast<size_t>(j) * LOD_VERTS + static_cast<size_t>(i);
-                    if (true == this->lodPointInHoles(holes, (dirs[q] + dirs[q + 1u] + dirs[q + LOD_VERTS] + dirs[q + LOD_VERTS + 1u]).normalisedCopy()))
+                    if (true == this->lodQuadInHoles(holes, dirs[q], dirs[q + 1u], dirs[q + LOD_VERTS], dirs[q + LOD_VERTS + 1u]))
                     {
                         continue;
                     }
@@ -6181,7 +6240,8 @@ namespace NOWA
     //  Surface holes (cave entrances) and underground collision
     // =========================================================================
 
-    void PlanetTerraComponent::setSurfaceHole(unsigned long id, const Ogre::Vector3& centreDirLocal, const Ogre::Vector3& axisULocal, Ogre::Real halfU, Ogre::Real halfV, Ogre::Real footprintRadius, Ogre::Real depth, Ogre::Real skirtMargin)
+    void PlanetTerraComponent::setSurfaceHole(unsigned long id, const Ogre::Vector3& centreDirLocal, const Ogre::Vector3& axisULocal, Ogre::Real halfU, Ogre::Real halfV, Ogre::Real footprintRadius, Ogre::Real depth, Ogre::Real skirtMargin,
+        bool keepBorderQuads)
     {
         if (centreDirLocal.squaredLength() < 1e-12f)
         {
@@ -6202,6 +6262,7 @@ namespace NOWA
         hole.footprintRadius = std::max(0.0f, footprintRadius);
         hole.depth = std::max(0.0f, depth);
         hole.skirtMargin = std::max(0.0f, skirtMargin);
+        hole.keepBorderQuads = keepBorderQuads;
         auto previous = this->surfaceHoles.find(id);
         if (previous != this->surfaceHoles.end())
         {
@@ -6365,6 +6426,59 @@ namespace NOWA
             }
         }
         return false;
+    }
+
+    bool PlanetTerraComponent::lodQuadInHoles(const std::vector<const SurfaceHole*>& holes, const Ogre::Vector3& d0, const Ogre::Vector3& d1, const Ogre::Vector3& d2, const Ogre::Vector3& d3) const
+    {
+        const Ogre::Real radius = std::max(1.0f, true == this->lodRunning ? this->lodRadius : (nullptr != this->planet ? this->planet->getRadius() : this->radius->getReal()));
+        auto inside = [radius](const SurfaceHole* hole, const Ogre::Vector3& dir) -> bool
+        {
+            if (dir.dotProduct(hole->centreDir) <= 0.0f)
+            {
+                return false;
+            }
+            const Ogre::Vector3 offset = (dir - hole->centreDir) * radius;
+            return std::abs(offset.dotProduct(hole->axisU)) <= hole->halfU && std::abs(offset.dotProduct(hole->axisV)) <= hole->halfV;
+        };
+
+        // Normal holes: the quad centre decides
+        const Ogre::Vector3 centre = (d0 + d1 + d2 + d3).normalisedCopy();
+        bool anyKeep = false;
+        for (const SurfaceHole* hole : holes)
+        {
+            if (true == hole->keepBorderQuads)
+            {
+                anyKeep = true;
+            }
+            else if (true == inside(hole, centre))
+            {
+                return true;
+            }
+        }
+        if (false == anyKeep)
+        {
+            return false;
+        }
+
+        // keepBorderQuads holes: every corner must lie in one of them (neighbouring rectangles together count as one area)
+        const Ogre::Vector3* corners[4] = {&d0, &d1, &d2, &d3};
+        for (int c = 0; c < 4; ++c)
+        {
+            bool cornerInside = false;
+            for (const SurfaceHole* hole : holes)
+            {
+                if (true == hole->keepBorderQuads && true == inside(hole, *corners[c]))
+                {
+                    cornerInside = true;
+                    break;
+                }
+            }
+            if (false == cornerInside)
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     void PlanetTerraComponent::setUndergroundCollision(unsigned long id, const std::vector<float>& vertices, const std::vector<int>& indices, const Ogre::Vector3& centreLocal, Ogre::Real boundingRadius, bool immediate)

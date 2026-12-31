@@ -189,6 +189,10 @@ PTERODACTYL =
     facingRunUp = 4.0,
     rotationSpeed = 10.0,
 
+    -- ── Effects ──────────────────────────────────────────────────────────────────────
+    -- Below this height above the arena floor the wings whirl up dust (game object PteroDowndraft in Level5, see Pterodactyl.lua).
+    downdraftHeight = 4.5,
+
     goalRadius = 1.0
 };
 
@@ -260,6 +264,16 @@ MAMMOTH =
     -- Every stomp shakes rocks off the ceiling: this long in the rage, stompRockTimeCalm before (one or two rocks).
     stompRockTime = 1.5,
     stompRockTimeCalm = 0.9,
+    -- The earth hump of the stomp (GroundWave.lua, game objects MammothWaveLeft / MammothWaveRight in the scene; without them the
+    -- old shock wave within stompRadius). It runs waveSpeed m/s to both sides up to waveReach and hits the player when it arrives.
+    -- waveHeight / waveWidth / waveDepth: size of the hump (height above the floor, half length along it, half depth into the screen).
+    -- waveGroundOffset moves it up / down if the feet of the mammoth are not exactly on the floor.
+    waveSpeed = 8.0,
+    waveReach = 16.0,
+    waveHeight = 0.9,
+    waveWidth = 1.0,
+    waveDepth = 2.5,
+    waveGroundOffset = 0.0,
     stompShake = 0.6,
 
     -- ── Charge ───────────────────────────────────────────────────────────────────────

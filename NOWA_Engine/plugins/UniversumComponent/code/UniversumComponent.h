@@ -11,6 +11,11 @@
 #include <random>
 #include <vector>
 
+namespace MyGUI
+{
+    class TextBox;
+}
+
 namespace NOWA
 {
     class AtmosphereComponent;
@@ -781,6 +786,11 @@ namespace NOWA
 
         void reset(void);
 
+        // While simulating: a left click on a sun, planet or moon shows its name next to the mouse for a few seconds
+        void updateBodyNameOnClick(Ogre::Real dt);
+
+        void destroyBodyNameWidget(void);
+
         // Moves and rotates the universe frame around the ship while the inverse free flight is active
         void updateFreeFlight(Ogre::Real dt);
 
@@ -933,6 +943,10 @@ namespace NOWA
         std::vector<SolarSystem> solarSystems;
         std::vector<unsigned long> ownedGameObjectIds;
         float elapsedTime;
+        // Name of the clicked body (see updateBodyNameOnClick). The widget is used on the render thread only.
+        bool bodyNameMouseDown = false;
+        Ogre::Real bodyNameTimeLeft = 0.0f;
+        MyGUI::TextBox* bodyNameWidget = nullptr;
         float currentFarClip;
         // Universe frame (see getUniverseFramePosition). Position in double: the universe is large, a float frame would jitter.
         double universeFramePositionX = 0.0;

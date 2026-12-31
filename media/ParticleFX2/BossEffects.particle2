@@ -1,0 +1,147 @@
+// ============================================================================
+// Effects of the boss fights (Pterodactyl.lua, Level5)
+//
+// PteroDowndraft -> the wind of the wings whirls up dust on the ground below a low flying pterodactyl. Continuous: a flat ring of
+//                   brown puffs that is blown outwards along the ground. Usage: ParticleFxComponent "Downdraft" on the boss, Repeat true,
+//                   long PlayTime, Activated false. The script switches it on while the boss is low and moves it every frame to the
+//                   ground below the boss (setGlobalPosition).
+// PteroFeathers  -> a burst of flakes that flutter down when the boss is hit. Usage: ParticleFxComponent "Feathers" on the boss,
+//                   Repeat false, Activated false. The script restarts it at every hit.
+//
+// Uses the existing materials Particle/Smoke_02 and Particle/Leave from Particles.material.
+// All values are tuned for a scale of 1 unit == 1 meter.
+// ============================================================================
+
+particle_system PteroDowndraft
+{
+    material                Particle/Smoke_02
+    particle_width          0.8
+    particle_height         0.8
+    cull_each               false
+    quota                   90
+    billboard_type          point
+    billboard_rotation_type vertex
+    sorted                  true
+    local_space             false
+
+    // Flat box on the ground. angle 88 around 0 1 0: the puffs leave almost horizontally, so they are blown along the ground.
+    emitter Box
+    {
+        position            0 0.15 0
+        angle               88
+        emission_rate       40
+        time_to_live_min    0.7
+        time_to_live_max    1.3
+        direction           0 1 0
+        velocity_min        2.5
+        velocity_max        4.5
+        colour_range_start  0.62 0.52 0.38 0.5
+        colour_range_end    0.76 0.66 0.50 0.5
+        width               1.6
+        height              1.2
+        depth               0.05
+    }
+
+    // Fade in fast, then out.
+    affector ColourInterpolator
+    {
+        time0       0.0
+        colour0     1 1 1 0
+        time1       0.15
+        colour1     1 1 1 1
+        time2       0.55
+        colour2     1 1 1 0.55
+        time3       1.0
+        colour3     1 1 1 0
+    }
+
+    // The puffs grow while they are blown away.
+    affector Scaler
+    {
+        rate 1.4
+    }
+
+    affector Rotator
+    {
+        rotation_range_start        0
+        rotation_range_end          360
+        rotation_speed_range_start  -60
+        rotation_speed_range_end    60
+    }
+
+    // Slowed down by the air and lifted a little.
+    affector LinearForce
+    {
+        force_vector        0 0.4 0
+        force_application   add
+    }
+
+    affector DirectionRandomiser
+    {
+        randomness      0.5
+        scope           0.3
+        keep_velocity   true
+    }
+}
+
+particle_system PteroFeathers
+{
+    material                Particle/Leave
+    particle_width          0.22
+    particle_height         0.22
+    cull_each               false
+    quota                   40
+    billboard_type          point
+    billboard_rotation_type vertex
+    sorted                  true
+    local_space             false
+
+    // One short burst in all directions from the body.
+    emitter Point
+    {
+        position            0 0 0
+        angle               180
+        emission_rate       250
+        duration            0.08
+        repeat_delay        999
+        time_to_live_min    1.2
+        time_to_live_max    2.0
+        direction           0 1 0
+        velocity_min        1.5
+        velocity_max        3.5
+        colour_range_start  0.85 0.78 0.70 1
+        colour_range_end    1.0 0.95 0.88 1
+    }
+
+    // Fluttering down slowly.
+    affector LinearForce
+    {
+        force_vector        0 -2.2 0
+        force_application   add
+    }
+
+    affector DirectionRandomiser
+    {
+        randomness      2.0
+        scope           0.6
+        keep_velocity   false
+    }
+
+    affector Rotator
+    {
+        rotation_range_start        0
+        rotation_range_end          360
+        rotation_speed_range_start  -180
+        rotation_speed_range_end    180
+    }
+
+    affector ColourInterpolator
+    {
+        time0       0.0
+        colour0     1 1 1 1
+        time1       0.7
+        colour1     1 1 1 1
+        time2       1.0
+        colour2     1 1 1 0
+    }
+}

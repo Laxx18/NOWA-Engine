@@ -302,6 +302,18 @@ namespace NOWA
 
         bool getAvoidWater(void) const;
 
+        /**
+         * @brief Game object ids (comma separated, e.g. the spaceship) around which nothing grows within 'Keep Clear Radius'.
+         *        When such a game object moves or lands, the tiles around it are generated again.
+         */
+        void setKeepClearIds(const Ogre::String& keepClearIds);
+
+        Ogre::String getKeepClearIds(void) const;
+
+        void setKeepClearRadius(Ogre::Real keepClearRadius);
+
+        Ogre::Real getKeepClearRadius(void) const;
+
         void setRuleCount(unsigned int ruleCount);
 
         unsigned int getRuleCount(void) const;
@@ -403,6 +415,14 @@ namespace NOWA
         static Ogre::String AttrAvoidWater(void)
         {
             return "Avoid Water";
+        }
+        static Ogre::String AttrKeepClearIds(void)
+        {
+            return "Keep Clear Ids";
+        }
+        static Ogre::String AttrKeepClearRadius(void)
+        {
+            return "Keep Clear Radius";
         }
         static Ogre::String AttrRegenerate(void)
         {
@@ -542,7 +562,21 @@ namespace NOWA
 
         void destroyRootNode(void);
 
+        // Follows the 'Keep Clear Ids' game objects: tiles around a new or old position are generated again
+        void updateKeepClear(PlanetTerraComponent* planetTerraComponent, Ogre::Real radius);
+
+        void destroyTilesNear(const Ogre::Vector3& localPosition, Ogre::Real distance, Ogre::Real radius);
+
     private:
+        struct KeepClearEntry
+        {
+            unsigned long id = 0;
+            // Planet-local position the tiles were generated with
+            Ogre::Vector3 localPosition = Ogre::Vector3::ZERO;
+            // False while the game object is missing or high above the ground (in flight, in space)
+            bool active = false;
+        };
+
         Ogre::String name;
 
         Variant* activated;
@@ -552,6 +586,8 @@ namespace NOWA
         Variant* collisionDistance;
         Variant* avoidCity;
         Variant* avoidWater;
+        Variant* keepClearIds;
+        Variant* keepClearRadius;
         Variant* regenerateButton;
         Variant* ruleCount;
 
@@ -595,6 +631,9 @@ namespace NOWA
         // Surface hole (cave entrance) version and count of the planet the tiles were generated with
         unsigned int surfaceHoleVersion = 0u;
         unsigned int surfaceHoleCount = 0u;
+
+        // Logic thread: the game objects around which nothing grows
+        std::vector<KeepClearEntry> keepClearEntries;
 
         Ogre::Vector3 lastScanCameraLocal;
         bool scanRequested;

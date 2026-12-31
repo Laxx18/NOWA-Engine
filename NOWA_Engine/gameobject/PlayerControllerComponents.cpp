@@ -969,6 +969,57 @@ namespace NOWA
                             upAxis.normalise();
                         }
 
+                        // Where the contact lies on the player's capsule, measured in the player's OWN frame.
+                        //
+                        // The checks below used the world axis aligned box of the body. On a planet the player is tilted (in Minerva standing
+                        // on Eri by about 90 degrees against world Y): the box then grows, the half height read from it came out about 0.3 m
+                        // too large, and contacts at the lower round end of the capsule (floor seams between the ship parts, door sills, small
+                        // edges) passed as walls. Every one of them dropped the movement input towards it: the player got stuck everywhere.
+                        // For a capsule the exact geometry is known: segment end0 -> end1 along the rotated local X axis of the shape with
+                        // radius0 / radius1 (custom capsule, size z != 0) or one radius (size.x, total length size.y).
+                        // outInside: the point touches the capsule (with tolerance); outAboveBottom: height above the centre of the lower
+                        // round end (negative = on the lower cap); outBottomRadius: radius of that end.
+                        auto capsuleContact = [this, &upAxis](const Ogre::Vector3& worldPoint, bool& outInside, Ogre::Real& outAboveBottom, Ogre::Real& outBottomRadius) -> bool
+                        {
+                            if ("Capsule" != this->physicsActiveComponent->getCollisionType())
+                            {
+                                return false;
+                            }
+                            const Ogre::Vector3 size = this->physicsActiveComponent->getCollisionSize();
+                            Ogre::Real radius0 = size.x;
+                            Ogre::Real radius1 = size.x;
+                            Ogre::Real cylinder = size.y - 2.0f * size.x;
+                            if (0.0f != size.z)
+                            {
+                                radius1 = size.z;
+                                cylinder = size.y;
+                            }
+                            cylinder = std::max(0.0f, cylinder);
+
+                            const Ogre::Quaternion bodyInverse = this->gameObjectPtr->getOrientation().Inverse();
+                            const Ogre::Vector3 localPoint = bodyInverse * (worldPoint - this->gameObjectPtr->getPosition());
+                            const Ogre::Vector3 localUp = bodyInverse * upAxis;
+                            const Ogre::Vector3 axis = MathHelper::getInstance()->degreesToQuat(this->physicsActiveComponent->getCollisionDirection()) * Ogre::Vector3::UNIT_X;
+                            const Ogre::Vector3 centre = this->physicsActiveComponent->getCollisionPosition();
+                            const Ogre::Vector3 end0 = centre - axis * (cylinder * 0.5f);
+                            const Ogre::Vector3 end1 = centre + axis * (cylinder * 0.5f);
+
+                            // Distance to the segment, radius interpolated along it
+                            const Ogre::Vector3 segment = end1 - end0;
+                            const Ogre::Real segmentLengthSquared = segment.squaredLength();
+                            const Ogre::Real t = segmentLengthSquared > 1e-8f ? Ogre::Math::Clamp((localPoint - end0).dotProduct(segment) / segmentLengthSquared, 0.0f, 1.0f) : 0.0f;
+                            const Ogre::Vector3 closest = end0 + segment * t;
+                            const Ogre::Real radiusAt = radius0 + (radius1 - radius0) * t;
+                            const Ogre::Real contactTolerance = 0.05f + 1.0f / 16.0f;
+                            outInside = localPoint.distance(closest) <= radiusAt + contactTolerance;
+
+                            const bool end0IsBottom = end0.dotProduct(localUp) <= end1.dotProduct(localUp);
+                            const Ogre::Vector3 bottom = true == end0IsBottom ? end0 : end1;
+                            outBottomRadius = true == end0IsBottom ? radius0 : radius1;
+                            outAboveBottom = (localPoint - bottom).dotProduct(localUp);
+                            return true;
+                        };
+
                         // Only steep surfaces count. A floor or a walkable ramp must never block the
                         // movement input, otherwise the player would stop dead on every slope.
                         const Ogre::Real upComponent = contactNormal.dotProduct(upAxis);
@@ -982,7 +1033,18 @@ namespace NOWA
                             if (nullptr != supportBody && nullptr != otherGameObject)
                             {
                                 const unsigned int otherCategoryId = AppStateManager::getSingletonPtr()->getGameObjectController()->getCategoryId(otherGameObject->getCategory());
-                                if (0 != (otherCategoryId & this->categoriesId))
+                                bool capsuleInside = false;
+                                Ogre::Real capsuleAboveBottom = 0.0f;
+                                Ogre::Real capsuleBottomRadius = 0.0f;
+                                if (0 != (otherCategoryId & this->categoriesId) && true == capsuleContact(contactSnapshot.position, capsuleInside, capsuleAboveBottom, capsuleBottomRadius))
+                                {
+                                    // At the lower round end: below the centre of its sphere
+                                    if (true == capsuleInside && capsuleAboveBottom < 0.0f)
+                                    {
+                                        this->supportContactTimer = 1.0f;
+                                    }
+                                }
+                                else if (0 != (otherCategoryId & this->categoriesId))
                                 {
                                     const Ogre::AxisAlignedBox bodyBox = supportBody->getAABB();
                                     const Ogre::Real boxPadding = 1.0f / 16.0f;
@@ -1013,7 +1075,19 @@ namespace NOWA
                         //    as soon as it was steeper than 60 degrees. It blocked the input back towards the block, e.g. jumping up next
                         //    to it and steering onto the platform above. A real wall touches the straight part of the capsule.
                         OgreNewt::Body* playerBody = this->physicsActiveComponent->getBody();
-                        if (nullptr != playerBody)
+                        bool capsuleInside = false;
+                        Ogre::Real capsuleAboveBottom = 0.0f;
+                        Ogre::Real capsuleBottomRadius = 0.0f;
+                        if (true == capsuleContact(contactSnapshot.position, capsuleInside, capsuleAboveBottom, capsuleBottomRadius))
+                        {
+                            // Same rule as below in the player's own frame: the straight part only, not the lower cap
+                            // (-halfHeight + radius * 0.8 there = 0.2 radius below the centre of the bottom sphere)
+                            if (false == capsuleInside || capsuleAboveBottom < -capsuleBottomRadius * 0.2f)
+                            {
+                                return;
+                            }
+                        }
+                        else if (nullptr != playerBody)
                         {
                             const Ogre::AxisAlignedBox bodyBox = playerBody->getAABB();
                             // Newton pads the box by 1/16 m on every side.

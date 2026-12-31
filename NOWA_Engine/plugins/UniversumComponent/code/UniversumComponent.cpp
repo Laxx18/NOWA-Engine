@@ -23,6 +23,7 @@
 #include "main/AppStateManager.h"
 #include "main/Core.h"
 #include "main/EventManager.h"
+#include "main/InputDeviceCore.h"
 #include "modules/LuaScriptApi.h"
 #include "modules/WorkspaceModule.h"
 #include "utilities/XMLConverter.h"
@@ -917,9 +918,89 @@ namespace NOWA
         return true;
     }
 
+    void UniversumComponent::updateBodyNameOnClick(Ogre::Real dt)
+    {
+        OIS::Mouse* mouse = nullptr != InputDeviceCore::getSingletonPtr() ? InputDeviceCore::getSingletonPtr()->getMouse() : nullptr;
+        if (nullptr != mouse)
+        {
+            const OIS::MouseState& mouseState = mouse->getMouseState();
+            const bool mouseDown = mouseState.buttonDown(OIS::MB_Left);
+
+            // Only the moment of the press, and not when a GUI element (button, window) was clicked
+            if (true == mouseDown && false == this->bodyNameMouseDown && nullptr == NOWA::GraphicsModule::getInstance()->getMyGUIFocusWidget())
+            {
+                GameObject* bodyGameObject = this->getCelestialBodyAtScreenPosition(mouseState.X.abs, mouseState.Y.abs);
+                if (nullptr != bodyGameObject)
+                {
+                    const Ogre::String bodyName = bodyGameObject->getName();
+                    const int mouseX = mouseState.X.abs;
+                    const int mouseY = mouseState.Y.abs;
+
+                    NOWA::GraphicsModule::RenderCommand renderCommand = [this, bodyName, mouseX, mouseY]()
+                    {
+                        if (nullptr == this->bodyNameWidget)
+                        {
+                            this->bodyNameWidget = MyGUI::Gui::getInstancePtr()->createWidget<MyGUI::TextBox>("TextBox", MyGUI::IntCoord(0, 0, 400, 32), MyGUI::Align::Default, "Overlapped");
+                            this->bodyNameWidget->setTextAlign(MyGUI::Align::Left | MyGUI::Align::VCenter);
+                            this->bodyNameWidget->setFontHeight(22);
+                            this->bodyNameWidget->setTextColour(MyGUI::Colour::White);
+                            this->bodyNameWidget->setTextShadow(true);
+                            this->bodyNameWidget->setNeedMouseFocus(false);
+                        }
+                        this->bodyNameWidget->setCaption(bodyName);
+                        // Right of the mouse, kept inside the window
+                        const MyGUI::IntSize viewSize = MyGUI::RenderManager::getInstance().getViewSize();
+                        const int textWidth = std::min(400, this->bodyNameWidget->getTextSize().width + 8);
+                        const int x = std::max(0, std::min(mouseX + 18, viewSize.width - textWidth));
+                        const int y = std::max(0, std::min(mouseY - 16, viewSize.height - 32));
+                        this->bodyNameWidget->setCoord(x, y, textWidth, 32);
+                        this->bodyNameWidget->setVisible(true);
+                    };
+                    NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "UniversumComponent::showBodyName");
+                    this->bodyNameTimeLeft = 3.0f;
+                }
+            }
+            this->bodyNameMouseDown = mouseDown;
+        }
+
+        if (this->bodyNameTimeLeft > 0.0f)
+        {
+            this->bodyNameTimeLeft -= dt;
+            if (this->bodyNameTimeLeft <= 0.0f)
+            {
+                this->bodyNameTimeLeft = 0.0f;
+                NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+                {
+                    if (nullptr != this->bodyNameWidget)
+                    {
+                        this->bodyNameWidget->setVisible(false);
+                    }
+                };
+                NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "UniversumComponent::hideBodyName");
+            }
+        }
+    }
+
+    void UniversumComponent::destroyBodyNameWidget(void)
+    {
+        this->bodyNameTimeLeft = 0.0f;
+        this->bodyNameMouseDown = false;
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+        {
+            if (nullptr != this->bodyNameWidget)
+            {
+                MyGUI::Gui::getInstancePtr()->destroyWidget(this->bodyNameWidget);
+                this->bodyNameWidget = nullptr;
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "UniversumComponent::destroyBodyNameWidget");
+    }
+
     void UniversumComponent::reset(void)
     {
         this->cachedAtmosphereComponent = nullptr;
+
+        this->destroyBodyNameWidget();
 
         Ogre::String closureId = this->gameObjectPtr->getName() + "::sunLight";
         NOWA::GraphicsModule::getInstance()->removeTrackedClosure(closureId);
@@ -2824,6 +2905,8 @@ namespace NOWA
 
         this->elapsedTime += dt;
 
+        this->updateBodyNameOnClick(dt);
+
         // ---- Diagnostic: second log of the surface objects about one second after they were shown ----
         if (this->surfaceDiagFramesLeft > 0)
         {
@@ -3154,10 +3237,17 @@ namespace NOWA
         Ogre::Vector3 sunsetColor(1.0f, 0.45f, 0.18f);
         Ogre::Real nightBrightness = 0.15f;
         bool hasAtmosphere = false;
+        // Inside a cave (PlanetCaveComponent): sun and ambient are taken away by this amount
+        Ogre::Real caveShelter = 0.0f;
         {
             GameObjectPtr landedBodyGo = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->landedOnBodyId);
             if (nullptr != landedBodyGo)
             {
+                auto planetTerraComp = NOWA::makeStrongPtr(landedBodyGo->getComponent<PlanetTerraComponent>());
+                if (nullptr != planetTerraComp)
+                {
+                    caveShelter = Ogre::Math::Clamp(planetTerraComp->getCaveShelter(), 0.0f, 1.0f);
+                }
                 auto proceduralPlanetComp = NOWA::makeStrongPtr(landedBodyGo->getComponent<ProceduralPlanetComponent>());
                 if (nullptr != proceduralPlanetComp)
                 {
@@ -3196,6 +3286,14 @@ namespace NOWA
             surfaceLightColor = nearestSystem->sunLightColor + (tinted - nearestSystem->sunLightColor) * lowSun;
             // The ambient of dusk takes a little of the sunset colour as well
             surfaceAmbUpper += sunsetColor * (0.08f * lowSun * dayFactor);
+        }
+        // Cave: the sun does not reach in (the cave mesh casts no shadow), the ambient sinks to a faint rest of the night light
+        if (caveShelter > 0.0f)
+        {
+            const Ogre::Vector3 caveAmbient = nightUpper * 0.25f;
+            surfacePower *= 1.0f - caveShelter;
+            surfaceAmbUpper = surfaceAmbUpper + (caveAmbient - surfaceAmbUpper) * caveShelter;
+            surfaceAmbLower = surfaceAmbLower + (caveAmbient * 0.5f - surfaceAmbLower) * caveShelter;
         }
         // Space colour <-> surface colour (the lerp above ran towards the plain sun colour)
         const Ogre::Vector3 targetLightColor = nearestSystem->sunLightColor * (1.0f - this->surfaceBlend) + surfaceLightColor * this->surfaceBlend;

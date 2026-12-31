@@ -9,7 +9,8 @@ module("Mammoth", package.seeall);
 --   Roar       trumpets once, the fight starts. Later again as the rage at half energy (phase 2: faster, rocks fall).
 --   Stalk      walks towards the player. Close in front of it: Tusk. After a while: Charge or Stomp, alternating.
 --   Tusk       swipes with the tusks in front of it (Attack_1 / Attack_2 alternating).
---   Stomp      rears up and slams the ground (Attack_3): a shock wave along the floor. Only a player in the air is safe.
+--   Stomp      rears up and slams the ground (Attack_3): an earth hump runs along the floor to both sides (GroundWave.lua, game objects
+--              MammothWaveLeft / MammothWaveRight). It hits the player when it arrives at him: only a player in the air is safe.
 --   Windup     trumpets and lowers the head towards the player: the warning for the charge.
 --   Charge     runs straight ahead until it hits the wall. A player in the way is thrown away (and the charge ends there).
 --              Jumped over it, the mammoth rams the wall:
@@ -23,6 +24,7 @@ module("Mammoth", package.seeall);
 -- The damage is dealt by the player's script (BossStrikeEvent -> PrehistoricLax.lua), so it respects the i-frames like every hit.
 
 require("init");
+local GroundWave = require("GroundWave");
 
 local STATE_WAIT = "Wait";
 local STATE_ROAR = "Roar";
@@ -479,16 +481,50 @@ local function updateTusk(dt)
     end
 end
 
+-- The earth hump of the stomp: starts under the front feet and runs to both sides along the floor of the mammoth.
+local function startStompWave()
+    if (nil == boss.wave) then
+        do return end;
+    end
+    local position = boss.gameObject:getPosition();
+    local settings = {};
+    settings.startDistance = boss.halfLength * 0.5;
+    settings.speed = config.waveSpeed or 9.0;
+    settings.reach = config.waveReach or config.stompRadius * 2.0;
+    settings.height = config.waveHeight or 0.9;
+    settings.width = config.waveWidth or 1.0;
+    settings.depth = config.waveDepth or 2.5;
+    boss.waveHasHit = false;
+    GroundWave.start(boss.wave, Vector3(position.x, position.y + (config.waveGroundOffset or 0), position.z), settings);
+end
+
+-- Runs in every state (also while it flinches): the hump hits once, when its front passes the player. Only a player on the ground
+-- is hit, see onlyGrounded in PrehistoricLax.lua: jumping over the hump is the dodge.
+local function updateStompWave(dt)
+    local lastFront, front = GroundWave.update(boss.wave, dt);
+    if (nil == lastFront or true == boss.waveHasHit or nil == boss.player) then
+        do return end;
+    end
+    if (true == GroundWave.passes(boss.wave, lastFront, front, boss.player:getPosition(), 1.5)) then
+        boss.waveHasHit = true;
+        strike(config.stompStrength, config.stompKnockbackHorizontal, config.stompKnockbackUp, true);
+    end
+end
+
 local function updateStomp(dt)
     drive(0);
     if (false == boss.hasImpacted and boss.stateTime >= config.stompImpactTime) then
         boss.hasImpacted = true;
         playSound("Quake");
         shakeCamera(config.stompShake);
-        local front, dy, deltaX = playerRelative();
-        -- The shock wave runs along the floor: only a player on the ground is hit, see onlyGrounded in PrehistoricLax.lua.
-        if (math.abs(deltaX) <= config.stompRadius and dy < 1.5) then
-            strike(config.stompStrength, config.stompKnockbackHorizontal, config.stompKnockbackUp, true);
+        if (nil ~= boss.wave) then
+            startStompWave();
+        else
+            -- No humps in the scene: the old shock wave, at once within stompRadius.
+            local front, dy, deltaX = playerRelative();
+            if (math.abs(deltaX) <= config.stompRadius and dy < 1.5) then
+                strike(config.stompStrength, config.stompKnockbackHorizontal, config.stompKnockbackUp, true);
+            end
         end
         -- Every slam shakes rocks off the ceiling, in the rage for longer.
         if (true == boss.isRaging) then
@@ -753,6 +789,13 @@ Mammoth["connect"] = function(gameObject)
         boss.rockSpawner:setActivated(false);
     end
 
+    -- The earth humps of the stomp, only if the scene has them (MammothWaveLeft / MammothWaveRight, see GroundWave.lua).
+    local waveLeftName = config.waveLeftName or "MammothWaveLeft";
+    local waveRightName = config.waveRightName or "MammothWaveRight";
+    if (nil ~= AppStateManager:getGameObjectController():getGameObjectFromName(waveLeftName)) then
+        boss.wave = GroundWave.create(waveLeftName, waveRightName);
+    end
+
     registerAnimations();
     blend(AnimationBlender.ANIM_IDLE_1, 0.2);
     setSound("Walk", false);
@@ -776,6 +819,7 @@ Mammoth["disconnect"] = function()
     if (nil ~= boss.rockSpawner) then
         boss.rockSpawner:setActivated(false);
     end
+    GroundWave.stop(boss.wave);
 
     resetBoss();
     config = nil;
@@ -856,6 +900,7 @@ Mammoth["onEnemyDead"] = function(eventData)
     boss.isDead = true;
     boss.isFightRunning = false;
     boss.state = STATE_DEAD;
+    GroundWave.stop(boss.wave);
     setVulnerable(false);
     setLoopSound(nil);
     if (nil ~= boss.rockSpawner) then
@@ -903,6 +948,7 @@ Mammoth["update"] = function(dt)
     end
 
     updateRockfall(dt);
+    updateStompWave(dt);
 
     if (false == boss.isFightRunning) then
         -- No boss area: the player came into its arena, the fight starts like after the BossFightStartEvent.

@@ -1182,6 +1182,14 @@
 					<property type="6" name="Intensity" data="1"/>
 					<property type="6" name="Power" data="3"/>
 					<property type="6" name="Shadow Side" data="0.6"/>
+					<property type="7" name="ComponentHitFlashComponent" data="HitFlashComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="9" name="Flash Colour" data="1 1 1"/>
+					<property type="6" name="Flash Intensity" data="1.5"/>
+					<property type="6" name="Flash Duration" data="0.12"/>
 				</userData>
 			</item>
 		</node>

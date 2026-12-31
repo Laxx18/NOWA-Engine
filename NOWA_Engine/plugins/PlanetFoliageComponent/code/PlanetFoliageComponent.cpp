@@ -117,6 +117,8 @@ namespace NOWA
         collisionDistance(new Variant(PlanetFoliageComponent::AttrCollisionDistance(), 40.0f, this->attributes)),
         avoidCity(new Variant(PlanetFoliageComponent::AttrAvoidCity(), true, this->attributes)),
         avoidWater(new Variant(PlanetFoliageComponent::AttrAvoidWater(), false, this->attributes)),
+        keepClearIds(new Variant(PlanetFoliageComponent::AttrKeepClearIds(), Ogre::String(""), this->attributes)),
+        keepClearRadius(new Variant(PlanetFoliageComponent::AttrKeepClearRadius(), 40.0f, this->attributes)),
         regenerateButton(new Variant(PlanetFoliageComponent::AttrRegenerate(), Ogre::String("Regenerate"), this->attributes)),
         ruleCount(new Variant(PlanetFoliageComponent::AttrRuleCount(), static_cast<unsigned int>(0), this->attributes)),
         rootNode(nullptr),
@@ -137,6 +139,10 @@ namespace NOWA
         this->collisionDistance->setConstraints(0.0f, 500.0f);
         this->avoidCity->setDescription("No foliage on the streets and building lots of a ProceduralCityComponent standing on this planet.");
         this->avoidWater->setDescription("No foliage below the sea level of an activated PlanetOceanComponent on this planet (e.g. for trees; water plants keep it off).");
+        this->keepClearIds->setDescription("Game object ids, comma separated (e.g. the spaceship): nothing grows within 'Keep Clear Radius' around them while they stand on the ground. "
+                                           "When one lands somewhere else, the foliage around it is generated again.");
+        this->keepClearRadius->setDescription("Radius in metres around each 'Keep Clear Ids' game object without foliage.");
+        this->keepClearRadius->setConstraints(0.0f, 500.0f);
 
         this->regenerateButton->setDescription("Destroys all tiles, they are generated again around the camera (e.g. after sculpting the planet).");
         this->regenerateButton->addUserData(GameObject::AttrActionExec());
@@ -220,6 +226,16 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrAvoidWater())
         {
             this->avoidWater->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrKeepClearIds())
+        {
+            this->keepClearIds->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrKeepClearRadius())
+        {
+            this->keepClearRadius->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrRuleCount())
@@ -795,6 +811,22 @@ namespace NOWA
         const bool avoidCity = true == this->avoidCity->getBool() && nullptr != planetTerraComponent;
         const Ogre::Real seaRadius = (true == this->avoidWater->getBool() && nullptr != planetTerraComponent) ? planetTerraComponent->getSeaRadius() : 0.0f;
 
+        // Keep-clear places (landed spaceship ...) that reach into this tile
+        std::vector<Ogre::Vector3> keepClearPositions;
+        const Ogre::Real keepClearRadius = this->keepClearRadius->getReal();
+        const Ogre::Real keepClearRadiusSquared = keepClearRadius * keepClearRadius;
+        if (keepClearRadius > 0.0f)
+        {
+            const Ogre::Real tileReach = (p11 - p00).length() * 0.5f + (p10 - p01).length() * 0.5f;
+            for (const KeepClearEntry& entry : this->keepClearEntries)
+            {
+                if (true == entry.active && (entry.localPosition.normalisedCopy() * radius).distance(origin) < keepClearRadius + tileReach)
+                {
+                    keepClearPositions.push_back(entry.localPosition);
+                }
+            }
+        }
+
         std::vector<float> grassVertices;
         std::vector<Ogre::uint32> grassIndices;
         std::vector<MeshInstance> meshInstances;
@@ -841,6 +873,19 @@ namespace NOWA
                     continue;
                 }
                 if (true == avoidCity && true == planetTerraComponent->isCityOccupied(dir))
+                {
+                    continue;
+                }
+                bool keptClear = false;
+                for (const Ogre::Vector3& keepClearPosition : keepClearPositions)
+                {
+                    if (surfacePos.squaredDistance(keepClearPosition) < keepClearRadiusSquared)
+                    {
+                        keptClear = true;
+                        break;
+                    }
+                }
+                if (true == keptClear)
                 {
                     continue;
                 }
@@ -1261,6 +1306,9 @@ namespace NOWA
             this->surfaceHoleCount = holeCount;
         }
 
+        // Spaceship & co. landed or moved: the tiles around it are generated again without foliage below it
+        this->updateKeepClear(planetTerraComponent, radius);
+
         // Camera in planet-local coordinates: the foliage hangs below the planet node
         const Ogre::Vector3 planetScale = this->gameObjectPtr->getScale();
         Ogre::Vector3 cameraLocal = this->gameObjectPtr->getOrientation().Inverse() * (camera->getDerivedPosition() - this->gameObjectPtr->getPosition());
@@ -1271,7 +1319,17 @@ namespace NOWA
         {
             this->scanRequested = false;
             this->lastScanCameraLocal = cameraLocal;
-            this->scanTiles(cameraLocal, radius);
+
+            // The tile centres lie on the BASE sphere, the camera above the terrain, which can be hundreds of metres higher. Measured
+            // from the real camera, the tiles right next to the player were already "farther" than the grass view distance, so grass
+            // only appeared at the feet. The scan uses the camera at its height above the ground, put onto the base sphere.
+            Ogre::Real scanHeight = cameraLocal.length() - radius;
+            if (true == planetTerraComponent->isLodActive())
+            {
+                scanHeight -= planetTerraComponent->getLodSurfaceHeight(cameraLocal);
+            }
+            const Ogre::Vector3 scanCamera = cameraLocal.normalisedCopy() * (radius + std::max(0.0f, scanHeight));
+            this->scanTiles(scanCamera, radius);
         }
 
         // The nearest pending tiles, at most 'Tiles Per Frame'
@@ -1523,6 +1581,16 @@ namespace NOWA
             this->setAvoidWater(attribute->getBool());
             return;
         }
+        if (PlanetFoliageComponent::AttrKeepClearIds() == attribute->getName())
+        {
+            this->setKeepClearIds(attribute->getString());
+            return;
+        }
+        if (PlanetFoliageComponent::AttrKeepClearRadius() == attribute->getName())
+        {
+            this->setKeepClearRadius(attribute->getReal());
+            return;
+        }
         if (PlanetFoliageComponent::AttrRuleCount() == attribute->getName())
         {
             this->setRuleCount(attribute->getUInt());
@@ -1625,6 +1693,8 @@ namespace NOWA
         writeProperty("6", PlanetFoliageComponent::AttrCollisionDistance(), Ogre::StringConverter::toString(this->collisionDistance->getReal()));
         writeProperty("12", PlanetFoliageComponent::AttrAvoidCity(), Ogre::StringConverter::toString(this->avoidCity->getBool()));
         writeProperty("12", PlanetFoliageComponent::AttrAvoidWater(), Ogre::StringConverter::toString(this->avoidWater->getBool()));
+        writeProperty("7", PlanetFoliageComponent::AttrKeepClearIds(), this->keepClearIds->getString());
+        writeProperty("6", PlanetFoliageComponent::AttrKeepClearRadius(), Ogre::StringConverter::toString(this->keepClearRadius->getReal()));
         writeProperty("2", PlanetFoliageComponent::AttrRuleCount(), Ogre::StringConverter::toString(this->ruleCount->getUInt()));
 
         const unsigned int count = std::min(this->ruleCount->getUInt(), static_cast<unsigned int>(this->ruleMeshes.size()));
@@ -2043,6 +2113,146 @@ namespace NOWA
     bool PlanetFoliageComponent::getAvoidWater(void) const
     {
         return this->avoidWater->getBool();
+    }
+
+    void PlanetFoliageComponent::setKeepClearIds(const Ogre::String& keepClearIds)
+    {
+        this->keepClearIds->setValue(keepClearIds);
+        // Everything again: old entries may have cleared places that should grow again
+        this->keepClearEntries.clear();
+        this->destroyAllTiles(false);
+    }
+
+    Ogre::String PlanetFoliageComponent::getKeepClearIds(void) const
+    {
+        return this->keepClearIds->getString();
+    }
+
+    void PlanetFoliageComponent::setKeepClearRadius(Ogre::Real keepClearRadius)
+    {
+        this->keepClearRadius->setValue(Ogre::Math::Clamp(keepClearRadius, 0.0f, 500.0f));
+        this->keepClearEntries.clear();
+        this->destroyAllTiles(false);
+    }
+
+    Ogre::Real PlanetFoliageComponent::getKeepClearRadius(void) const
+    {
+        return this->keepClearRadius->getReal();
+    }
+
+    void PlanetFoliageComponent::updateKeepClear(PlanetTerraComponent* planetTerraComponent, Ogre::Real radius)
+    {
+        const Ogre::String& idsText = this->keepClearIds->getString();
+        const Ogre::Real clearRadius = this->keepClearRadius->getReal();
+        if (true == idsText.empty() || clearRadius <= 0.0f)
+        {
+            if (false == this->keepClearEntries.empty())
+            {
+                this->keepClearEntries.clear();
+                this->destroyAllTiles(false);
+            }
+            return;
+        }
+
+        // The id list is parsed once (setKeepClearIds clears the entries)
+        if (true == this->keepClearEntries.empty())
+        {
+            const Ogre::StringVector ids = Ogre::StringUtil::split(idsText, ", ;");
+            for (const Ogre::String& idText : ids)
+            {
+                const unsigned long id = Ogre::StringConverter::parseUnsignedLong(idText, 0);
+                if (0 != id)
+                {
+                    KeepClearEntry entry;
+                    entry.id = id;
+                    this->keepClearEntries.push_back(entry);
+                }
+            }
+        }
+
+        const Ogre::Vector3 planetScale = this->gameObjectPtr->getScale();
+        const Ogre::Quaternion planetInverse = this->gameObjectPtr->getOrientation().Inverse();
+        const Ogre::Vector3 planetPosition = this->gameObjectPtr->getPosition();
+        // Moved this far: the tiles around the old and the new place are generated again
+        const Ogre::Real moveThreshold = std::max(2.0f, clearRadius * 0.25f);
+        // Higher above the ground than this: in flight, nothing is kept clear (no regeneration while the ship flies low)
+        const Ogre::Real maxHeightAboveGround = clearRadius + 20.0f;
+
+        for (KeepClearEntry& entry : this->keepClearEntries)
+        {
+            GameObjectPtr gameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(entry.id);
+            bool active = false;
+            Ogre::Vector3 localPosition = Ogre::Vector3::ZERO;
+            if (nullptr != gameObjectPtr)
+            {
+                localPosition = planetInverse * (gameObjectPtr->getPosition() - planetPosition);
+                localPosition /= planetScale;
+                Ogre::Real heightAboveGround = localPosition.length() - radius;
+                if (true == planetTerraComponent->isLodActive())
+                {
+                    heightAboveGround -= planetTerraComponent->getLodSurfaceHeight(localPosition);
+                }
+                active = heightAboveGround < maxHeightAboveGround;
+            }
+
+            if (active == entry.active && (false == active || localPosition.distance(entry.localPosition) < moveThreshold))
+            {
+                continue;
+            }
+
+            if (true == entry.active)
+            {
+                this->destroyTilesNear(entry.localPosition, clearRadius, radius);
+            }
+            entry.active = active;
+            entry.localPosition = localPosition;
+            if (true == active)
+            {
+                this->destroyTilesNear(localPosition, clearRadius, radius);
+            }
+        }
+    }
+
+    void PlanetFoliageComponent::destroyTilesNear(const Ogre::Vector3& localPosition, Ogre::Real distance, Ogre::Real radius)
+    {
+        const int tilesPerFace = this->getTilesPerFace(radius);
+        const Ogre::Real tileStep = 2.0f / static_cast<Ogre::Real>(tilesPerFace);
+        const Ogre::Real tileArc = radius * Ogre::Math::HALF_PI / static_cast<Ogre::Real>(tilesPerFace);
+        // Measured on the base sphere (the tile centres lie on it); a tile reaches about one tile edge from its centre
+        const Ogre::Vector3 onSphere = localPosition.normalisedCopy() * radius;
+        const Ogre::Real reach = distance + tileArc;
+
+        std::vector<uint64_t> removeKeys;
+        for (const auto& entry : this->activeTiles)
+        {
+            unsigned int ruleIndex;
+            int face, i, j;
+            splitTileKey(entry.first, ruleIndex, face, i, j);
+            const Ogre::Vector3 centre = faceToDirection(face, -1.0f + (static_cast<Ogre::Real>(i) + 0.5f) * tileStep, -1.0f + (static_cast<Ogre::Real>(j) + 0.5f) * tileStep) * radius;
+            if (centre.distance(onSphere) < reach)
+            {
+                removeKeys.push_back(entry.first);
+            }
+        }
+        for (uint64_t key : removeKeys)
+        {
+            auto it = this->activeTiles.find(key);
+            if (it != this->activeTiles.end())
+            {
+                this->destroyTile(it->second);
+                this->activeTiles.erase(it);
+            }
+            auto collisionIt = this->tileCollisions.find(key);
+            if (collisionIt != this->tileCollisions.end())
+            {
+                this->destroyTileCollision(collisionIt->second);
+                this->tileCollisions.erase(collisionIt);
+            }
+        }
+        if (false == removeKeys.empty())
+        {
+            this->scanRequested = true;
+        }
     }
 
     // =========================================================================

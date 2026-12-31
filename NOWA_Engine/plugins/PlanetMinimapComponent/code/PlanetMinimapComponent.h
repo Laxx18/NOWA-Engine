@@ -16,7 +16,10 @@ GPL v3
 // A const-reference to an incomplete type is legal in a function declaration, so this is enough for notifyToolTip's
 // signature. The full definition arrives in the .cpp through the engine's transitive includes (which is why VS
 // can navigate to the file but including it directly in a plugin header triggers PCH/order issues).
-namespace MyGUI { struct ToolTipInfo; }
+namespace MyGUI
+{
+    struct ToolTipInfo;
+}
 
 namespace NOWA
 {
@@ -385,7 +388,8 @@ namespace NOWA
             return "Usage: Can be used for painting a minimap for a sphere planet/moon. Also fog of war is possible and the given game object id is tracked on the planet's surface. "
                    "Requirements: This component must be placed under a separate game object with a camera component, which is not the MainCamera. The referenced planet game object must hold a PlanetTerraComponent. "
                    "Note: The minimap can only be used with default direction of -z, which is also the default graphics engine mesh direction. "
-				"Note: If WholeSceneVisible is true, the WHOLE planet is shown as a baked equirectangular (height-shaded) snapshot, with fog of war/discovery and the tracked target's marker computed in the same UV space -- no camera is used in this mode. "
+                   "Note: If WholeSceneVisible is true, the WHOLE planet is shown as a baked equirectangular (height-shaded) snapshot, with fog of war/discovery and the tracked target's marker computed in the same UV space -- no camera is used in "
+                   "this mode. "
                    "Call rebakePlanetOverview() after sculpting changes the terrain. "
                    "Note: If WholeSceneVisible is false, a real camera follows the target along the planet's surface, oriented toward the planet's center; fog of war is not available in this mode.";
         }
@@ -398,32 +402,111 @@ namespace NOWA
         static std::optional<NOWA::GameObjectTypeDescriptor> getStaticTypeDescriptor();
 
     public:
-		static const Ogre::String AttrActivated(void) { return "Activated"; }
-		static const Ogre::String AttrPlanetId(void) { return "Planet Id"; }
-		static const Ogre::String AttrTargetId(void) { return "Target Id"; }
-		static const Ogre::String AttrTextureSize(void) { return "Texture Size"; }
-		static const Ogre::String AttrMinimapGeometry(void) { return "Minimap Geometry"; }
-		static const Ogre::String AttrTransparent(void) { return "Transparent"; }
-		static const Ogre::String AttrUseFogOfWar(void) { return "Use Fog of War"; }
-		static const Ogre::String AttrUseDiscovery(void) { return "Use Discovery"; }
-		static const Ogre::String AttrPersistDiscovery(void) { return "Persist Discovery"; }
-		static const Ogre::String AttrVisibilityRadius(void) { return "Visibility Radius"; }
-		static const Ogre::String AttrUseVisibilitySpotlight(void) { return "Use Visibility Spotlight"; }
-		static const Ogre::String AttrWholeSceneVisible(void) { return "Whole Scene Visible"; }
-		static const Ogre::String AttrCameraHeight(void) { return "Camera Height"; }
-		static const Ogre::String AttrMinimapMask(void) { return "Minimap Mask"; }
-		static const Ogre::String AttrTargetMarkerImage(void) { return "Target Marker Image"; }
-		static const Ogre::String AttrCompassObjectCount(void) { return "Compass Object Count"; }
-		static const Ogre::String AttrCompassGameObjectId(void) { return "Compass Game Object Id "; }
-		static const Ogre::String AttrCompassImage(void) { return "Compass Image "; }
-		static const Ogre::String AttrCompassToolTipText(void) { return "Compass ToolTip Text "; }
-		static const Ogre::String AttrBaseTerrainColor(void) { return "Base Terrain Color"; }
-		static const Ogre::String AttrLayer0Color(void) { return "Layer0 Color"; }
-		static const Ogre::String AttrLayer1Color(void) { return "Layer1 Color"; }
-		static const Ogre::String AttrLayer2Color(void) { return "Layer2 Color"; }
-		static const Ogre::String AttrLayer3Color(void) { return "Layer3 Color"; }
-		static const Ogre::String AttrUseRoundMinimap(void) { return "Use Round Minimap"; }
-		static const Ogre::String AttrRotateMinimap(void) { return "Rotate Minimap"; }
+        static const Ogre::String AttrActivated(void)
+        {
+            return "Activated";
+        }
+        static const Ogre::String AttrPlanetId(void)
+        {
+            return "Planet Id";
+        }
+        static const Ogre::String AttrTargetId(void)
+        {
+            return "Target Id";
+        }
+        static const Ogre::String AttrTextureSize(void)
+        {
+            return "Texture Size";
+        }
+        static const Ogre::String AttrMinimapGeometry(void)
+        {
+            return "Minimap Geometry";
+        }
+        static const Ogre::String AttrTransparent(void)
+        {
+            return "Transparent";
+        }
+        static const Ogre::String AttrUseFogOfWar(void)
+        {
+            return "Use Fog of War";
+        }
+        static const Ogre::String AttrUseDiscovery(void)
+        {
+            return "Use Discovery";
+        }
+        static const Ogre::String AttrPersistDiscovery(void)
+        {
+            return "Persist Discovery";
+        }
+        static const Ogre::String AttrVisibilityRadius(void)
+        {
+            return "Visibility Radius";
+        }
+        static const Ogre::String AttrUseVisibilitySpotlight(void)
+        {
+            return "Use Visibility Spotlight";
+        }
+        static const Ogre::String AttrWholeSceneVisible(void)
+        {
+            return "Whole Scene Visible";
+        }
+        static const Ogre::String AttrCameraHeight(void)
+        {
+            return "Camera Height";
+        }
+        static const Ogre::String AttrMinimapMask(void)
+        {
+            return "Minimap Mask";
+        }
+        static const Ogre::String AttrTargetMarkerImage(void)
+        {
+            return "Target Marker Image";
+        }
+        static const Ogre::String AttrCompassObjectCount(void)
+        {
+            return "Compass Object Count";
+        }
+        static const Ogre::String AttrCompassGameObjectId(void)
+        {
+            return "Compass Game Object Id ";
+        }
+        static const Ogre::String AttrCompassImage(void)
+        {
+            return "Compass Image ";
+        }
+        static const Ogre::String AttrCompassToolTipText(void)
+        {
+            return "Compass ToolTip Text ";
+        }
+        static const Ogre::String AttrBaseTerrainColor(void)
+        {
+            return "Base Terrain Color";
+        }
+        static const Ogre::String AttrLayer0Color(void)
+        {
+            return "Layer0 Color";
+        }
+        static const Ogre::String AttrLayer1Color(void)
+        {
+            return "Layer1 Color";
+        }
+        static const Ogre::String AttrLayer2Color(void)
+        {
+            return "Layer2 Color";
+        }
+        static const Ogre::String AttrLayer3Color(void)
+        {
+            return "Layer3 Color";
+        }
+        static const Ogre::String AttrUseRoundMinimap(void)
+        {
+            return "Use Round Minimap";
+        }
+        static const Ogre::String AttrRotateMinimap(void)
+        {
+            return "Rotate Minimap";
+        }
+
     private:
         void setupPlanetMinimap(void);
 
@@ -527,8 +610,8 @@ namespace NOWA
          *		  outCameraOrientation/outCameraDistance, so callers (updateCompassObjects) can use the authoritative
          *		  values directly instead of reading them back from the Camera object afterwards.
          */
-        void updateFollowCamera(const Ogre::Vector3& targetWorldPosition, const Ogre::Quaternion& targetOrientation, const Ogre::Vector3& targetDefaultDirection,
-            Ogre::Vector3& outCameraPosition, Ogre::Quaternion& outCameraOrientation, Ogre::Real& outCameraDistance);
+        void updateFollowCamera(const Ogre::Vector3& targetWorldPosition, const Ogre::Quaternion& targetOrientation, const Ogre::Vector3& targetDefaultDirection, Ogre::Vector3& outCameraPosition, Ogre::Quaternion& outCameraOrientation,
+            Ogre::Real& outCameraDistance);
 
         /**
          * @brief Builds the camera orientation that re-targets MinimapComponent's fixed "looks straight down world -Y"
@@ -583,6 +666,8 @@ namespace NOWA
         MyGUI::ImageBox* maskWidget;
         MyGUI::ImageBox* fogOfWarWidget;
         MyGUI::ImageBox* targetMarkerWidget;
+        // Name of the planet below the minimap
+        MyGUI::TextBox* planetNameWidget;
         std::vector<MyGUI::ImageBox*> compassObjectWidgets;
         std::vector<MyGUI::TextBox*> compassObjectDistanceTexts;
 

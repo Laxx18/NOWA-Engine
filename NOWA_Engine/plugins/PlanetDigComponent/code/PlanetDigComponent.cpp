@@ -4,6 +4,7 @@
 #include "gameobject/GameObjectController.h"
 #include "gameobject/GameObjectFactory.h"
 #include "main/AppStateManager.h"
+#include "main/Core.h"
 #include "modules/GraphicsModule.h"
 #include "modules/LuaScriptApi.h"
 #include "planetterra/PlanetTerra.h"
@@ -21,6 +22,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <limits>
 
 namespace
@@ -36,6 +39,19 @@ namespace
     // Caves are kept a little bigger in the voxels, so their walls stay hidden behind the cave mesh
     const Ogre::Real CAVE_INFLATE = 0.3f;
     const Ogre::Real MAX_SPHERE_RADIUS = 20.0f;
+    // Saved digging: at most this many operations, written this long after the last change, replayed this many per frame
+    const size_t MAX_OPERATIONS = 50000u;
+    const Ogre::Real SAVE_DELAY = 2.0f;
+    const size_t REPLAY_PER_FRAME = 8u;
+    // "NDIG" and the layout version of the .dig file
+    const uint32_t DIG_FILE_MAGIC = 0x4749444Eu;
+    const uint32_t DIG_FILE_VERSION = 1u;
+    // Columns reach this far beyond the dug ground: the terrain quads that the hole keeps at its border (up to one LOD quad) never cover dug ground
+    const Ogre::Real HOLE_GUARD = 2.5f;
+    // The chunk skirts are left out this far around a column footprint (they would hang into the dug ground)
+    const Ogre::Real HOLE_SKIRT_MARGIN = 3.0f;
+    // Neighbouring footprints overlap this much, so no terrain quad survives on their shared border
+    const Ogre::Real HOLE_OVERLAP = 0.1f;
     // Air above the highest terrain point of a column (room for filled ground)
     const Ogre::Real TOP_MARGIN = 6.0f;
     // Terrain height is sampled every this many voxel layers and interpolated in between
@@ -62,9 +78,11 @@ namespace NOWA
         maxDigDepth(new Variant(PlanetDigComponent::AttrMaxDigDepth(), 16.0f, this->attributes)),
         maxColumns(new Variant(PlanetDigComponent::AttrMaxColumns(), static_cast<unsigned int>(128), this->attributes)),
         rebuildsPerFrame(new Variant(PlanetDigComponent::AttrRebuildsPerFrame(), static_cast<unsigned int>(2), this->attributes)),
+        usePlanetMaterial(new Variant(PlanetDigComponent::AttrUsePlanetMaterial(), true, this->attributes)),
         datablock(new Variant(PlanetDigComponent::AttrDatablock(), Ogre::String("CanyonRock"), this->attributes)),
         textureScale(new Variant(PlanetDigComponent::AttrTextureScale(), 4.0f, this->attributes)),
         castShadows(new Variant(PlanetDigComponent::AttrCastShadows(), false, this->attributes)),
+        saveDigging(new Variant(PlanetDigComponent::AttrSaveDigging(), true, this->attributes)),
         rootNode(nullptr),
         nextColumnId(0ul),
         meshCounter(0u)
@@ -79,10 +97,14 @@ namespace NOWA
         this->maxColumns->setConstraints(1u, 4096u);
         this->rebuildsPerFrame->setDescription("At most this many changed columns get a new mesh and collision per frame.");
         this->rebuildsPerFrame->setConstraints(1u, 16u);
-        this->datablock->setDescription("PBS datablock of the dug ground, e.g. CanyonRock. The texture is projected along the dominant axis (box mapping).");
+        this->usePlanetMaterial->setDescription("The dug ground uses the material and texture coordinates of the planet terrain, so it looks like the ground around it. "
+                                                "Off: 'Datablock' with box mapping.");
+        this->datablock->setDescription("PBS datablock of the dug ground if 'Use Planet Material' is off, e.g. CanyonRock. The texture is projected along the dominant axis (box mapping).");
         this->textureScale->setDescription("Metres of one texture repetition.");
         this->textureScale->setConstraints(0.25f, 100.0f);
         this->castShadows->setDescription("Whether the dug ground casts shadows.");
+        this->saveDigging->setDescription("Remembers every dig and fill and saves it next to the scene (<game object>_PlanetDig_<id>.dig, a few bytes per operation). "
+                                          "When the simulation starts again, the dug ground comes back. Lua reset() deletes it.");
     }
 
     PlanetDigComponent::~PlanetDigComponent()
@@ -149,6 +171,11 @@ namespace NOWA
             this->rebuildsPerFrame->setValue(XMLConverter::getAttribUnsignedInt(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetDigComponent::AttrUsePlanetMaterial())
+        {
+            this->usePlanetMaterial->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetDigComponent::AttrDatablock())
         {
             this->datablock->setValue(XMLConverter::getAttrib(propertyElement, "data"));
@@ -162,6 +189,11 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetDigComponent::AttrCastShadows())
         {
             this->castShadows->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetDigComponent::AttrSaveDigging())
+        {
+            this->saveDigging->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
         return true;
@@ -185,8 +217,15 @@ namespace NOWA
     {
         GameObjectComponent::disconnect();
 
-        // The dug ground exists only while simulating
-        this->reset();
+        // The dug ground exists only while simulating; what was dug is written first and comes back with the next start
+        if (true == this->operationsDirty)
+        {
+            this->saveOperations();
+        }
+        this->clearColumns();
+        this->operations.clear();
+        this->appliedOperations = 0u;
+        this->operationsLoaded = false;
         this->destroyRootNode();
         return true;
     }
@@ -200,7 +239,13 @@ namespace NOWA
     {
         GameObjectComponent::onRemoveComponent();
 
-        this->reset();
+        if (true == this->operationsDirty)
+        {
+            this->saveOperations();
+        }
+        this->clearColumns();
+        this->operations.clear();
+        this->appliedOperations = 0u;
         this->destroyRootNode();
     }
 
@@ -383,10 +428,42 @@ namespace NOWA
             return false;
         }
 
+        // The saved operations first, so the order stays the same as when they were made
+        if (false == this->operationsLoaded)
+        {
+            this->loadOperations();
+        }
+        this->replayOperations(planetTerraComponent, 0u);
+
         radius = Ogre::Math::Clamp(radius, 0.1f, MAX_SPHERE_RADIUS);
         Ogre::Vector3 local = this->gameObjectPtr->getOrientation().Inverse() * (worldPosition - this->gameObjectPtr->getPosition());
         local /= this->gameObjectPtr->getScale();
 
+        const bool changed = this->applySphereLocal(planetTerraComponent, local, radius, dig);
+        if (true == changed && true == this->saveDigging->getBool())
+        {
+            if (this->operations.size() < MAX_OPERATIONS)
+            {
+                DigOperation operation;
+                operation.local = local;
+                operation.radius = radius;
+                operation.dig = dig;
+                this->operations.push_back(operation);
+                this->appliedOperations = this->operations.size();
+                this->operationsDirty = true;
+                this->saveTimer = SAVE_DELAY;
+            }
+            else if (this->operations.size() == MAX_OPERATIONS)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
+                    "[PlanetDigComponent] " + Ogre::StringConverter::toString(MAX_OPERATIONS) + " saved operations reached on '" + this->gameObjectPtr->getName() + "', further digging is not saved.");
+            }
+        }
+        return changed;
+    }
+
+    bool PlanetDigComponent::applySphereLocal(PlanetTerraComponent* planetTerraComponent, const Ogre::Vector3& local, Ogre::Real radius, bool dig)
+    {
         const unsigned int siteIndex = this->findOrCreateSite(planetTerraComponent, local);
         const Site site = this->sites[siteIndex];
         const Ogre::Real voxel = site.voxelSize;
@@ -397,7 +474,7 @@ namespace NOWA
         const Ogre::Real z = relative.dotProduct(site.up);
 
         // Every column whose samples (padding included) the sphere can reach
-        const Ogre::Real reach = radius + voxel * 2.0f;
+        const Ogre::Real reach = radius + voxel * 2.0f + HOLE_GUARD;
         const int columnX0 = static_cast<int>(std::floor((x - reach) / columnSize));
         const int columnX1 = static_cast<int>(std::floor((x + reach) / columnSize));
         const int columnY0 = static_cast<int>(std::floor((y - reach) / columnSize));
@@ -496,12 +573,41 @@ namespace NOWA
     //  Surface Nets
     // =========================================================================
 
-    void PlanetDigComponent::buildColumnMesh(const Column& column, Mesh& outMesh) const
+    void PlanetDigComponent::buildColumnMesh(PlanetTerraComponent* planetTerraComponent, const Column& column, Mesh& outMesh) const
     {
         outMesh = Mesh();
         const Site& site = this->sites[column.site];
         const Ogre::Real voxel = site.voxelSize;
         const Ogre::Real invTexture = 1.0f / std::max(0.25f, this->textureScale->getReal());
+
+        // Planet material: the texture coordinates of the terrain. Top faces get the terrain UV1 (seamless towards the ground around),
+        // walls the same tile size projected sideways. The tangent of the top faces follows the terrain UV1 (normal maps match).
+        bool planetUv = false;
+        Ogre::Real invTile = invTexture;
+        Ogre::Vector3 topTangent = site.axisX;
+        Ogre::Vector3 topBitangent = site.axisY;
+        if (true == this->usePlanetMaterial->getBool() && nullptr != planetTerraComponent)
+        {
+            Ogre::Vector2 uv0Centre, uv1Centre, uv1X, uv1Y, unused;
+            Ogre::Real tileSize = 1.0f;
+            if (true == planetTerraComponent->getLodTerrainUv(column.centre, uv0Centre, uv1Centre, tileSize) && true == planetTerraComponent->getLodTerrainUv(column.centre + site.axisX, unused, uv1X, tileSize) &&
+                true == planetTerraComponent->getLodTerrainUv(column.centre + site.axisY, unused, uv1Y, tileSize))
+            {
+                planetUv = true;
+                invTile = 1.0f / std::max(0.1f, tileSize);
+                // UV1 change per metre along axisX (a, c) and axisY (b, d); inverted: the directions of +u and +v
+                const Ogre::Real a = uv1X.x - uv1Centre.x;
+                const Ogre::Real b = uv1Y.x - uv1Centre.x;
+                const Ogre::Real c = uv1X.y - uv1Centre.y;
+                const Ogre::Real d = uv1Y.y - uv1Centre.y;
+                const Ogre::Real determinant = a * d - b * c;
+                if (std::abs(determinant) > 1e-8f)
+                {
+                    topTangent = (site.axisX * d - site.axisY * c) / determinant;
+                    topBitangent = (site.axisY * a - site.axisX * b) / determinant;
+                }
+            }
+        }
         const int p = CELLS + 3;
         const int q = column.cellsZ + 3;
         const int cellsXY = p - 1;
@@ -588,26 +694,41 @@ namespace NOWA
                     const Ogre::Real ax = std::abs(gx);
                     const Ogre::Real ay = std::abs(gy);
                     const Ogre::Real az = std::abs(gz);
-                    Ogre::Vector2 uv;
+                    Ogre::Vector2 uv0;
+                    Ogre::Vector2 uv1;
                     Ogre::Vector3 tangent;
                     Ogre::Vector3 bitangent;
-                    if (az >= ax && az >= ay)
+                    const bool top = az >= ax && az >= ay;
+                    if (true == top)
                     {
-                        uv = Ogre::Vector2(gridX * invTexture, gridY * invTexture);
+                        uv1 = Ogre::Vector2(gridX * invTile, gridY * invTile);
                         tangent = site.axisX;
                         bitangent = site.axisY;
                     }
                     else if (ax >= ay)
                     {
-                        uv = Ogre::Vector2(gridY * invTexture, gridZ * invTexture);
+                        uv1 = Ogre::Vector2(gridY * invTile, gridZ * invTile);
                         tangent = site.axisY;
                         bitangent = site.up;
                     }
                     else
                     {
-                        uv = Ogre::Vector2(gridX * invTexture, gridZ * invTexture);
+                        uv1 = Ogre::Vector2(gridX * invTile, gridZ * invTile);
                         tangent = site.axisX;
                         bitangent = site.up;
+                    }
+                    uv0 = uv1;
+                    if (true == planetUv)
+                    {
+                        Ogre::Vector2 terrainUv1;
+                        Ogre::Real tileSize = 1.0f;
+                        planetTerraComponent->getLodTerrainUv(position, uv0, terrainUv1, tileSize);
+                        if (true == top)
+                        {
+                            uv1 = terrainUv1;
+                            tangent = topTangent;
+                            bitangent = topBitangent;
+                        }
                     }
                     tangent = tangent - normal * normal.dotProduct(tangent);
                     if (tangent.squaredLength() < 1e-12f)
@@ -634,8 +755,10 @@ namespace NOWA
                     outMesh.vertices.push_back(tangent.y);
                     outMesh.vertices.push_back(tangent.z);
                     outMesh.vertices.push_back(handedness);
-                    outMesh.vertices.push_back(uv.x);
-                    outMesh.vertices.push_back(uv.y);
+                    outMesh.vertices.push_back(uv0.x);
+                    outMesh.vertices.push_back(uv0.y);
+                    outMesh.vertices.push_back(uv1.x);
+                    outMesh.vertices.push_back(uv1.y);
 
                     outMesh.collisionVertices.push_back(position.x);
                     outMesh.collisionVertices.push_back(position.y);
@@ -710,7 +833,7 @@ namespace NOWA
         const Ogre::Real columnSize = static_cast<Ogre::Real>(CELLS) * site.voxelSize;
 
         Mesh mesh;
-        this->buildColumnMesh(column, mesh);
+        this->buildColumnMesh(planetTerraComponent, column, mesh);
 
         // Collision first (in this frame), so nothing standing on the ground drops when the terrain goes
         const Ogre::Real boundingRadius = columnSize * 0.75f + static_cast<Ogre::Real>(column.cellsZ) * site.voxelSize;
@@ -724,13 +847,16 @@ namespace NOWA
             planetTerraComponent->removeUndergroundCollision(column.id);
         }
 
-        this->createColumnRender(column, mesh);
+        this->createColumnRender(planetTerraComponent, column, mesh);
 
         if (true == first)
         {
             const Ogre::Vector3 footprintCentre = site.origin + site.axisX * (static_cast<Ogre::Real>(column.cellX) * site.voxelSize + columnSize * 0.5f) + site.axisY * (static_cast<Ogre::Real>(column.cellY) * site.voxelSize + columnSize * 0.5f);
-            const Ogre::Real half = columnSize * 0.5f;
-            planetTerraComponent->setSurfaceHole(column.id, footprintCentre.normalisedCopy(), site.axisX, half, half, half * 1.5f + 2.0f, std::max(1.0f, this->maxDigDepth->getReal()) + 20.0f, site.voxelSize);
+            // The hole is measured on the base sphere: the footprint (on the site plane) scaled to it
+            const Ogre::Real toSphere = planetTerraComponent->getPlanetTerra()->getRadius() / std::max(1.0f, footprintCentre.length());
+            const Ogre::Real half = (columnSize * 0.5f + HOLE_OVERLAP) * toSphere;
+            // keepBorderQuads: the terrain keeps every quad that reaches out of the footprints, so no gap opens between terrain and column
+            planetTerraComponent->setSurfaceHole(column.id, footprintCentre.normalisedCopy(), site.axisX, half, half, half * 1.5f + 2.0f, std::max(1.0f, this->maxDigDepth->getReal()) + 20.0f, std::max(site.voxelSize, HOLE_SKIRT_MARGIN), true);
         }
         column.dirty = false;
     }
@@ -739,7 +865,7 @@ namespace NOWA
     //  Rendering
     // =========================================================================
 
-    void PlanetDigComponent::createColumnRender(Column& column, Mesh& mesh)
+    void PlanetDigComponent::createColumnRender(PlanetTerraComponent* planetTerraComponent, Column& column, Mesh& mesh)
     {
         // The new mesh is created before the old one goes (render commands keep their order): no flicker
         std::shared_ptr<ColumnRender> oldRender = column.render;
@@ -751,6 +877,8 @@ namespace NOWA
             Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
             const unsigned int visibilityFlags = this->gameObjectPtr->getRenderCategoryId();
             const Ogre::String datablockName = this->datablock->getString();
+            // The planet terrain datablock is read on the render thread (the LOD chunks use the one of the planet item)
+            PlanetTerra* planetTerra = true == this->usePlanetMaterial->getBool() && nullptr != planetTerraComponent ? planetTerraComponent->getPlanetTerra() : nullptr;
             const bool shadows = this->castShadows->getBool();
             const Ogre::String meshName = "PlanetDig_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()) + "_" + Ogre::StringConverter::toString(this->meshCounter++);
             const Ogre::Vector3 origin = column.centre;
@@ -758,7 +886,8 @@ namespace NOWA
             const Ogre::Vector3 aabbMax = mesh.aabbMax;
             columnRender->meshName = meshName;
 
-            NOWA::GraphicsModule::RenderCommand renderCommand = [this, sceneManager, columnRender, origin, meshName, datablockName, shadows, visibilityFlags, vertices = std::move(mesh.vertices), indices = std::move(mesh.indices), aabbMin, aabbMax]()
+            NOWA::GraphicsModule::RenderCommand renderCommand =
+                [this, sceneManager, columnRender, origin, meshName, datablockName, planetTerra, shadows, visibilityFlags, vertices = std::move(mesh.vertices), indices = std::move(mesh.indices), aabbMin, aabbMax]()
             {
                 if (nullptr == this->rootNode)
                 {
@@ -767,15 +896,19 @@ namespace NOWA
 
                 Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingleton().getHlmsManager();
                 Ogre::HlmsDatablock* datablock = nullptr;
+                if (nullptr != planetTerra && nullptr != planetTerra->getItem() && planetTerra->getItem()->getNumSubItems() > 0)
+                {
+                    datablock = planetTerra->getItem()->getSubItem(0)->getDatablock();
+                }
                 Ogre::Hlms* hlmsPbs = hlmsManager->getHlms(Ogre::HLMS_PBS);
-                if (nullptr != hlmsPbs)
+                if (nullptr == datablock && nullptr != hlmsPbs)
                 {
                     datablock = hlmsPbs->getDatablock(datablockName);
                 }
 
                 Ogre::VaoManager* vaoManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getVaoManager();
 
-                const size_t vertexCount = vertices.size() / 12u;
+                const size_t vertexCount = vertices.size() / 14u;
                 float* vertexData = reinterpret_cast<float*>(OGRE_MALLOC_SIMD(vertices.size() * sizeof(float), Ogre::MEMCATEGORY_GEOMETRY));
                 std::memcpy(vertexData, vertices.data(), vertices.size() * sizeof(float));
                 Ogre::uint32* indexData = reinterpret_cast<Ogre::uint32*>(OGRE_MALLOC_SIMD(indices.size() * sizeof(Ogre::uint32), Ogre::MEMCATEGORY_GEOMETRY));
@@ -785,6 +918,7 @@ namespace NOWA
                 elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT3, Ogre::VES_POSITION));
                 elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT3, Ogre::VES_NORMAL));
                 elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT4, Ogre::VES_TANGENT));
+                elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT2, Ogre::VES_TEXTURE_COORDINATES));
                 elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT2, Ogre::VES_TEXTURE_COORDINATES));
 
                 Ogre::VertexBufferPacked* vertexBuffer = nullptr;
@@ -927,12 +1061,36 @@ namespace NOWA
 
     void PlanetDigComponent::update(Ogre::Real dt, bool notSimulating)
     {
-        if (true == notSimulating || true == this->columns.empty())
+        if (true == notSimulating)
         {
             return;
         }
         PlanetTerraComponent* planetTerraComponent = this->findPlanetTerraComponent();
         if (nullptr == planetTerraComponent || nullptr == planetTerraComponent->getPlanetTerra())
+        {
+            return;
+        }
+
+        // The saved digging comes back as soon as the LOD (and with it the terrain height) runs, a few operations per frame
+        if (true == planetTerraComponent->isLodActive())
+        {
+            if (false == this->operationsLoaded)
+            {
+                this->loadOperations();
+            }
+            this->replayOperations(planetTerraComponent, REPLAY_PER_FRAME);
+        }
+
+        if (true == this->operationsDirty)
+        {
+            this->saveTimer -= dt;
+            if (this->saveTimer <= 0.0f)
+            {
+                this->saveOperations();
+            }
+        }
+
+        if (true == this->columns.empty())
         {
             return;
         }
@@ -964,6 +1122,138 @@ namespace NOWA
     }
 
     void PlanetDigComponent::reset(void)
+    {
+        this->clearColumns();
+        this->operations.clear();
+        this->appliedOperations = 0u;
+        this->operationsDirty = false;
+        // Nothing to load any more: the original terrain also next time
+        this->operationsLoaded = true;
+        if (true == this->saveDigging->getBool())
+        {
+            std::error_code errorCode;
+            std::filesystem::remove(std::filesystem::path(this->getDigFilePath()), errorCode);
+        }
+    }
+
+    void PlanetDigComponent::saveNow(void)
+    {
+        if (true == this->operationsDirty)
+        {
+            this->saveOperations();
+        }
+    }
+
+    unsigned int PlanetDigComponent::getOperationCount(void) const
+    {
+        return static_cast<unsigned int>(this->operations.size());
+    }
+
+    void PlanetDigComponent::replayOperations(PlanetTerraComponent* planetTerraComponent, size_t maxCount)
+    {
+        size_t replayed = 0u;
+        while (this->appliedOperations < this->operations.size() && (0u == maxCount || replayed < maxCount))
+        {
+            const DigOperation& operation = this->operations[this->appliedOperations];
+            this->applySphereLocal(planetTerraComponent, operation.local, operation.radius, operation.dig);
+            ++this->appliedOperations;
+            ++replayed;
+        }
+    }
+
+    Ogre::String PlanetDigComponent::getDigFilePath(void) const
+    {
+        return Core::getSingletonPtr()->getCurrentProjectPath() + "/" + Core::getSingletonPtr()->getSceneName() + "/" + this->gameObjectPtr->getName() + "_PlanetDig_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()) + ".dig";
+    }
+
+    void PlanetDigComponent::loadOperations(void)
+    {
+        this->operationsLoaded = true;
+        this->operations.clear();
+        this->appliedOperations = 0u;
+        this->operationsDirty = false;
+        if (false == this->saveDigging->getBool())
+        {
+            return;
+        }
+
+        std::ifstream in(this->getDigFilePath(), std::ios::binary);
+        if (false == in.is_open())
+        {
+            return;
+        }
+        // Layout: magic, version, count, then per operation x y z radius (float) and 1 byte dig (1) / fill (0)
+        uint32_t magic = 0u;
+        uint32_t version = 0u;
+        uint32_t count = 0u;
+        in.read(reinterpret_cast<char*>(&magic), sizeof(magic));
+        in.read(reinterpret_cast<char*>(&version), sizeof(version));
+        in.read(reinterpret_cast<char*>(&count), sizeof(count));
+        if (false == in.good() || DIG_FILE_MAGIC != magic || DIG_FILE_VERSION != version)
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PlanetDigComponent] Unknown dig file, ignored: " + this->getDigFilePath());
+            return;
+        }
+        count = std::min(count, static_cast<uint32_t>(MAX_OPERATIONS));
+        this->operations.reserve(count);
+        for (uint32_t i = 0u; i < count; ++i)
+        {
+            float values[4];
+            uint8_t dig = 1u;
+            in.read(reinterpret_cast<char*>(values), sizeof(values));
+            in.read(reinterpret_cast<char*>(&dig), sizeof(dig));
+            if (false == in.good())
+            {
+                break;
+            }
+            DigOperation operation;
+            operation.local = Ogre::Vector3(values[0], values[1], values[2]);
+            operation.radius = Ogre::Math::Clamp(static_cast<Ogre::Real>(values[3]), 0.1f, MAX_SPHERE_RADIUS);
+            operation.dig = 0u != dig;
+            this->operations.push_back(operation);
+        }
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[PlanetDigComponent] Loaded " + Ogre::StringConverter::toString(this->operations.size()) + " dig operations for '" + this->gameObjectPtr->getName() + "'.");
+    }
+
+    void PlanetDigComponent::saveOperations(void)
+    {
+        this->operationsDirty = false;
+        this->saveTimer = 0.0f;
+        if (false == this->saveDigging->getBool())
+        {
+            return;
+        }
+
+        const Ogre::String path = this->getDigFilePath();
+        if (true == this->operations.empty())
+        {
+            std::error_code errorCode;
+            std::filesystem::remove(std::filesystem::path(path), errorCode);
+            return;
+        }
+
+        std::ofstream out(path, std::ios::binary | std::ios::trunc);
+        if (false == out.is_open())
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PlanetDigComponent] Cannot write the dig file: " + path);
+            return;
+        }
+        const uint32_t magic = DIG_FILE_MAGIC;
+        const uint32_t version = DIG_FILE_VERSION;
+        const uint32_t count = static_cast<uint32_t>(this->operations.size());
+        out.write(reinterpret_cast<const char*>(&magic), sizeof(magic));
+        out.write(reinterpret_cast<const char*>(&version), sizeof(version));
+        out.write(reinterpret_cast<const char*>(&count), sizeof(count));
+        for (const DigOperation& operation : this->operations)
+        {
+            const float values[4] = {operation.local.x, operation.local.y, operation.local.z, operation.radius};
+            const uint8_t dig = true == operation.dig ? 1u : 0u;
+            out.write(reinterpret_cast<const char*>(values), sizeof(values));
+            out.write(reinterpret_cast<const char*>(&dig), sizeof(dig));
+        }
+    }
+
+    void PlanetDigComponent::clearColumns(void)
     {
         PlanetTerraComponent* planetTerraComponent = this->findPlanetTerraComponent();
         const bool hadColumns = false == this->columns.empty();
@@ -1023,6 +1313,10 @@ namespace NOWA
         {
             this->setRebuildsPerFrame(attribute->getUInt());
         }
+        else if (PlanetDigComponent::AttrUsePlanetMaterial() == attribute->getName())
+        {
+            this->setUsePlanetMaterial(attribute->getBool());
+        }
         else if (PlanetDigComponent::AttrDatablock() == attribute->getName())
         {
             this->setDatablockName(attribute->getString());
@@ -1034,6 +1328,10 @@ namespace NOWA
         else if (PlanetDigComponent::AttrCastShadows() == attribute->getName())
         {
             this->setCastShadows(attribute->getBool());
+        }
+        else if (PlanetDigComponent::AttrSaveDigging() == attribute->getName())
+        {
+            this->setSaveDigging(attribute->getBool());
         }
     }
 
@@ -1055,9 +1353,11 @@ namespace NOWA
         writeProperty("6", PlanetDigComponent::AttrMaxDigDepth(), Ogre::StringConverter::toString(this->maxDigDepth->getReal()));
         writeProperty("2", PlanetDigComponent::AttrMaxColumns(), Ogre::StringConverter::toString(this->maxColumns->getUInt()));
         writeProperty("2", PlanetDigComponent::AttrRebuildsPerFrame(), Ogre::StringConverter::toString(this->rebuildsPerFrame->getUInt()));
+        writeProperty("12", PlanetDigComponent::AttrUsePlanetMaterial(), Ogre::StringConverter::toString(this->usePlanetMaterial->getBool()));
         writeProperty("7", PlanetDigComponent::AttrDatablock(), this->datablock->getString());
         writeProperty("6", PlanetDigComponent::AttrTextureScale(), Ogre::StringConverter::toString(this->textureScale->getReal()));
         writeProperty("12", PlanetDigComponent::AttrCastShadows(), Ogre::StringConverter::toString(this->castShadows->getBool()));
+        writeProperty("12", PlanetDigComponent::AttrSaveDigging(), Ogre::StringConverter::toString(this->saveDigging->getBool()));
     }
 
     void PlanetDigComponent::setActivated(bool activated)
@@ -1073,8 +1373,9 @@ namespace NOWA
     void PlanetDigComponent::setVoxelSize(Ogre::Real voxelSize)
     {
         this->voxelSize->setValue(Ogre::Math::Clamp(voxelSize, 0.1f, 4.0f));
-        // The grid of all columns depends on it
-        this->reset();
+        // The grid of all columns depends on it: built again from the remembered operations
+        this->clearColumns();
+        this->appliedOperations = 0u;
     }
 
     Ogre::Real PlanetDigComponent::getVoxelSize(void) const
@@ -1110,6 +1411,20 @@ namespace NOWA
     unsigned int PlanetDigComponent::getRebuildsPerFrame(void) const
     {
         return this->rebuildsPerFrame->getUInt();
+    }
+
+    void PlanetDigComponent::setUsePlanetMaterial(bool usePlanetMaterial)
+    {
+        this->usePlanetMaterial->setValue(usePlanetMaterial);
+        for (auto& entry : this->columns)
+        {
+            entry.second.dirty = true;
+        }
+    }
+
+    bool PlanetDigComponent::getUsePlanetMaterial(void) const
+    {
+        return this->usePlanetMaterial->getBool();
     }
 
     void PlanetDigComponent::setDatablockName(const Ogre::String& datablockName)
@@ -1154,6 +1469,16 @@ namespace NOWA
         return this->castShadows->getBool();
     }
 
+    void PlanetDigComponent::setSaveDigging(bool saveDigging)
+    {
+        this->saveDigging->setValue(saveDigging);
+    }
+
+    bool PlanetDigComponent::getSaveDigging(void) const
+    {
+        return this->saveDigging->getBool();
+    }
+
     // =========================================================================
     //  Lua
     // =========================================================================
@@ -1176,6 +1501,8 @@ namespace NOWA
                 .def("dig", &PlanetDigComponent::dig)
                 .def("fill", &PlanetDigComponent::fill)
                 .def("reset", &PlanetDigComponent::reset)
+                .def("saveNow", &PlanetDigComponent::saveNow)
+                .def("getOperationCount", &PlanetDigComponent::getOperationCount)
                 .def("getColumnCount", &PlanetDigComponent::getColumnCount)];
 
         LuaScriptApi::getInstance()->addClassToCollection("PlanetDigComponent", "class inherits GameObjectComponent", getStaticInfoText());
@@ -1184,7 +1511,9 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("PlanetDigComponent", "bool dig(Vector3 worldPosition, number radius)",
             "Removes the ground in a sphere (radius in metres, at most 20). Returns false if nothing could be dug (not simulating, Max Columns reached).");
         LuaScriptApi::getInstance()->addClassToCollection("PlanetDigComponent", "bool fill(Vector3 worldPosition, number radius)", "Adds ground in a sphere (radius in metres, at most 20).");
-        LuaScriptApi::getInstance()->addClassToCollection("PlanetDigComponent", "void reset()", "Removes all dug ground, the original terrain comes back.");
+        LuaScriptApi::getInstance()->addClassToCollection("PlanetDigComponent", "void reset()", "Removes all dug ground, the original terrain comes back (with 'Save Digging' also the saved digging).");
+        LuaScriptApi::getInstance()->addClassToCollection("PlanetDigComponent", "void saveNow()", "Writes the digging now, e.g. at a save point (otherwise 2 s after the last change and when the simulation stops).");
+        LuaScriptApi::getInstance()->addClassToCollection("PlanetDigComponent", "number getOperationCount()", "Gets the number of remembered dig and fill operations.");
         LuaScriptApi::getInstance()->addClassToCollection("PlanetDigComponent", "number getColumnCount()", "Gets the number of voxel columns that exist right now.");
 
         gameObjectClass.def("getPlanetDigComponent", (PlanetDigComponent * (*)(GameObject*)) & getPlanetDigComponent);

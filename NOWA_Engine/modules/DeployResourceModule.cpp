@@ -2552,204 +2552,112 @@ namespace NOWA
 
     bool DeployResourceModule::createCPlusPlusProject(const Ogre::String& projectName, const Ogre::String& sceneName)
     {
+        // Every result is shown in the editor (message box), the log alone was easy to miss: nothing seemed to happen
+        auto report = [](bool positive, const Ogre::String& message)
         {
-            // Check if project already exists
-            std::ifstream ifs("../../" + projectName + "/" + projectName + ".vcxproj");
-            if (true == ifs.good())
+            Ogre::LogManager::getSingletonPtr()->logMessage(true == positive ? Ogre::LML_NORMAL : Ogre::LML_CRITICAL, message);
+            boost::shared_ptr<EventDataFeedback> eventDataFeedback(new EventDataFeedback(false, message));
+            NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataFeedback);
+        };
+
+        if (true == projectName.empty())
+        {
+            report(false, "[DeployResourceModule] Create C++ project: no project is loaded.");
+            return false;
+        }
+
+        const Ogre::String projectFolder = "../../" + projectName + "/";
+        const Ogre::String templateFolder = "../../media/NOWA/ProjectTemplate/";
+        std::error_code errorCode;
+        const Ogre::String absoluteProjectFolder = std::filesystem::absolute(std::filesystem::path(projectFolder), errorCode).lexically_normal().string();
+
+        if (true == std::filesystem::exists(projectFolder + projectName + ".vcxproj", errorCode))
+        {
+            report(false, "[DeployResourceModule] Create C++ project: the project '" + projectName + "' already exists in '" + absoluteProjectFolder + "'. Open " + projectName + ".vcxproj there, or delete the folder to create it again.");
+            return true;
+        }
+
+        if (false == std::filesystem::exists(templateFolder + "ProjectTemplate.vcxproj", errorCode))
+        {
+            const Ogre::String absoluteTemplateFolder = std::filesystem::absolute(std::filesystem::path(templateFolder), errorCode).lexically_normal().string();
+            report(false, "[DeployResourceModule] Create C++ project failed: the template '" + absoluteTemplateFolder + "ProjectTemplate.vcxproj' cannot be found.");
+            return false;
+        }
+
+        // Copies a template file. With replace the names "ProjectTemplate" (and "Scene1") are replaced by the project (and scene) name.
+        // An existing destination file is kept (e.g. own changes in an existing code folder).
+        Ogre::String failedFiles;
+        auto copyTemplateFile = [&](const Ogre::String& sourceFilePathName, const Ogre::String& destinationFilePathName, bool replaceProjectName, bool replaceSceneName) -> bool
+        {
+            if (true == std::filesystem::exists(destinationFilePathName, errorCode))
             {
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DeployResourceModule]: Warning: Project: '" + projectName + "/" + projectName + "' does already exist. Please specify a different name, or delete the project.");
-                ifs.close();
                 return true;
             }
-        }
 
-        ////////////////////////////Copy to destination/////////////////////////////////////
-        Core::getSingletonPtr()->createFolder("../../" + projectName);
-        Ogre::String destinationFolder = "../../" + projectName + "/";
-        Ogre::String sourceFolder = "../../media/NOWA/ProjectTemplate/";
-
-        Ogre::String destinationFilePathName = destinationFolder + projectName + ".vcxproj";
-        Ogre::String sourceFilePathName = sourceFolder + "ProjectTemplate.vcxproj";
-        CopyFile(sourceFilePathName.data(), destinationFilePathName.data(), TRUE);
-
-        {
-            // Get the content
-            std::ifstream ifs(destinationFilePathName);
+            std::ifstream ifs(sourceFilePathName, std::ios::binary);
             if (false == ifs.good())
             {
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DeployResourceModule] Create CPlusPlus project failed, because the file: " + destinationFilePathName + " cannot be opened.");
+                failedFiles += "\n" + sourceFilePathName;
                 return false;
             }
-
-            // Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DeployResourceModule] Create CPlusPlus project failed, because in the file: " + destinationFilePathName + " the XML Element " + marker + " cannot be found.");
-
             Ogre::String content((std::istreambuf_iterator<char>(ifs)), (std::istreambuf_iterator<char>()));
             ifs.close();
 
-            // Replace "ProjectTemplate" with project name
-            content = replaceAll(content, "ProjectTemplate", projectName);
-
-            // Write new content
-            std::ofstream ofs(destinationFilePathName);
-            ofs << content;
-            ofs.close();
-        }
-
-        destinationFilePathName = destinationFolder + projectName + ".vcxproj.user";
-        sourceFilePathName = sourceFolder + "ProjectTemplate.vcxproj.user";
-        CopyFile(sourceFilePathName.data(), destinationFilePathName.data(), TRUE);
-
-        {
-            // Get the content
-            std::ifstream ifs(destinationFilePathName);
-            if (false == ifs.good())
+            if (true == replaceProjectName)
             {
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DeployResourceModule] Create CPlusPlus project failed, because the file: " + destinationFilePathName + " cannot be opened.");
-                return false;
+                content = replaceAll(content, "ProjectTemplate", projectName);
+            }
+            if (true == replaceSceneName)
+            {
+                content = replaceAll(content, "Scene1", sceneName);
             }
 
-            Ogre::String content((std::istreambuf_iterator<char>(ifs)), (std::istreambuf_iterator<char>()));
-            ifs.close();
-
-            // Replace "ProjectTemplate" with project name
-            content = replaceAll(content, "ProjectTemplate", projectName);
-
-            // Write new content
-            std::ofstream ofs(destinationFilePathName);
-            ofs << content;
-            ofs.close();
-        }
-
-        destinationFilePathName = destinationFolder + projectName + ".vcxproj.filters";
-        sourceFilePathName = sourceFolder + "ProjectTemplate.vcxproj.filters";
-        CopyFile(sourceFilePathName.data(), destinationFilePathName.data(), TRUE);
-
-        {
-            // Get the content
-            std::ifstream ifs(destinationFilePathName);
-            if (false == ifs.good())
+            std::ofstream ofs(destinationFilePathName, std::ios::binary);
+            if (false == ofs.good())
             {
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DeployResourceModule] Create CPlusPlus project failed, because the file: " + destinationFilePathName + " cannot be opened.");
+                failedFiles += "\n" + destinationFilePathName;
                 return false;
             }
-
-            Ogre::String content((std::istreambuf_iterator<char>(ifs)), (std::istreambuf_iterator<char>()));
-            ifs.close();
-
-            // Replace "ProjectTemplate" with project name
-            content = replaceAll(content, "ProjectTemplate", projectName);
-
-            // Write new content
-            std::ofstream ofs(destinationFilePathName);
             ofs << content;
             ofs.close();
-        }
+            return true;
+        };
 
-        ////////////////////////////code/////////////////////////////////////
-        destinationFolder = "../../" + projectName + "/code";
+        Core::getSingletonPtr()->createFolder(projectFolder);
+        Core::getSingletonPtr()->createFolder(projectFolder + "code");
+        Core::getSingletonPtr()->createFolder(projectFolder + "res");
 
-        sourceFolder = "../../media/NOWA/ProjectTemplate/code";
-        Core::getSingletonPtr()->createFolder(destinationFolder);
+        // Project files
+        copyTemplateFile(templateFolder + "ProjectTemplate.vcxproj", projectFolder + projectName + ".vcxproj", true, false);
+        copyTemplateFile(templateFolder + "ProjectTemplate.vcxproj.user", projectFolder + projectName + ".vcxproj.user", true, false);
+        copyTemplateFile(templateFolder + "ProjectTemplate.vcxproj.filters", projectFolder + projectName + ".vcxproj.filters", true, false);
 
-        destinationFilePathName = destinationFolder + "/GameState.cpp";
-        sourceFilePathName = sourceFolder + "/GameState.cpp";
-        CopyFile(sourceFilePathName.data(), destinationFilePathName.data(), TRUE);
+        // Code
+        copyTemplateFile(templateFolder + "code/GameState.cpp", projectFolder + "code/GameState.cpp", true, true);
+        copyTemplateFile(templateFolder + "code/GameState.h", projectFolder + "code/GameState.h", false, false);
+        copyTemplateFile(templateFolder + "code/main.cpp", projectFolder + "code/main.cpp", false, false);
+        copyTemplateFile(templateFolder + "code/MainApplication.cpp", projectFolder + "code/MainApplication.cpp", true, false);
+        copyTemplateFile(templateFolder + "code/MainApplication.h", projectFolder + "code/MainApplication.h", false, false);
+        copyTemplateFile(templateFolder + "code/NOWAPrecompiled.cpp", projectFolder + "code/NOWAPrecompiled.cpp", false, false);
+        copyTemplateFile(templateFolder + "code/NOWAPrecompiled.h", projectFolder + "code/NOWAPrecompiled.h", false, false);
 
+        // Resources (icon, version info)
+        copyTemplateFile(templateFolder + "res/NOWA.ico", projectFolder + "res/NOWA.ico", false, false);
+        copyTemplateFile(templateFolder + "res/Resource.aps", projectFolder + "res/Resource.aps", false, false);
+        copyTemplateFile(templateFolder + "res/resource.h", projectFolder + "res/resource.h", false, false);
+        copyTemplateFile(templateFolder + "res/Resource.rc", projectFolder + "res/Resource.rc", false, false);
+
+        // Resource configuration of the executable, next to the other cfg files
+        copyTemplateFile(templateFolder + "ProjectTemplate.cfg", "../resources/" + projectName + ".cfg", false, false);
+
+        if (false == failedFiles.empty())
         {
-            // Get the content
-            std::ifstream ifs(destinationFilePathName);
-            if (false == ifs.good())
-            {
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DeployResourceModule] Create CPlusPlus project failed, because the file: " + destinationFilePathName + " cannot be opened.");
-                return false;
-            }
-
-            Ogre::String content((std::istreambuf_iterator<char>(ifs)), (std::istreambuf_iterator<char>()));
-            ifs.close();
-
-            content = replaceAll(content, "ProjectTemplate", projectName);
-            content = replaceAll(content, "Scene1", sceneName);
-
-            // Write new content
-            std::ofstream ofs(destinationFilePathName);
-            ofs << content;
-            ofs.close();
+            report(false, "[DeployResourceModule] Create C++ project '" + projectName + "': these files could not be copied:" + failedFiles);
+            return false;
         }
 
-        destinationFilePathName = destinationFolder + "/GameState.h";
-        sourceFilePathName = sourceFolder + "/GameState.h";
-        CopyFile(sourceFilePathName.data(), destinationFilePathName.data(), TRUE);
-
-        destinationFilePathName = destinationFolder + "/main.cpp";
-        sourceFilePathName = sourceFolder + "/main.cpp";
-        CopyFile(sourceFilePathName.data(), destinationFilePathName.data(), TRUE);
-
-        destinationFilePathName = destinationFolder + "/MainApplication.cpp";
-        sourceFilePathName = sourceFolder + "/MainApplication.cpp";
-        CopyFile(sourceFilePathName.data(), destinationFilePathName.data(), TRUE);
-
-        {
-            // Get the content
-            std::ifstream ifs(destinationFilePathName);
-            if (false == ifs.good())
-            {
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DeployResourceModule] Create CPlusPlus project failed, because the file: " + destinationFilePathName + " cannot be opened.");
-                return false;
-            }
-
-            Ogre::String content((std::istreambuf_iterator<char>(ifs)), (std::istreambuf_iterator<char>()));
-            ifs.close();
-
-            content = replaceAll(content, "ProjectTemplate", projectName);
-
-            // Write new content
-            std::ofstream ofs(destinationFilePathName);
-            ofs << content;
-            ofs.close();
-        }
-
-        destinationFilePathName = destinationFolder + "/MainApplication.h";
-        sourceFilePathName = sourceFolder + "/MainApplication.h";
-        CopyFile(sourceFilePathName.data(), destinationFilePathName.data(), TRUE);
-
-        destinationFilePathName = destinationFolder + "/NOWAPrecompiled.cpp";
-        sourceFilePathName = sourceFolder + "/NOWAPrecompiled.cpp";
-        CopyFile(sourceFilePathName.data(), destinationFilePathName.data(), TRUE);
-
-        destinationFilePathName = destinationFolder + "/NOWAPrecompiled.h";
-        sourceFilePathName = sourceFolder + "/NOWAPrecompiled.h";
-        CopyFile(sourceFilePathName.data(), destinationFilePathName.data(), TRUE);
-
-        ////////////////////////////res/////////////////////////////////////
-        destinationFolder = "../../" + projectName + "/res";
-        sourceFolder = "../../media/NOWA/ProjectTemplate/res";
-        Core::getSingletonPtr()->createFolder(destinationFolder);
-
-        destinationFilePathName = destinationFolder + "/NOWA.ico";
-        sourceFilePathName = sourceFolder + "/NOWA.ico";
-        CopyFile(sourceFilePathName.data(), destinationFilePathName.data(), TRUE);
-
-        destinationFilePathName = destinationFolder + "/Resource.aps";
-        sourceFilePathName = sourceFolder + "/Resource.aps";
-        CopyFile(sourceFilePathName.data(), destinationFilePathName.data(), TRUE);
-
-        destinationFilePathName = destinationFolder + "/resource.h";
-        sourceFilePathName = sourceFolder + "/resource.h";
-        CopyFile(sourceFilePathName.data(), destinationFilePathName.data(), TRUE);
-
-        destinationFilePathName = destinationFolder + "/Resource.rc";
-        sourceFilePathName = sourceFolder + "/Resource.rc";
-        CopyFile(sourceFilePathName.data(), destinationFilePathName.data(), TRUE);
-
-        ////////////////////////config file/////////////////////////////////////
-
-        destinationFilePathName = "../resources/" + projectName + ".cfg";
-        sourceFolder = "../../media/NOWA/ProjectTemplate";
-        sourceFilePathName = sourceFolder + "/ProjectTemplate.cfg";
-        CopyFile(sourceFilePathName.data(), destinationFilePathName.data(), TRUE);
-
-        // TODO: Check if visual studio is available
-
+        report(true, "[DeployResourceModule] C++ project '" + projectName + "' created in '" + absoluteProjectFolder + "' (start scene '" + sceneName + "'). Add " + projectName +
+                         ".vcxproj to the solution and build it, the exe is written to bin/<Configuration>.");
         return true;
     }
 

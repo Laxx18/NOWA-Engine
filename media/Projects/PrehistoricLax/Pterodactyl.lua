@@ -20,6 +20,13 @@ module("Pterodactyl", package.seeall);
 -- whatever it was doing.
 --
 -- All timing and all positions come from PTERODACTYL in init.lua.
+--
+-- Effects (all optional, a missing component or game object is skipped):
+--   ParticleFxComponent "Feathers" on the boss (PteroFeathers, BossEffects.particle2): a burst of flakes at every hit and at the death.
+--   ParticleFxComponent "Streaks" on the boss (SpeedWind): wind streaks during the dive arc.
+--   Game object "PteroDowndraft" without physics, with ParticleFxComponents "Downdraft" (PteroDowndraft, Repeat true) and "Burst"
+--   (DustImpact): the wind of the wings whirls up dust on the ground while the boss flies lower than downdraftHeight, and a puff when
+--   it stops to hover beside the player. Moved every frame to the ground below the boss.
 
 require("init");
 
@@ -71,6 +78,9 @@ local eggTimer = 0;
 
 -- Decides whether the next attack is the dive or the eggs.
 local attackCounter = 0;
+
+-- The particle effects, in one table (Lua 5.1 allows 60 upvalues per function): downdraftId, groundY, isDowndraftOn.
+local effects = {};
 
 Pterodactyl = {}
 
@@ -162,6 +172,67 @@ local function hover()
     movingBehavior:setBehavior(stateBehavior);
 end
 
+-- Switches a particle effect of the boss on or off. Missing in the scene: skipped.
+local function setParticle(name, active)
+    local particle = pterodactyl:getParticleFxComponentFromName(name);
+    if (nil ~= particle) then
+        particle:setActivated(active);
+    end
+end
+
+-- Off and on again, so a burst starts anew even if the last one still runs.
+local function burstParticle(gameObject, name)
+    local particle = gameObject:getParticleFxComponentFromName(name);
+    if (nil ~= particle) then
+        particle:setActivated(false);
+        particle:setActivated(true);
+    end
+end
+
+local function getDowndraftObject()
+    if (nil == effects.downdraftId) then
+        return nil;
+    end
+    return AppStateManager:getGameObjectController():getGameObjectFromId(effects.downdraftId);
+end
+
+local function setDowndraft(active)
+    effects.isDowndraftOn = active;
+    local downdraft = getDowndraftObject();
+    if (nil ~= downdraft) then
+        local particle = downdraft:getParticleFxComponentFromName("Downdraft");
+        if (nil ~= particle) then
+            particle:setActivated(active);
+        end
+    end
+end
+
+-- The dust below the boss. The ground is where the player last stood on it (the arena floor), the boss blows the dust up while it
+-- flies lower than downdraftHeight above it.
+local function updateDowndraft()
+    local downdraft = getDowndraftObject();
+    if (nil == downdraft) then
+        do return end;
+    end
+    local isAirborne = false;
+    if (nil ~= _G.isPlayerAirborne) then
+        isAirborne = _G.isPlayerAirborne();
+    end
+    if (nil == effects.groundY or false == isAirborne) then
+        effects.groundY = player:getPosition().y;
+    end
+
+    local bossPosition = getBossPosition();
+    local height = bossPosition.y - effects.groundY;
+    local isLow = height > -0.5 and height < (config.downdraftHeight or 4.5);
+    if (true == isLow) then
+        downdraft:setAttributePosition(Vector3(bossPosition.x, effects.groundY, config.z));
+    end
+    if (isLow ~= effects.isDowndraftOn) then
+        setDowndraft(isLow);
+    end
+end
+
 local function setVulnerable(vulnerable)
     isVulnerable = vulnerable;
 
@@ -244,6 +315,15 @@ Pterodactyl["connect"] = function(gameObject)
     -- The loop must not run before the boss flies.
     setSound("Fly", false);
 
+    effects = {};
+    effects.isDowndraftOn = false;
+    local downdraft = AppStateManager:getGameObjectController():getGameObjectFromName(config.downdraftName or "PteroDowndraft");
+    if (nil ~= downdraft) then
+        effects.downdraftId = downdraft:getId();
+        setDowndraft(false);
+    end
+    setParticle("Streaks", false);
+
     bossFightStartListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.BossFightStartEvent, Pterodactyl["onBossFightStart"]);
     enemyHitListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyHitEvent, Pterodactyl["onEnemyHit"]);
     enemyDeadListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyDeadEvent, Pterodactyl["onEnemyDead"]);
@@ -262,6 +342,7 @@ Pterodactyl["disconnect"] = function()
     isVulnerable = false;
     goalReachedHandler = nil;
     stateBehavior = nil;
+    effects = {};
 
     pterodactyl = nil;
     pterodactylId = nil;
@@ -301,6 +382,7 @@ Pterodactyl["onEnemyHit"] = function(eventData)
     showEnergyBar(eventData["remainingEnergy"]);
     blendAnimation(AnimationBlender.ANIM_TAKE_DAMAGE, 0.1);
     playSound("Hurt");
+    burstParticle(pterodactyl, "Feathers");
 
     -- Thrown back. BehaviorType.NONE and not STOP: STOP would latch a velocity of zero every frame
     -- and brake the impulse away at once. update puts the state's behavior back when the stun is
@@ -339,6 +421,9 @@ Pterodactyl["onEnemyDead"] = function(eventData)
     -- The loop would otherwise keep running while the corpse lies there.
     setSound("Fly", false);
     playSound("Death");
+    burstParticle(pterodactyl, "Feathers");
+    setParticle("Streaks", false);
+    setDowndraft(false);
 
     local ragDollComponent = pterodactyl:getPhysicsRagDollComponentV2();
     -- The boss flies with a gravity of zero, so without this the corpse would hang in the air.
@@ -372,6 +457,8 @@ Pterodactyl["update"] = function(dt)
     if (false == isFightRunning) then
         do return end;
     end
+
+    updateDowndraft();
 
     -- Knocked back after a landed hit. Nothing else happens while the boss is flying backwards,
     -- which also pauses the vulnerable window: a hit is always rewarded with a chance at the next.
@@ -526,6 +613,7 @@ local function startDiveArc()
     -- The flapping stops, the dive sound takes over.
     setSound("Fly", false);
     playSound("Dive");
+    setParticle("Streaks", true);
 
     local playerPosition = player:getPosition();
     local bossPosition = getBossPosition();
@@ -581,6 +669,7 @@ DiveState["enter"] = function(gameObject)
 end
 
 DiveState["exit"] = function(gameObject)
+    setParticle("Streaks", false);
     physicsComponent:setSpeed(config.cruiseSpeed);
     setSound("Fly", false);
     setSound("Dive", false);
@@ -684,6 +773,11 @@ VulnerableState["enter"] = function(gameObject)
         hover();
         setVulnerable(true);
         vulnerableTimer = config.vulnerableTime;
+        -- It brakes with a few strong wing beats: a puff of dust on the ground below it.
+        local downdraft = getDowndraftObject();
+        if (nil ~= downdraft and true == effects.isDowndraftOn) then
+            burstParticle(downdraft, "Burst");
+        end
     end);
 end
 

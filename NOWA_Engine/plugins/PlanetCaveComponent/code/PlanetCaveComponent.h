@@ -72,6 +72,9 @@ namespace NOWA
             std::vector<Ogre::Vector3> pathUp;    ///< Radial up per path point
             std::vector<Ogre::Real> pathHalfWidth;
             std::vector<Ogre::Real> pathHeight;
+            std::vector<Ogre::Real> pathS;      ///< Distance along the tunnel from the entrance (m)
+            Ogre::Real mouthEnd = 0.0f;         ///< End of the entrance (m along the tunnel)
+            std::vector<Ogre::Vector3> torches; ///< Torch light positions on the walls
             std::shared_ptr<CaveRender> render;
         };
 
@@ -265,6 +268,32 @@ namespace NOWA
         void setTextureScale(Ogre::Real scale);
         Ogre::Real getTextureScale(void) const;
 
+        /**
+         * @brief How dark it is around the camera right now: 0 outside, up to 'Cave Darkness' deep in a cave.
+         */
+        Ogre::Real getCaveDarkness(void) const;
+
+        void setCaveDarkness(Ogre::Real caveDarkness);
+        Ogre::Real getCaveDarknessStrength(void) const;
+
+        void setDarknessDepth(Ogre::Real darknessDepth);
+        Ogre::Real getDarknessDepth(void) const;
+
+        void setTorchSpacing(Ogre::Real torchSpacing);
+        Ogre::Real getTorchSpacing(void) const;
+
+        void setTorchColor(const Ogre::Vector3& torchColor);
+        Ogre::Vector3 getTorchColor(void) const;
+
+        void setTorchPower(Ogre::Real torchPower);
+        Ogre::Real getTorchPower(void) const;
+
+        void setTorchRange(Ogre::Real torchRange);
+        Ogre::Real getTorchRange(void) const;
+
+        void setMaxTorchLights(unsigned int maxTorchLights);
+        unsigned int getMaxTorchLights(void) const;
+
         void setViewDistance(Ogre::Real viewDistance);
         Ogre::Real getViewDistance(void) const;
 
@@ -369,6 +398,34 @@ namespace NOWA
         {
             return "Cast Shadows";
         }
+        static Ogre::String AttrCaveDarkness(void)
+        {
+            return "Cave Darkness";
+        }
+        static Ogre::String AttrDarknessDepth(void)
+        {
+            return "Darkness Depth";
+        }
+        static Ogre::String AttrTorchSpacing(void)
+        {
+            return "Torch Spacing";
+        }
+        static Ogre::String AttrTorchColor(void)
+        {
+            return "Torch Color";
+        }
+        static Ogre::String AttrTorchPower(void)
+        {
+            return "Torch Power";
+        }
+        static Ogre::String AttrTorchRange(void)
+        {
+            return "Torch Range";
+        }
+        static Ogre::String AttrMaxTorchLights(void)
+        {
+            return "Max Torch Lights";
+        }
         static Ogre::String AttrRegenerate(void)
         {
             return "Regenerate";
@@ -453,6 +510,13 @@ namespace NOWA
 
         void destroyRootNode(void);
 
+        // Darkness around the camera (sun and ambient of the UniversumComponent via PlanetTerraComponent::setCaveShelter) and the torch lights
+        void updateAtmosphere(PlanetTerraComponent* planetTerraComponent, Ogre::Real dt);
+
+        void placeTorches(Cave& cave, const std::vector<Ring>& rings) const;
+
+        void destroyTorchLights(void);
+
         Ogre::Vector3 localToWorld(const Ogre::Vector3& local) const;
 
         // Smooth value noise in [-1, 1]
@@ -479,10 +543,23 @@ namespace NOWA
         Variant* textureScale;
         Variant* viewDistance;
         Variant* castShadows;
+        Variant* caveDarkness;
+        Variant* darknessDepth;
+        Variant* torchSpacing;
+        Variant* torchColor;
+        Variant* torchPower;
+        Variant* torchRange;
+        Variant* maxTorchLights;
         Variant* regenerateButton;
 
         // Render thread only
         Ogre::SceneNode* rootNode;
+        std::vector<Ogre::Light*> torchLights;
+
+        // Logic thread only
+        Ogre::Real currentDarkness = 0.0f;
+        Ogre::Real torchTime = 0.0f;
+        bool torchClosureActive = false;
 
         // Logic thread only
         std::vector<Cave> caves;

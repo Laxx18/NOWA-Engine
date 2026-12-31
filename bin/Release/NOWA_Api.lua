@@ -14385,6 +14385,38 @@ return {
 				returns = "(PlanetAtmosphereComponent)",
 				valuetype = "PlanetAtmosphereComponent"
 			},
+			getPlanetCaveComponent =
+			{
+				type = "function",
+				description = "Gets the PlanetCaveComponent from this game object.",
+				args = "()",
+				returns = "(PlanetCaveComponent)",
+				valuetype = "PlanetCaveComponent"
+			},
+			getPlanetCaveComponentFromName =
+			{
+				type = "function",
+				description = "Gets the PlanetCaveComponent by its name.",
+				args = "(string name)",
+				returns = "(PlanetCaveComponent)",
+				valuetype = "PlanetCaveComponent"
+			},
+			getPlanetDigComponent =
+			{
+				type = "function",
+				description = "Gets the PlanetDigComponent from this game object.",
+				args = "()",
+				returns = "(PlanetDigComponent)",
+				valuetype = "PlanetDigComponent"
+			},
+			getPlanetDigComponentFromName =
+			{
+				type = "function",
+				description = "Gets the PlanetDigComponent by its name.",
+				args = "(string name)",
+				returns = "(PlanetDigComponent)",
+				valuetype = "PlanetDigComponent"
+			},
 			getPlanetFoliageComponent =
 			{
 				type = "function",
@@ -17232,6 +17264,22 @@ return {
 				args = "(PlanetAtmosphereComponent other)",
 				returns = "(PlanetAtmosphereComponent)",
 				valuetype = "PlanetAtmosphereComponent"
+			},
+			castPlanetCaveComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(PlanetCaveComponent other)",
+				returns = "(PlanetCaveComponent)",
+				valuetype = "PlanetCaveComponent"
+			},
+			castPlanetDigComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(PlanetDigComponent other)",
+				returns = "(PlanetDigComponent)",
+				valuetype = "PlanetDigComponent"
 			},
 			castPlanetFoliageComponent =
 			{
@@ -32936,6 +32984,184 @@ return {
 			}
 		}
 	},
+	PlanetCaveComponent =
+	{
+		type = "class",
+		description = "Usage: Walkable caves in a planet (PlanetTerraComponent on the same game object): entrance in a slope or canyon wall, a winding tunnel down into the ground and a hall at its end. Generated from the seed while simulating (LOD surface), nothing is stored. Cave Count and Seed come from a ProceduralPlanetComponent on the same game object, if there is one.",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Generates the caves (while simulating), or destroys all of them.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the caves are generated.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setCaveCount =
+			{
+				type = "method",
+				description = "Sets the number of caves and generates them again.",
+				args = "(number count)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCaveCount =
+			{
+				type = "function",
+				description = "Gets the wanted number of caves.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setSeed =
+			{
+				type = "method",
+				description = "Sets the seed of the caves and generates them again.",
+				args = "(number seed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSeed =
+			{
+				type = "function",
+				description = "Gets the seed of the caves.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			regenerate =
+			{
+				type = "method",
+				description = "Destroys all caves, they are generated again.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getGeneratedCaveCount =
+			{
+				type = "function",
+				description = "Gets the number of caves that exist right now (fewer than wanted if no fitting place was found).",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			getEntrancePosition =
+			{
+				type = "function",
+				description = "Gets the world position of the entrance floor of a cave (0 0 0 if the index does not exist).",
+				args = "(number index)",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			getHallPosition =
+			{
+				type = "function",
+				description = "Gets the world position of the floor in the middle of the hall of a cave (0 0 0 if the index does not exist).",
+				args = "(number index)",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			getCaveDarkness =
+			{
+				type = "function",
+				description = "Gets how dark it is around the camera right now: 0 outside, up to 'Cave Darkness' deep in a cave (e.g. for music, sounds or the player's lamp).",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			isInsideCave =
+			{
+				type = "function",
+				description = "Gets whether the world position lies inside one of the caves (e.g. for darkness, music or sounds).",
+				args = "(Vector3 worldPosition)",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			}
+		}
+	},
+	PlanetDigComponent =
+	{
+		type = "class",
+		description = "Usage: Digging and filling the ground of a planet (PlanetTerraComponent on the same game object) from Lua: dig(position, radius), fill(position, radius). The ground there becomes voxel columns with holes, overhangs and tunnels, with collision. Only while simulating, nothing is stored.",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Allows or forbids digging and filling.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether digging and filling is allowed.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			dig =
+			{
+				type = "function",
+				description = "Removes the ground in a sphere (radius in metres, at most 20). Returns false if nothing could be dug (not simulating, Max Columns reached).",
+				args = "(Vector3 worldPosition, number radius)",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			fill =
+			{
+				type = "function",
+				description = "Adds ground in a sphere (radius in metres, at most 20).",
+				args = "(Vector3 worldPosition, number radius)",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			reset =
+			{
+				type = "method",
+				description = "Removes all dug ground, the original terrain comes back (with 'Save Digging' also the saved digging).",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			saveNow =
+			{
+				type = "method",
+				description = "Writes the digging now, e.g. at a save point (otherwise 2 s after the last change and when the simulation stops).",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getOperationCount =
+			{
+				type = "function",
+				description = "Gets the number of remembered dig and fill operations.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			getColumnCount =
+			{
+				type = "function",
+				description = "Gets the number of voxel columns that exist right now.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			}
+		}
+	},
 	PlanetFoliageComponent =
 	{
 		type = "class",
@@ -36713,6 +36939,22 @@ return {
 				args = "(boolean enable)",
 				returns = "(nil)",
 				valuetype = "nil"
+			},
+			setCaveCount =
+			{
+				type = "method",
+				description = "Sets the number of walkable caves and passes it with the seed to the PlanetCaveComponent on the same game object.",
+				args = "(unumber count)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCaveCount =
+			{
+				type = "function",
+				description = "Gets the number of walkable caves.",
+				args = "()",
+				returns = "(unumber)",
+				valuetype = "unumber"
 			},
 			generateProceduralPlanet =
 			{

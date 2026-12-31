@@ -693,6 +693,18 @@ function setPlayerVisible(visible)
     blinkHelmetLamp(visible);
 end
 
+-- Lets a game object flash up white (HitFlashComponent on Lax). weak: a blow on armor, only a short faint flash.
+function flashOnHit(gameObject, weak)
+    if (nil == playerHitFlash or nil == gameObject) then
+        do return end;
+    end
+    if (true == weak) then
+        playerHitFlash:flashWithColour(gameObject, Vector3(1, 1, 1), playerHitFlash:getFlashIntensity() * 0.35, playerHitFlash:getFlashDuration() * 0.6);
+    else
+        playerHitFlash:flash(gameObject);
+    end
+end
+
 -- The complete hit reaction of the player.
 function hitPlayer(sourcePosition, profile)
     if (false == canPlayerBeHit()) then
@@ -704,6 +716,7 @@ function hitPlayer(sourcePosition, profile)
     interruptMonk();
 
     applyDamage(profile.strength);
+    flashOnHit(prehistoricLax, false);
 
     local playerPosition = prehistoricLax:getPosition();
 
@@ -2797,6 +2810,8 @@ PrehistoricLax["connect"] = function(gameObject)
     cameraComponent:setActivated(true);
     
     followCamera2DComponent = prehistoricLax:getCameraBehaviorFollow2DComponent();
+    -- Hit feedback: every hit enemy (and Lax) flashes up white, see flashOnHit. nil if Lax has no HitFlashComponent (global.scene).
+    playerHitFlash = prehistoricLax:getHitFlashComponent();
 
     -- Reset the camera's own runtime state. The zoom and the zones live on the behavior, not in
     -- the scene file, so a reloaded level would otherwise start out with whatever zoom the last
@@ -4213,6 +4228,8 @@ end
 PrehistoricLax["onEnemyDead"] = function(eventData)
     -- Before the enemy counts as dead: the down swing bounces the player off it (bounceFromDownSwing reads the enemy).
     bounceFromDownSwing(eventData["enemyId"]);
+    -- The killing blow flashes too (it sends no EnemyHitEvent).
+    flashOnHit(AppStateManager:getGameObjectController():getGameObjectFromId(eventData["enemyId"]), false);
     deadEnemies[eventData["enemyId"]] = true;
     enemyCombat[eventData["enemyId"]] = nil;
     enemyBalance.poise[eventData["enemyId"]] = nil;
@@ -4477,6 +4494,9 @@ end
 PrehistoricLax["onEnemyHitForBalance"] = function(eventData)
     -- The down swing bounces the player off the enemy below him, also off its armor.
     bounceFromDownSwing(eventData["enemyId"]);
+
+    -- Every blow flashes the enemy up, a blocked one only faintly.
+    flashOnHit(AppStateManager:getGameObjectController():getGameObjectFromId(eventData["enemyId"]), true == eventData["blocked"]);
 
     if (true == eventData["blocked"]) then
         do return end;

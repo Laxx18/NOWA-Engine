@@ -369,8 +369,11 @@ namespace NOWA
         // base collision hull (which lies a bit below the surface everywhere) is lowered by depth metres, so it never blocks the cave.
         // The chunk skirts (border strips hanging below every LOD chunk) are left out within skirtMargin metres around the rectangle, so they
         // never hang into the shallow start of a tunnel behind the entrance.
+        // keepBorderQuads: only quads whose four corners all lie inside holes of this kind are left out, so the terrain still covers every
+        // spot outside the rectangle (for replacement meshes that cover exactly the rectangle, e.g. dug voxel columns).
         // Takes effect immediately while the LOD runs (chunks and tiles are rebuilt), else when it starts. Logic thread only.
-        void setSurfaceHole(unsigned long id, const Ogre::Vector3& centreDirLocal, const Ogre::Vector3& axisULocal, Ogre::Real halfU, Ogre::Real halfV, Ogre::Real footprintRadius, Ogre::Real depth, Ogre::Real skirtMargin = 12.0f);
+        void setSurfaceHole(unsigned long id, const Ogre::Vector3& centreDirLocal, const Ogre::Vector3& axisULocal, Ogre::Real halfU, Ogre::Real halfV, Ogre::Real footprintRadius, Ogre::Real depth, Ogre::Real skirtMargin = 12.0f,
+            bool keepBorderQuads = false);
         void removeSurfaceHole(unsigned long id);
         // True if the planet-local direction lies inside a surface hole (foliage, placement)
         bool isInSurfaceHole(const Ogre::Vector3& dirLocal) const;
@@ -397,6 +400,18 @@ namespace NOWA
         // Smallest signed distance of all carvers at the planet-local position (negative inside a cave), outside of every carver std::numeric_limits<Ogre::Real>::max()
         Ogre::Real getUndergroundCarveDistance(const Ogre::Vector3& localPos) const;
 
+        // How deep the camera is inside a cave: 0 outside, up to 1 = dark. Set by the PlanetCaveComponent every frame, read by the
+        // UniversumComponent, which takes the sun and the ambient light away by this amount. Logic thread only.
+        void setCaveShelter(Ogre::Real caveShelter)
+        {
+            this->caveShelter = caveShelter;
+        }
+
+        Ogre::Real getCaveShelter(void) const
+        {
+            return this->caveShelter;
+        }
+
         // True while the chunk LOD is running and its height function is ready (only while simulating).
         bool isLodActive(void) const;
 
@@ -407,6 +422,12 @@ namespace NOWA
 
         // Surface height above the base radius along a planet-local direction (LOD surface). Logic thread only.
         Ogre::Real getLodSurfaceHeight(const Ogre::Vector3& dirLocal) const;
+
+        // Texture coordinates of the finest LOD chunks along a planet-local direction: outUv0 = blend weight map (cube face atlas, or
+        // equirectangular without atlas), outUv1 = tiles of 'LOD Texture Tile Size' on the cube face (base + detail maps).
+        // outTileSize = metres per UV1 tile. Meshes that replace the terrain (dug ground) look like it with the planet datablock.
+        // Logic thread only. Returns false if the LOD is not active.
+        bool getLodTerrainUv(const Ogre::Vector3& dirLocal, Ogre::Vector2& outUv0, Ogre::Vector2& outUv1, Ogre::Real& outTileSize) const;
 
         // Surface of the 64x64 PlanetTerra mesh along a planet-local direction: the ground the editor shows and game objects were placed on.
         // Also while the chunk LOD runs (then the LOD surface is rendered, which can differ by many metres, see getLodSurfaceHeight).
@@ -925,6 +946,7 @@ namespace NOWA
             Ogre::Real footprintRadius = 0.0f;
             Ogre::Real depth = 0.0f;
             Ogre::Real skirtMargin = 0.0f;
+            bool keepBorderQuads = false;
         };
         struct UndergroundCollision
         {
@@ -938,6 +960,8 @@ namespace NOWA
         void lodGatherHoles(const Ogre::Vector3& centreDir, Ogre::Real angle, std::vector<const SurfaceHole*>& outHoles) const;
         // margin > 0: the rectangle grown by margin metres on all sides (skirt test)
         bool lodPointInHoles(const std::vector<const SurfaceHole*>& holes, const Ogre::Vector3& dir, Ogre::Real margin = 0.0f) const;
+        // True if a quad (four corner directions) is left out: its centre lies in a normal hole, or all four corners lie in keepBorderQuads holes
+        bool lodQuadInHoles(const std::vector<const SurfaceHole*>& holes, const Ogre::Vector3& d0, const Ogre::Vector3& d1, const Ogre::Vector3& d2, const Ogre::Vector3& d3) const;
         // Angle (radians) from the hole centre to the farthest corner, skirt margin included
         Ogre::Real lodHoleReachAngle(const SurfaceHole& hole, Ogre::Real radius) const;
         void lodUpdateUndergroundBodies(const Ogre::Vector3& cameraLocal, Ogre::Real distance);
@@ -1109,6 +1133,7 @@ namespace NOWA
             Ogre::Real radius = 0.0f;
         };
         std::unordered_map<unsigned long, UndergroundCarverEntry> undergroundCarvers;
+        Ogre::Real caveShelter = 0.0f;
         unsigned int surfaceHoleVersion = 0u;
         unsigned int lodCollisionHoleVersion = 0u; // surfaceHoleVersion the base hull was built with
         bool lodArtifactDeactivated = false;
