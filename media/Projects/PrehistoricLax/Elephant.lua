@@ -2,6 +2,7 @@ module("Elephant", package.seeall);
 -- Scene: Level2 (three elephants: they stomp together, see ELEPHANT in init.lua)
 
 require("init");
+local GroundWave = require("GroundWave");
 
 local elephant = nil;
 local player = nil;
@@ -32,8 +33,9 @@ local isDead = false;
 
 -- The stomp (ELEPHANT in init.lua) in one table (Lua 5.1 allows at most 60 upvalues per function). phase: nil (walks its path), "rear"
 -- (rears up, the warning), "recover" (stands after the stomp). timer counts down the phase. cooldown: no new stomp of its own before it
--- is 0. wave: the shock wave on the ground after the stomp (originX, originY, front = distance it ran so far, hasHit), nil = none.
-local stomp = { phase = nil, timer = 0, cooldown = 0, wave = nil };
+-- is 0. wave: the shock wave on the ground after the stomp (GroundWave.lua: an earth hump running to both sides, game objects
+-- <name of the elephant>_WaveLeft / _WaveRight; without them the wave only hits). waveHasHit: the running wave already hit the player.
+local stomp = { phase = nil, timer = 0, cooldown = 0, wave = nil, waveHasHit = false };
 
 Elephant = {}
 
@@ -98,32 +100,21 @@ local function stompGround()
         stompParticle:setActivated(true);
     end
     local position = elephant:getPosition();
-    stomp.wave = { originX = position.x, originY = position.y, z = position.z, front = 0, hasHit = false, nextDust = ELEPHANT.waveDustStep, pending = nil };
+    local settings = {};
+    settings.startDistance = ELEPHANT.waveStartDistance or 0.6;
+    settings.speed = ELEPHANT.waveSpeed;
+    settings.reach = ELEPHANT.waveReach;
+    settings.height = ELEPHANT.waveHeight or 0.6;
+    settings.width = ELEPHANT.waveWidth or 0.7;
+    settings.depth = ELEPHANT.waveDepth or 1.8;
+    stomp.waveHasHit = false;
+    GroundWave.start(stomp.wave, Vector3(position.x, position.y + (ELEPHANT.waveGroundOffset or 0), position.z), settings);
     -- The ground shakes: the camera of the player, when he is within the reach of the wave. Several elephants of the herd stomp at the same
     -- moment, each adds its share (ELEPHANT.stompShake, without it 0.3).
     if (nil ~= player and math.abs(player:getPosition().x - position.x) <= ELEPHANT.waveReach) then
         local camera = player:getCameraBehaviorFollow2DComponent();
         if (nil ~= camera) then
             camera:addShake(ELEPHANT.stompShake or 0.3);
-        end
-    end
-end
-
--- A puff of dust where the front of the wave is (ParticleFxComponents "WaveLeft" / "WaveRight", optional). Restarted at every
--- waveDustStep; its particles stay in the world, so a trail of dust runs along the ground. The position is set again one frame later,
--- the restarted effect may only exist then.
-local function puffWaveDust(wave)
-    local names = { "WaveLeft", "WaveRight" };
-    local signs = { -1, 1 };
-    wave.pending = {};
-    for i = 1, 2 do
-        local particle = elephant:getParticleFxComponentFromName(names[i]);
-        if (nil ~= particle) then
-            local position = Vector3(wave.originX + signs[i] * wave.nextDust, wave.originY + 0.05, wave.z);
-            particle:setActivated(false);
-            particle:setActivated(true);
-            particle:setGlobalPosition(position);
-            wave.pending[#wave.pending + 1] = { particle = particle, position = position };
         end
     end
 end
@@ -141,41 +132,23 @@ local function cancelStomp()
     end
 end
 
--- The wave runs along the ground: it hits the player once, the moment its front passes his x, if he stands on the ground near its height.
+-- The hump runs along the ground: it hits the player once, the moment its front passes his x, if he stands on the ground near its height.
 local function updateWave(dt)
-    local wave = stomp.wave;
-    if (nil == wave) then
+    local lastFront, front = GroundWave.update(stomp.wave, dt);
+    if (nil == lastFront or true == stomp.waveHasHit or nil == player) then
         do return end;
     end
-    if (nil ~= wave.pending) then
-        for i = 1, #wave.pending do
-            wave.pending[i].particle:setGlobalPosition(wave.pending[i].position);
-        end
-        wave.pending = nil;
-    end
-    local lastFront = wave.front;
-    wave.front = wave.front + ELEPHANT.waveSpeed * dt;
-    if (wave.front >= wave.nextDust and wave.nextDust <= ELEPHANT.waveReach) then
-        puffWaveDust(wave);
-        wave.nextDust = wave.nextDust + ELEPHANT.waveDustStep;
-    end
-    if (false == wave.hasHit) then
-        local playerPosition = player:getPosition();
-        local distanceX = math.abs(playerPosition.x - wave.originX);
-        if (distanceX > lastFront and distanceX <= wave.front and math.abs(playerPosition.y - wave.originY) <= ELEPHANT.waveMaxDy) then
-            wave.hasHit = true;
-            local eventData = {};
-            eventData["enemyId"] = elephantId;
-            eventData["sourcePosition"] = Vector3(wave.originX, wave.originY, playerPosition.z);
-            eventData["strengthFactor"] = ELEPHANT.waveStrengthFactor;
-            eventData["knockbackHorizontal"] = ELEPHANT.waveKnockbackHorizontal;
-            eventData["knockbackUp"] = ELEPHANT.waveKnockbackUp;
-            eventData["onlyGrounded"] = true;
-            AppStateManager:getScriptEventManager():queueEvent(EventType.BossStrikeEvent, eventData);
-        end
-    end
-    if (wave.front >= ELEPHANT.waveReach) then
-        stomp.wave = nil;
+    local playerPosition = player:getPosition();
+    if (true == GroundWave.passes(stomp.wave, lastFront, front, playerPosition, ELEPHANT.waveMaxDy)) then
+        stomp.waveHasHit = true;
+        local eventData = {};
+        eventData["enemyId"] = elephantId;
+        eventData["sourcePosition"] = Vector3(stomp.wave.origin.x, stomp.wave.origin.y, playerPosition.z);
+        eventData["strengthFactor"] = ELEPHANT.waveStrengthFactor;
+        eventData["knockbackHorizontal"] = ELEPHANT.waveKnockbackHorizontal;
+        eventData["knockbackUp"] = ELEPHANT.waveKnockbackUp;
+        eventData["onlyGrounded"] = true;
+        AppStateManager:getScriptEventManager():queueEvent(EventType.BossStrikeEvent, eventData);
     end
 end
 
@@ -242,7 +215,8 @@ Elephant["connect"] = function(gameObject)
     stomp.phase = nil;
     stomp.timer = 0;
     stomp.cooldown = ELEPHANT.firstStompDelay;
-    stomp.wave = nil;
+    stomp.wave = GroundWave.create(elephant:getName() .. "_WaveLeft", elephant:getName() .. "_WaveRight");
+    stomp.waveHasHit = false;
     ElephantHerd.leaderId = nil;
     ElephantHerd.stompRemaining = 0;
 
@@ -276,6 +250,7 @@ Elephant["disconnect"] = function()
     end
     stomp.phase = nil;
     stomp.timer = 0;
+    GroundWave.stop(stomp.wave);
     stomp.wave = nil;
 
     elephant = nil;
@@ -343,7 +318,7 @@ Elephant["onEnemyDead"] = function(eventData)
 
     isDead = true;
     cancelStomp();
-    stomp.wave = nil;
+    GroundWave.stop(stomp.wave);
     AppStateManager:getGameObjectController():deleteDelayedGameObject(elephantId, profile.deathDeleteDelay);
 end
 
@@ -361,12 +336,13 @@ Elephant["update"] = function(dt)
     -- The damage animation runs its full time, then the elephant goes back to its locomotion. While it runs no
     -- EnemyNearPlayerEvent is sent, so the player's script does not start an attack that would blend over it.
     -- Far away from the player: no AI, no animation and nothing else of this update.
+    -- The hump runs on even when the elephant falls asleep meanwhile, else it would stand still in the air.
+    updateWave(dt);
+
     isAwake = updateEnemySleep(elephant, player, isAwake, isDead, profile);
     if (false == isAwake) then
         do return end;
     end
-
-    updateWave(dt);
 
     if (damageTimer > 0) then
         damageTimer = damageTimer - dt;

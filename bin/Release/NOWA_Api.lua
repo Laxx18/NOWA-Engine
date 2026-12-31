@@ -13817,6 +13817,22 @@ return {
 				returns = "(HdrEffectComponent)",
 				valuetype = "HdrEffectComponent"
 			},
+			getHitFlashComponent =
+			{
+				type = "function",
+				description = "Gets the HitFlashComponent.",
+				args = "()",
+				returns = "(HitFlashComponent)",
+				valuetype = "HitFlashComponent"
+			},
+			getHitFlashComponentFromName =
+			{
+				type = "function",
+				description = "Gets the HitFlashComponent by its component name.",
+				args = "(string name)",
+				returns = "(HitFlashComponent)",
+				valuetype = "HitFlashComponent"
+			},
 			getIESLightComponent =
 			{
 				type = "function",
@@ -17041,6 +17057,14 @@ return {
 				returns = "(HdrEffectComponent)",
 				valuetype = "HdrEffectComponent"
 			},
+			castHitFlashComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from a function for Lua auto completion.",
+				args = "(HitFlashComponent other)",
+				returns = "(HitFlashComponent)",
+				valuetype = "HitFlashComponent"
+			},
 			castInputDeviceComponent =
 			{
 				type = "function",
@@ -18701,6 +18725,103 @@ return {
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
+			}
+		}
+	},
+	HitFlashComponent =
+	{
+		type = "class",
+		description = "Usage: Attach once to a game object that lives during the whole game (e.g. the player). In Lua call flash(gameObject) when something is hit: its Pbs datablocks get a short emissive flash (own clones, other objects with the same datablock stay as they are).",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Allows flashing. Off ends all running flashes.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether flashing is allowed.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setFlashColour =
+			{
+				type = "method",
+				description = "Sets the default flash colour (emissive).",
+				args = "(Vector3 colour)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getFlashColour =
+			{
+				type = "function",
+				description = "Gets the default flash colour.",
+				args = "()",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			setFlashIntensity =
+			{
+				type = "method",
+				description = "Sets the default emissive strength at the start of a flash.",
+				args = "(number intensity)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getFlashIntensity =
+			{
+				type = "function",
+				description = "Gets the default emissive strength.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setFlashDuration =
+			{
+				type = "method",
+				description = "Sets the default flash duration in seconds.",
+				args = "(number seconds)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getFlashDuration =
+			{
+				type = "function",
+				description = "Gets the default flash duration in seconds.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			flash =
+			{
+				type = "method",
+				description = "Lets the game object flash with the default colour, intensity and duration. A new flash on a flashing object starts it again.",
+				args = "(GameObject target)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			flashWithColour =
+			{
+				type = "method",
+				description = "Lets the game object flash with an own colour, intensity and duration in seconds.",
+				args = "(GameObject target, Vector3 colour, number intensity, number duration)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isFlashing =
+			{
+				type = "function",
+				description = "Gets whether the game object flashes right now.",
+				args = "(GameObject target)",
+				returns = "(boolean)",
+				valuetype = "boolean"
 			}
 		}
 	},

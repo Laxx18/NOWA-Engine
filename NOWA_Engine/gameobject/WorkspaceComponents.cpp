@@ -31,6 +31,10 @@
 #include "ocean/OgreHlmsOcean.h"
 
 #include "OgreImage2.h"
+#include "OgreMaterialManager.h"
+#include "OgrePass.h"
+#include "OgrePixelFormatGpuUtils.h"
+#include "OgreTechnique.h"
 #include "OgreTextureGpuManager.h"
 #include "RenderQueueEnums.h"
 #include <functional>
@@ -3782,8 +3786,33 @@ namespace NOWA
 
             if (nullptr != screenshotWorkspace)
             {
-                // Rendered a few times: the HDR luminance adapts from frame to frame, the first picture of a new workspace would be too bright or dark.
-                const int renderCount = 8;
+                // HDR: the luminance of the new workspace starts at 0 (its own luminance texture) and adapts with lerp(newLum, oldLum, pow(0.25, timeSinceLast)),
+                // see DownScale03_SumLumEnd_ps. timeSinceLast is the frame time, the same for all renders here. Formerly 8 renders with ~16 ms each adapted only
+                // a small part of the way: the pictures were dark, the smallest almost black. For the screenshot the time is set so high that the luminance
+                // adapts completely in one render, afterwards the frame time is the auto constant again (the material is shared with the game workspace).
+                Ogre::GpuProgramParametersSharedPtr luminanceParams;
+                Ogre::MaterialPtr luminanceMaterial = Ogre::MaterialManager::getSingleton().getByName("HDR/DownScale03_SumLumEnd", Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME);
+                if (false == luminanceMaterial.isNull() && luminanceMaterial->getNumTechniques() > 0 && luminanceMaterial->getTechnique(0)->getNumPasses() > 0)
+                {
+                    Ogre::Pass* luminancePass = luminanceMaterial->getTechnique(0)->getPass(0);
+                    if (true == luminancePass->hasFragmentProgram())
+                    {
+                        luminanceParams = luminancePass->getFragmentProgramParameters();
+                        if (false == luminanceParams->hasNamedParameters() || nullptr == luminanceParams->_findNamedConstantDefinition("timeSinceLast", false))
+                        {
+                            luminanceParams.reset();
+                        }
+                    }
+                }
+
+                if (nullptr != luminanceParams)
+                {
+                    luminanceParams->clearNamedAutoConstant("timeSinceLast");
+                    luminanceParams->setNamedConstant("timeSinceLast", 100.0f);
+                }
+
+                // Rendered a few times: the luminance needs the downscaled picture of the render before.
+                const int renderCount = 4;
                 for (int i = 0; i < renderCount; ++i)
                 {
                     screenshotWorkspace->_validateFinalTarget();
@@ -3792,8 +3821,30 @@ namespace NOWA
                     screenshotWorkspace->_endUpdate(true);
                 }
 
+                if (nullptr != luminanceParams)
+                {
+                    luminanceParams->setNamedAutoConstantReal("timeSinceLast", Ogre::GpuProgramParameters::ACT_FRAME_TIME, 1.0f);
+                }
+
                 Ogre::Image2 image;
                 image.convertFromTexture(texture, 0u, 0u);
+
+                // The alpha of the render target is not the coverage of the picture: alpha tested foliage, particles and transparent objects write their own
+                // alpha. Saved as it is, an image viewer shows the trees white and speckled (the background shines through). A map picture is opaque.
+                const Ogre::PixelFormatGpu imageFormat = image.getPixelFormat();
+                if (Ogre::PFG_RGBA8_UNORM == imageFormat || Ogre::PFG_RGBA8_UNORM_SRGB == imageFormat || Ogre::PFG_BGRA8_UNORM == imageFormat || Ogre::PFG_BGRA8_UNORM_SRGB == imageFormat)
+                {
+                    Ogre::TextureBox box = image.getData(0u);
+                    for (size_t y = 0; y < box.height; ++y)
+                    {
+                        Ogre::uint8* row = static_cast<Ogre::uint8*>(box.at(0u, y, 0u));
+                        for (size_t x = 0; x < box.width; ++x)
+                        {
+                            row[x * 4u + 3u] = 255u;
+                        }
+                    }
+                }
+
                 image.save(filePathName, 0u, 1u);
                 success = true;
 

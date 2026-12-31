@@ -7731,17 +7731,19 @@ particle_system Vomit
     billboard_type          point
     sorted                  true
 
+    // Comes out 0.85 m above the feet (OffsetPosition in global.scene). With the gravity below a drop needs about 0.39 s to the
+    // ground, so it must be gone before: formerly 0.6 - 0.95 s, the stream fell 2 - 4 m and went through the floor.
     emitter Point
     {
         position            0 0 0
-        angle               16
-        emission_rate       280
-        duration            0.9
-        time_to_live_min    0.6
-        time_to_live_max    0.95
-        direction           0 -0.35 1
-        velocity_min        1.8
-        velocity_max        3.2
+        angle               12
+        emission_rate       260
+        duration            0.7
+        time_to_live_min    0.3
+        time_to_live_max    0.37
+        direction           0 -0.15 1
+        velocity_min        1.6
+        velocity_max        2.6
         colour_range_start  0.95 0.8 0.12 1
         colour_range_end    1 0.9 0.3 1
     }
@@ -7763,7 +7765,7 @@ particle_system Vomit
     {
         time0       0.0
         colour0     1 0.88 0.2 1
-        time1       0.7
+        time1       0.6
         colour1     0.92 0.78 0.15 0.9
         time2       1.0
         colour2     0.85 0.7 0.12 0

@@ -39,12 +39,13 @@ namespace
         { InputDeviceModule::DUCK, "Duck:" },
         { InputDeviceModule::SNEAK, "Sneak:" },
         { InputDeviceModule::ATTACK_1, "Attack:" },
-        { InputDeviceModule::ATTACK_2, "Heavy blow:" },
+        // The light kick of the black belt (PrehistoricLax.lua, updateKarateKeys)
+        { InputDeviceModule::ATTACK_2, "Light kick:" },
         { InputDeviceModule::USE, "Use:" },
-        // Switches the camera between 3D and 2D at any time (PrehistoricLax.lua, updateCameraModeKey)
-        { InputDeviceModule::CAMERA_MODE, "Camera 2D / 3D:" },
-        // B: closes the map, a plate, the piano and the pyramid dial
-        { InputDeviceModule::ACTION, "Back / close:" },
+        // Tapped: the detail camera closer to Lax, held: 3D / 2D (PrehistoricLax.lua, updateCameraModeKey)
+        { InputDeviceModule::CAMERA_MODE, "Camera near / 2D:" },
+        // B: tapped the heavy kick of the black belt, held the spin of the sword. Closes the map, a plate, the piano and the pyramid dial
+        { InputDeviceModule::ACTION, "Heavy kick / back:" },
         { InputDeviceModule::INVENTORY, "Point & click:" },
         { InputDeviceModule::MAP, "Map:" },
         // Shares the Start button with PAUSE (not shown, the game does not use it)
@@ -87,10 +88,18 @@ namespace
         { "Jump:", InputDeviceModule::JUMP, InputDeviceModule::JUMP, HELP_SINGLE, nullptr, nullptr, nullptr },
         { "Duck:", InputDeviceModule::DUCK, InputDeviceModule::DOWN, HELP_FALLBACK, nullptr, nullptr, nullptr },
         { "Attack / use:", InputDeviceModule::ATTACK_1, InputDeviceModule::ATTACK_1, HELP_SINGLE, nullptr, nullptr, nullptr },
-        { "Heavy blow (black belt):", InputDeviceModule::ATTACK_2, InputDeviceModule::ATTACK_2, HELP_SINGLE, nullptr, nullptr, nullptr },
+        // PrehistoricLax.lua getSwingDirectionFromInput: up / down held at the moment of the attack key (DIRECTIONAL_SWING)
+        { "Swing up:", InputDeviceModule::UP, InputDeviceModule::ATTACK_1, HELP_PLUS, nullptr, nullptr, nullptr },
+        { "Swing down (in the air):", InputDeviceModule::DOWN, InputDeviceModule::ATTACK_1, HELP_PLUS, nullptr, nullptr, nullptr },
+        // PrehistoricLax.lua updateKarateKeys (KARATE): the action key tapped, the second attack key
+        { "Heavy kick (black belt, tap):", InputDeviceModule::ACTION, InputDeviceModule::ACTION, HELP_SINGLE, nullptr, nullptr, nullptr },
+        { "Light kick (black belt):", InputDeviceModule::ATTACK_2, InputDeviceModule::ATTACK_2, HELP_SINGLE, nullptr, nullptr, nullptr },
+        // PlayerWeapons.lua: the action key held with the sword in the hand
+        { "Sword: spin (hold):", InputDeviceModule::ACTION, InputDeviceModule::ACTION, HELP_SINGLE, nullptr, nullptr, nullptr },
         { "Use / lift / put down:", InputDeviceModule::USE, InputDeviceModule::USE, HELP_SINGLE, nullptr, nullptr, nullptr },
-        // PrehistoricLax.lua updateCameraModeKey: 3D (perspective) <-> 2D (orthographic), e.g. for precise jumps
-        { "Switch camera 3D / 2D:", InputDeviceModule::CAMERA_MODE, InputDeviceModule::CAMERA_MODE, HELP_SINGLE, nullptr, nullptr, nullptr },
+        // PrehistoricLax.lua updateCameraModeKey: tapped the detail camera (closer to Lax), held 3D (perspective) <-> 2D (orthographic)
+        { "Camera closer (tap):", InputDeviceModule::CAMERA_MODE, InputDeviceModule::CAMERA_MODE, HELP_SINGLE, nullptr, nullptr, nullptr },
+        { "Camera 3D / 2D (hold):", InputDeviceModule::CAMERA_MODE, InputDeviceModule::CAMERA_MODE, HELP_SINGLE, nullptr, nullptr, nullptr },
         // PlayerCarry.lua tryThrowCarriedObject: the punch key throws, held up throws high
         { "Throw high (while carrying):", InputDeviceModule::UP, InputDeviceModule::ATTACK_1, HELP_PLUS, nullptr, nullptr, nullptr },
         // B (ACTION) closes the map too
@@ -200,7 +209,7 @@ namespace
     // Two directions of the same stick or d-pad are shown as one entry, e.g. "Left Stick Left" + "Left Stick Right" = "Left stick".
     Ogre::String combineButtonNames(const Ogre::String& first, const Ogre::String& second)
     {
-        const char* prefixes[][2] = { { "Left Stick ", "Left stick" }, { "Right Stick ", "Right stick" }, { "D-Pad ", "D-pad" } };
+        const char* prefixes[][2] = { { "Left Stick ", "Left stick" },{ "Right Stick ", "Right stick" },{ "D-Pad ", "D-pad" } };
         for (const auto& prefix : prefixes)
         {
             const Ogre::String start = prefix[0];
@@ -1300,11 +1309,12 @@ void ConfigurationState::createHelpTab(void)
     const Ogre::Real buttonX = 0.65f;
     const Ogre::Real buttonWidth = 0.33f;
 
-    // 17 rows + header + hint fit into the panel without scrolling, so the labels are made lower than in createLabel (0.07f).
+    // All rows + header + hint fit into the panel without scrolling, so the labels are made lower than in createLabel (0.07f).
     // Attention: the WoodEditBox draws its text in a client area 10 pixels lower than the box. In such a low row the text was cut in half,
     // so fitHelpText gives the text the whole row and a font that fits its pixel height.
-    // 0.050 (was 0.053 for 16 rows): with the row for the camera switch, the hint at the bottom still ends inside the panel.
-    const Ogre::Real rowHeight = 0.050f;
+    // At most 0.050, lower for more rows: header, rows and hint share 90 % of the panel, so the hint at the bottom still ends inside it
+    // (22 rows: 0.0375).
+    const Ogre::Real rowHeight = std::min(0.050f, 0.90f / static_cast<Ogre::Real>(HELP_ROW_COUNT + 2));
 
     // fontFactor: font height relative to the box height. 0.62 leaves air above and below the letters, the long hint gets less.
     auto fitHelpText = [](MyGUI::EditBox* box, float fontFactor)

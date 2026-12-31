@@ -180,11 +180,25 @@ float4 main
 #endif
 
     float3 surfacePos = getWorldPos(inPs.uv0, rawDepth, invViewProjMatrix);
-    float3 toSurface = surfacePos - cameraPosition;
-    float surfaceDistance = length(toSurface);
-    float3 rayDir = toSurface / max(surfaceDistance, 0.0001f);
+    // The ray of this pixel. Not simply camera -> surface: with an orthographic camera (2D mode of the FollowCamera2D) all rays are
+    // parallel, the camera -> surface direction was wrong everywhere except the screen centre (the light halos sat at the level edges).
+    // Two points of the pixel's ray (depth 0.25 / 0.75, both in front of the camera with normal and reverse depth) give its direction,
+    // its origin is the point nearest to the camera position: for a perspective camera exactly the camera position.
+    float3 rayPointA = getWorldPos(inPs.uv0, 0.25f, invViewProjMatrix);
+    float3 rayPointB = getWorldPos(inPs.uv0, 0.75f, invViewProjMatrix);
+    float3 lineDir = normalize(rayPointB - rayPointA);
+    float3 rayOrigin = rayPointA + lineDir * dot(cameraPosition - rayPointA, lineDir);
+    if (dot(lineDir, (rayPointA + rayPointB) * 0.5f - rayOrigin) < 0.0f)
+    {
+        lineDir = -lineDir;
+    }
 
-    const bool isSky = rawDepth >= 0.99999f;
+    // Sky: depth 1 (normal depth) or 0 (reverse depth), the surface position is at infinity there.
+    bool isSky = rawDepth >= 0.99999f || rawDepth <= 0.000001f;
+    float3 toSurface = surfacePos - rayOrigin;
+    float surfaceDistance = isSky ? 1.0e30f : length(toSurface);
+    float3 rayDir = isSky ? lineDir : toSurface / max(surfaceDistance, 0.0001f);
+
     float endDistance = isSky ? maxDistance : min(surfaceDistance, maxDistance);
     float startDistance = min(depthFogStart, endDistance);
     float marchLength = endDistance - startDistance;
@@ -211,7 +225,7 @@ float4 main
         for (int i = 0; i < steps; ++i)
         {
             float t = startDistance + ((float)i + jitter) * stepLength;
-            float3 p = cameraPosition + rayDir * t;
+            float3 p = rayOrigin + rayDir * t;
 
             float heightFactor = 1.0f - saturate((p.y - heightFogStart) / heightRange);
             float density = depthFogDensity + heightFogDensity * heightFactor;
@@ -247,12 +261,12 @@ float4 main
         float tExit = cloudEnd;
         if (abs(rayDir.z) > 0.00001f)
         {
-            float t0 = (zMin - cameraPosition.z) / rayDir.z;
-            float t1 = (zMax - cameraPosition.z) / rayDir.z;
+            float t0 = (zMin - rayOrigin.z) / rayDir.z;
+            float t1 = (zMax - rayOrigin.z) / rayDir.z;
             tEnter = max(min(t0, t1), 0.0f);
             tExit = min(max(t0, t1), cloudEnd);
         }
-        else if (cameraPosition.z < zMin || cameraPosition.z > zMax)
+        else if (rayOrigin.z < zMin || rayOrigin.z > zMax)
         {
             tExit = -1.0f;
         }
@@ -270,7 +284,7 @@ float4 main
             for (int c = 0; c < cloudSteps; ++c)
             {
                 float t = tEnter + (float(c) + jitter) * cloudStepLength;
-                float3 p = cameraPosition + rayDir * t;
+                float3 p = rayOrigin + rayDir * t;
 
                 float heightMask = 1.0f;
                 if (useHeight)
@@ -318,7 +332,7 @@ float4 main
     if (glowIntensity > 0.0f && glowLightCount > 0.5f)
     {
         float rayEnd = isSky ? maxDistance : surfaceDistance;
-        color += lightGlow(cameraPosition, rayDir, rayEnd, glowIntensity, glowLightCount, glowLightPos, glowLightColor);
+        color += lightGlow(rayOrigin, rayDir, rayEnd, glowIntensity, glowLightCount, glowLightPos, glowLightColor);
     }
 
     return float4(color, 1.0f);

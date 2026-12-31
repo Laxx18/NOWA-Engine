@@ -9,8 +9,10 @@
 
 #include "OgreAbiUtils.h"
 #include "OgreHlms.h"
+#include "OgreHlmsManager.h"
 #include "OgreHlmsPbsDatablock.h"
 #include "OgreItem.h"
+#include "OgreRoot.h"
 
 namespace NOWA
 {
@@ -227,10 +229,14 @@ namespace NOWA
         {
             FlashRender flashRender;
             flashRender.item = item;
+            Ogre::Hlms* hlmsPbs = Ogre::Root::getSingleton().getHlmsManager()->getHlms(Ogre::HLMS_PBS);
             for (size_t i = 0; i < item->getNumSubItems(); ++i)
             {
                 Ogre::HlmsDatablock* original = item->getSubItem(i)->getDatablock();
-                if (nullptr == dynamic_cast<Ogre::HlmsPbsDatablock*>(original))
+                // Only datablocks of the plain PBS Hlms. A datablock of another Hlms derived from PBS (e.g. the rim copy of the RimLightComponent)
+                // belongs to a component that replaces and destroys it by itself: restoring it after the flash would hand the sub item a destroyed
+                // datablock (crash in the render queue). Such objects flash with their own component (RimLightComponent::pulse).
+                if (nullptr == dynamic_cast<Ogre::HlmsPbsDatablock*>(original) || original->getCreator() != hlmsPbs)
                 {
                     continue;
                 }
@@ -261,6 +267,7 @@ namespace NOWA
                 FlashSubItem subItem;
                 subItem.subIndex = i;
                 subItem.original = original;
+                subItem.originalName = nullptr != original->getNameStr() ? *original->getNameStr() : Ogre::String();
                 subItem.clone = clonedPbs;
                 subItem.baseEmissive = clonedPbs->getEmissive();
                 item->getSubItem(i)->setDatablock(clonedPbs);
@@ -287,20 +294,26 @@ namespace NOWA
                 return;
             }
             FlashRender& flashRender = found->second;
+            Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingleton().getHlmsManager();
             for (const FlashSubItem& subItem : flashRender.subItems)
             {
                 if (true == restore && nullptr != flashRender.item && subItem.subIndex < flashRender.item->getNumSubItems())
                 {
                     Ogre::SubItem* ogreSubItem = flashRender.item->getSubItem(subItem.subIndex);
-                    if (ogreSubItem->getDatablock() == subItem.clone)
+                    if (ogreSubItem->getDatablock() != subItem.clone)
                     {
-                        ogreSubItem->setDatablock(subItem.original);
-                    }
-                    else
-                    {
-                        // Someone else gave the sub item another datablock meanwhile: the clone is still in use and stays
+                        // Someone else gave the sub item another datablock meanwhile: the clone is not shown anymore, but it may still be
+                        // referenced, so it stays
                         continue;
                     }
+                    // The original may have been destroyed during the flash: then the sub item keeps the clone, without the flash
+                    const bool originalAlive = false == subItem.originalName.empty() && hlmsManager->getDatablockNoDefault(subItem.originalName) == subItem.original;
+                    if (false == originalAlive)
+                    {
+                        subItem.clone->setEmissive(subItem.baseEmissive);
+                        continue;
+                    }
+                    ogreSubItem->setDatablock(subItem.original);
                 }
                 subItem.clone->getCreator()->destroyDatablock(subItem.clone->getName());
             }

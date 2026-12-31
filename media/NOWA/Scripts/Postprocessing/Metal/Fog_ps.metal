@@ -100,14 +100,14 @@ static float fogNoise(float3 p)
 }
 
 // Halo of all glow lights along the view ray (camera -> rayEnd), see Fog_ps.hlsl for the description.
-static float3 lightGlow(constant Params &params, float3 rayDir, float rayEnd)
+static float3 lightGlow(constant Params &params, float3 rayOrigin, float3 rayDir, float rayEnd)
 {
     float3 glow = float3(0.0f);
     int count = clamp((int)params.glowLightCount, 0, 16);
 
     for (int i = 0; i < count; ++i)
     {
-        float3 toLight = params.glowLightPos[i].xyz - params.cameraPosition;
+        float3 toLight = params.glowLightPos[i].xyz - rayOrigin;
         float t0 = dot(toLight, rayDir);
         float h2 = max(dot(toLight, toLight) - t0 * t0, 0.0f);
         float range = max(params.glowLightPos[i].w, 0.001f);
@@ -153,11 +153,25 @@ fragment float4 main_metal
 #endif
 
     float3 surfacePos = getWorldPos(inPs.uv0, rawDepth, params.invViewProjMatrix);
-    float3 toSurface = surfacePos - params.cameraPosition;
-    float surfaceDistance = length(toSurface);
-    float3 rayDir = toSurface / max(surfaceDistance, 0.0001f);
+    // The ray of this pixel. Not simply camera -> surface: with an orthographic camera (2D mode of the FollowCamera2D) all rays are
+    // parallel, the camera -> surface direction was wrong everywhere except the screen centre (the light halos sat at the level edges).
+    // Two points of the pixel's ray (depth 0.25 / 0.75, both in front of the camera with normal and reverse depth) give its direction,
+    // its origin is the point nearest to the camera position: for a perspective camera exactly the camera position.
+    float3 rayPointA = getWorldPos(inPs.uv0, 0.25f, params.invViewProjMatrix);
+    float3 rayPointB = getWorldPos(inPs.uv0, 0.75f, params.invViewProjMatrix);
+    float3 lineDir = normalize(rayPointB - rayPointA);
+    float3 rayOrigin = rayPointA + lineDir * dot(params.cameraPosition - rayPointA, lineDir);
+    if (dot(lineDir, (rayPointA + rayPointB) * 0.5f - rayOrigin) < 0.0f)
+    {
+        lineDir = -lineDir;
+    }
 
-    bool isSky = rawDepth >= 0.99999f;
+    // Sky: depth 1 (normal depth) or 0 (reverse depth), the surface position is at infinity there.
+    bool isSky = rawDepth >= 0.99999f || rawDepth <= 0.000001f;
+    float3 toSurface = surfacePos - rayOrigin;
+    float surfaceDistance = isSky ? 1.0e30f : length(toSurface);
+    float3 rayDir = isSky ? lineDir : toSurface / max(surfaceDistance, 0.0001f);
+
     float endDistance = isSky ? params.maxDistance : min(surfaceDistance, params.maxDistance);
     float startDistance = min(params.depthFogStart, endDistance);
     float marchLength = endDistance - startDistance;
@@ -183,7 +197,7 @@ fragment float4 main_metal
         for (int i = 0; i < steps; ++i)
         {
             float t = startDistance + ((float)i + jitter) * stepLength;
-            float3 p = params.cameraPosition + rayDir * t;
+            float3 p = rayOrigin + rayDir * t;
 
             float heightFactor = 1.0f - saturate((p.y - params.heightFogStart) / heightRange);
             float density = params.depthFogDensity + params.heightFogDensity * heightFactor;
@@ -218,12 +232,12 @@ fragment float4 main_metal
         float tExit = cloudEnd;
         if (abs(rayDir.z) > 0.00001f)
         {
-            float t0 = (zMin - params.cameraPosition.z) / rayDir.z;
-            float t1 = (zMax - params.cameraPosition.z) / rayDir.z;
+            float t0 = (zMin - rayOrigin.z) / rayDir.z;
+            float t1 = (zMax - rayOrigin.z) / rayDir.z;
             tEnter = max(min(t0, t1), 0.0f);
             tExit = min(max(t0, t1), cloudEnd);
         }
-        else if (params.cameraPosition.z < zMin || params.cameraPosition.z > zMax)
+        else if (rayOrigin.z < zMin || rayOrigin.z > zMax)
         {
             tExit = -1.0f;
         }
@@ -239,7 +253,7 @@ fragment float4 main_metal
             for (int c = 0; c < cloudSteps; ++c)
             {
                 float t = tEnter + (float(c) + jitter) * cloudStepLength;
-                float3 p = params.cameraPosition + rayDir * t;
+                float3 p = rayOrigin + rayDir * t;
 
                 float heightMask = 1.0f;
                 if (useHeight)
@@ -287,7 +301,7 @@ fragment float4 main_metal
     if (params.glowIntensity > 0.0f && params.glowLightCount > 0.5f)
     {
         float rayEnd = isSky ? params.maxDistance : surfaceDistance;
-        color += lightGlow(params, rayDir, rayEnd);
+        color += lightGlow(params, rayOrigin, rayDir, rayEnd);
     }
 
     return float4(color, 1.0f);

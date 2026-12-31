@@ -182,6 +182,8 @@ namespace NOWA
         {
             size_t subIndex = 0;
             Ogre::HlmsDatablock* original = nullptr;
+            // To check before the restore that the original still exists (its owner may have destroyed it during the flash)
+            Ogre::String originalName;
             Ogre::HlmsPbsDatablock* clone = nullptr;
             Ogre::Vector3 baseEmissive = Ogre::Vector3::ZERO;
         };

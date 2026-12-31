@@ -93,7 +93,14 @@ CameraFx =
     -- Pulls back while the portal path plays. The player has no control during it, so a wider
     -- framing costs him nothing and shows where he is being taken.
     portalZoom = 1.25,
-    portalZoomTime = 0.5
+    portalZoomTime = 0.5,
+
+    -- ── Detail camera ────────────────────────────────────────────────────────────────
+    -- A short press of the camera key (R3 / V) glides the camera closer to Lax (detailZoom of the scene's framing, in detailZoomTime
+    -- seconds), the next short press back. Off at every boss fight start. Holding the key for cameraModeHoldTime switches 3D / 2D.
+    detailZoom = 0.55,
+    detailZoomTime = 0.4,
+    cameraModeHoldTime = 0.5
 };
 
 -- Levers and other mechanics
@@ -990,8 +997,14 @@ ELEPHANT =
     waveStrengthFactor = 0.6,
     waveKnockbackHorizontal = 5.0,
     waveKnockbackUp = 6.0,
-    -- Every waveDustStep m of the wave a puff of dust on each side (ParticleFxComponents "WaveLeft" / "WaveRight").
-    waveDustStep = 1.5
+    -- The visible earth hump of the wave (GroundWave.lua, game objects <elephant name>_WaveLeft / _WaveRight in the scene, each with
+    -- ParticleFxComponents "Trail" / "Burst"). It starts waveStartDistance m beside the elephant. waveHeight / waveWidth / waveDepth: height
+    -- above the floor, half length along it, half depth into the screen. waveGroundOffset moves it up / down.
+    waveStartDistance = 0.6,
+    waveHeight = 0.6,
+    waveWidth = 0.7,
+    waveDepth = 1.8,
+    waveGroundOffset = 0.0
 };
 
 -- The rhino (Rhino.lua) leaves its path and runs after the player when it sees him, see below. A plain chase, no charge with wind-up.

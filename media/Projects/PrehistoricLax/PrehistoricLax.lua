@@ -343,8 +343,10 @@ local isHeavyAttack = false;
 DirectionalSwing = { direction = nil, hasUp = false, hasDown = false, bouncedAttackId = -1 };
 -- The use key (gamepad LB / Steam Deck L1, keyboard U), read on its rising edge in updateUseKey.
 local useKeyWasDown = false;
--- The camera key (gamepad R3, keyboard V), read on its rising edge in updateCameraModeKey.
-local cameraModeKeyWasDown = false;
+-- The camera key (gamepad R3, keyboard V), see updateCameraModeKey: a short press switches the detail camera (closer to Lax, e.g. for
+-- trailer videos) on / off, holding it switches 3D / 2D. keyWasDown / downTime / holdDone: the state of the key, bossListenerId: the
+-- BossFightStartEvent listener that switches the detail camera off for the fight.
+DetailCamera = { keyWasDown = false, downTime = 0, holdDone = false, bossListenerId = nil };
 
 -- True while the swing is inside its damage window. This used to be the whole lifetime of the
 -- overlay, which is where the long echo came from: the overlay stays active until the clip is
@@ -696,6 +698,16 @@ end
 -- Lets a game object flash up white (HitFlashComponent on Lax). weak: a blow on armor, only a short faint flash.
 function flashOnHit(gameObject, weak)
     if (nil == playerHitFlash or nil == gameObject) then
+        do return end;
+    end
+    -- An object with a RimLightComponent (Lax) owns its datablocks: the HitFlashComponent leaves it alone, its rim flashes up white instead.
+    local rimLight = gameObject:getRimLightComponent();
+    if (nil ~= rimLight and true == rimLight:isActivated()) then
+        local intensity = HIT_FLASH_RIM_INTENSITY or 6.0;
+        if (true == weak) then
+            intensity = intensity * 0.35;
+        end
+        rimLight:pulse(Vector3(1, 1, 1), intensity, playerHitFlash:getFlashDuration() * 2.0);
         do return end;
     end
     if (true == weak) then
@@ -2816,7 +2828,8 @@ PrehistoricLax["connect"] = function(gameObject)
     -- Reset the camera's own runtime state. The zoom and the zones live on the behavior, not in
     -- the scene file, so a reloaded level would otherwise start out with whatever zoom the last
     -- run left behind and with the zones of a room that no longer exists.
-    followCamera2DComponent:setZoom(1.0, 0.0);
+    -- The detail camera stays on in the next level, see cameraBaseZoom.
+    followCamera2DComponent:setZoom(cameraBaseZoom(), 0.0);
     followCamera2DComponent:clearCameraZones();
     -- The 2D the player switched on with the camera key stays on in the next level (see updateCameraModeKey).
     followCamera2DComponent:setForcedOrthographic(true == Session.cameraOrthographic);
@@ -3152,6 +3165,10 @@ PrehistoricLax["connect"] = function(gameObject)
     enemyVulnerableListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyVulnerableEvent, PrehistoricLax["onEnemyVulnerable"]);
     -- The blows of a boss that hits by script (Mammoth.lua: tusk, stomp, charge, buck), see onBossStrike.
     bossStrikeListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.BossStrikeEvent, PrehistoricLax["onBossStrike"]);
+    -- A boss fight switches the detail camera off, see onBossFightStartCamera.
+    DetailCamera.bossListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.BossFightStartEvent, PrehistoricLax["onBossFightStartCamera"]);
+    DetailCamera.keyWasDown = false;
+    DetailCamera.holdDone = false;
     -- Every landed blow on an enemy: hit-stop, poise and anti-air (enemy balance), see onEnemyHitForBalance.
     enemyBalance.hitListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyHitEvent, PrehistoricLax["onEnemyHitForBalance"]);
     -- A boss fight is won: victory jingle and pose, then the gates, see VictoryState.
@@ -3170,6 +3187,8 @@ PrehistoricLax["disconnect"] = function()
     AppStateManager:getScriptEventManager():removeEventListener(enemyNearPlayerListenerId);
     AppStateManager:getScriptEventManager():removeEventListener(enemyVulnerableListenerId);
     AppStateManager:getScriptEventManager():removeEventListener(bossStrikeListenerId);
+    AppStateManager:getScriptEventManager():removeEventListener(DetailCamera.bossListenerId);
+    DetailCamera.bossListenerId = nil;
     AppStateManager:getScriptEventManager():removeEventListener(enemyBalance.hitListenerId);
     enemyBalance.hitListenerId = nil;
     playerDeadListenerId = nil;
@@ -3269,7 +3288,7 @@ PrehistoricLax["update"] = function(dt)
     updateMapKey();
     updateKarateKeys(dt);
     updateUseKey();
-    updateCameraModeKey();
+    updateCameraModeKey(dt);
     updateVerbPopup(dt);
 
     updateEnergyTrail(dt);
@@ -4131,27 +4150,63 @@ function updateUseKey()
     handleVerb("Use");
 end
 
--- The camera key switches between 3D (perspective) and 2D (orthographic), e.g. for precise jumps. Works at any time in the game, in both camera
--- modes of the menu ("Dynamic" morphs to 2D at the level edges anyway, "2.5D" never does). The camera blends over in the edge blend time.
--- Kept in Session for the next levels until the game is quit. Not while the key belongs to something else: ui mode, map, number pad, piano,
--- pyramid dial, shop.
-function updateCameraModeKey()
+-- The zoom the camera returns to after a death, a portal or a new level: 1 = the framing of the scene, smaller = the detail camera.
+function cameraBaseZoom()
+    if (true == Session.detailCamera) then
+        return CameraFx.detailZoom or 0.55;
+    end
+    return 1.0;
+end
+
+-- Detail camera on / off: the camera glides closer to Lax (CameraFx.detailZoom) or back to the framing of the scene. Kept in Session for the
+-- next levels until the game is quit.
+function setDetailCamera(active)
+    Session.detailCamera = active;
+    followCamera2DComponent:setZoom(cameraBaseZoom(), CameraFx.detailZoomTime or 0.4);
+    log("[PrehistoricLax] Detail camera -> " .. (true == active and "on" or "off"));
+end
+
+-- A boss fight needs the whole arena in view: the detail camera goes off (switched on again by hand).
+PrehistoricLax["onBossFightStartCamera"] = function(eventData)
+    if (true == Session.detailCamera) then
+        setDetailCamera(false);
+    end
+end
+
+-- The camera key (gamepad R3, keyboard V). A short press switches the detail camera on / off (closer to Lax, e.g. for trailer videos).
+-- Held for CameraFx.cameraModeHoldTime it switches between 3D (perspective) and 2D (orthographic), e.g. for precise jumps, in both camera
+-- modes of the menu ("Dynamic" morphs to 2D at the level edges anyway, "2.5D" never does). Both are kept in Session for the next levels
+-- until the game is quit. Not while the key belongs to something else: ui mode, map, number pad, piano, pyramid dial, shop.
+function updateCameraModeKey(dt)
     local keyDown = inputDeviceComponent:isActionDown(NOWA_A_CAMERA_MODE);
-    local pressed = (true == keyDown and false == cameraModeKeyWasDown);
-    cameraModeKeyWasDown = keyDown;
+    local wasDown = DetailCamera.keyWasDown;
+    DetailCamera.keyWasDown = keyDown;
 
-    if (false == pressed) then
+    local isBlocked = true == isUiModeActive or true == isMapViewOpen() or true == playerController:isInState("NumpadState") or true == playerController:isInState("PianoState")
+        or true == playerController:isInState("DialState") or true == playerController:isInState("ShopState");
+
+    if (true == keyDown) then
+        if (false == wasDown) then
+            DetailCamera.downTime = 0;
+            DetailCamera.holdDone = false;
+        end
+        DetailCamera.downTime = DetailCamera.downTime + dt;
+        -- Held long enough: 3D / 2D, once per press.
+        if (false == DetailCamera.holdDone and DetailCamera.downTime >= (CameraFx.cameraModeHoldTime or 0.5)) then
+            DetailCamera.holdDone = true;
+            if (false == isBlocked) then
+                Session.cameraOrthographic = (true ~= Session.cameraOrthographic);
+                followCamera2DComponent:setForcedOrthographic(Session.cameraOrthographic);
+                log("[PrehistoricLax] Camera key -> " .. (true == Session.cameraOrthographic and "2D (orthographic)" or "3D (perspective)"));
+            end
+        end
         do return end;
     end
 
-    if (true == isUiModeActive or true == isMapViewOpen() or true == playerController:isInState("NumpadState") or true == playerController:isInState("PianoState")
-        or true == playerController:isInState("DialState") or true == playerController:isInState("ShopState")) then
-        do return end;
+    -- Released before the hold time: the short press.
+    if (true == wasDown and false == DetailCamera.holdDone and false == isBlocked) then
+        setDetailCamera(true ~= Session.detailCamera);
     end
-
-    Session.cameraOrthographic = (true ~= Session.cameraOrthographic);
-    followCamera2DComponent:setForcedOrthographic(Session.cameraOrthographic);
-    log("[PrehistoricLax] Camera key -> " .. (true == Session.cameraOrthographic and "2D (orthographic)" or "3D (perspective)"));
 end
 
 function initFootSlope()
@@ -4752,7 +4807,7 @@ RagDollState["enter"] = function(gameObject)
         playerController:getPhysicsComponent():setVelocity(Vector3(0, velocity.y, 0));
         followCamera2DComponent:addShake(CameraFx.deathShake);
         followCamera2DComponent:startHitstop(CameraFx.deathHitstop);
-        followCamera2DComponent:setZoom(CameraFx.deathZoom, CameraFx.deathZoomTime);
+        followCamera2DComponent:setZoom(CameraFx.deathZoom * cameraBaseZoom(), CameraFx.deathZoomTime);
         do return end;
     end
 
@@ -4775,7 +4830,7 @@ RagDollState["enter"] = function(gameObject)
     -- from an ordinary hit: the hit is a jolt and over, the death keeps closing in on the body.
     followCamera2DComponent:addShake(CameraFx.deathShake);
     followCamera2DComponent:startHitstop(CameraFx.deathHitstop);
-    followCamera2DComponent:setZoom(CameraFx.deathZoom, CameraFx.deathZoomTime);
+    followCamera2DComponent:setZoom(CameraFx.deathZoom * cameraBaseZoom(), CameraFx.deathZoomTime);
 end
 
 RagDollState["execute"] = function(gameObject, dt)
@@ -4824,7 +4879,7 @@ RagDollState["exit"] = function(gameObject)
     playerController:lockMovement("ragdoll", false);
 
     -- Back to the authored framing. Without this the respawned player would keep the death zoom.
-    followCamera2DComponent:setZoom(1.0, CameraFx.deathZoomTime);
+    followCamera2DComponent:setZoom(cameraBaseZoom(), CameraFx.deathZoomTime);
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -4874,7 +4929,7 @@ PortalState["enter"] = function(gameObject)
     -- Pull back while the portal path plays. The player has no control here, so a wider framing
     -- costs him nothing and shows where he is being taken - the cheapest way to make a scripted
     -- transition read as deliberate rather than as a loss of control.
-    followCamera2DComponent:setZoom(CameraFx.portalZoom, CameraFx.portalZoomTime);
+    followCamera2DComponent:setZoom(CameraFx.portalZoom * cameraBaseZoom(), CameraFx.portalZoomTime);
 
     local portal = playerController:getInteractionGameObject();
     local pathFollow = portal:getAiPathFollowComponent();
@@ -4904,7 +4959,7 @@ PortalState["exit"] = function(gameObject)
     playerController:lockMovement("portal", false);
     playerController:setInteractionGameObject(nil);
 
-    followCamera2DComponent:setZoom(1.0, CameraFx.portalZoomTime);
+    followCamera2DComponent:setZoom(cameraBaseZoom(), CameraFx.portalZoomTime);
 end
 
 ---------------------------------------------------------------------------------------------------

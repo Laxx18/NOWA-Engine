@@ -1,0 +1,78 @@
+// ============================================================================
+// Ambient.particle2 - background atmosphere for the levels
+//
+// BackgroundLeaves -> leaves that drift down slowly behind the play plane over the whole level width.
+//                     Usage: ParticleFxComponent "Leaves" on an own game object (AmbientLeaves) above the level, behind the player,
+//                     Activated true, Repeat false, PlayTime 0 (endless). The box is 100 m wide and 6 m deep: the game object stands
+//                     in the middle of the level, at the top. Wider or narrower levels: Scale of the component or an own copy.
+//
+// Uses the existing material Particle/Leave from Particles.material.
+// All values are tuned for a scale of 1 unit == 1 meter.
+// ============================================================================
+
+particle_system BackgroundLeaves
+{
+    material                Particle/Leave
+    particle_width          0.2
+    particle_height         0.2
+    cull_each               false
+    quota                   220
+    billboard_type          point
+    billboard_rotation_type vertex
+    sorted                  false
+    local_space             false
+
+    // A flat box over the whole level. The leaves start slowly, slightly drifting with the wind (+X like the WindEffectComponent).
+    emitter Box
+    {
+        position            0 0 0
+        angle               25
+        emission_rate       9
+        time_to_live_min    14
+        time_to_live_max    19
+        direction           0.3 -1 0
+        velocity_min        0.6
+        velocity_max        1.0
+        colour_range_start  1 1 1 1
+        colour_range_end    1 1 1 1
+        width               100
+        height              1
+        depth               6
+    }
+
+    // Almost no gravity: the air holds them, they sail down at the start speed.
+    affector LinearForce
+    {
+        force_vector        0.04 -0.03 0
+        force_application   add
+    }
+
+    // Fluttering: the direction changes all the time, the speed stays.
+    affector DirectionRandomiser
+    {
+        randomness      0.7
+        scope           0.4
+        keep_velocity   true
+    }
+
+    affector Rotator
+    {
+        rotation_range_start        0
+        rotation_range_end          360
+        rotation_speed_range_start  -90
+        rotation_speed_range_end    90
+    }
+
+    // Fade in at the top, fade out before they reach the ground. Attention: the interpolator sets the colour itself, the emitter colours are lost.
+    affector ColourInterpolator
+    {
+        time0       0.0
+        colour0     1 1 1 0
+        time1       0.08
+        colour1     1 1 1 1
+        time2       0.8
+        colour2     1 1 1 1
+        time3       1.0
+        colour3     1 1 1 0
+    }
+}

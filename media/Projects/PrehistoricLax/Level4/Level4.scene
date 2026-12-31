@@ -300,7 +300,7 @@
 					<property type="10" name="UpperHemisphere" data="0.315 0.42 0.525 1"/>
 					<property type="10" name="LowerHemisphere" data="0.28 0.224 0.175 1"/>
 					<property type="6" name="SunPower" data="7"/>
-					<property type="6" name="Exposure" data="0.5"/>
+					<property type="6" name="Exposure" data="0.85"/>
 					<property type="6" name="MinAutoExposure" data="0"/>
 					<property type="6" name="MaxAutoExposure" data="1.8"/>
 					<property type="6" name="Bloom" data="2.5"/>
@@ -374,7 +374,7 @@
 					<property type="6" name="Saturation" data="1"/>
 					<property type="9" name="Shadow Tint" data="1 1 1"/>
 					<property type="9" name="Highlight Tint" data="1 1 1"/>
-					<property type="6" name="Vignette" data="0.2"/>
+					<property type="6" name="Vignette" data="0.1"/>
 					<property type="6" name="Vignette Softness" data="0.6"/>
 				</userData>
 			</item>
