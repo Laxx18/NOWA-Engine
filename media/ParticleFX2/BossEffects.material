@@ -9,3 +9,10 @@ hlms Particle/Feather unlit
     cull_mode none
     diffuse_map p_feather.png
 }
+
+// bm: AlphaBlending
+hlms Particle/WindWave unlit
+{
+    cull_mode none
+    diffuse_map p_windwave.png
+}

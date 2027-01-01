@@ -19,6 +19,9 @@ PLANET_MINIMAP_GO_ID = "1527832358";
 -- Walkable ship Minerva (Minerva_Exterior = Minerva_16) standing on Eri: own compass marker on the minimap (slot 2)
 MINERVA_GO_ID = "2200238187";
 MINERVA_COMPASS_INDEX = 2;
+-- The Viper stands on Lunos (Viper_0.lua): its own marker there
+VIPER_GO_ID = "1524325150";
+VIPER_COMPASS_INDEX = 3;
 
 local universumGameObject    = nil;
 local universumComp  = nil;
@@ -225,8 +228,8 @@ Universum_0["connect"] = function(gameObject)
         
         -- The Minerva stands on Eri: its own marker, unless it is the ship that just landed (then slot 0 shows it already)
         local minimapComp = planetMinimapGo:getPlanetMinimapComponent();
-        if (minimapComp:getCompassObjectCount() < MINERVA_COMPASS_INDEX + 1) then
-            minimapComp:setCompassObjectCount(MINERVA_COMPASS_INDEX + 1);
+        if (minimapComp:getCompassObjectCount() < VIPER_COMPASS_INDEX + 1) then
+            minimapComp:setCompassObjectCount(VIPER_COMPASS_INDEX + 1);
         end
         if (planetGameObject:getName() == "Eri" and landedShipGo:getId() ~= MINERVA_GO_ID) then
             minimapComp:setCompassGameObjectId(MINERVA_COMPASS_INDEX, MINERVA_GO_ID);
@@ -234,6 +237,13 @@ Universum_0["connect"] = function(gameObject)
             minimapComp:setCompassToolTipText(MINERVA_COMPASS_INDEX, "Minerva");
         else
             minimapComp:setCompassGameObjectId(MINERVA_COMPASS_INDEX, "0");
+        end
+        if (planetGameObject:getName() == "Lunos") then
+            minimapComp:setCompassGameObjectId(VIPER_COMPASS_INDEX, VIPER_GO_ID);
+            minimapComp:setCompassImage(VIPER_COMPASS_INDEX, "MarkerPointOfInterest.png");
+            minimapComp:setCompassToolTipText(VIPER_COMPASS_INDEX, "Viper");
+        else
+            minimapComp:setCompassGameObjectId(VIPER_COMPASS_INDEX, "0");
         end
         
          if (planetGameObject:getName() == "Corba") then

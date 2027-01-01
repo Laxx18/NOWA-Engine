@@ -4357,7 +4357,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="TemplateName" data="PteroVortex"/>
+					<property type="7" name="TemplateName" data="PteroWindWave"/>
 					<property type="12" name="Repeat" data="true"/>
 					<property type="6" name="PlayTime" data="600000"/>
 					<property type="6" name="PlaySpeed" data="1"/>

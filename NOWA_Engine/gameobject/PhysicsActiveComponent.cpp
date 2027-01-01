@@ -3593,7 +3593,12 @@ namespace NOWA
         }
         const bool heldByPicker = false == local.empty();
 
-        this->gravityDirection = Ogre::Vector3::NEGATIVE_UNIT_Y;
+        // Attention: the gravity direction is collected in this local and written to the member only ONCE, after the gravity block. Formerly the
+        // member was set to -Y here at the start of every substep and only later to the direction to the planet. The logic thread reads it at any
+        // time (update() builds up/forward from it, the player controller its upDir, jump and turn axis, getGravityDirection): whenever it read
+        // inside that window it got world -Y. On a planet, where the real up is far from world Y, the player was then turned and steered along a
+        // wrong axis for one frame, again and again (turning away while walking, velocity pushed into the ground on a ramp).
+        Ogre::Vector3 newGravityDirection = Ogre::Vector3::NEGATIVE_UNIT_Y;
 
         /////////////////Magnetic attraction behaviour//////////////////////////////////////
         // Attention: This must run BEFORE the gravity block. 'hasAttraction' decides whether the gravity is
@@ -3682,7 +3687,7 @@ namespace NOWA
 
                         Ogre::Real gravityAcceleration = -this->gravity->getVector3().length();
 
-                        this->gravityDirection = -directionToPlanet;
+                        newGravityDirection = -directionToPlanet;
                         wholeForce = directionToPlanet * (mass * gravityAcceleration);
 
                         this->currentGravityStrength = gravityAcceleration;
@@ -3694,17 +3699,19 @@ namespace NOWA
 
             if (false == gravitySourceApplied)
             {
-                this->gravityDirection = Ogre::Vector3::NEGATIVE_UNIT_Y;
+                newGravityDirection = Ogre::Vector3::NEGATIVE_UNIT_Y;
                 this->currentGravityStrength = 0.0f;
                 this->gravityUpdated.clear();
             }
         }
         else
         {
-            this->gravityDirection = Ogre::Vector3::NEGATIVE_UNIT_Y;
+            newGravityDirection = Ogre::Vector3::NEGATIVE_UNIT_Y;
             this->currentGravityStrength = 0.0f;
             this->gravityUpdated.clear();
         }
+
+        this->gravityDirection = newGravityDirection;
 
         wholeForce += attractionForce;
 

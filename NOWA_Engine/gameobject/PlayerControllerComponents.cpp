@@ -5911,7 +5911,7 @@ namespace NOWA
 
     //---------------------------WalkingStateJumpNRun3D-------------------
 
-    WalkingStateJumpNRun3D::WalkingStateJumpNRun3D() : WalkingStateJumpNRunBase()
+    WalkingStateJumpNRun3D::WalkingStateJumpNRun3D() : WalkingStateJumpNRunBase(), holdForward(Ogre::Vector3::UNIT_Z), holdForwardValid(false)
     {
     }
 
@@ -6047,14 +6047,59 @@ namespace NOWA
         // nothing changes, this branch stays the only rotation source.
         if (false == this->hasPhysicsPlayerControllerComponent)
         {
+            PhysicsActiveComponent* physicsComponent = this->playerController->getPhysicsComponent();
             if (yawAtSpeed != 0.0f)
             {
-                this->playerController->getPhysicsComponent()->applyOmegaForce(desiredAngularVelocity);
+                // Steering: the new heading is taken over as soon as the key is released
+                this->holdForwardValid = false;
+                physicsComponent->applyOmegaForce(desiredAngularVelocity);
+                return;
+            }
+
+            const Ogre::Vector3 up = -gravityDir;
+            Ogre::Vector3 currentForward = physicsComponent->getOrientation() * this->playerController->getOwner()->getDefaultDirection();
+            currentForward = currentForward - up * currentForward.dotProduct(up);
+            if (currentForward.squaredLength() < 1e-6f)
+            {
+                this->holdForwardValid = false;
+                physicsComponent->applyOmegaForceKeepUpright(10.0f);
+                return;
+            }
+            currentForward.normalise();
+
+            // The held heading is laid into the current ground plane every frame: walking over a planet turns up, the heading goes along
+            Ogre::Vector3 targetForward = this->holdForward - up * this->holdForward.dotProduct(up);
+            if (false == this->holdForwardValid || targetForward.squaredLength() < 1e-6f)
+            {
+                targetForward = currentForward;
             }
             else
             {
-                this->playerController->getPhysicsComponent()->applyOmegaForceKeepUpright(10.0f);
+                targetForward.normalise();
+                // Turned far by something else (Lua, a teleport, a hit): that is the new heading
+                if (currentForward.dotProduct(targetForward) < 0.7f)
+                {
+                    targetForward = currentForward;
+                }
             }
+            this->holdForward = targetForward;
+            this->holdForwardValid = true;
+
+            // Level the body to up and turn it back to the held heading (yaw, pitch and roll in one go)
+            const Ogre::Quaternion currentOrientation = physicsComponent->getOrientation();
+            const Ogre::Vector3 currentUp = currentOrientation * Ogre::Vector3::UNIT_Y;
+            const Ogre::Quaternion uprightRotation = currentUp.getRotationTo(up);
+            Ogre::Vector3 levelledForward = uprightRotation * (currentOrientation * this->playerController->getOwner()->getDefaultDirection());
+            levelledForward = levelledForward - up * levelledForward.dotProduct(up);
+            if (levelledForward.squaredLength() < 1e-6f)
+            {
+                physicsComponent->applyOmegaForceKeepUpright(10.0f);
+                return;
+            }
+            levelledForward.normalise();
+            Ogre::Quaternion targetOrientation = levelledForward.getRotationTo(targetForward, up) * uprightRotation * currentOrientation;
+            targetOrientation.normalise();
+            physicsComponent->applyOmegaForceRotateTo(targetOrientation, Ogre::Vector3::UNIT_SCALE, 10.0f);
         }
     }
 

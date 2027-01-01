@@ -9,8 +9,12 @@
 //                   Repeat false, Activated false. The script restarts it at every hit.
 // PteroVortex    -> air swirls that the flapping wings leave behind in normal flight. Usage: ParticleFxComponent "Vortex" on the boss,
 //                   Repeat true, long PlayTime, Activated false. The script switches it on together with the wing sound ("Fly").
+//                   No longer used by the boss (looks like hypnosis spirals), kept for a hypnosis effect.
+// PteroWindWave  -> wavy wind lines (a sine wave in the air) that the flapping wings leave behind, like the SpeedWind streaks of the
+//                   running player. Usage: ParticleFxComponent "Vortex" on the boss (TemplateName PteroWindWave), Repeat true, long
+//                   PlayTime, Activated false. The script switches it on together with the wing sound ("Fly").
 //
-// Uses Particle/Smoke_02 and Particle/Swirl_01 from Particles.material and Particle/Feather from BossEffects.material.
+// Uses Particle/Smoke_02 and Particle/Swirl_01 from Particles.material and Particle/Feather, Particle/WindWave from BossEffects.material.
 // All values are tuned for a scale of 1 unit == 1 meter.
 // ============================================================================
 
@@ -216,6 +220,67 @@ particle_system PteroVortex
     {
         randomness      0.4
         scope           0.3
+        keep_velocity   true
+    }
+}
+
+particle_system PteroWindWave
+{
+    material                Particle/WindWave
+    // Amplitude of the wave and length of one wave line. oriented_common with common_direction 1 0 0: the long side (particle_height)
+    // always lies on the X axis, the flight axis of the jump'n'run, whatever way the boss flies.
+    particle_width          0.4
+    particle_height         1.8
+    cull_each               false
+    quota                   30
+    billboard_type          oriented_common
+    common_direction        1 0 0
+    sorted                  false
+    local_space             false
+
+    // Narrow along the flight axis, as wide as the wings in Z, a little above and below the body. local_space false: the lines stay
+    // where they were emitted and trail behind the boss while it flies on.
+    emitter Box
+    {
+        position            0 0.1 0
+        width               0.6
+        height              0.6
+        depth               2.6
+        angle               180
+        direction           0 1 0
+        emission_rate       9
+        time_to_live_min    0.45
+        time_to_live_max    0.8
+        velocity_min        0.0
+        velocity_max        0.2
+        colour              1 1 1 0
+    }
+
+    // Quick fade in, a faint white line, fade out: wind, not lines that stick in the air.
+    affector ColourInterpolator
+    {
+        time0       0.0
+        colour0     1 1 1 0
+        time1       0.2
+        colour1     1 1 1 0.6
+        time2       0.6
+        colour2     1 1 1 0.35
+        time3       1.0
+        colour3     1 1 1 0
+    }
+
+    // Pushed down a little by the wing beat.
+    affector LinearForce
+    {
+        force_vector        0 -0.5 0
+        force_application   add
+    }
+
+    // The small drift up and down.
+    affector DirectionRandomiser
+    {
+        randomness      0.4
+        scope           0.4
         keep_velocity   true
     }
 }

@@ -2475,15 +2475,16 @@ namespace NOWA
                     }
                 }
 
-                // Enable shadows with constrained far distance for surface mode
+                // Enable shadows for surface mode. The shadow far distance is the one of the scene (scene settings, e.g. 500 m), not the camera
+                // far clip on the surface (Far Clip Surface, e.g. 5000 m): with 5000 m the first PSSM split reached ~87 m, a shadow texel was
+                // ~10 cm wide and the shadows of grass, leaves and the player flickered on every tiny camera or sun movement.
                 if (nullptr != this->cachedSunLight)
                 {
                     Ogre::Light* light = this->cachedSunLight;
-                    Ogre::Real surfaceFarClip = this->farClipSurface->getReal();
-                    NOWA::GraphicsModule::RenderCommand cmd = [light, surfaceFarClip]()
+                    NOWA::GraphicsModule::RenderCommand cmd = [light]()
                     {
                         light->setCastShadows(true);
-                        light->setShadowFarDistance(surfaceFarClip);
+                        light->resetShadowFarDistance();
                     };
                     NOWA::GraphicsModule::getInstance()->enqueue(std::move(cmd), "UniversumComponent::pausePlanetOrbit::enableShadows");
                 }
@@ -2600,15 +2601,16 @@ namespace NOWA
                     }
                 }
 
-                // Enable shadows with constrained far distance for surface mode
+                // Enable shadows for surface mode. The shadow far distance is the one of the scene (scene settings, e.g. 500 m), not the camera
+                // far clip on the surface (Far Clip Surface, e.g. 5000 m): with 5000 m the first PSSM split reached ~87 m, a shadow texel was
+                // ~10 cm wide and the shadows of grass, leaves and the player flickered on every tiny camera or sun movement.
                 if (nullptr != this->cachedSunLight)
                 {
                     Ogre::Light* light = this->cachedSunLight;
-                    Ogre::Real surfaceFarClip = this->farClipSurface->getReal();
-                    NOWA::GraphicsModule::RenderCommand cmd = [light, surfaceFarClip]()
+                    NOWA::GraphicsModule::RenderCommand cmd = [light]()
                     {
                         light->setCastShadows(true);
-                        light->setShadowFarDistance(surfaceFarClip);
+                        light->resetShadowFarDistance();
                     };
                     NOWA::GraphicsModule::getInstance()->enqueue(std::move(cmd), "UniversumComponent::pausePlanetOrbit::enableShadows");
                 }
@@ -3343,17 +3345,10 @@ namespace NOWA
         this->diagCameraGameObjectPosition = camPos;
         this->updatePlanetAtmosphere(renderCameraPosition, -dir, dt);
 
-        // On the surface the sun turns slowly but all the time (day / night). Every new light direction moves the whole shadow map a tiny bit,
-        // the shadow texels crawl over the ground and the shadows of grass, leaves and the player flicker. So the light follows the sun only
-        // in steps of shadowStepDegree: in between the shadows stand still. In space (blend below 1) the direction changes fast anyway and is
-        // passed on every frame.
-        const Ogre::Real shadowStepDegree = 0.25f;
-        const Ogre::Real shadowStepCos = Ogre::Math::Cos(Ogre::Degree(shadowStepDegree).valueRadians());
-        if (blend < 0.999f || true == this->shadowSunDirection.isZeroLength() || this->shadowSunDirection.dotProduct(dir) < shadowStepCos)
-        {
-            this->shadowSunDirection = dir;
-        }
-        const Ogre::Vector3 lightDirection = this->shadowSunDirection;
+        // The light follows the sun on every frame, like the AtmosphereComponent does. Steps (formerly 0.25 degree) made all shadows jump at once
+        // every second or so, which looked like flickering. A continuous, very slow turn only lets the shadow edges crawl unnoticeably.
+        // Shimmering when the camera turns is handled by the stable PSSM splits (WorkspaceBaseComponent 'Shadow Stable Splits').
+        const Ogre::Vector3 lightDirection = dir;
 
         Ogre::Light* light = this->cachedSunLight;
         Ogre::Vector3 color = this->currentLightColor;
@@ -6402,6 +6397,9 @@ namespace NOWA
             // All planets with atmosphere sorted by the distance to their atmosphere: the nearest gets the full atmosphere (sky, haze, sun disk,
             // clouds), the next ones (MaxExtraAtmospheres) only their glow in the sky
             std::vector<std::pair<Ogre::Real, unsigned long>> candidates;
+            // Apparent size (atmosphere radius / distance to the centre) per planet: the glow slots go to the planets that look biggest, not to
+            // the ones whose atmosphere happens to be nearest. A big planet far away shows its atmosphere early, while the ship flies towards it.
+            std::map<unsigned long, Ogre::Real> apparentSizes;
             for (SolarSystem& system : this->solarSystems)
             {
                 for (OrbitalBody& planet : system.planets)
@@ -6417,8 +6415,11 @@ namespace NOWA
                     {
                         continue;
                     }
-                    const Ogre::Real distance = (planet.currentPosition - cameraPosition).length() - (terraComp->getRadius() + proceduralPlanetComp->getAtmosphereHeight());
+                    const Ogre::Real candidateAtmosphereRadius = terraComp->getRadius() + proceduralPlanetComp->getAtmosphereHeight();
+                    const Ogre::Real centreDistance = (planet.currentPosition - cameraPosition).length();
+                    const Ogre::Real distance = centreDistance - candidateAtmosphereRadius;
                     candidates.emplace_back(distance, planet.gameObjectId);
+                    apparentSizes[planet.gameObjectId] = candidateAtmosphereRadius / std::max(centreDistance, 1.0f);
                 }
             }
             std::sort(candidates.begin(), candidates.end(),
@@ -6428,12 +6429,58 @@ namespace NOWA
                 });
 
             this->atmospherePlanetId = (false == candidates.empty()) ? candidates[0].second : 0ul;
+
+            // The nearest keeps the full atmosphere, the rest is sorted by apparent size (biggest first)
+            if (candidates.size() > 2)
+            {
+                std::sort(candidates.begin() + 1, candidates.end(),
+                    [&apparentSizes](const std::pair<Ogre::Real, unsigned long>& a, const std::pair<Ogre::Real, unsigned long>& b)
+                    {
+                        return apparentSizes[a.second] > apparentSizes[b.second];
+                    });
+            }
+
             this->atmosphereExtraPlanetIds.clear();
             for (size_t i = 1; i < candidates.size() && this->atmosphereExtraPlanetIds.size() < MaxExtraAtmospheres; ++i)
             {
                 this->atmosphereExtraPlanetIds.push_back(candidates[i].second);
             }
         }
+
+        // Far look of a planet seen from space. In space all planets are lit by the one sun light of the universe, so their disks do not show a
+        // real day and night side. The atmosphere lit from the real sun then only glows on the half towards the sun (a crescent, correct for a
+        // planet with a dark night side), which looks cut off next to the lit disk. From outside the atmosphere the sun direction of the
+        // atmosphere is therefore turned towards the camera by FarLookTowardsCamera: the glow goes all around the disk, the side towards the
+        // sun stays brighter (like a planet in full phase, the Blue Marble look). Shortly before the camera enters the atmosphere
+        // (FarLookRealStart .. FarLookFullAt atmosphere radii) the real sun direction takes over, so the sky, the sun disk and the sunset
+        // inside are right. The brighter all-around glow is toned down by FarLookIntensity.
+        const Ogre::Real FarLookTowardsCamera = 0.8f;
+        const Ogre::Real FarLookIntensity = 0.7f;
+        const Ogre::Real FarLookRealStart = 1.2f;
+        const Ogre::Real FarLookFullAt = 3.0f;
+        auto getFarLookBlend = [&](const Ogre::Vector3& planetCentre, Ogre::Real atmosphereRadiusOfPlanet) -> Ogre::Real
+        {
+            const Ogre::Real radii = (planetCentre - cameraPosition).length() / std::max(atmosphereRadiusOfPlanet, 1.0f);
+            Ogre::Real blend = Ogre::Math::Clamp((radii - FarLookRealStart) / (FarLookFullAt - FarLookRealStart), 0.0f, 1.0f);
+            return blend * blend * (3.0f - 2.0f * blend);
+        };
+        auto getFarLookSunDirection = [&](const Ogre::Vector3& planetCentre, const Ogre::Vector3& realSunDirection, Ogre::Real farBlend) -> Ogre::Vector3
+        {
+            Ogre::Vector3 toCamera = cameraPosition - planetCentre;
+            if (toCamera.squaredLength() < 0.0001f)
+            {
+                return realSunDirection.normalisedCopy();
+            }
+            toCamera.normalise();
+            const Ogre::Real towardsCamera = FarLookTowardsCamera * farBlend;
+            Ogre::Vector3 direction = realSunDirection.normalisedCopy() * (1.0f - towardsCamera) + toCamera * towardsCamera;
+            // Sun exactly behind the planet: the mix cancels out, the camera direction alone is used
+            if (direction.squaredLength() < 0.0001f)
+            {
+                direction = toCamera;
+            }
+            return direction.normalisedCopy();
+        };
 
         OrbitalBody* atmosphereBody = nullptr;
         SolarSystem* atmosphereSystem = nullptr;
@@ -6511,8 +6558,11 @@ namespace NOWA
             this->restoreHiddenSun();
         }
 
+        const Ogre::Real nearestFarBlend = getFarLookBlend(atmosphereBody->currentPosition, atmosphereRadius);
+        const Ogre::Vector3 nearestSunDirection = getFarLookSunDirection(atmosphereBody->currentPosition, sunDirection, nearestFarBlend);
+
         // x = planet radius, y = atmosphere radius, z = scale height (a quarter of the atmosphere), w = intensity (40 = tuned for sun power ~3)
-        const Ogre::Vector4 radii(planetRadius, atmosphereRadius, proceduralPlanetComp->getAtmosphereHeight() * 0.25f, 40.0f * proceduralPlanetComp->getAtmosphereBrightness());
+        const Ogre::Vector4 radii(planetRadius, atmosphereRadius, proceduralPlanetComp->getAtmosphereHeight() * 0.25f, 40.0f * proceduralPlanetComp->getAtmosphereBrightness() * (1.0f + (FarLookIntensity - 1.0f) * nearestFarBlend));
 
         // Phase 3: haze on objects (PlanetHaze compositor node). The atmosphere of these planets is scaled down a lot (600 m instead of 100 km),
         // with the full sky coefficients the ground would turn blue after 100 m. So the haze on objects uses thinner air near the ground
@@ -6520,7 +6570,16 @@ namespace NOWA
         const Ogre::Real cameraAltitude = centreRelativeToCamera.length() - planetRadius;
         Ogre::Real altitudeBlend = Ogre::Math::Clamp(cameraAltitude / (2.0f * proceduralPlanetComp->getAtmosphereHeight()), 0.0f, 1.0f);
         altitudeBlend = altitudeBlend * altitudeBlend * (3.0f - 2.0f * altitudeBlend);
-        const Ogre::Real hazeScale = proceduralPlanetComp->getAtmosphereHaze() * (0.06f + (0.7f - 0.06f) * altitudeBlend);
+        Ogre::Real hazeScale = proceduralPlanetComp->getAtmosphereHaze() * (0.06f + (0.7f - 0.06f) * altitudeBlend);
+
+        // The blue veil on the planet disk fades in while the ship flies towards the planet (HazeFadeOutAt .. HazeFullAt atmosphere radii),
+        // instead of switching on at once: the atmosphere covers the disk long before the ship arrives.
+        const Ogre::Real HazeFullAt = 8.0f;
+        const Ogre::Real HazeFadeOutAt = 25.0f;
+        const Ogre::Real hazeRadii = centreRelativeToCamera.length() / std::max(atmosphereRadius, 1.0f);
+        Ogre::Real hazeFade = Ogre::Math::Clamp((HazeFadeOutAt - hazeRadii) / (HazeFadeOutAt - HazeFullAt), 0.0f, 1.0f);
+        hazeFade = hazeFade * hazeFade * (3.0f - 2.0f * hazeFade);
+        hazeScale *= hazeFade;
 
         if (true == logDiag)
         {
@@ -6568,8 +6627,18 @@ namespace NOWA
                     extra.centre = planet.currentPosition;
                     const Ogre::Real extraRadius = extraTerraComp->getRadius();
                     const Ogre::Real extraHeight = extraProceduralComp->getAtmosphereHeight();
-                    extra.radii = Ogre::Vector4(extraRadius, extraRadius + extraHeight, extraHeight * 0.25f, 40.0f * extraProceduralComp->getAtmosphereBrightness());
-                    extra.sunDirection = Ogre::Vector4(toSun.x, toSun.y, toSun.z, extraProceduralComp->getAtmosphereDensity());
+                    const Ogre::Real extraAtmosphereRadius = extraRadius + extraHeight;
+                    const Ogre::Real extraFarBlend = getFarLookBlend(planet.currentPosition, extraAtmosphereRadius);
+                    const Ogre::Vector3 extraSunDirection = getFarLookSunDirection(planet.currentPosition, toSun, extraFarBlend);
+
+                    // Tiny planets (a few pixels) fade their glow out, so a planet that drops out of the glow slots does not switch off visibly.
+                    // Apparent size = atmosphere radius / distance: 0.004 is ~4 px, 0.012 ~14 px at 1280 px and 60 degree field of view.
+                    const Ogre::Real apparentSize = extraAtmosphereRadius / std::max((planet.currentPosition - cameraPosition).length(), 1.0f);
+                    Ogre::Real sizeFade = Ogre::Math::Clamp((apparentSize - 0.004f) / (0.012f - 0.004f), 0.0f, 1.0f);
+                    sizeFade = sizeFade * sizeFade * (3.0f - 2.0f * sizeFade);
+
+                    extra.radii = Ogre::Vector4(extraRadius, extraAtmosphereRadius, extraHeight * 0.25f, 40.0f * extraProceduralComp->getAtmosphereBrightness() * (1.0f + (FarLookIntensity - 1.0f) * extraFarBlend) * sizeFade);
+                    extra.sunDirection = Ogre::Vector4(extraSunDirection.x, extraSunDirection.y, extraSunDirection.z, extraProceduralComp->getAtmosphereDensity());
                     extra.color = extraProceduralComp->getAtmosphereColor();
                     extra.sunset = extraProceduralComp->getSunsetColor();
                     extraAtmospheres.push_back(extra);
@@ -6577,12 +6646,12 @@ namespace NOWA
             }
         }
 
-        this->applyAtmosphereShaderConstants(true, atmosphereBody->currentPosition, radii, sunDirection.normalisedCopy(), proceduralPlanetComp->getAtmosphereDensity(), proceduralPlanetComp->getAtmosphereColor(),
-            proceduralPlanetComp->getSunsetColor(), hazeScale, extraAtmospheres);
+        this->applyAtmosphereShaderConstants(true, atmosphereBody->currentPosition, radii, nearestSunDirection, proceduralPlanetComp->getAtmosphereDensity(), proceduralPlanetComp->getAtmosphereColor(), proceduralPlanetComp->getSunsetColor(),
+            hazeScale, extraAtmospheres);
         this->atmosphereShaderActive = true;
 
-        // The haze pass only runs near the planet (far away the planet is a few pixels and the ray misses the atmosphere anyway)
-        this->updatePlanetHazeNode(hazeScale > 0.0f && centreRelativeToCamera.length() < atmosphereRadius * 6.0f);
+        // The haze pass only runs while the veil is faded in (hazeFade above), far away the planet is a few pixels
+        this->updatePlanetHazeNode(hazeScale > 0.0f);
 
         // Phase 4: cloud shell of this planet for the CloudsComponent shader (only drawn if the scene has a CloudsComponent).
         // w = -1: planet without clouds, the shader draws nothing.

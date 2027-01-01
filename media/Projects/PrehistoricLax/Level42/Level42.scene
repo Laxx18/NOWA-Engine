@@ -32555,8 +32555,8 @@
 			<scale x="3" y="3" z="3"/>
 			<item name="TRex_0" meshFile="TRex.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="TRex"/>
-				<subitem index="1" datablockName="TRex_Eye"/>
-				<subitem index="2" datablockName="[Default]"/>
+				<subitem index="1" datablockName="TRex_Eye_Shine_Alpha"/>
+				<subitem index="2" datablockName="TRex_Eye"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="2632030167"/>
@@ -32578,8 +32578,8 @@
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="TRex"/>
-					<property type="7" name="DataBlock1" data="TRex_Eye"/>
-					<property type="7" name="DataBlock2" data="[Default]"/>
+					<property type="7" name="DataBlock1" data="TRex_Eye_Shine_Alpha"/>
+					<property type="7" name="DataBlock2" data="TRex_Eye"/>
 					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>

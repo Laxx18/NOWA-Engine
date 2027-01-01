@@ -530,7 +530,48 @@ namespace NOWA
         Ogre::Vector3 camRight = localUp.crossProduct(camForward);
         camRight.normalise();
 
-        Ogre::Vector3 localOffset = camRight * this->offsetPosition.x + localUp * this->offsetPosition.y + (-camForward) * this->offsetPosition.z;
+        // Slope: walking downhill, the ground behind the player is higher than his feet. The offset was measured along the local up only, so the camera
+        // sank into the slope behind him and the occlusion pulled it over the ground to his feet. The ground normal below the player gives the slope
+        // pitch along the look direction; downhill the whole offset (height, distance behind, spring) is turned by that pitch around camRight, so the
+        // camera stays the same height above the slope and sees the player more from above. Uphill nothing changes (that view is fine).
+        // The camera spring smooths the target, so no own smoothing is needed.
+        Ogre::Quaternion slopeRotation = Ogre::Quaternion::IDENTITY;
+        if (nullptr != this->ogreNewt)
+        {
+            // Tune: steepest slope that is followed, and from how much tilt on (plants or a stone under the feet give small wobbles).
+            const Ogre::Real maxSlopeFollowDegrees = 45.0f;
+            const Ogre::Real minSlopeFollowDegrees = 3.0f;
+            // A hit whose normal is tilted more than this against the local up is a trunk or a wall, not the ground.
+            const Ogre::Real maxGroundTiltDegrees = 60.0f;
+
+            const Ogre::Vector3 slopeRayStart = playerBasePosition + localUp * 1.0f;
+            const Ogre::Vector3 slopeRayEnd = playerBasePosition - localUp * 3.0f;
+            OcclusionRaycast slopeRay(this->ogreNewt, slopeRayStart, slopeRayEnd, true, this->physicsBody, this->ignoreGameObjectId, this->ignoreTagName, false);
+            OgreNewt::BasicRaycast::BasicRaycastInfo slopeInfo = slopeRay.getFirstHit();
+            if (nullptr != slopeInfo.getBody())
+            {
+                Ogre::Vector3 groundNormal = slopeInfo.getNormal();
+                if (groundNormal.squaredLength() > 1e-6f)
+                {
+                    groundNormal.normalise();
+                    const Ogre::Real normalUp = groundNormal.dotProduct(localUp);
+                    if (normalUp >= Ogre::Math::Cos(Ogre::Degree(maxGroundTiltDegrees)))
+                    {
+                        // Positive: the ground falls away in front of the player (he walks downhill), so it rises behind him where the camera is.
+                        const Ogre::Real normalForward = groundNormal.dotProduct(camForward);
+                        Ogre::Real slopeDegrees = Ogre::Math::ATan2(normalForward, normalUp).valueDegrees();
+                        if (slopeDegrees > minSlopeFollowDegrees)
+                        {
+                            slopeDegrees = std::min(slopeDegrees, maxSlopeFollowDegrees);
+                            // A positive angle around camRight (= localUp x camForward) turns the backward direction up towards the local up.
+                            slopeRotation = Ogre::Quaternion(Ogre::Degree(slopeDegrees), camRight);
+                        }
+                    }
+                }
+            }
+        }
+
+        Ogre::Vector3 localOffset = slopeRotation * (camRight * this->offsetPosition.x + localUp * this->offsetPosition.y + (-camForward) * this->offsetPosition.z);
 
         Ogre::Vector3 direction = cameraPosition - playerPosition;
         Ogre::Vector3 directionH = direction - direction.dotProduct(localUp) * localUp;
@@ -539,12 +580,12 @@ namespace NOWA
 
         Ogre::Vector3 offsetXZ = Ogre::Math::Cos(angle) * stableRight + Ogre::Math::Sin(angle) * stableForward;
 
-        Ogre::Vector3 targetPosition = playerPosition + offsetXZ * this->cameraSpringLength + localOffset;
+        Ogre::Vector3 targetPosition = playerPosition + slopeRotation * (offsetXZ * this->cameraSpringLength) + localOffset;
 
         Ogre::Vector3 velocityVector = (targetPosition - cameraPosition) * this->cameraSpring;
         velocityVector *= this->cameraFriction;
 
-        Ogre::Vector3 tVector = -camForward * this->cameraSpringLength;
+        Ogre::Vector3 tVector = slopeRotation * (-camForward * this->cameraSpringLength);
         Ogre::Vector3 supportTarget = playerPosition + tVector + localOffset;
 
         Ogre::Vector3 vVector = (supportTarget - cameraPosition) * this->cameraSpring * this->moveCameraWeight;

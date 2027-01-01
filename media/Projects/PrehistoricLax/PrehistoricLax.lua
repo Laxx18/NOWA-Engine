@@ -1443,6 +1443,14 @@ function startAttack(heavy, direction)
     end
     isAttacking = true;
 
+    -- Every swing whooshes (front, up, down and the heavy blow), whether it hits or not. The hit sound comes from the weapon.
+    -- Off and on again, so a quick next swing restarts it. Missing in global.scene: silent.
+    local swingSound = prehistoricLax:getSimpleSoundComponentFromName("Swing");
+    if (nil ~= swingSound) then
+        swingSound:setActivated(false);
+        swingSound:setActivated(true);
+    end
+
     -- No PlayerAttackEvent here. The swing starts, the damage window does not - updateAttack
     -- opens it once the clip reaches ATTACK_HIT_START.
 end
@@ -2878,8 +2886,8 @@ PrehistoricLax["connect"] = function(gameObject)
     animationBlender:registerAnimation(AnimationBlender.ANIM_WALK_SOUTH, "Boy 1 Walk Backwards");
     animationBlender:registerAnimation(AnimationBlender.ANIM_WALK_WEST, "Boy 1 Walk Turn Left");
     animationBlender:registerAnimation(AnimationBlender.ANIM_WALK_EAST, "Boy 1 Walk Turn Right");
-    animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_START, "Boy 1 Jump Up1");
-    animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_WALK, "Boy 1 Jump Up1");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_START, "Boy 1 Jump Up");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_WALK, "Boy 1 Jump Up");
     animationBlender:registerAnimation(AnimationBlender.ANIM_HIGH_JUMP_END, "Boy 1 Get Up");
     animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_END, "Boy 1 Land");
     animationBlender:registerAnimation(AnimationBlender.ANIM_FALL, "Boy 1 Damage");

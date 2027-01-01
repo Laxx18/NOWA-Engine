@@ -15,10 +15,7 @@ namespace NOWA
     using namespace rapidxml;
     using namespace luabind;
 
-    AnimationComponentV2::AnimationBlenderObserver::AnimationBlenderObserver(luabind::object closureFunction, bool oneTime)
-        : AnimationBlenderV2::IAnimationBlenderObserver(),
-        closureFunction(closureFunction),
-        oneTime(oneTime)
+    AnimationComponentV2::AnimationBlenderObserver::AnimationBlenderObserver(luabind::object closureFunction, bool oneTime) : AnimationBlenderV2::IAnimationBlenderObserver(), closureFunction(closureFunction), oneTime(oneTime)
     {
     }
 
@@ -75,9 +72,16 @@ namespace NOWA
         activated(new Variant(AnimationComponentV2::AttrActivated(), true, this->attributes)),
         animationName(new Variant(AnimationComponentV2::AttrName(), std::vector<Ogre::String>(), this->attributes)),
         animationSpeed(new Variant(AnimationComponentV2::AttrSpeed(), 1.0f, this->attributes)),
-        animationRepeat(new Variant(AnimationComponentV2::AttrRepeat(), true, this->attributes))
+        animationRepeat(new Variant(AnimationComponentV2::AttrRepeat(), true, this->attributes)),
+        posePosition(new Variant(AnimationComponentV2::AttrPosePosition(), 0.0f, this->attributes)),
+        freezePose(new Variant(AnimationComponentV2::AttrFreezePose(), false, this->attributes))
     {
         this->animationName->addUserData(GameObject::AttrActionAutoComplete());
+
+        this->posePosition->setConstraints(0.0f, 1.0f);
+        this->posePosition->setDescription("The position inside the animation, 0 is the start and 1 the end. With 'Freeze Pose' the animation is shown at this position at once "
+                                           "(in the editor too) and stands still there during the simulation.");
+        this->freezePose->setDescription("If set, the animation is not played, but stands still at 'Pose Position', also during the simulation. E.g. for a screenshot or a key art scene.");
     }
 
     AnimationComponentV2::~AnimationComponentV2(void)
@@ -109,6 +113,16 @@ namespace NOWA
             this->animationRepeat->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "PosePosition")
+        {
+            this->posePosition->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "FreezePose")
+        {
+            this->freezePose->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         return true;
     }
@@ -124,6 +138,8 @@ namespace NOWA
         clonedCompPtr->setAnimationName(this->animationName->getListSelectedValue());
         clonedCompPtr->setSpeed(this->animationSpeed->getReal());
         clonedCompPtr->setRepeat(this->animationRepeat->getBool());
+        clonedCompPtr->setPosePosition(this->posePosition->getReal());
+        clonedCompPtr->setFreezePose(this->freezePose->getBool());
 
         // Activation after everything is set, because the game object is required
         clonedCompPtr->setActivated(this->activated->getBool());
@@ -147,6 +163,11 @@ namespace NOWA
         this->gameObjectPtr->getAttribute(GameObject::AttrDynamic())->setVisible(false);
 
         this->createAnimationBlender();
+
+        if (true == this->freezePose->getBool())
+        {
+            this->applyPose();
+        }
         return true;
     }
 
@@ -200,6 +221,12 @@ namespace NOWA
     {
         GameObjectComponent::disconnect();
         this->resetAnimation();
+
+        // The frozen pose stays visible in the editor after the simulation, so the scene looks the same before and after play
+        if (true == this->freezePose->getBool())
+        {
+            this->applyPose();
+        }
         return true;
     }
 
@@ -253,7 +280,8 @@ namespace NOWA
 
                 // Only self-drive with the default constant speed if nothing else
                 // has taken over responsibility for this blender this tick.
-                if (false == this->externallyDriven)
+                // A frozen pose stands still at the pose position, see applyPose
+                if (false == this->externallyDriven && false == this->freezePose->getBool())
                 {
                     // BUG FIX: the old formula was:
                     //   addTime(dt * speed / getDuration())
@@ -313,6 +341,25 @@ namespace NOWA
         {
             this->setSpeed(attribute->getReal());
         }
+        else if (AnimationComponentV2::AttrPosePosition() == attribute->getName())
+        {
+            this->setPosePosition(attribute->getReal());
+        }
+        else if (AnimationComponentV2::AttrFreezePose() == attribute->getName())
+        {
+            this->setFreezePose(attribute->getBool());
+        }
+
+        // Attention: resetAnimation above disabled the animation (T-pose). A frozen pose is shown again after every change. Moving the pose position
+        // of a playing animation during the simulation starts it again.
+        if (true == this->freezePose->getBool())
+        {
+            this->applyPose();
+        }
+        else if (AnimationComponentV2::AttrPosePosition() == attribute->getName() && true == this->bConnected && true == this->activated->getBool())
+        {
+            this->activateAnimation();
+        }
     }
 
     void AnimationComponentV2::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -348,6 +395,18 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "AnimationRepeat"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->animationRepeat->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "PosePosition"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->posePosition->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "FreezePose"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->freezePose->getBool())));
         propertiesXML->append_node(propertyXML);
     }
 
@@ -407,6 +466,11 @@ namespace NOWA
         // on the render thread — hence ENQUEUE_RENDER_COMMAND, not a direct call.
         this->animationBlender->init(animName, repeat);
         this->animationBlender->setAnimationSpeed(this->animationSpeed->getReal());
+
+        if (true == this->freezePose->getBool())
+        {
+            this->applyPose();
+        }
     }
 
     bool AnimationComponentV2::isComplete(void) const
@@ -486,6 +550,73 @@ namespace NOWA
     bool AnimationComponentV2::getRepeat(void) const
     {
         return this->animationRepeat->getBool();
+    }
+
+    void AnimationComponentV2::setPosePosition(Ogre::Real posePosition)
+    {
+        this->posePosition->setValue(Ogre::Math::Clamp(posePosition, 0.0f, 1.0f));
+
+        if (true == this->freezePose->getBool())
+        {
+            this->applyPose();
+        }
+    }
+
+    Ogre::Real AnimationComponentV2::getPosePosition(void) const
+    {
+        return this->posePosition->getReal();
+    }
+
+    void AnimationComponentV2::setFreezePose(bool freezePose)
+    {
+        this->freezePose->setValue(freezePose);
+
+        if (true == freezePose)
+        {
+            this->applyPose();
+        }
+        else if (true == this->bConnected && true == this->activated->getBool())
+        {
+            // Plays the animation again from the start
+            this->activateAnimation();
+        }
+    }
+
+    bool AnimationComponentV2::getFreezePose(void) const
+    {
+        return this->freezePose->getBool();
+    }
+
+    void AnimationComponentV2::applyPose(void)
+    {
+        if (nullptr == this->animationBlender || nullptr == this->skeleton)
+        {
+            return;
+        }
+
+        const Ogre::String animName = this->animationName->getListSelectedValue();
+        if (true == animName.empty() || false == this->skeleton->hasAnimation(animName))
+        {
+            return;
+        }
+
+        // init() enables the animation at full weight (its render command runs before the one below). Then the time is set to the pose position.
+        // Outside the simulation nothing calls addTime, so the skeleton simply shows this frame. During the simulation update() does not add time
+        // while the pose is frozen.
+        this->animationBlender->init(animName, this->animationRepeat->getBool());
+
+        const Ogre::Real position = this->posePosition->getReal();
+        NOWA::GraphicsModule::RenderCommand cmd = [this, position]()
+        {
+            Ogre::SkeletonAnimation* source = this->animationBlender->getSource();
+            if (nullptr != source)
+            {
+                // Just before the end, because a looping animation at its full length wraps around to the first frame
+                const Ogre::Real duration = source->getDuration();
+                source->setTime(std::min(position * duration, std::max(0.0f, duration - 0.001f)));
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(cmd), "AnimationComponentV2::applyPose");
     }
 
     AnimationBlenderV2* AnimationComponentV2::getAnimationBlender(void) const

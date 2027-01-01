@@ -8,13 +8,13 @@ GPL v3
 #define ANIMATIONCOMPONENTV2_H
 
 #include "gameobject/GameObjectComponent.h"
-#include "utilities/AnimationBlenderV2.h"
 #include "main/Events.h"
+#include "utilities/AnimationBlenderV2.h"
 
 namespace Ogre
 {
-	class SkeletonAnimation;
-	class Bone;
+    class SkeletonAnimation;
+    class Bone;
 }
 
 /*
@@ -148,215 +148,260 @@ animationBlender:addTime(dt)
 
 namespace NOWA
 {
-	/**
-	  * @brief		Play one animation with Ogre Item (v2). Requirements: Item must have a skeleton with animations.
-	  */
-	class EXPORTED AnimationComponentV2 : public GameObjectComponent
-	{
-	public:
-		typedef boost::shared_ptr<AnimationComponentV2> AnimationComponentV2Ptr;
-	public:
-		class EXPORTED AnimationBlenderObserver : public AnimationBlenderV2::IAnimationBlenderObserver
-		{
-		public:
-			AnimationBlenderObserver(luabind::object closureFunction, bool oneTime);
+    /**
+     * @brief		Play one animation with Ogre Item (v2). Requirements: Item must have a skeleton with animations.
+     */
+    class EXPORTED AnimationComponentV2 : public GameObjectComponent
+    {
+    public:
+        typedef boost::shared_ptr<AnimationComponentV2> AnimationComponentV2Ptr;
 
-			virtual ~AnimationBlenderObserver();
+    public:
+        class EXPORTED AnimationBlenderObserver : public AnimationBlenderV2::IAnimationBlenderObserver
+        {
+        public:
+            AnimationBlenderObserver(luabind::object closureFunction, bool oneTime);
 
-			virtual void onAnimationFinished(void) override;
+            virtual ~AnimationBlenderObserver();
 
-			virtual bool shouldReactOneTime(void) const override;
+            virtual void onAnimationFinished(void) override;
 
-			void setNewFunctionName(luabind::object closureFunction, bool oneTime);
+            virtual bool shouldReactOneTime(void) const override;
 
-		private:
-			luabind::object closureFunction;
-			bool oneTime;
-		};
-	public:
+            void setNewFunctionName(luabind::object closureFunction, bool oneTime);
 
-		AnimationComponentV2();
+        private:
+            luabind::object closureFunction;
+            bool oneTime;
+        };
 
-		virtual ~AnimationComponentV2();
+    public:
+        AnimationComponentV2();
 
-		/**
-		* @see		GameObjectComponent::init
-		*/
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        virtual ~AnimationComponentV2();
 
-		/**
-		* @see		GameObjectComponent::postInit
-		*/
-		virtual bool postInit(void) override;
+        /**
+         * @see		GameObjectComponent::init
+         */
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		/**
-		* @see		GameObjectComponent::connect
-		*/
-		virtual bool connect(void) override;
+        /**
+         * @see		GameObjectComponent::postInit
+         */
+        virtual bool postInit(void) override;
 
-		/**
-		* @see		GameObjectComponent::disconnect
-		*/
-		virtual bool disconnect(void) override;
+        /**
+         * @see		GameObjectComponent::connect
+         */
+        virtual bool connect(void) override;
 
-		/**
-		* @see		GameObjectComponent::onCloned
-		*/
-		virtual bool onCloned(void) override;
+        /**
+         * @see		GameObjectComponent::disconnect
+         */
+        virtual bool disconnect(void) override;
 
-		/**
-		* @see		GameObjectComponent::onRemoveComponent
-		*/
-		virtual void onRemoveComponent(void);
-		
-		/**
-		 * @see		GameObjectComponent::onOtherComponentRemoved
-		 */
-		virtual void onOtherComponentRemoved(unsigned int index) override;
+        /**
+         * @see		GameObjectComponent::onCloned
+         */
+        virtual bool onCloned(void) override;
 
-		/**
-		 * @see		GameObjectComponent::onOtherComponentAdded
-		 */
-		virtual void onOtherComponentAdded(unsigned int index) override;
+        /**
+         * @see		GameObjectComponent::onRemoveComponent
+         */
+        virtual void onRemoveComponent(void);
 
-		/**
-		* @see		GameObjectComponent::getClassName
-		*/
-		virtual Ogre::String getClassName(void) const override;
+        /**
+         * @see		GameObjectComponent::onOtherComponentRemoved
+         */
+        virtual void onOtherComponentRemoved(unsigned int index) override;
 
-		/**
-		* @see		GameObjectComponent::getParentClassName
-		*/
-		virtual Ogre::String getParentClassName(void) const override;
+        /**
+         * @see		GameObjectComponent::onOtherComponentAdded
+         */
+        virtual void onOtherComponentAdded(unsigned int index) override;
 
-		/**
-		* @see		GameObjectComponent::clone
-		*/
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        /**
+         * @see		GameObjectComponent::getClassName
+         */
+        virtual Ogre::String getClassName(void) const override;
 
-		/**
-		* @see		GameObjectComponent::update
-		*/
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        /**
+         * @see		GameObjectComponent::getParentClassName
+         */
+        virtual Ogre::String getParentClassName(void) const override;
 
-		/**
-		* @see		GameObjectComponent::actualizeValue
-		*/
-		virtual void actualizeValue(Variant* attribute) override;
+        /**
+         * @see		GameObjectComponent::clone
+         */
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		/**
-		* @see		GameObjectComponent::writeXML
-		*/
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        /**
+         * @see		GameObjectComponent::update
+         */
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		/**
-		* @see		GameObjectComponent::setActivated
-		*/
-		virtual void setActivated(bool activated) override;
+        /**
+         * @see		GameObjectComponent::actualizeValue
+         */
+        virtual void actualizeValue(Variant* attribute) override;
 
-		/**
-		* @see		GameObjectComponent::isActivated
-		*/
-		virtual bool isActivated(void) const override;
+        /**
+         * @see		GameObjectComponent::writeXML
+         */
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		void setAnimationName(const Ogre::String& animationName);
+        /**
+         * @see		GameObjectComponent::setActivated
+         */
+        virtual void setActivated(bool activated) override;
 
-		const Ogre::String getAnimationName(void) const;
+        /**
+         * @see		GameObjectComponent::isActivated
+         */
+        virtual bool isActivated(void) const override;
 
-		void setSpeed(Ogre::Real animationSpeed);
+        void setAnimationName(const Ogre::String& animationName);
 
-		Ogre::Real getSpeed(void) const;
+        const Ogre::String getAnimationName(void) const;
 
-		void setRepeat(bool animationRepeat);
+        void setSpeed(Ogre::Real animationSpeed);
 
-		bool getRepeat(void) const;
+        Ogre::Real getSpeed(void) const;
 
-		void activateAnimation(void);
+        void setRepeat(bool animationRepeat);
 
-		bool isComplete(void) const;
+        bool getRepeat(void) const;
 
-		AnimationBlenderV2* getAnimationBlender(void) const;
+        /**
+         * @brief		Sets the pose position inside the animation, 0 is the start and 1 the end. If the pose is frozen (see setFreezePose), the animation
+         *				is shown at this position at once, in the editor and during the simulation.
+         * @param[in]	posePosition	The position from 0 to 1.
+         */
+        void setPosePosition(Ogre::Real posePosition);
 
-		Ogre::Bone* getBone(const Ogre::String& boneName);
+        Ogre::Real getPosePosition(void) const;
 
-		Ogre::Vector3 getLocalToWorldPosition(Ogre::Bone* bone);
+        /**
+         * @brief		Sets whether the animation stands still at the pose position. The animation is not played during the simulation then,
+         *				e.g. for a screenshot or a key art scene.
+         * @param[in]	freezePose	Whether to freeze the animation at the pose position.
+         */
+        void setFreezePose(bool freezePose);
 
-		Ogre::Quaternion getLocalToWorldOrientation(Ogre::Bone* bone);
+        bool getFreezePose(void) const;
 
-		// These methods are just for lua and are not stored for an editor
+        void activateAnimation(void);
 
-		void setTimePosition(Ogre::Real timePosition);
+        bool isComplete(void) const;
 
-		Ogre::Real getTimePosition(void) const;
+        AnimationBlenderV2* getAnimationBlender(void) const;
 
-		Ogre::Real getLength(void) const;
+        Ogre::Bone* getBone(const Ogre::String& boneName);
 
-		void setWeight(Ogre::Real weight);
+        Ogre::Vector3 getLocalToWorldPosition(Ogre::Bone* bone);
 
-		Ogre::Real getWeight(void) const;
+        Ogre::Quaternion getLocalToWorldOrientation(Ogre::Bone* bone);
 
-		void reactOnAnimationFinished(luabind::object closureFunction, bool oneTime);
+        // These methods are just for lua and are not stored for an editor
 
-		// When true, some other system (a PlayerController state machine, a
+        void setTimePosition(Ogre::Real timePosition);
+
+        Ogre::Real getTimePosition(void) const;
+
+        Ogre::Real getLength(void) const;
+
+        void setWeight(Ogre::Real weight);
+
+        Ogre::Real getWeight(void) const;
+
+        void reactOnAnimationFinished(luabind::object closureFunction, bool oneTime);
+
+        // When true, some other system (a PlayerController state machine, a
         // MovingBehavior with auto-animation, etc.) is calling addTime() on this
         // blender itself, driven by real movement speed. AnimationComponentV2
         // still calls beginFrame() once per tick (it is the only guaranteed
         // once-per-tick call site for this blender), but skips its own default
         // constant-speed addTime() call so it does not contend for the claim.
         void setExternallyDriven(bool externallyDriven);
-	public:
-		/**
-		* @see		GameObjectComponent::getStaticClassId
-		*/
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("AnimationComponentV2");
-		}
 
-		/**
-		* @see		GameObjectComponent::getStaticClassName
-		*/
-		static Ogre::String getStaticClassName(void)
-		{
-			return "AnimationComponentV2";
-		}
-	
-		/**
-		* @see		GameObjectComponent::canStaticAddComponent
-		*/
-		static bool canStaticAddComponent(GameObject* gameObject);
+    public:
+        /**
+         * @see		GameObjectComponent::getStaticClassId
+         */
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("AnimationComponentV2");
+        }
 
-		/**
-		 * @see	GameObjectComponent::getStaticInfoText
-		 */
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Usage: Play one animation with Ogre Item (v2). Requirements: Item must have a skeleton with animations.";
-		}
-		
-		/**
-		 * @see	GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
-	public:
-		static const Ogre::String AttrActivated(void) { return "Activated"; }
-		static const Ogre::String AttrName(void) { return "Animation Name"; }
-		static const Ogre::String AttrSpeed(void) { return "Speed"; }
-		static const Ogre::String AttrRepeat(void) { return "Repeat"; }
-	private:
-		void resetAnimation(void);
-		void createAnimationBlender(void);
-	protected:
-		Ogre::SkeletonInstance* skeleton;
-		Variant* activated;
-		Variant* animationName;
-		Variant* animationSpeed;
-		Variant* animationRepeat;
-		AnimationBlenderV2* animationBlender;
+        /**
+         * @see		GameObjectComponent::getStaticClassName
+         */
+        static Ogre::String getStaticClassName(void)
+        {
+            return "AnimationComponentV2";
+        }
+
+        /**
+         * @see		GameObjectComponent::canStaticAddComponent
+         */
+        static bool canStaticAddComponent(GameObject* gameObject);
+
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Usage: Play one animation with Ogre Item (v2). Requirements: Item must have a skeleton with animations.";
+        }
+
+        /**
+         * @see	GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
+
+    public:
+        static const Ogre::String AttrActivated(void)
+        {
+            return "Activated";
+        }
+        static const Ogre::String AttrName(void)
+        {
+            return "Animation Name";
+        }
+        static const Ogre::String AttrSpeed(void)
+        {
+            return "Speed";
+        }
+        static const Ogre::String AttrRepeat(void)
+        {
+            return "Repeat";
+        }
+        static const Ogre::String AttrPosePosition(void)
+        {
+            return "Pose Position";
+        }
+        static const Ogre::String AttrFreezePose(void)
+        {
+            return "Freeze Pose";
+        }
+
+    private:
+        void resetAnimation(void);
+        void createAnimationBlender(void);
+        void applyPose(void);
+
+    protected:
+        Ogre::SkeletonInstance* skeleton;
+        Variant* activated;
+        Variant* animationName;
+        Variant* animationSpeed;
+        Variant* animationRepeat;
+        Variant* posePosition;
+        Variant* freezePose;
+        AnimationBlenderV2* animationBlender;
         bool externallyDriven;
-	};
+    };
 
 }; // namespace end
 
 #endif
-

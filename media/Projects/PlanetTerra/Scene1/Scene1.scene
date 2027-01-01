@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="10610.3" y="-3571.13" z="35598"/>
-			<rotation qw="-0.094032" qx="-0.0179192" qy="0.977812" qz="-0.186337"/>
+			<position x="19430.5" y="-17670.6" z="58463.1"/>
+			<rotation qw="-0.349314" qx="-0.0551307" qy="0.923946" qz="-0.145822"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -73,7 +73,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
 					<property type="9" name="CameraPosition" data="19430.5 -17670.6 58463.1"/>
-					<property type="9" name="CameraOrientation" data="17.9375 -138.58 4.48697e-07"/>
+					<property type="9" name="CameraOrientation" data="17.9375 -138.58 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="1e+06"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -106,6 +106,7 @@
 					<property type="6" name="ShadowSplitFade" data="0.313"/>
 					<property type="6" name="ShadowSplitPadding" data="1"/>
 					<property type="12" name="AutoShadowDistance" data="false"/>
+					<property type="2" name="ShadowStableSplits" data="0"/>
 					<property type="7" name="SkyBoxName" data="blue_starfield.dds"/>
 					<property type="7" name="ComponentCloudsComponent" data="CloudsComponent"/>
 					<property type="12" name="Activated" data="true"/>
@@ -211,7 +212,7 @@
 					<property type="7" name="Name" data="FlyMusic"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
+					<property type="12" name="Activated" data="false"/>
 					<property type="7" name="SoundName" data="Void Runner.ogg"/>
 					<property type="6" name="Volume" data="50"/>
 					<property type="6" name="Speed" data="1"/>
@@ -422,7 +423,7 @@
 					<property type="12" name="ShortTimeActivation" data="false"/>
 					<property type="6" name="UpdateThreshold" data="1"/>
 					<property type="12" name="TriggerPermanentely" data="false"/>
-					<property type="2" name="AreaCount" data="3"/>
+					<property type="2" name="AreaCount" data="4"/>
 					<property type="6" name="Radius0" data="1"/>
 					<property type="7" name="Categories0" data="Item"/>
 					<property type="7" name="TagName0" data=""/>
@@ -432,6 +433,9 @@
 					<property type="6" name="Radius2" data="10"/>
 					<property type="7" name="Categories2" data="Spaceship"/>
 					<property type="7" name="TagName2" data=""/>
+					<property type="6" name="Radius3" data="4"/>
+					<property type="7" name="Categories3" data="Vehicle"/>
+					<property type="7" name="TagName3" data=""/>
 					<property type="7" name="ComponentTagPointComponent" data="TagPointComponent"/>
 					<property type="7" name="Name" data="StickInHand"/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -1549,6 +1553,14 @@
 					<property type="6" name="Crater Min Radius" data="4"/>
 					<property type="6" name="Crater Depth" data="0.35"/>
 					<property type="2" name="Crater Seed" data="0"/>
+					<property type="6" name="Canyon Coverage" data="0"/>
+					<property type="6" name="Canyon Scale" data="1200"/>
+					<property type="6" name="Canyon Width" data="120"/>
+					<property type="6" name="Canyon Depth" data="60"/>
+					<property type="2" name="Canyon Terrace Steps" data="4"/>
+					<property type="6" name="Canyon Terrace Sharpness" data="0.6"/>
+					<property type="6" name="Mesa Step Height" data="0"/>
+					<property type="2" name="Canyon Seed" data="0"/>
 					<property type="7" name="ComponentProceduralPlanetComponent" data="ProceduralPlanetComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -1572,6 +1584,7 @@
 					<property type="6" name="CanyonWidth" data="8"/>
 					<property type="6" name="CanyonDepth" data="3"/>
 					<property type="6" name="CanyonSteepness" data="0.7"/>
+					<property type="2" name="CaveCount" data="0"/>
 					<property type="12" name="EnableRoads" data="false"/>
 					<property type="2" name="RoadCount" data="2"/>
 					<property type="6" name="RoadWidth" data="10"/>
@@ -1738,6 +1751,10 @@
 					<property type="6" name="Collision Distance" data="40"/>
 					<property type="12" name="Avoid City" data="true"/>
 					<property type="12" name="Avoid Water" data="false"/>
+					<property type="7" name="Keep Clear Ids" data=""/>
+					<property type="6" name="Keep Clear Radius" data="40"/>
+					<property type="7" name="Exclude Categories" data=""/>
+					<property type="6" name="Exclude Margin" data="1"/>
 					<property type="2" name="Rule Count" data="3"/>
 					<property type="7" name="Rule Mesh 0" data=""/>
 					<property type="7" name="Rule Grass Datablock 0" data="SwayingGrass5Material"/>
@@ -1752,6 +1769,7 @@
 					<property type="10" name="Rule Layer Weights 0" data="0.4 1 0.2 0"/>
 					<property type="6" name="Rule Collision Radius 0" data="0"/>
 					<property type="6" name="Rule Collision Height 0" data="5"/>
+					<property type="7" name="Rule Canyon Filter 0" data="Anywhere"/>
 					<property type="7" name="Rule Mesh 1" data="treeAOG-17birTall.mesh"/>
 					<property type="7" name="Rule Grass Datablock 1" data="GrassMaterial"/>
 					<property type="6" name="Rule Density 1" data="0.003"/>
@@ -1765,6 +1783,7 @@
 					<property type="10" name="Rule Layer Weights 1" data="0.2 1 0 0"/>
 					<property type="6" name="Rule Collision Radius 1" data="0.35"/>
 					<property type="6" name="Rule Collision Height 1" data="5"/>
+					<property type="7" name="Rule Canyon Filter 1" data="Anywhere"/>
 					<property type="7" name="Rule Mesh 2" data="tree_jng1.mesh"/>
 					<property type="7" name="Rule Grass Datablock 2" data="GrassMaterial"/>
 					<property type="6" name="Rule Density 2" data="0.002"/>
@@ -1778,6 +1797,7 @@
 					<property type="10" name="Rule Layer Weights 2" data="0.2 1 0 0"/>
 					<property type="6" name="Rule Collision Radius 2" data="0.35"/>
 					<property type="6" name="Rule Collision Height 2" data="5"/>
+					<property type="7" name="Rule Canyon Filter 2" data="Anywhere"/>
 				</userData>
 			</item>
 		</node>
@@ -1885,6 +1905,14 @@
 					<property type="6" name="Crater Min Radius" data="4"/>
 					<property type="6" name="Crater Depth" data="0.35"/>
 					<property type="2" name="Crater Seed" data="0"/>
+					<property type="6" name="Canyon Coverage" data="0"/>
+					<property type="6" name="Canyon Scale" data="1200"/>
+					<property type="6" name="Canyon Width" data="120"/>
+					<property type="6" name="Canyon Depth" data="60"/>
+					<property type="2" name="Canyon Terrace Steps" data="4"/>
+					<property type="6" name="Canyon Terrace Sharpness" data="0.6"/>
+					<property type="6" name="Mesa Step Height" data="0"/>
+					<property type="2" name="Canyon Seed" data="0"/>
 					<property type="7" name="ComponentProceduralPlanetComponent" data="ProceduralPlanetComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -1908,6 +1936,7 @@
 					<property type="6" name="CanyonWidth" data="8"/>
 					<property type="6" name="CanyonDepth" data="3"/>
 					<property type="6" name="CanyonSteepness" data="0.7"/>
+					<property type="2" name="CaveCount" data="0"/>
 					<property type="12" name="EnableRoads" data="false"/>
 					<property type="2" name="RoadCount" data="2"/>
 					<property type="6" name="RoadWidth" data="10"/>
@@ -2076,6 +2105,8 @@
 					<property type="12" name="Avoid Water" data="false"/>
 					<property type="7" name="Keep Clear Ids" data="1185460482"/>
 					<property type="6" name="Keep Clear Radius" data="35"/>
+					<property type="7" name="Exclude Categories" data="Default"/>
+					<property type="6" name="Exclude Margin" data="1"/>
 					<property type="2" name="Rule Count" data="3"/>
 					<property type="7" name="Rule Mesh 0" data=""/>
 					<property type="7" name="Rule Grass Datablock 0" data="SwayingGrass5Material"/>
@@ -2090,6 +2121,7 @@
 					<property type="10" name="Rule Layer Weights 0" data="0.9 1 0.5 0.2"/>
 					<property type="6" name="Rule Collision Radius 0" data="0"/>
 					<property type="6" name="Rule Collision Height 0" data="5"/>
+					<property type="7" name="Rule Canyon Filter 0" data="Anywhere"/>
 					<property type="7" name="Rule Mesh 1" data="treeAOG-17birTall.mesh"/>
 					<property type="7" name="Rule Grass Datablock 1" data="GrassMaterial"/>
 					<property type="6" name="Rule Density 1" data="0.008"/>
@@ -2103,6 +2135,7 @@
 					<property type="10" name="Rule Layer Weights 1" data="0.6 1 0.2 0"/>
 					<property type="6" name="Rule Collision Radius 1" data="0.35"/>
 					<property type="6" name="Rule Collision Height 1" data="5"/>
+					<property type="7" name="Rule Canyon Filter 1" data="Anywhere"/>
 					<property type="7" name="Rule Mesh 2" data="tree_jng1.mesh"/>
 					<property type="7" name="Rule Grass Datablock 2" data="GrassMaterial"/>
 					<property type="6" name="Rule Density 2" data="0.006"/>
@@ -2116,6 +2149,7 @@
 					<property type="10" name="Rule Layer Weights 2" data="0.6 1 0.2 0"/>
 					<property type="6" name="Rule Collision Radius 2" data="0.35"/>
 					<property type="6" name="Rule Collision Height 2" data="5"/>
+					<property type="7" name="Rule Canyon Filter 2" data="Anywhere"/>
 				</userData>
 			</item>
 		</node>
@@ -2173,6 +2207,14 @@
 					<property type="6" name="Crater Min Radius" data="4"/>
 					<property type="6" name="Crater Depth" data="0.35"/>
 					<property type="2" name="Crater Seed" data="0"/>
+					<property type="6" name="Canyon Coverage" data="0"/>
+					<property type="6" name="Canyon Scale" data="1200"/>
+					<property type="6" name="Canyon Width" data="120"/>
+					<property type="6" name="Canyon Depth" data="60"/>
+					<property type="2" name="Canyon Terrace Steps" data="4"/>
+					<property type="6" name="Canyon Terrace Sharpness" data="0.6"/>
+					<property type="6" name="Mesa Step Height" data="0"/>
+					<property type="2" name="Canyon Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2302,6 +2344,14 @@
 					<property type="6" name="Crater Min Radius" data="4"/>
 					<property type="6" name="Crater Depth" data="0.35"/>
 					<property type="2" name="Crater Seed" data="0"/>
+					<property type="6" name="Canyon Coverage" data="0"/>
+					<property type="6" name="Canyon Scale" data="1200"/>
+					<property type="6" name="Canyon Width" data="120"/>
+					<property type="6" name="Canyon Depth" data="60"/>
+					<property type="2" name="Canyon Terrace Steps" data="4"/>
+					<property type="6" name="Canyon Terrace Sharpness" data="0.6"/>
+					<property type="6" name="Mesa Step Height" data="0"/>
+					<property type="2" name="Canyon Seed" data="0"/>
 					<property type="7" name="ComponentProceduralPlanetComponent" data="ProceduralPlanetComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2325,6 +2375,7 @@
 					<property type="6" name="CanyonWidth" data="8"/>
 					<property type="6" name="CanyonDepth" data="3"/>
 					<property type="6" name="CanyonSteepness" data="0.7"/>
+					<property type="2" name="CaveCount" data="0"/>
 					<property type="12" name="EnableRoads" data="false"/>
 					<property type="2" name="RoadCount" data="2"/>
 					<property type="6" name="RoadWidth" data="10"/>
@@ -2431,6 +2482,10 @@
 					<property type="6" name="Collision Distance" data="40"/>
 					<property type="12" name="Avoid City" data="true"/>
 					<property type="12" name="Avoid Water" data="false"/>
+					<property type="7" name="Keep Clear Ids" data=""/>
+					<property type="6" name="Keep Clear Radius" data="40"/>
+					<property type="7" name="Exclude Categories" data=""/>
+					<property type="6" name="Exclude Margin" data="1"/>
 					<property type="2" name="Rule Count" data="3"/>
 					<property type="7" name="Rule Mesh 0" data=""/>
 					<property type="7" name="Rule Grass Datablock 0" data="SwayingGrass5Material"/>
@@ -2445,6 +2500,7 @@
 					<property type="10" name="Rule Layer Weights 0" data="0.4 1 0.2 0"/>
 					<property type="6" name="Rule Collision Radius 0" data="0"/>
 					<property type="6" name="Rule Collision Height 0" data="5"/>
+					<property type="7" name="Rule Canyon Filter 0" data="Anywhere"/>
 					<property type="7" name="Rule Mesh 1" data="treeAOG-17birTall.mesh"/>
 					<property type="7" name="Rule Grass Datablock 1" data="GrassMaterial"/>
 					<property type="6" name="Rule Density 1" data="0.003"/>
@@ -2458,6 +2514,7 @@
 					<property type="10" name="Rule Layer Weights 1" data="0.2 1 0 0"/>
 					<property type="6" name="Rule Collision Radius 1" data="0.35"/>
 					<property type="6" name="Rule Collision Height 1" data="5"/>
+					<property type="7" name="Rule Canyon Filter 1" data="Anywhere"/>
 					<property type="7" name="Rule Mesh 2" data="tree_jng1.mesh"/>
 					<property type="7" name="Rule Grass Datablock 2" data="GrassMaterial"/>
 					<property type="6" name="Rule Density 2" data="0.002"/>
@@ -2471,6 +2528,7 @@
 					<property type="10" name="Rule Layer Weights 2" data="0.2 1 0 0"/>
 					<property type="6" name="Rule Collision Radius 2" data="0.35"/>
 					<property type="6" name="Rule Collision Height 2" data="5"/>
+					<property type="7" name="Rule Canyon Filter 2" data="Anywhere"/>
 				</userData>
 			</item>
 		</node>
@@ -2783,6 +2841,14 @@
 					<property type="6" name="Crater Min Radius" data="4"/>
 					<property type="6" name="Crater Depth" data="0.35"/>
 					<property type="2" name="Crater Seed" data="0"/>
+					<property type="6" name="Canyon Coverage" data="0"/>
+					<property type="6" name="Canyon Scale" data="1200"/>
+					<property type="6" name="Canyon Width" data="120"/>
+					<property type="6" name="Canyon Depth" data="60"/>
+					<property type="2" name="Canyon Terrace Steps" data="4"/>
+					<property type="6" name="Canyon Terrace Sharpness" data="0.6"/>
+					<property type="6" name="Mesa Step Height" data="0"/>
+					<property type="2" name="Canyon Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2912,6 +2978,14 @@
 					<property type="6" name="Crater Min Radius" data="4"/>
 					<property type="6" name="Crater Depth" data="0.35"/>
 					<property type="2" name="Crater Seed" data="0"/>
+					<property type="6" name="Canyon Coverage" data="0"/>
+					<property type="6" name="Canyon Scale" data="1200"/>
+					<property type="6" name="Canyon Width" data="120"/>
+					<property type="6" name="Canyon Depth" data="60"/>
+					<property type="2" name="Canyon Terrace Steps" data="4"/>
+					<property type="6" name="Canyon Terrace Sharpness" data="0.6"/>
+					<property type="6" name="Mesa Step Height" data="0"/>
+					<property type="2" name="Canyon Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -3041,6 +3115,14 @@
 					<property type="6" name="Crater Min Radius" data="4"/>
 					<property type="6" name="Crater Depth" data="0.35"/>
 					<property type="2" name="Crater Seed" data="0"/>
+					<property type="6" name="Canyon Coverage" data="0"/>
+					<property type="6" name="Canyon Scale" data="1200"/>
+					<property type="6" name="Canyon Width" data="120"/>
+					<property type="6" name="Canyon Depth" data="60"/>
+					<property type="2" name="Canyon Terrace Steps" data="4"/>
+					<property type="6" name="Canyon Terrace Sharpness" data="0.6"/>
+					<property type="6" name="Mesa Step Height" data="0"/>
+					<property type="2" name="Canyon Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -3220,6 +3302,14 @@
 					<property type="6" name="Crater Min Radius" data="4"/>
 					<property type="6" name="Crater Depth" data="0.35"/>
 					<property type="2" name="Crater Seed" data="0"/>
+					<property type="6" name="Canyon Coverage" data="0"/>
+					<property type="6" name="Canyon Scale" data="1200"/>
+					<property type="6" name="Canyon Width" data="120"/>
+					<property type="6" name="Canyon Depth" data="60"/>
+					<property type="2" name="Canyon Terrace Steps" data="4"/>
+					<property type="6" name="Canyon Terrace Sharpness" data="0.6"/>
+					<property type="6" name="Mesa Step Height" data="0"/>
+					<property type="2" name="Canyon Seed" data="0"/>
 					<property type="7" name="ComponentProceduralPlanetComponent" data="ProceduralPlanetComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -3243,6 +3333,7 @@
 					<property type="6" name="CanyonWidth" data="8"/>
 					<property type="6" name="CanyonDepth" data="3"/>
 					<property type="6" name="CanyonSteepness" data="0.7"/>
+					<property type="2" name="CaveCount" data="0"/>
 					<property type="12" name="EnableRoads" data="false"/>
 					<property type="2" name="RoadCount" data="2"/>
 					<property type="6" name="RoadWidth" data="10"/>
@@ -3349,6 +3440,10 @@
 					<property type="6" name="Collision Distance" data="40"/>
 					<property type="12" name="Avoid City" data="true"/>
 					<property type="12" name="Avoid Water" data="false"/>
+					<property type="7" name="Keep Clear Ids" data=""/>
+					<property type="6" name="Keep Clear Radius" data="40"/>
+					<property type="7" name="Exclude Categories" data=""/>
+					<property type="6" name="Exclude Margin" data="1"/>
 					<property type="2" name="Rule Count" data="3"/>
 					<property type="7" name="Rule Mesh 0" data=""/>
 					<property type="7" name="Rule Grass Datablock 0" data="SwayingGrass5Material"/>
@@ -3363,6 +3458,7 @@
 					<property type="10" name="Rule Layer Weights 0" data="0.4 1 0.2 0"/>
 					<property type="6" name="Rule Collision Radius 0" data="0"/>
 					<property type="6" name="Rule Collision Height 0" data="5"/>
+					<property type="7" name="Rule Canyon Filter 0" data="Anywhere"/>
 					<property type="7" name="Rule Mesh 1" data="treeAOG-17birTall.mesh"/>
 					<property type="7" name="Rule Grass Datablock 1" data="GrassMaterial"/>
 					<property type="6" name="Rule Density 1" data="0.003"/>
@@ -3376,6 +3472,7 @@
 					<property type="10" name="Rule Layer Weights 1" data="0.2 1 0 0"/>
 					<property type="6" name="Rule Collision Radius 1" data="0.35"/>
 					<property type="6" name="Rule Collision Height 1" data="5"/>
+					<property type="7" name="Rule Canyon Filter 1" data="Anywhere"/>
 					<property type="7" name="Rule Mesh 2" data="tree_jng1.mesh"/>
 					<property type="7" name="Rule Grass Datablock 2" data="GrassMaterial"/>
 					<property type="6" name="Rule Density 2" data="0.002"/>
@@ -3389,6 +3486,7 @@
 					<property type="10" name="Rule Layer Weights 2" data="0.2 1 0 0"/>
 					<property type="6" name="Rule Collision Radius 2" data="0.35"/>
 					<property type="6" name="Rule Collision Height 2" data="5"/>
+					<property type="7" name="Rule Canyon Filter 2" data="Anywhere"/>
 				</userData>
 			</item>
 		</node>
@@ -3446,6 +3544,14 @@
 					<property type="6" name="Crater Min Radius" data="4"/>
 					<property type="6" name="Crater Depth" data="0.35"/>
 					<property type="2" name="Crater Seed" data="0"/>
+					<property type="6" name="Canyon Coverage" data="0"/>
+					<property type="6" name="Canyon Scale" data="1200"/>
+					<property type="6" name="Canyon Width" data="120"/>
+					<property type="6" name="Canyon Depth" data="60"/>
+					<property type="2" name="Canyon Terrace Steps" data="4"/>
+					<property type="6" name="Canyon Terrace Sharpness" data="0.6"/>
+					<property type="6" name="Mesa Step Height" data="0"/>
+					<property type="2" name="Canyon Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -3575,6 +3681,14 @@
 					<property type="6" name="Crater Min Radius" data="4"/>
 					<property type="6" name="Crater Depth" data="0.35"/>
 					<property type="2" name="Crater Seed" data="0"/>
+					<property type="6" name="Canyon Coverage" data="0"/>
+					<property type="6" name="Canyon Scale" data="1200"/>
+					<property type="6" name="Canyon Width" data="120"/>
+					<property type="6" name="Canyon Depth" data="60"/>
+					<property type="2" name="Canyon Terrace Steps" data="4"/>
+					<property type="6" name="Canyon Terrace Sharpness" data="0.6"/>
+					<property type="6" name="Mesa Step Height" data="0"/>
+					<property type="2" name="Canyon Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -3704,6 +3818,14 @@
 					<property type="6" name="Crater Min Radius" data="4"/>
 					<property type="6" name="Crater Depth" data="0.35"/>
 					<property type="2" name="Crater Seed" data="0"/>
+					<property type="6" name="Canyon Coverage" data="0"/>
+					<property type="6" name="Canyon Scale" data="1200"/>
+					<property type="6" name="Canyon Width" data="120"/>
+					<property type="6" name="Canyon Depth" data="60"/>
+					<property type="2" name="Canyon Terrace Steps" data="4"/>
+					<property type="6" name="Canyon Terrace Sharpness" data="0.6"/>
+					<property type="6" name="Mesa Step Height" data="0"/>
+					<property type="2" name="Canyon Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -3779,7 +3901,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Caveon" id="3955647466">
+		<node name="Caveon" id="2823011745">
 			<position x="-71862.6" y="3.1653" z="20110.5"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -4031,6 +4153,10 @@
 					<property type="6" name="Collision Distance" data="40"/>
 					<property type="12" name="Avoid City" data="true"/>
 					<property type="12" name="Avoid Water" data="false"/>
+					<property type="7" name="Keep Clear Ids" data=""/>
+					<property type="6" name="Keep Clear Radius" data="40"/>
+					<property type="7" name="Exclude Categories" data=""/>
+					<property type="6" name="Exclude Margin" data="1"/>
 					<property type="2" name="Rule Count" data="3"/>
 					<property type="7" name="Rule Mesh 0" data=""/>
 					<property type="7" name="Rule Grass Datablock 0" data="SwayingGrass5Material"/>
@@ -4045,6 +4171,7 @@
 					<property type="10" name="Rule Layer Weights 0" data="0.4 1 0.2 0"/>
 					<property type="6" name="Rule Collision Radius 0" data="0"/>
 					<property type="6" name="Rule Collision Height 0" data="5"/>
+					<property type="7" name="Rule Canyon Filter 0" data="Anywhere"/>
 					<property type="7" name="Rule Mesh 1" data="treeAOG-17birTall.mesh"/>
 					<property type="7" name="Rule Grass Datablock 1" data="GrassMaterial"/>
 					<property type="6" name="Rule Density 1" data="0.003"/>
@@ -4058,6 +4185,7 @@
 					<property type="10" name="Rule Layer Weights 1" data="0.2 1 0 0"/>
 					<property type="6" name="Rule Collision Radius 1" data="0.35"/>
 					<property type="6" name="Rule Collision Height 1" data="5"/>
+					<property type="7" name="Rule Canyon Filter 1" data="Anywhere"/>
 					<property type="7" name="Rule Mesh 2" data="tree_jng1.mesh"/>
 					<property type="7" name="Rule Grass Datablock 2" data="GrassMaterial"/>
 					<property type="6" name="Rule Density 2" data="0.002"/>
@@ -4071,6 +4199,7 @@
 					<property type="10" name="Rule Layer Weights 2" data="0.2 1 0 0"/>
 					<property type="6" name="Rule Collision Radius 2" data="0.35"/>
 					<property type="6" name="Rule Collision Height 2" data="5"/>
+					<property type="7" name="Rule Canyon Filter 2" data="Anywhere"/>
 					<property type="7" name="ComponentPlanetCaveComponent" data="PlanetCaveComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -4109,9 +4238,11 @@
 					<property type="6" name="Max Dig Depth" data="16"/>
 					<property type="2" name="Max Columns" data="128"/>
 					<property type="2" name="Rebuilds Per Frame" data="2"/>
+					<property type="12" name="Use Planet Material" data="true"/>
 					<property type="7" name="Datablock" data="CanyonRock"/>
 					<property type="6" name="Texture Scale" data="4"/>
 					<property type="12" name="Cast Shadows" data="false"/>
+					<property type="12" name="Save Digging" data="true"/>
 				</userData>
 			</item>
 		</node>
@@ -4219,6 +4350,14 @@
 					<property type="6" name="Crater Min Radius" data="4"/>
 					<property type="6" name="Crater Depth" data="0.35"/>
 					<property type="2" name="Crater Seed" data="0"/>
+					<property type="6" name="Canyon Coverage" data="0"/>
+					<property type="6" name="Canyon Scale" data="1200"/>
+					<property type="6" name="Canyon Width" data="120"/>
+					<property type="6" name="Canyon Depth" data="60"/>
+					<property type="2" name="Canyon Terrace Steps" data="4"/>
+					<property type="6" name="Canyon Terrace Sharpness" data="0.6"/>
+					<property type="6" name="Mesa Step Height" data="0"/>
+					<property type="2" name="Canyon Seed" data="0"/>
 					<property type="7" name="ComponentProceduralPlanetComponent" data="ProceduralPlanetComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -4242,6 +4381,7 @@
 					<property type="6" name="CanyonWidth" data="8"/>
 					<property type="6" name="CanyonDepth" data="3"/>
 					<property type="6" name="CanyonSteepness" data="0.7"/>
+					<property type="2" name="CaveCount" data="0"/>
 					<property type="12" name="EnableRoads" data="false"/>
 					<property type="2" name="RoadCount" data="2"/>
 					<property type="6" name="RoadWidth" data="10"/>
@@ -4348,6 +4488,10 @@
 					<property type="6" name="Collision Distance" data="40"/>
 					<property type="12" name="Avoid City" data="true"/>
 					<property type="12" name="Avoid Water" data="false"/>
+					<property type="7" name="Keep Clear Ids" data=""/>
+					<property type="6" name="Keep Clear Radius" data="40"/>
+					<property type="7" name="Exclude Categories" data=""/>
+					<property type="6" name="Exclude Margin" data="1"/>
 					<property type="2" name="Rule Count" data="3"/>
 					<property type="7" name="Rule Mesh 0" data=""/>
 					<property type="7" name="Rule Grass Datablock 0" data="SwayingGrass5Material"/>
@@ -4362,6 +4506,7 @@
 					<property type="10" name="Rule Layer Weights 0" data="0.4 1 0.2 0"/>
 					<property type="6" name="Rule Collision Radius 0" data="0"/>
 					<property type="6" name="Rule Collision Height 0" data="5"/>
+					<property type="7" name="Rule Canyon Filter 0" data="Anywhere"/>
 					<property type="7" name="Rule Mesh 1" data="treeAOG-17birTall.mesh"/>
 					<property type="7" name="Rule Grass Datablock 1" data="GrassMaterial"/>
 					<property type="6" name="Rule Density 1" data="0.003"/>
@@ -4375,6 +4520,7 @@
 					<property type="10" name="Rule Layer Weights 1" data="0.2 1 0 0"/>
 					<property type="6" name="Rule Collision Radius 1" data="0.35"/>
 					<property type="6" name="Rule Collision Height 1" data="5"/>
+					<property type="7" name="Rule Canyon Filter 1" data="Anywhere"/>
 					<property type="7" name="Rule Mesh 2" data="tree_jng1.mesh"/>
 					<property type="7" name="Rule Grass Datablock 2" data="GrassMaterial"/>
 					<property type="6" name="Rule Density 2" data="0.002"/>
@@ -4388,6 +4534,7 @@
 					<property type="10" name="Rule Layer Weights 2" data="0.2 1 0 0"/>
 					<property type="6" name="Rule Collision Radius 2" data="0.35"/>
 					<property type="6" name="Rule Collision Height 2" data="5"/>
+					<property type="7" name="Rule Canyon Filter 2" data="Anywhere"/>
 				</userData>
 			</item>
 		</node>
@@ -4445,6 +4592,14 @@
 					<property type="6" name="Crater Min Radius" data="4"/>
 					<property type="6" name="Crater Depth" data="0.35"/>
 					<property type="2" name="Crater Seed" data="0"/>
+					<property type="6" name="Canyon Coverage" data="0"/>
+					<property type="6" name="Canyon Scale" data="1200"/>
+					<property type="6" name="Canyon Width" data="120"/>
+					<property type="6" name="Canyon Depth" data="60"/>
+					<property type="2" name="Canyon Terrace Steps" data="4"/>
+					<property type="6" name="Canyon Terrace Sharpness" data="0.6"/>
+					<property type="6" name="Mesa Step Height" data="0"/>
+					<property type="2" name="Canyon Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -4574,6 +4729,14 @@
 					<property type="6" name="Crater Min Radius" data="4"/>
 					<property type="6" name="Crater Depth" data="0.35"/>
 					<property type="2" name="Crater Seed" data="0"/>
+					<property type="6" name="Canyon Coverage" data="0"/>
+					<property type="6" name="Canyon Scale" data="1200"/>
+					<property type="6" name="Canyon Width" data="120"/>
+					<property type="6" name="Canyon Depth" data="60"/>
+					<property type="2" name="Canyon Terrace Steps" data="4"/>
+					<property type="6" name="Canyon Terrace Sharpness" data="0.6"/>
+					<property type="6" name="Mesa Step Height" data="0"/>
+					<property type="2" name="Canyon Seed" data="0"/>
 					<property type="7" name="ComponentProceduralPlanetComponent" data="ProceduralPlanetComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -4597,6 +4760,7 @@
 					<property type="6" name="CanyonWidth" data="8"/>
 					<property type="6" name="CanyonDepth" data="3"/>
 					<property type="6" name="CanyonSteepness" data="0.7"/>
+					<property type="2" name="CaveCount" data="0"/>
 					<property type="12" name="EnableRoads" data="false"/>
 					<property type="2" name="RoadCount" data="2"/>
 					<property type="6" name="RoadWidth" data="10"/>
@@ -4763,6 +4927,10 @@
 					<property type="6" name="Collision Distance" data="40"/>
 					<property type="12" name="Avoid City" data="true"/>
 					<property type="12" name="Avoid Water" data="false"/>
+					<property type="7" name="Keep Clear Ids" data=""/>
+					<property type="6" name="Keep Clear Radius" data="40"/>
+					<property type="7" name="Exclude Categories" data=""/>
+					<property type="6" name="Exclude Margin" data="1"/>
 					<property type="2" name="Rule Count" data="3"/>
 					<property type="7" name="Rule Mesh 0" data=""/>
 					<property type="7" name="Rule Grass Datablock 0" data="SwayingGrass5Material"/>
@@ -4777,6 +4945,7 @@
 					<property type="10" name="Rule Layer Weights 0" data="0.4 1 0.2 0"/>
 					<property type="6" name="Rule Collision Radius 0" data="0"/>
 					<property type="6" name="Rule Collision Height 0" data="5"/>
+					<property type="7" name="Rule Canyon Filter 0" data="Anywhere"/>
 					<property type="7" name="Rule Mesh 1" data="treeAOG-17birTall.mesh"/>
 					<property type="7" name="Rule Grass Datablock 1" data="GrassMaterial"/>
 					<property type="6" name="Rule Density 1" data="0.003"/>
@@ -4790,6 +4959,7 @@
 					<property type="10" name="Rule Layer Weights 1" data="0.2 1 0 0"/>
 					<property type="6" name="Rule Collision Radius 1" data="0.35"/>
 					<property type="6" name="Rule Collision Height 1" data="5"/>
+					<property type="7" name="Rule Canyon Filter 1" data="Anywhere"/>
 					<property type="7" name="Rule Mesh 2" data="tree_jng1.mesh"/>
 					<property type="7" name="Rule Grass Datablock 2" data="GrassMaterial"/>
 					<property type="6" name="Rule Density 2" data="0.002"/>
@@ -4803,10 +4973,11 @@
 					<property type="10" name="Rule Layer Weights 2" data="0.2 1 0 0"/>
 					<property type="6" name="Rule Collision Radius 2" data="0.35"/>
 					<property type="6" name="Rule Collision Height 2" data="5"/>
+					<property type="7" name="Rule Canyon Filter 2" data="Anywhere"/>
 				</userData>
 			</item>
 		</node>
-		<node name="Mars" id="3955646161">
+		<node name="Mars" id="3488573288">
 			<position x="16542.8" y="26.7088" z="-503808"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -4891,6 +5062,7 @@
 					<property type="6" name="CanyonWidth" data="8"/>
 					<property type="6" name="CanyonDepth" data="3"/>
 					<property type="6" name="CanyonSteepness" data="0.7"/>
+					<property type="2" name="CaveCount" data="0"/>
 					<property type="12" name="EnableRoads" data="false"/>
 					<property type="2" name="RoadCount" data="2"/>
 					<property type="6" name="RoadWidth" data="10"/>
@@ -4997,6 +5169,10 @@
 					<property type="6" name="Collision Distance" data="40"/>
 					<property type="12" name="Avoid City" data="true"/>
 					<property type="12" name="Avoid Water" data="false"/>
+					<property type="7" name="Keep Clear Ids" data=""/>
+					<property type="6" name="Keep Clear Radius" data="40"/>
+					<property type="7" name="Exclude Categories" data=""/>
+					<property type="6" name="Exclude Margin" data="1"/>
 					<property type="2" name="Rule Count" data="3"/>
 					<property type="7" name="Rule Mesh 0" data=""/>
 					<property type="7" name="Rule Grass Datablock 0" data="SwayingGrass5Material"/>
@@ -5011,6 +5187,7 @@
 					<property type="10" name="Rule Layer Weights 0" data="0.4 1 0.2 0"/>
 					<property type="6" name="Rule Collision Radius 0" data="0"/>
 					<property type="6" name="Rule Collision Height 0" data="5"/>
+					<property type="7" name="Rule Canyon Filter 0" data="Anywhere"/>
 					<property type="7" name="Rule Mesh 1" data="treeAOG-17birTall.mesh"/>
 					<property type="7" name="Rule Grass Datablock 1" data="GrassMaterial"/>
 					<property type="6" name="Rule Density 1" data="0.003"/>
@@ -5024,6 +5201,7 @@
 					<property type="10" name="Rule Layer Weights 1" data="0.2 1 0 0"/>
 					<property type="6" name="Rule Collision Radius 1" data="0.35"/>
 					<property type="6" name="Rule Collision Height 1" data="5"/>
+					<property type="7" name="Rule Canyon Filter 1" data="Anywhere"/>
 					<property type="7" name="Rule Mesh 2" data="tree_jng1.mesh"/>
 					<property type="7" name="Rule Grass Datablock 2" data="GrassMaterial"/>
 					<property type="6" name="Rule Density 2" data="0.002"/>
@@ -5037,6 +5215,7 @@
 					<property type="10" name="Rule Layer Weights 2" data="0.2 1 0 0"/>
 					<property type="6" name="Rule Collision Radius 2" data="0.35"/>
 					<property type="6" name="Rule Collision Height 2" data="5"/>
+					<property type="7" name="Rule Canyon Filter 2" data="Anywhere"/>
 				</userData>
 			</item>
 		</node>
@@ -5094,6 +5273,14 @@
 					<property type="6" name="Crater Min Radius" data="4"/>
 					<property type="6" name="Crater Depth" data="0.35"/>
 					<property type="2" name="Crater Seed" data="0"/>
+					<property type="6" name="Canyon Coverage" data="0"/>
+					<property type="6" name="Canyon Scale" data="1200"/>
+					<property type="6" name="Canyon Width" data="120"/>
+					<property type="6" name="Canyon Depth" data="60"/>
+					<property type="2" name="Canyon Terrace Steps" data="4"/>
+					<property type="6" name="Canyon Terrace Sharpness" data="0.6"/>
+					<property type="6" name="Mesa Step Height" data="0"/>
+					<property type="2" name="Canyon Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -5223,6 +5410,14 @@
 					<property type="6" name="Crater Min Radius" data="4"/>
 					<property type="6" name="Crater Depth" data="0.35"/>
 					<property type="2" name="Crater Seed" data="0"/>
+					<property type="6" name="Canyon Coverage" data="0"/>
+					<property type="6" name="Canyon Scale" data="1200"/>
+					<property type="6" name="Canyon Width" data="120"/>
+					<property type="6" name="Canyon Depth" data="60"/>
+					<property type="2" name="Canyon Terrace Steps" data="4"/>
+					<property type="6" name="Canyon Terrace Sharpness" data="0.6"/>
+					<property type="6" name="Mesa Step Height" data="0"/>
+					<property type="2" name="Canyon Seed" data="0"/>
 					<property type="7" name="ComponentProceduralPlanetComponent" data="ProceduralPlanetComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -5246,6 +5441,7 @@
 					<property type="6" name="CanyonWidth" data="8"/>
 					<property type="6" name="CanyonDepth" data="3"/>
 					<property type="6" name="CanyonSteepness" data="0.7"/>
+					<property type="2" name="CaveCount" data="0"/>
 					<property type="12" name="EnableRoads" data="false"/>
 					<property type="2" name="RoadCount" data="2"/>
 					<property type="6" name="RoadWidth" data="10"/>
@@ -5412,6 +5608,10 @@
 					<property type="6" name="Collision Distance" data="40"/>
 					<property type="12" name="Avoid City" data="true"/>
 					<property type="12" name="Avoid Water" data="false"/>
+					<property type="7" name="Keep Clear Ids" data=""/>
+					<property type="6" name="Keep Clear Radius" data="40"/>
+					<property type="7" name="Exclude Categories" data=""/>
+					<property type="6" name="Exclude Margin" data="1"/>
 					<property type="2" name="Rule Count" data="3"/>
 					<property type="7" name="Rule Mesh 0" data=""/>
 					<property type="7" name="Rule Grass Datablock 0" data="SwayingGrass5Material"/>
@@ -5426,6 +5626,7 @@
 					<property type="10" name="Rule Layer Weights 0" data="0.4 1 0.2 0"/>
 					<property type="6" name="Rule Collision Radius 0" data="0"/>
 					<property type="6" name="Rule Collision Height 0" data="5"/>
+					<property type="7" name="Rule Canyon Filter 0" data="Anywhere"/>
 					<property type="7" name="Rule Mesh 1" data="treeAOG-17birTall.mesh"/>
 					<property type="7" name="Rule Grass Datablock 1" data="GrassMaterial"/>
 					<property type="6" name="Rule Density 1" data="0.003"/>
@@ -5439,6 +5640,7 @@
 					<property type="10" name="Rule Layer Weights 1" data="0.2 1 0 0"/>
 					<property type="6" name="Rule Collision Radius 1" data="0.35"/>
 					<property type="6" name="Rule Collision Height 1" data="5"/>
+					<property type="7" name="Rule Canyon Filter 1" data="Anywhere"/>
 					<property type="7" name="Rule Mesh 2" data="tree_jng1.mesh"/>
 					<property type="7" name="Rule Grass Datablock 2" data="GrassMaterial"/>
 					<property type="6" name="Rule Density 2" data="0.002"/>
@@ -5452,6 +5654,7 @@
 					<property type="10" name="Rule Layer Weights 2" data="0.2 1 0 0"/>
 					<property type="6" name="Rule Collision Radius 2" data="0.35"/>
 					<property type="6" name="Rule Collision Height 2" data="5"/>
+					<property type="7" name="Rule Canyon Filter 2" data="Anywhere"/>
 				</userData>
 			</item>
 		</node>
@@ -5509,6 +5712,14 @@
 					<property type="6" name="Crater Min Radius" data="4"/>
 					<property type="6" name="Crater Depth" data="0.35"/>
 					<property type="2" name="Crater Seed" data="0"/>
+					<property type="6" name="Canyon Coverage" data="0"/>
+					<property type="6" name="Canyon Scale" data="1200"/>
+					<property type="6" name="Canyon Width" data="120"/>
+					<property type="6" name="Canyon Depth" data="60"/>
+					<property type="2" name="Canyon Terrace Steps" data="4"/>
+					<property type="6" name="Canyon Terrace Sharpness" data="0.6"/>
+					<property type="6" name="Mesa Step Height" data="0"/>
+					<property type="2" name="Canyon Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -5638,6 +5849,14 @@
 					<property type="6" name="Crater Min Radius" data="4"/>
 					<property type="6" name="Crater Depth" data="0.35"/>
 					<property type="2" name="Crater Seed" data="0"/>
+					<property type="6" name="Canyon Coverage" data="0"/>
+					<property type="6" name="Canyon Scale" data="1200"/>
+					<property type="6" name="Canyon Width" data="120"/>
+					<property type="6" name="Canyon Depth" data="60"/>
+					<property type="2" name="Canyon Terrace Steps" data="4"/>
+					<property type="6" name="Canyon Terrace Sharpness" data="0.6"/>
+					<property type="6" name="Mesa Step Height" data="0"/>
+					<property type="2" name="Canyon Seed" data="0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -5714,7 +5933,7 @@
 			</item>
 		</node>
 		<node name="Dungeon_0" id="2358939090">
-			<position x="9658.45" y="526.531" z="41306.5"/>
+			<position x="9658.45" y="526.581" z="41306.5"/>
 			<rotation qw="0.736576" qx="-0.0294688" qy="-0.0321596" qz="0.674947"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -6385,7 +6604,7 @@
 			</item>
 		</node>
 		<node name="PlayerLight" id="3368290548">
-			<position x="306.235" y="-186.735" z="27845.04"/>
+			<position x="306.235" y="-186.735" z="27845"/>
 			<rotation qw="0" qx="0" qy="0.981627" qz="0.190809"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightSpot.mesh" castShadows="false" visible="false">
@@ -11891,15 +12110,353 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CityRoads_2128532227" id="1064992686">
-			<position x="60596.1" y="0" z="101956"/>
-			<rotation qw="1" qx="0" qy="0" qz="0"/>
+		<node name="Viper_0" id="3810698542">
+			<position x="60596.7" y="0" z="101966"/>
+			<rotation qw="0.707106781" qx="0" qy="0" qz="-0.707106781"/>
 			<scale x="1" y="1" z="1"/>
+			<item name="Viper_2" meshFile="Viper.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="Viper"/>
+				<subitem index="1" datablockName="Viper"/>
+				<subitem index="2" datablockName="Viper"/>
+				<subitem index="3" datablockName="[Default]"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1524325150"/>
+					<property type="7" name="Category" data="Vehicle"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="Viper"/>
+					<property type="7" name="DataBlock1" data="Viper"/>
+					<property type="7" name="DataBlock2" data="Viper"/>
+					<property type="7" name="DataBlock3" data="[Default]"/>
+					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="ScriptFile" data="Viper_0.lua"/>
+					<property type="12" name="CloneScript" data="true"/>
+					<property type="12" name="HasCommonScript" data="false"/>
+					<property type="12" name="ScriptGlobal" data="false"/>
+					<property type="2" name="OrderIndex" data="0"/>
+					<property type="7" name="ComponentPhysicsActiveVehicleComponentV2" data="PhysicsActiveVehicleComponentV2"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="9" name="CollisionSize" data="1.9 1.1 4.3"/>
+					<property type="9" name="OffsetPosition" data="0 0.51 0.02"/>
+					<property type="9" name="OffsetDirection" data="0 0 0"/>
+					<property type="6" name="Mass" data="1200"/>
+					<property type="9" name="MassOrigin" data="0 -0.3 0"/>
+					<property type="6" name="LinearDamping" data="0.05"/>
+					<property type="9" name="AngularDamping" data="0.9 0.05 0.9"/>
+					<property type="6" name="Density" data="1"/>
+					<property type="9" name="Gravity" data="0 -19.8 0"/>
+					<property type="7" name="GravitySourceCategory" data="Planets"/>
+					<property type="9" name="ConstraintDirection" data="0 0 0"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="6" name="MinSpeed" data="1"/>
+					<property type="6" name="MaxSpeed" data="5"/>
+					<property type="7" name="CollisionType" data="Sled"/>
+					<property type="9" name="ConstraintAxis" data="0 0 0"/>
+					<property type="12" name="EnableGyroscopicTorque" data="false"/>
+					<property type="12" name="Collidable" data="true"/>
+					<property type="2" name="TireId_0" data="1127676214"/>
+					<property type="2" name="TireId_1" data="4126164946"/>
+					<property type="2" name="TireId_2" data="3113249078"/>
+					<property type="2" name="TireId_3" data="3369069305"/>
+					<property type="2" name="TireId_4" data="0"/>
+					<property type="2" name="TireId_5" data="0"/>
+					<property type="2" name="TireId_6" data="0"/>
+					<property type="2" name="TireId_7" data="0"/>
+					<property type="7" name="OnSteerAngleFunctionName" data="onSteeringAngleChanged"/>
+					<property type="7" name="OnMotorForceFunctionName" data="onMotorForceChanged"/>
+					<property type="7" name="OnHandBrakeFunctionName" data="onHandBrakeChanged"/>
+					<property type="7" name="OnBrakeFunctionName" data="onBrakeChanged"/>
+					<property type="12" name="TireDirectionSwap" data="false"/>
+					<property type="6" name="SteeringStrength" data="3"/>
+					<property type="7" name="TireSpinAxis" data="X"/>
+					<property type="7" name="ComponentInputDeviceComponent" data="InputDeviceComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="DeviceName" data="Auto"/>
+					<property type="12" name="IsExclusive" data="false"/>
+					<property type="7" name="ComponentPlayerControllerComponent" data="PlayerControllerComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="6" name="RotationSpeed" data="10"/>
+					<property type="6" name="GoalRadius" data="0.5"/>
+					<property type="6" name="AnimationSpeed" data="1"/>
+					<property type="6" name="Acceleration" data="0"/>
+					<property type="7" name="Categories" data="All"/>
+					<property type="12" name="UseStandUp" data="false"/>
+					<property type="12" name="Use Wall Separation Mode" data="true"/>
+					<property type="7" name="PushCategories" data=""/>
+					<property type="7" name="ComponentCameraBehaviorThirdPersonOcclusionComponent" data="CameraBehaviorThirdPersonOcclusionComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="6" name="CameraGameObjectId" data="0"/>
+					<property type="9" name="YOffset" data="0 3 4"/>
+					<property type="9" name="LookAtOffset" data="0 1 0"/>
+					<property type="6" name="SpringForce" data="0.8"/>
+					<property type="6" name="Friction" data="0.6"/>
+					<property type="6" name="SpringLength" data="6"/>
+					<property type="6" name="OcclusionMaxSpeed" data="100"/>
+					<property type="6" name="ProbeRadius" data="0.25"/>
+					<property type="6" name="SkinMargin" data="0.15"/>
+					<property type="6" name="MinDistance" data="3"/>
+					<property type="6" name="ReleaseSmoothValue" data="0.85"/>
+					<property type="6" name="PullInSmoothValue" data="20"/>
+					<property type="6" name="ProbeOriginLift" data="0"/>
+					<property type="7" name="IgnoreTagName" data=""/>
+					<property type="7" name="ComponentCrashDeformComponent" data="CrashDeformComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="9" name="Lattice Resolution" data="6 4 8"/>
+					<property type="6" name="Impact Radius" data="1"/>
+					<property type="6" name="Max Dent Depth" data="0.35"/>
+					<property type="6" name="Min Impact Speed" data="4"/>
+					<property type="6" name="Full Dent Speed" data="25"/>
+					<property type="6" name="Stiffness Front" data="1"/>
+					<property type="6" name="Stiffness Rear" data="1"/>
+					<property type="6" name="Stiffness Side" data="1.5"/>
+					<property type="6" name="Stiffness Roof" data="2"/>
+					<property type="7" name="On Damage Function Name" data=""/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Engine"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="Engine.wav"/>
+					<property type="6" name="Volume" data="80"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="true"/>
+					<property type="8" name="FadeInFadeOut" data="0.3 0.3"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="false"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="false"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Brake"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="Brake.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="false"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="false"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Crash"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="Hit2.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="false"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="false"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentPlanetSurfaceComponent" data="PlanetSurfaceComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="2" name="Target Planet Id" data="231444901"/>
+				</userData>
+			</item>
 		</node>
-		<node name="CityRoads_4199212274" id="2398146241">
-			<position x="0" y="0" z="0"/>
-			<rotation qw="1" qx="0" qy="0" qz="0"/>
+		<node name="ViperTire_8" id="2549726574">
+			<position x="60597.0171" y="-0.553250928" z="101967.271"/>
+			<rotation qw="-0.00696301275" qx="-0.707328739" qy="-0.70684772" qz="-0.00204332718"/>
 			<scale x="1" y="1" z="1"/>
+			<item name="ViperTire_8" meshFile="ViperTire.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="Viper"/>
+				<subitem index="1" datablockName="Viper"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1127676214"/>
+					<property type="7" name="Category" data="Vehicle"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="Viper"/>
+					<property type="7" name="DataBlock1" data="Viper"/>
+					<property type="7" name="ComponentPlanetSurfaceComponent" data="PlanetSurfaceComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="2" name="Target Planet Id" data="231444901"/>
+				</userData>
+			</item>
+		</node>
+		<node name="ViperTire_9" id="2549727009">
+			<position x="60596.989" y="0.580142334" z="101964.878"/>
+			<rotation qw="0.706847915" qx="0.00204407378" qy="-0.00696361563" qz="-0.707328946"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="ViperTire_9" meshFile="ViperTire.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="Viper"/>
+				<subitem index="1" datablockName="Viper"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3369069305"/>
+					<property type="7" name="Category" data="Vehicle"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="Viper"/>
+					<property type="7" name="DataBlock1" data="Viper"/>
+					<property type="7" name="ComponentPlanetSurfaceComponent" data="PlanetSurfaceComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="2" name="Target Planet Id" data="231444901"/>
+				</userData>
+			</item>
+		</node>
+		<node name="ViperTire_10" id="1028193627">
+			<position x="60597.0178" y="0.596666738" z="101967.263"/>
+			<rotation qw="0.706847915" qx="0.00204407378" qy="-0.00696361563" qz="-0.707328946"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="ViperTire_10" meshFile="ViperTire.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="Viper"/>
+				<subitem index="1" datablockName="Viper"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="4126164946"/>
+					<property type="7" name="Category" data="Vehicle"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="Viper"/>
+					<property type="7" name="DataBlock1" data="Viper"/>
+					<property type="7" name="ComponentPlanetSurfaceComponent" data="PlanetSurfaceComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="2" name="Target Planet Id" data="231444901"/>
+				</userData>
+			</item>
+		</node>
+		<node name="ViperTire_11" id="1028193192">
+			<position x="60596.9884" y="-0.569775332" z="101964.886"/>
+			<rotation qw="-0.00696301275" qx="-0.707328739" qy="-0.70684772" qz="-0.00204332718"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="ViperTire_11" meshFile="ViperTire.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="Viper"/>
+				<subitem index="1" datablockName="Viper"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3113249078"/>
+					<property type="7" name="Category" data="Vehicle"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="Viper"/>
+					<property type="7" name="DataBlock1" data="Viper"/>
+					<property type="7" name="ComponentPlanetSurfaceComponent" data="PlanetSurfaceComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="2" name="Target Planet Id" data="231444901"/>
+				</userData>
+			</item>
 		</node>
 	</nodes>
 </scene>

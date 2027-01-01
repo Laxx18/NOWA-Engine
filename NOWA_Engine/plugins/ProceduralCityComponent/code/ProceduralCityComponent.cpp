@@ -3953,8 +3953,16 @@ namespace NOWA
         const Ogre::Real relativeLength = Ogre::Math::Sqrt(relativeOrientation.Norm());
         const Ogre::Real relativeSinHalfAngle = relativeLength > 1e-6f ? Ogre::Vector3(relativeOrientation.x, relativeOrientation.y, relativeOrientation.z).length() / relativeLength : 1.0f;
         const bool planetRotated = relativeSinHalfAngle > Ogre::Math::Sin(Ogre::Radian(Ogre::Degree(0.005f)));
-        if (planetPosition.squaredDistance(this->collisionPlanetPosition) > 1e-4f || true == planetRotated)
+        // Attention: a planet ~100 km from the world origin has a float step of ~8 mm per axis, so 1 cm would already count one step in two
+        // axes as a move. 5 cm still catches every orbit or teleport.
+        if (planetPosition.squaredDistance(this->collisionPlanetPosition) > 0.0025f || true == planetRotated)
         {
+            if (false == this->cityCollisionTiles.empty())
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralCityComponent] Collision diag '" + this->gameObjectPtr->getName() + "': planet '" + planetGameObject->getName() + "' moved " +
+                                                                                        Ogre::StringConverter::toString(planetPosition.distance(this->collisionPlanetPosition)) + " m, " +
+                                                                                        Ogre::StringConverter::toString(this->cityCollisionTiles.size()) + " collision tiles removed until it stands still again.");
+            }
             this->destroyPlanetCollision();
             this->collisionPlanetPosition = planetPosition;
             this->collisionPlanetOrientation = planetOrientation;
@@ -3965,6 +3973,11 @@ namespace NOWA
         if (this->collisionStationaryFrames < 30)
         {
             ++this->collisionStationaryFrames;
+            if (30 == this->collisionStationaryFrames)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralCityComponent] Collision diag '" + this->gameObjectPtr->getName() + "': planet '" + planetGameObject->getName() + "' stands still, the collision ring (" +
+                                                                                        Ogre::StringConverter::toString(distance) + " m) is built now.");
+            }
             return;
         }
 
@@ -4025,6 +4038,9 @@ namespace NOWA
             }
             collisionTile.body = body;
             collisionTile.contentHash = tile.contentHash;
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralCityComponent] Collision diag '" + this->gameObjectPtr->getName() + "': tile " + Ogre::StringConverter::toString(static_cast<unsigned long>(tile.key)) +
+                                                                                    " at " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(tile.distance)) + " m: " + Ogre::StringConverter::toString(tile.buildings.size()) +
+                                                                                    " buildings, body " + (nullptr != body ? "created" : "EMPTY") + ", collision tiles now " + Ogre::StringConverter::toString(this->cityCollisionTiles.size()) + ".");
         }
         destroyCollisionBodies(remove);
     }
@@ -4103,6 +4119,14 @@ namespace NOWA
                             wanted = tile.shownLod;
                         }
                     }
+                }
+                // Diagnostic: every show/hide/LOD change of a tile near the camera
+                if (wanted != tile.wantedLod && tile.distance < 600.0f)
+                {
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralCityComponent] Tile diag '" + this->gameObjectPtr->getName() + "': tile " + Ogre::StringConverter::toString(static_cast<unsigned long>(tile.key)) +
+                                                                                            " lod " + Ogre::StringConverter::toString(tile.shownLod) + " -> " + Ogre::StringConverter::toString(wanted) + " at " +
+                                                                                            Ogre::StringConverter::toString(tile.distance) + " m, angle " + Ogre::StringConverter::toString(angle - tile.angularRadius) + " horizon " +
+                                                                                            Ogre::StringConverter::toString(horizon) + " cameraAltitude " + Ogre::StringConverter::toString(cameraAltitude) + ".");
                 }
                 tile.wantedLod = wanted;
             }
@@ -4190,6 +4214,9 @@ namespace NOWA
                 }
                 if (true == usedSlots.empty() || mesh->getNumSubMeshes() != usedSlots.size())
                 {
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralCityComponent] Tile diag: tile index " + Ogre::StringConverter::toString(static_cast<unsigned long>(tileIndex)) + " lod " +
+                                                                                            Ogre::StringConverter::toString(lod) + " has NO mesh (used slots " + Ogre::StringConverter::toString(usedSlots.size()) + ", sub meshes " +
+                                                                                            Ogre::StringConverter::toString(mesh->getNumSubMeshes()) + "), the tile stays empty.");
                     Ogre::MeshManager::getSingleton().remove(mesh->getHandle());
                     return;
                 }

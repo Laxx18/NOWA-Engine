@@ -2,6 +2,7 @@
 #include "ProceduralGeometryComponent.h"
 #include "editor/EditorManager.h"
 #include "gameObject/GameObjectController.h"
+#include "gameobject/DatablockPbsComponent.h"
 #include "gameobject/PhysicsArtifactComponent.h"
 #include "main/AppStateManager.h"
 #include "main/Core.h"
@@ -758,6 +759,35 @@ namespace NOWA
             this->createGeometryMeshInternal(vertsCopy, idxsCopy, numVerts, meshName);
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCmd), "ProceduralGeometryComponent::createGeometryMesh");
+
+        // A rebuild creates a new item, which only gets the 'Datablock' attribute. A DatablockPbsComponent on this game object cloned the datablock of the
+        // first item and set its texture, colours etc. on that clone. The new item would show the plain datablock again (e.g. a white plane after changing
+        // the size or after stopping the simulation, when the snapshot restore sets changed attributes again). So the clone of the component is put back.
+        Ogre::HlmsDatablock* componentDatablock = nullptr;
+        for (unsigned int i = 0; nullptr == componentDatablock; i++)
+        {
+            auto datablockPbsCompPtr = NOWA::makeStrongPtr(this->gameObjectPtr->getComponent<DatablockPbsComponent>(i));
+            if (nullptr == datablockPbsCompPtr)
+            {
+                break;
+            }
+            if (0 == datablockPbsCompPtr->getSubItemIndex())
+            {
+                componentDatablock = datablockPbsCompPtr->getDataBlock();
+            }
+        }
+
+        if (nullptr != componentDatablock)
+        {
+            NOWA::GraphicsModule::RenderCommand datablockCmd = [this, componentDatablock]()
+            {
+                if (nullptr != this->geomItem && this->geomItem->getNumSubItems() > 0)
+                {
+                    this->geomItem->getSubItem(0)->setDatablock(componentDatablock);
+                }
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(datablockCmd), "ProceduralGeometryComponent::createGeometryMesh datablock");
+        }
     }
 
     // ── Runs on render thread ──────────────────────────────────────────────────

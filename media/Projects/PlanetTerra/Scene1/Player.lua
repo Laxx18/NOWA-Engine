@@ -75,6 +75,21 @@ local IdleCamera =
 
 PLANET_MINIMAP_GO_ID = "1527832358";
 
+-- The Viper on Lunos (Viper_0.lua). Next to it the button shows "Start", E / controller B gets Lax out again while the car stands.
+-- One table because of the Lua 5.1 upvalue limit.
+local Vehicle =
+{
+    GO_ID = "1524325150",
+    go = nil,
+    -- The car must stand (Lax's wish: slower than this in m/s), before he can get out.
+    exitMaxSpeed = 0.1,
+    -- Where Lax stands after getting out: this far to the left of the car (driver side) and this high above its bottom.
+    exitSide = 2.2,
+    exitUp = 0.5,
+    -- Lax stands next to the car (area of interest) and the button shows "Start".
+    near = false
+};
+
 -- Digging with Lax on planets with a PlanetDigComponent (e.g. Caveon): R digs a hole in front of his feet, X (cower) fills ground
 -- in again. Held down it repeats. I (inventory) puts Lax at the next cave entrance (test aid, the entrances are also written to the log).
 -- One table because of the Lua 5.1 upvalue limit.
@@ -121,6 +136,10 @@ Player["connect"] = function(gameObject)
     
     planetMinimapGo = AppStateManager:getGameObjectController():getGameObjectFromId(PLANET_MINIMAP_GO_ID);
     mainGo = AppStateManager:getGameObjectController():getGameObjectFromId(MAIN_GAMEOBJECT_ID);
+
+    Vehicle.go = AppStateManager:getGameObjectController():getGameObjectFromId(Vehicle.GO_ID);
+    Vehicle.near = false;
+    _G.ViperDriven = false;
  
     -- The click-time caption is now passed in as a parameter by
     -- MyGUIButtonComponent::mouseButtonClick, captured ONCE before any
@@ -145,7 +164,10 @@ Player["connect"] = function(gameObject)
             planetMinimapGo:getPlanetMinimapComponent():setCompassGameObjectId(1, "0");
             planetMinimapGo:getPlanetMinimapComponent():setActivated(false);
             
-            mainGo:getSimpleSoundComponentFromName("FlyMusic"):setActivated(true);
+            --mainGo:getSimpleSoundComponentFromName("FlyMusic"):setActivated(true);
+        elseif caption == "Start" then
+            log("[Player] caption matches 'Start' -> enterVehicle()");
+            enterVehicle(fadeWindowComponent);
         else
             log("[Player] caption does not match 'Take Off', ignoring");
         end
@@ -154,12 +176,23 @@ Player["connect"] = function(gameObject)
     areaOfInterestComp = playerGo:getAreaOfInterestComponent();
     areaOfInterestComp:reactOnEnter(function(otherGameObject) 
         otherGameObject = AppStateManager:getGameObjectController():castGameObject(otherGameObject);
+        log("[Player] AOI enter: " .. otherGameObject:getName() .. " category " .. otherGameObject:getCategory());
         if (otherGameObject:getCategory() == "Spaceship") then
              if (fadeWindowComponent:getAlpha() ~= 1) then
                 fadeWindowComponent:setAlpha(1);
                 fadeWindowComponent:setActivated(true);
             end
             landStartButton:setCaption("Take Off");
+        elseif (otherGameObject:getId() == Vehicle.GO_ID) then
+            -- Only on foot: while driving, the hidden Lax stays where he got in
+            if (true == playerGo:isVisible() and false == _G.ViperDriven) then
+                Vehicle.near = true;
+                if (fadeWindowComponent:getAlpha() ~= 1) then
+                    fadeWindowComponent:setAlpha(1);
+                    fadeWindowComponent:setActivated(true);
+                end
+                landStartButton:setCaption("Start");
+            end
         elseif (otherGameObject:getCategory() == "Quester") then
             log("->hier in quester");
             local eventData = {};
@@ -171,9 +204,16 @@ Player["connect"] = function(gameObject)
     
     areaOfInterestComp:reactOnLeave(function(otherGameObject) 
         otherGameObject = AppStateManager:getGameObjectController():castGameObject(otherGameObject);
+        log("[Player] AOI leave: " .. otherGameObject:getName() .. " category " .. otherGameObject:getCategory());
         if (otherGameObject:getCategory() == "Spaceship") then
             fadeWindowComponent:setAlpha(0);
             fadeWindowComponent:setActivated(true);
+        elseif (otherGameObject:getId() == Vehicle.GO_ID) then
+            if (true == Vehicle.near) then
+                Vehicle.near = false;
+                fadeWindowComponent:setAlpha(0);
+                fadeWindowComponent:setActivated(true);
+            end
         elseif (otherGameObject:getCategory() == "Quester") then
             local eventData = {};
             eventData["inArea"] = false;
@@ -197,8 +237,8 @@ function setupLaxAnimations()
     animationBlender:registerAnimation(AnimationBlender.ANIM_WALK_SOUTH, "Boy 1 Walk Backwards");
     animationBlender:registerAnimation(AnimationBlender.ANIM_WALK_WEST, "Boy 1 Walk Turn Left");
     animationBlender:registerAnimation(AnimationBlender.ANIM_WALK_EAST, "Boy 1 Walk Turn Right");
-    animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_START, "Boy 1 Jump Up1");
-    animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_WALK, "Boy 1 Jump Up1");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_START, "Boy 1 Jump Up");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_WALK, "Boy 1 Jump Up");
     animationBlender:registerAnimation(AnimationBlender.ANIM_HIGH_JUMP_END, "Boy 1 Get Up");
     animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_END, "Boy 1 Land");
     animationBlender:registerAnimation(AnimationBlender.ANIM_FALL, "Boy 1 Damage");
@@ -509,6 +549,70 @@ function updateDig(dt)
     end
 end
 
+-- Lax gets into the Viper: he is hidden, the car gets the controls and the camera, the minimap follows the car.
+function enterVehicle(fadeWindowComponent)
+    if (nil == Vehicle.go or true == _G.ViperDriven or false == playerGo:isVisible()) then
+        do return end;
+    end
+    _G.ViperDriven = true;
+    Vehicle.near = false;
+    fadeWindowComponent:setAlpha(0);
+    fadeWindowComponent:setActivated(true);
+
+    AppStateManager:getGameObjectController():activatePlayerController(true, Vehicle.go:getId(), true);
+    Vehicle.go:getInputDeviceComponent():setActivated(true);
+    playerGo:setVisible(false);
+    playerGo:getPhysicsActiveComponent():setActivated(false);
+
+    if (nil ~= planetMinimapGo) then
+        planetMinimapGo:getPlanetMinimapComponent():setTargetId(Vehicle.go:getId());
+    end
+end
+
+-- Lax gets out on the driver side (one time position change) and has the controls again.
+function exitVehicle()
+    local vehiclePhysics = Vehicle.go:getPhysicsActiveVehicleComponentV2();
+    local orientation = vehiclePhysics:getOrientation();
+    local left = orientation * Vector3(-1, 0, 0);
+    local up = orientation * Vector3(0, 1, 0);
+    local exitPosition = vehiclePhysics:getPosition() + left * Vehicle.exitSide + up * Vehicle.exitUp;
+
+    _G.ViperDriven = false;
+    Vehicle.go:getInputDeviceComponent():setActivated(false);
+
+    local physicsComponent = playerGo:getPhysicsActiveComponent();
+    physicsComponent:setActivated(true);
+    physicsComponent:setVelocity(Vector3.ZERO);
+    physicsComponent:setPosition(exitPosition);
+    playerGo:setVisible(true);
+    AppStateManager:getGameObjectController():activatePlayerController(true, playerGo:getId(), true);
+
+    if (nil ~= planetMinimapGo) then
+        planetMinimapGo:getPlanetMinimapComponent():setTargetId(playerGo:getId());
+    end
+    log("[Player] got out of the Viper");
+end
+
+-- While driving: E / controller B (action) gets Lax out, but only while the car stands.
+function updateVehicle(dt)
+    if (false == _G.ViperDriven or nil == Vehicle.go) then
+        do return end;
+    end
+    local vehicleInput = Vehicle.go:getInputDeviceComponent();
+    if (true == vehicleInput:isDeviceLocked()) then
+        do return end;
+    end
+    if (false == vehicleInput:isActionDownPressed(NOWA_A_ACTION, dt, 0.3)) then
+        do return end;
+    end
+    local speed = Vehicle.go:getPhysicsActiveVehicleComponentV2():getVelocity():length();
+    if (speed < Vehicle.exitMaxSpeed) then
+        exitVehicle();
+    else
+        log("[Player] the Viper still moves (" .. string.format("%.2f", speed) .. " m/s), cannot get out");
+    end
+end
+
 -- The cudgel hangs on Lax's hand bone but is its own game object, so it is hidden with him (e.g. while he sits in the ship).
 function updateStickVisibility()
     if (nil == stickGo) then
@@ -527,6 +631,7 @@ Player["update"] = function(dt)
     updateIdleCamera(dt);
     updateJumpDiag(dt);
     updateDig(dt);
+    updateVehicle(dt);
 
     if (inputDeviceComp:isDeviceLocked() == false) then
         if inputDeviceComp:isActionDownPressed(NOWA_A_FLASH_LIGHT, dt, 0.2) then

@@ -1618,6 +1618,12 @@ namespace NOWA
             Ogre::Real& yawAtSpeed, Ogre::Radian& heading, NOWA::AnimationBlenderV2::AnimID& animId) override;
 
         virtual void updateRotation(Ogre::Real dt, const Ogre::Vector3& gravityDir, Ogre::Real yawAtSpeed) override;
+
+    private:
+        // Forward direction the player keeps while nobody steers. Without it the upright correction only holds the current yaw, so contact
+        // friction on slopes (the capsule touches the ground off its axis) turned him a little every step and the turn stayed.
+        Ogre::Vector3 holdForward;
+        bool holdForwardValid;
     };
 
     //---------------------------PathFollowState3D-------------------

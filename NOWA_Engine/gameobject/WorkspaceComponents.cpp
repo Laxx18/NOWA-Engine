@@ -169,6 +169,7 @@ namespace NOWA
         shadowSplitFade(new Variant(WorkspaceBaseComponent::AttrShadowSplitFade(), Ogre::Real(0.313f), this->attributes)),
         shadowSplitPadding(new Variant(WorkspaceBaseComponent::AttrShadowSplitPadding(), Ogre::Real(1.0f), this->attributes)),
         autoShadowDistance(new Variant(WorkspaceBaseComponent::AttrAutoShadowDistance(), false, this->attributes)),
+        shadowStableSplits(new Variant(WorkspaceBaseComponent::AttrShadowStableSplits(), static_cast<unsigned int>(0), this->attributes)),
         cameraComponent(nullptr),
         oceanComponent(nullptr),
         workspace(nullptr),
@@ -201,6 +202,10 @@ namespace NOWA
         this->autoShadowDistance->setDescription("Calculates the shadow far distance every frame: the distance along the view direction to the farthest point of the scene bounds, "
                                                  "plus 10 percent, never more than the shadow far distance of the scene. The shadow maps only cover what is visible, "
                                                  "so the same bias values (Shadow Global Bias, Shadow Global Normal Offset) fit every scene.");
+        this->shadowStableSplits->setConstraints(0, 3);
+        this->shadowStableSplits->setDescription("Number of PSSM splits (from the nearest one on) with stable shadow cameras: a sphere around the camera, snapped to whole "
+                                                 "shadow texels. Turning the camera does not change the shadows anymore, no shimmering. Costs some resolution. "
+                                                 "Use 3 for free 3D cameras (e.g. on planets), 0 for the fixed 2.5D camera.");
         this->backgroundColor->addUserData(GameObject::AttrActionColorDialog());
         this->superSampling->setDescription("Sets the supersampling for whole scene texture rendering. E.g. a value of 0.25 will pixelize the scene for retro Game experience.");
         this->useReflection
@@ -352,6 +357,12 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "AutoShadowDistance")
         {
             this->autoShadowDistance->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        // Optional: older scenes do not have it.
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ShadowStableSplits")
+        {
+            this->shadowStableSplits->setValue(XMLConverter::getAttribUnsignedInt(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
         return true;
@@ -1216,6 +1227,10 @@ namespace NOWA
         {
             this->setAutoShadowDistance(attribute->getBool());
         }
+        else if (WorkspaceBaseComponent::AttrShadowStableSplits() == attribute->getName())
+        {
+            this->setShadowStableSplits(attribute->getUInt());
+        }
     }
 
     void WorkspaceBaseComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -1347,6 +1362,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "AutoShadowDistance"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->autoShadowDistance->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "2"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "ShadowStableSplits"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->shadowStableSplits->getUInt())));
         propertiesXML->append_node(propertyXML);
     }
 
@@ -3990,6 +4011,24 @@ namespace NOWA
         return this->shadowSplitPadding->getReal();
     }
 
+    void WorkspaceBaseComponent::setShadowStableSplits(unsigned int shadowStableSplits)
+    {
+        shadowStableSplits = std::min(shadowStableSplits, 3u);
+        if (this->shadowStableSplits->getUInt() == shadowStableSplits)
+        {
+            return;
+        }
+        this->shadowStableSplits->setValue(shadowStableSplits);
+
+        // The number of stable splits is only read when the shadow node is instantiated, so the shadow node has to be rebuilt.
+        this->createWorkspace();
+    }
+
+    unsigned int WorkspaceBaseComponent::getShadowStableSplits(void) const
+    {
+        return this->shadowStableSplits->getUInt();
+    }
+
     void WorkspaceBaseComponent::setAutoShadowDistance(bool autoShadowDistance)
     {
         if (this->autoShadowDistance->getBool() == autoShadowDistance)
@@ -4105,7 +4144,8 @@ namespace NOWA
             texture->splitPadding = this->shadowSplitPadding->getReal();
             texture->autoConstantBiasScale = 100.0f;
             texture->autoNormalOffsetBiasScale = 4.0f;
-            // texture->numStableSplits = 3;
+            // Only the PSSM definitions of the directional light: the point/spot maps (technique focused) ignore it.
+            texture->numStableSplits = this->shadowStableSplits->getUInt();
             /*
             Edit: Got good results with setting the depth bias on the material between 0.00050 > 0.0010
             Got a good result with normal offset at value: 0.0000040

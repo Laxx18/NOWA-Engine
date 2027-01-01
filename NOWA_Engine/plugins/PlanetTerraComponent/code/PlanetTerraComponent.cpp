@@ -6060,6 +6060,9 @@ namespace NOWA
         {
             if (nullptr != this->lodBaseBody || false == this->lodCollisionTiles.empty() || true == this->lodArtifactDeactivated)
             {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PlanetTerraComponent] Collision diag '" + this->gameObjectPtr->getName() + "': planet moved " +
+                                                                                        Ogre::StringConverter::toString(planetPosition.distance(this->lodCollisionPlanetPosition)) + " m (rotated " + (true == planetRotated ? "yes" : "no") + "), " +
+                                                                                        Ogre::StringConverter::toString(this->lodCollisionTiles.size()) + " exact tiles and the base hull destroyed, PhysicsArtifact hull active again.");
                 this->lodDestroyCollision(true);
             }
             this->lodCollisionPlanetPosition = planetPosition;
@@ -6083,6 +6086,8 @@ namespace NOWA
         {
             if (nullptr != this->lodBaseBody || false == this->lodCollisionTiles.empty() || true == this->lodArtifactDeactivated)
             {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[PlanetTerraComponent] Collision diag '" + this->gameObjectPtr->getName() + "': camera altitude " + Ogre::StringConverter::toString(altitude) + " m, LOD collision destroyed.");
                 this->lodDestroyCollision(true);
             }
             this->lodStationaryFrames = 0;
@@ -6224,6 +6229,25 @@ namespace NOWA
             {
                 this->lodCollisionTiles[entry.second] = body;
             }
+            else
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PlanetTerraComponent] Collision diag '" + this->gameObjectPtr->getName() + "': exact tile " +
+                                                                                        Ogre::StringConverter::toString(static_cast<unsigned long>(entry.second)) + " could NOT be created (" +
+                                                                                        Ogre::StringConverter::toString(Ogre::Math::Sqrt(entry.first)) + " m from the camera).");
+            }
+        }
+
+        // Diagnostic, about once per second: is there an exact tile under the camera?
+        static unsigned int collisionDiagCounter = 0u;
+        if (++collisionDiagCounter >= 120u)
+        {
+            collisionDiagCounter = 0u;
+            const uint64_t keyBelowCamera = lodDirectionToKey(cameraDir, level);
+            const bool tileBelowCamera = this->lodCollisionTiles.find(keyBelowCamera) != this->lodCollisionTiles.end();
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PlanetTerraComponent] Collision diag '" + this->gameObjectPtr->getName() + "': camera altitude " + Ogre::StringConverter::toString(altitude) + " m, exact tiles " +
+                                                                                    Ogre::StringConverter::toString(this->lodCollisionTiles.size()) + " (wanted " + Ogre::StringConverter::toString(wanted.size()) + "), tile below camera " +
+                                                                                    (true == tileBelowCamera ? "exists" : "MISSING") + ", base hull " + (nullptr != this->lodBaseBody ? "yes" : "no") + ", PhysicsArtifact hull " +
+                                                                                    (true == this->lodArtifactDeactivated ? "off" : "on") + ".");
         }
 
         // 4) Now the PhysicsArtifact hull (64x64, does not match the visible surface) leaves the world

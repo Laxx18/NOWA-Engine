@@ -313,6 +313,17 @@ namespace NOWA
         Ogre::Real getShadowSplitPadding(void) const;
 
         /**
+         * @brief Sets how many PSSM splits (from the nearest one on) use stable shadow cameras: a sphere around the camera position instead of
+         *        the camera frustum, snapped to whole shadow texels. Turning the camera then does not change the shadow map at all and moving
+         *        only shifts it by whole texels, so the shadows do not shimmer. Costs resolution (the sphere is bigger than the frustum slice).
+         *        Good for free 3D cameras (planets), 0 for the fixed 2.5D camera.
+         * @param shadowStableSplits 0 (off) to 3 (all splits).
+         */
+        void setShadowStableSplits(unsigned int shadowStableSplits);
+
+        unsigned int getShadowStableSplits(void) const;
+
+        /**
          * @brief Sets whether the shadow far distance is calculated automatically every frame: the distance along the view direction to the
          *        farthest point of the scene bounds (Core::getCurrentSceneBoundLeftNear / RightFar), plus 10 percent. Never more than the
          *        shadow far distance of the scene. The shadow maps then only cover what is really visible, so one set of bias values fits
@@ -429,6 +440,10 @@ namespace NOWA
         static const Ogre::String AttrAutoShadowDistance(void)
         {
             return "Auto Shadow Distance";
+        }
+        static const Ogre::String AttrShadowStableSplits(void)
+        {
+            return "Shadow Stable Splits";
         }
         static Ogre::String AttrUseDepthTexture(void)
         {
@@ -595,6 +610,7 @@ namespace NOWA
         Variant* shadowSplitFade;
         Variant* shadowSplitPadding;
         Variant* autoShadowDistance;
+        Variant* shadowStableSplits;
 
         bool canUseReflection;
 
