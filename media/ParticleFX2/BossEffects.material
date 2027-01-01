@@ -1,0 +1,11 @@
+// ============================================================================
+// Materials of the boss effects (BossEffects.particle2)
+// Format: // bm: <BlendingMode> (read by the ParticleFxModule)
+// ============================================================================
+
+// bm: AlphaTransparent
+hlms Particle/Feather unlit
+{
+    cull_mode none
+    diffuse_map p_feather.png
+}

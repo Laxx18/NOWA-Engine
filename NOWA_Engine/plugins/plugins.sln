@@ -235,6 +235,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "PlanetDigComponent", "Plane
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "HitFlashComponent", "HitFlashComponent\HitFlashComponent.vcxproj", "{D1436F2D-845C-4604-BDB4-840C8FCA1357}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "GroundWaveComponent", "GroundWaveComponent\GroundWaveComponent.vcxproj", "{654B1D69-879E-40B1-A00E-7245EEC7CF83}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -665,6 +667,10 @@ Global
 		{D1436F2D-845C-4604-BDB4-840C8FCA1357}.Debug|x64.Build.0 = Debug|x64
 		{D1436F2D-845C-4604-BDB4-840C8FCA1357}.Release|x64.ActiveCfg = Release|x64
 		{D1436F2D-845C-4604-BDB4-840C8FCA1357}.Release|x64.Build.0 = Release|x64
+		{654B1D69-879E-40B1-A00E-7245EEC7CF83}.Debug|x64.ActiveCfg = Debug|x64
+		{654B1D69-879E-40B1-A00E-7245EEC7CF83}.Debug|x64.Build.0 = Debug|x64
+		{654B1D69-879E-40B1-A00E-7245EEC7CF83}.Release|x64.ActiveCfg = Release|x64
+		{654B1D69-879E-40B1-A00E-7245EEC7CF83}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -31261,6 +31261,13 @@
 					<property type="6" name="FadeInTime" data="0"/>
 					<property type="12" name="FadeOut" data="true"/>
 					<property type="6" name="FadeOutTime" data="300"/>
+					<property type="7" name="ComponentGroundWaveComponent" data="GroundWaveComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Grow Distance" data="1.5"/>
+					<property type="6" name="Sink Fraction" data="0.25"/>
 				</userData>
 			</item>
 		</node>
@@ -31337,6 +31344,13 @@
 					<property type="6" name="FadeInTime" data="0"/>
 					<property type="12" name="FadeOut" data="true"/>
 					<property type="6" name="FadeOutTime" data="300"/>
+					<property type="7" name="ComponentGroundWaveComponent" data="GroundWaveComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Grow Distance" data="1.5"/>
+					<property type="6" name="Sink Fraction" data="0.25"/>
 				</userData>
 			</item>
 		</node>
@@ -31413,6 +31427,13 @@
 					<property type="6" name="FadeInTime" data="0"/>
 					<property type="12" name="FadeOut" data="true"/>
 					<property type="6" name="FadeOutTime" data="300"/>
+					<property type="7" name="ComponentGroundWaveComponent" data="GroundWaveComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Grow Distance" data="1.5"/>
+					<property type="6" name="Sink Fraction" data="0.25"/>
 				</userData>
 			</item>
 		</node>
@@ -31489,6 +31510,13 @@
 					<property type="6" name="FadeInTime" data="0"/>
 					<property type="12" name="FadeOut" data="true"/>
 					<property type="6" name="FadeOutTime" data="300"/>
+					<property type="7" name="ComponentGroundWaveComponent" data="GroundWaveComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Grow Distance" data="1.5"/>
+					<property type="6" name="Sink Fraction" data="0.25"/>
 				</userData>
 			</item>
 		</node>
@@ -31565,6 +31593,13 @@
 					<property type="6" name="FadeInTime" data="0"/>
 					<property type="12" name="FadeOut" data="true"/>
 					<property type="6" name="FadeOutTime" data="300"/>
+					<property type="7" name="ComponentGroundWaveComponent" data="GroundWaveComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Grow Distance" data="1.5"/>
+					<property type="6" name="Sink Fraction" data="0.25"/>
 				</userData>
 			</item>
 		</node>
@@ -31641,6 +31676,13 @@
 					<property type="6" name="FadeInTime" data="0"/>
 					<property type="12" name="FadeOut" data="true"/>
 					<property type="6" name="FadeOutTime" data="300"/>
+					<property type="7" name="ComponentGroundWaveComponent" data="GroundWaveComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Grow Distance" data="1.5"/>
+					<property type="6" name="Sink Fraction" data="0.25"/>
 				</userData>
 			</item>
 		</node>
@@ -31717,6 +31759,13 @@
 					<property type="6" name="FadeInTime" data="0"/>
 					<property type="12" name="FadeOut" data="true"/>
 					<property type="6" name="FadeOutTime" data="300"/>
+					<property type="7" name="ComponentGroundWaveComponent" data="GroundWaveComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Grow Distance" data="1.5"/>
+					<property type="6" name="Sink Fraction" data="0.25"/>
 				</userData>
 			</item>
 		</node>
@@ -31793,6 +31842,13 @@
 					<property type="6" name="FadeInTime" data="0"/>
 					<property type="12" name="FadeOut" data="true"/>
 					<property type="6" name="FadeOutTime" data="300"/>
+					<property type="7" name="ComponentGroundWaveComponent" data="GroundWaveComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Grow Distance" data="1.5"/>
+					<property type="6" name="Sink Fraction" data="0.25"/>
 				</userData>
 			</item>
 		</node>
@@ -31869,6 +31925,13 @@
 					<property type="6" name="FadeInTime" data="0"/>
 					<property type="12" name="FadeOut" data="true"/>
 					<property type="6" name="FadeOutTime" data="300"/>
+					<property type="7" name="ComponentGroundWaveComponent" data="GroundWaveComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Grow Distance" data="1.5"/>
+					<property type="6" name="Sink Fraction" data="0.25"/>
 				</userData>
 			</item>
 		</node>
@@ -31945,6 +32008,13 @@
 					<property type="6" name="FadeInTime" data="0"/>
 					<property type="12" name="FadeOut" data="true"/>
 					<property type="6" name="FadeOutTime" data="300"/>
+					<property type="7" name="ComponentGroundWaveComponent" data="GroundWaveComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Grow Distance" data="1.5"/>
+					<property type="6" name="Sink Fraction" data="0.25"/>
 				</userData>
 			</item>
 		</node>
@@ -32021,6 +32091,13 @@
 					<property type="6" name="FadeInTime" data="0"/>
 					<property type="12" name="FadeOut" data="true"/>
 					<property type="6" name="FadeOutTime" data="300"/>
+					<property type="7" name="ComponentGroundWaveComponent" data="GroundWaveComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Grow Distance" data="1.5"/>
+					<property type="6" name="Sink Fraction" data="0.25"/>
 				</userData>
 			</item>
 		</node>
@@ -32097,6 +32174,13 @@
 					<property type="6" name="FadeInTime" data="0"/>
 					<property type="12" name="FadeOut" data="true"/>
 					<property type="6" name="FadeOutTime" data="300"/>
+					<property type="7" name="ComponentGroundWaveComponent" data="GroundWaveComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Grow Distance" data="1.5"/>
+					<property type="6" name="Sink Fraction" data="0.25"/>
 				</userData>
 			</item>
 		</node>

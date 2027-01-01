@@ -1188,6 +1188,27 @@ namespace NOWA
         return nullptr != ragDollComponent && true == ragDollComponent->isRagdolling();
     }
 
+    static NOWA::PhysicsActiveComponent* getDynamicActiveComponent(OgreNewt::Body* body);
+
+    // Up of the character in the contact: against its gravity (radial on a planet), world Y without a dynamic body or gravity.
+    static Ogre::Vector3 getContactUp(OgreNewt::ContactJoint& contactJoint)
+    {
+        NOWA::PhysicsActiveComponent* activeComponent = getDynamicActiveComponent(contactJoint.getBody0());
+        if (nullptr == activeComponent)
+        {
+            activeComponent = getDynamicActiveComponent(contactJoint.getBody1());
+        }
+        if (nullptr != activeComponent)
+        {
+            const Ogre::Vector3 up = activeComponent->getUp();
+            if (up.squaredLength() > 0.0001f)
+            {
+                return up.normalisedCopy();
+            }
+        }
+        return Ogre::Vector3::UNIT_Y;
+    }
+
     void disableWallFriction(const OgreNewt::ContactJoint& contactJoint, Ogre::Real maxUpComponent)
     {
         if (maxUpComponent > 1.0f)
@@ -1197,6 +1218,10 @@ namespace NOWA
         }
 
         OgreNewt::ContactJoint& mutableJoint = const_cast<OgreNewt::ContactJoint&>(contactJoint);
+
+        // Attention: on a planet the floor faces away from the planet centre, not along world Y. With world Y the floor of the landed
+        // spaceship counted as a wall and half of its walls as floor, they kept their friction and the player stuck to them.
+        const Ogre::Vector3 contactUp = getContactUp(mutableJoint);
 
         // A ragdoll on the floor gets friction. The rag bones have the material of their game object, and Player | Platform has the friction
         // 0 0 so the living player does not stick anywhere. Nothing slowed the dead player down: thrown away (the herd in Level42, the death
@@ -1219,7 +1244,7 @@ namespace NOWA
             // How much the surface faces upwards. 1 is a flat floor, 0 a vertical wall.
             // Negative means the character is touching the underside of something, which is
             // left alone so bumping your head still stops you.
-            const Ogre::Real upComponent = contactNormal.dotProduct(Ogre::Vector3::UNIT_Y);
+            const Ogre::Real upComponent = contactNormal.dotProduct(contactUp);
 
             // Attention: this check must never be removed. Without it EVERY contact lost its friction, floors
             // included - every pair with a wall slide angle (default 68) became ice, e.g. a killed enemy's

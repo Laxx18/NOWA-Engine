@@ -314,6 +314,19 @@ namespace NOWA
 
         Ogre::Real getKeepClearRadius(void) const;
 
+        /**
+         * @brief Categories (e.g. "Spaceship+Player", same syntax as everywhere in NOWA) whose game objects keep their footprint free of foliage:
+         *        nothing grows below or inside their bounding box (plus 'Exclude Margin') while they stand on the ground.
+         *        When such a game object moves, the tiles around the old and the new place are generated again.
+         */
+        void setExcludeCategories(const Ogre::String& excludeCategories);
+
+        Ogre::String getExcludeCategories(void) const;
+
+        void setExcludeMargin(Ogre::Real excludeMargin);
+
+        Ogre::Real getExcludeMargin(void) const;
+
         void setRuleCount(unsigned int ruleCount);
 
         unsigned int getRuleCount(void) const;
@@ -423,6 +436,14 @@ namespace NOWA
         static Ogre::String AttrKeepClearRadius(void)
         {
             return "Keep Clear Radius";
+        }
+        static Ogre::String AttrExcludeCategories(void)
+        {
+            return "Exclude Categories";
+        }
+        static Ogre::String AttrExcludeMargin(void)
+        {
+            return "Exclude Margin";
         }
         static Ogre::String AttrRegenerate(void)
         {
@@ -567,6 +588,9 @@ namespace NOWA
 
         void destroyTilesNear(const Ogre::Vector3& localPosition, Ogre::Real distance, Ogre::Real radius);
 
+        // Follows the game objects of the 'Exclude Categories': tiles around a new or old bounding box are generated again
+        void updateExclude(PlanetTerraComponent* planetTerraComponent, Ogre::Real radius, Ogre::Real dt);
+
     private:
         struct KeepClearEntry
         {
@@ -576,6 +600,21 @@ namespace NOWA
             // False while the game object is missing or high above the ground (in flight, in space)
             bool active = false;
         };
+
+        struct ExcludeEntry
+        {
+            unsigned long id = 0;
+            // Planet-local bounding box the tiles were generated with (half extents include the margin)
+            Ogre::Vector3 localCentre = Ogre::Vector3::ZERO;
+            Ogre::Quaternion localOrientation = Ogre::Quaternion::IDENTITY;
+            Ogre::Vector3 halfExtents = Ogre::Vector3::ZERO;
+            Ogre::Real boundingRadius = 0.0f;
+            // False while the game object is attached to another node (ship parts in flight) or high above the ground
+            bool active = false;
+        };
+
+        // True if the vertical line through the planet-local surface point hits one of the given bounding boxes near the ground
+        static bool isExcluded(const Ogre::Vector3& surfacePos, const std::vector<const ExcludeEntry*>& excludeBoxes);
 
         Ogre::String name;
 
@@ -588,6 +627,8 @@ namespace NOWA
         Variant* avoidWater;
         Variant* keepClearIds;
         Variant* keepClearRadius;
+        Variant* excludeCategories;
+        Variant* excludeMargin;
         Variant* regenerateButton;
         Variant* ruleCount;
 
@@ -634,6 +675,11 @@ namespace NOWA
 
         // Logic thread: the game objects around which nothing grows
         std::vector<KeepClearEntry> keepClearEntries;
+
+        // Logic thread: the game objects of the 'Exclude Categories' and their bounding boxes
+        std::vector<ExcludeEntry> excludeEntries;
+        // Seconds until the game objects of the categories are collected again (new or deleted objects)
+        Ogre::Real excludeRefreshTimer = 0.0f;
 
         Ogre::Vector3 lastScanCameraLocal;
         bool scanRequested;

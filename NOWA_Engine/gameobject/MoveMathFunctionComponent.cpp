@@ -370,7 +370,16 @@ namespace NOWA
 
             if (false == this->firstTime)
             {
-                this->oldPosition = this->gameObjectPtr->getPosition(); // this->originPosition + this->mathFunction;
+                if (nullptr == this->physicsActiveComponent && nullptr == this->physicsActiveKinematicComponent)
+                {
+                    // Without physics the node is moved by the render thread (interpolated, see updateNodePosition below), its position read here
+                    // lags behind. mathFunction still holds the value of the last step, so this is exactly the last target position.
+                    this->oldPosition = this->originPosition + this->mathFunction;
+                }
+                else
+                {
+                    this->oldPosition = this->gameObjectPtr->getPosition();
+                }
             }
 
             if (Ogre::Math::RealEqual(this->oppositeDir, 1.0f))
@@ -502,19 +511,22 @@ namespace NOWA
                     // Note: Store the origin position and only add to that position, do not use translate, because all values will grow and grow!
                     // e.g. speed 2 would create also radius of 2, which is fubbes
                     // https://gamedev.stackexchange.com/questions/140394/moving-a-sprite-along-a-circle-given-by-an-implicit-equation
-                    this->gameObjectPtr->getSceneNode()->setPosition(this->originPosition + this->mathFunction);
-
-                    NOWA::GraphicsModule::getInstance()->updateNodePosition(this->gameObjectPtr->getSceneNode(), this->originPosition + this->mathFunction);
-                    // this->gameObjectPtr->getSceneNode()->translate(mathFunction);
+                    // Attention: formerly the scene node was also set directly here (getSceneNode()->setPosition), from the logic thread while the render
+                    // thread may read or interpolate the same node. updateNodePosition alone does it: lock-free slot, the render thread interpolates.
+                    const Ogre::Vector3 targetPosition = this->originPosition + this->mathFunction;
+                    NOWA::GraphicsModule::getInstance()->updateNodePosition(this->gameObjectPtr->getSceneNode(), targetPosition);
 
                     if (true == this->autoOrientate->getBool())
                     {
-                        Ogre::Quaternion newOrientation = ((this->originOrientation /** this->agent->getOrientation()*/) * this->gameObjectPtr->getDefaultDirection()).getRotationTo(this->gameObjectPtr->getPosition() - this->oldPosition);
-                        // this->gameObjectPtr->getSceneNode()->setOrientation(newOrientation);
-
-                        NOWA::GraphicsModule::getInstance()->updateNodeOrientation(this->gameObjectPtr->getSceneNode(), newOrientation);
-
-                        // Ogre::Quaternion::Slerp(10.0f * dt, this->gameObjectPtr->getSceneNode()->getOrientation(), newOrientation, true));
+                        const Ogre::Vector3 moveDirection = targetPosition - this->oldPosition;
+                        if (moveDirection.squaredLength() > 1e-8f)
+                        {
+                            // Like the kinematic branch: the rotation from the default direction (as placed in the scene) to the move direction, applied
+                            // to the scene orientation. Formerly the scene orientation was dropped (only the rotation between the two directions was set),
+                            // a mesh that is rotated in the scene (e.g. z-up toucan, -90 degrees around x) was shown tilted.
+                            const Ogre::Quaternion newOrientation = (this->originOrientation * this->gameObjectPtr->getDefaultDirection()).getRotationTo(moveDirection) * this->originOrientation;
+                            NOWA::GraphicsModule::getInstance()->updateNodeOrientation(this->gameObjectPtr->getSceneNode(), newOrientation);
+                        }
                     }
                 }
                 // PhysicsActiveComponent: Apply force and torque, but no velocity!

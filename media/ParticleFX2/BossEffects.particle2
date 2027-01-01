@@ -5,10 +5,12 @@
 //                   brown puffs that is blown outwards along the ground. Usage: ParticleFxComponent "Downdraft" on the boss, Repeat true,
 //                   long PlayTime, Activated false. The script switches it on while the boss is low and moves it every frame to the
 //                   ground below the boss (setGlobalPosition).
-// PteroFeathers  -> a burst of flakes that flutter down when the boss is hit. Usage: ParticleFxComponent "Feathers" on the boss,
+// PteroFeathers  -> a burst of feathers that flutter down when the boss is hit. Usage: ParticleFxComponent "Feathers" on the boss,
 //                   Repeat false, Activated false. The script restarts it at every hit.
+// PteroVortex    -> air swirls that the flapping wings leave behind in normal flight. Usage: ParticleFxComponent "Vortex" on the boss,
+//                   Repeat true, long PlayTime, Activated false. The script switches it on together with the wing sound ("Fly").
 //
-// Uses the existing materials Particle/Smoke_02 and Particle/Leave from Particles.material.
+// Uses Particle/Smoke_02 and Particle/Swirl_01 from Particles.material and Particle/Feather from BossEffects.material.
 // All values are tuned for a scale of 1 unit == 1 meter.
 // ============================================================================
 
@@ -86,9 +88,9 @@ particle_system PteroDowndraft
 
 particle_system PteroFeathers
 {
-    material                Particle/Leave
-    particle_width          0.22
-    particle_height         0.22
+    material                Particle/Feather
+    particle_width          0.14
+    particle_height         0.28
     cull_each               false
     quota                   40
     billboard_type          point
@@ -143,5 +145,77 @@ particle_system PteroFeathers
         colour1     1 1 1 1
         time2       1.0
         colour2     1 1 1 0
+    }
+}
+
+particle_system PteroVortex
+{
+    material                Particle/Swirl_01
+    particle_width          0.9
+    particle_height         0.9
+    cull_each               false
+    quota                   40
+    billboard_type          point
+    billboard_rotation_type vertex
+    sorted                  false
+    local_space             false
+
+    // A flat box as wide as the wings: the swirls start at the wing tips and edges and stay behind in the world while the boss flies on.
+    emitter Box
+    {
+        position            0 0.2 0
+        angle               30
+        emission_rate       16
+        time_to_live_min    0.5
+        time_to_live_max    0.9
+        direction           0 -1 0
+        velocity_min        0.3
+        velocity_max        0.8
+        colour_range_start  1 1 1 1
+        colour_range_end    1 1 1 1
+        width               3.2
+        height              0.4
+        depth               0.6
+    }
+
+    // Barely visible air: fade in, a faint white curl, fade out. The interpolator sets the colour itself.
+    affector ColourInterpolator
+    {
+        time0       0.0
+        colour0     1 1 1 0
+        time1       0.2
+        colour1     0.55 0.6 0.65 0.35
+        time2       0.6
+        colour2     0.45 0.5 0.55 0.2
+        time3       1.0
+        colour3     1 1 1 0
+    }
+
+    // The curl turns fast and widens while it fades.
+    affector Rotator
+    {
+        rotation_range_start        0
+        rotation_range_end          360
+        rotation_speed_range_start  240
+        rotation_speed_range_end    420
+    }
+
+    affector Scaler
+    {
+        rate 1.6
+    }
+
+    // Pushed down by the wing beat and drifting apart a little.
+    affector LinearForce
+    {
+        force_vector        0 -0.6 0
+        force_application   add
+    }
+
+    affector DirectionRandomiser
+    {
+        randomness      0.4
+        scope           0.3
+        keep_velocity   true
     }
 }

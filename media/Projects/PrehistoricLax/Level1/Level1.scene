@@ -5845,8 +5845,8 @@
 			</item>
 		</node>
 		<node name="BackgroundBird_0" id="4129006667">
-			<position x="20" y="16" z="-15"/>
-			<rotation qw="0.707107" qx="-0.707107" qy="0" qz="0"/>
+			<position x="-10" y="10" z="-15"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="0.5" y="0.5" z="0.5"/>
 			<item name="BackgroundBird_0" meshFile="Toucan.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="Toucan"/>
@@ -5881,22 +5881,28 @@
 					<property type="7" name="AnimationName" data="Fly_In_Place"/>
 					<property type="6" name="AnimationSpeed" data="1.4"/>
 					<property type="12" name="AnimationRepeat" data="true"/>
-					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
+					<property type="7" name="ComponentMoveMathFunctionComponent" data="MoveMathFunctionComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="ScriptFile" data="BackgroundBirds.lua"/>
-					<property type="12" name="CloneScript" data="false"/>
-					<property type="12" name="HasCommonScript" data="true"/>
-					<property type="12" name="ScriptGlobal" data="true"/>
-					<property type="2" name="OrderIndex" data="11"/>
+					<property type="12" name="DirectionChange" data="true"/>
+					<property type="12" name="Repeat" data="true"/>
+					<property type="12" name="AutoOrientate" data="true"/>
+					<property type="2" name="FunctionCount" data="1"/>
+					<property type="7" name="XFunction0" data="t"/>
+					<property type="7" name="YFunction0" data="0.5 * sin(t * 0.6)"/>
+					<property type="7" name="ZFunction0" data="0"/>
+					<property type="7" name="MinLength0" data="0"/>
+					<property type="7" name="MaxLength0" data="120"/>
+					<property type="6" name="Speed0" data="4"/>
+					<property type="9" name="RotationAxis0" data="0 1 0"/>
 				</userData>
 			</item>
 		</node>
 		<node name="BackgroundBird_1" id="3084401953">
-			<position x="50" y="17" z="-16"/>
-			<rotation qw="0.707107" qx="-0.707107" qy="0" qz="0"/>
+			<position x="110" y="11.5" z="-16"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="0.45" y="0.45" z="0.45"/>
 			<item name="BackgroundBird_1" meshFile="Toucan.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="Toucan"/>
@@ -5931,22 +5937,28 @@
 					<property type="7" name="AnimationName" data="Fly_In_Place"/>
 					<property type="6" name="AnimationSpeed" data="1.4"/>
 					<property type="12" name="AnimationRepeat" data="true"/>
-					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
+					<property type="7" name="ComponentMoveMathFunctionComponent" data="MoveMathFunctionComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="ScriptFile" data="BackgroundBirds.lua"/>
-					<property type="12" name="CloneScript" data="false"/>
-					<property type="12" name="HasCommonScript" data="true"/>
-					<property type="12" name="ScriptGlobal" data="true"/>
-					<property type="2" name="OrderIndex" data="12"/>
+					<property type="12" name="DirectionChange" data="true"/>
+					<property type="12" name="Repeat" data="true"/>
+					<property type="12" name="AutoOrientate" data="true"/>
+					<property type="2" name="FunctionCount" data="1"/>
+					<property type="7" name="XFunction0" data="-t"/>
+					<property type="7" name="YFunction0" data="0.6 * sin(t * 0.5)"/>
+					<property type="7" name="ZFunction0" data="0"/>
+					<property type="7" name="MinLength0" data="0"/>
+					<property type="7" name="MaxLength0" data="120"/>
+					<property type="6" name="Speed0" data="3.2"/>
+					<property type="9" name="RotationAxis0" data="0 1 0"/>
 				</userData>
 			</item>
 		</node>
 		<node name="BackgroundBird_2" id="676477875">
-			<position x="80" y="15" z="-14"/>
-			<rotation qw="0.707107" qx="-0.707107" qy="0" qz="0"/>
+			<position x="50" y="9" z="-14"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="0.55" y="0.55" z="0.55"/>
 			<item name="BackgroundBird_2" meshFile="Toucan.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="Toucan"/>
@@ -5981,16 +5993,22 @@
 					<property type="7" name="AnimationName" data="Fly_In_Place"/>
 					<property type="6" name="AnimationSpeed" data="1.4"/>
 					<property type="12" name="AnimationRepeat" data="true"/>
-					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
+					<property type="7" name="ComponentMoveMathFunctionComponent" data="MoveMathFunctionComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="ScriptFile" data="BackgroundBirds.lua"/>
-					<property type="12" name="CloneScript" data="false"/>
-					<property type="12" name="HasCommonScript" data="true"/>
-					<property type="12" name="ScriptGlobal" data="true"/>
-					<property type="2" name="OrderIndex" data="13"/>
+					<property type="12" name="DirectionChange" data="true"/>
+					<property type="12" name="Repeat" data="true"/>
+					<property type="12" name="AutoOrientate" data="true"/>
+					<property type="2" name="FunctionCount" data="1"/>
+					<property type="7" name="XFunction0" data="t"/>
+					<property type="7" name="YFunction0" data="0.4 * sin(t * 0.7)"/>
+					<property type="7" name="ZFunction0" data="0"/>
+					<property type="7" name="MinLength0" data="-65"/>
+					<property type="7" name="MaxLength0" data="65"/>
+					<property type="6" name="Speed0" data="4.6"/>
+					<property type="9" name="RotationAxis0" data="0 1 0"/>
 				</userData>
 			</item>
 		</node>

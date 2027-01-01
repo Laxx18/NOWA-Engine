@@ -24,6 +24,8 @@ module("Pterodactyl", package.seeall);
 -- Effects (all optional, a missing component or game object is skipped):
 --   ParticleFxComponent "Feathers" on the boss (PteroFeathers, BossEffects.particle2): a burst of flakes at every hit and at the death.
 --   ParticleFxComponent "Streaks" on the boss (SpeedWind): wind streaks during the dive arc.
+--   ParticleFxComponent "Vortex" on the boss (PteroVortex, BossEffects.particle2): air swirls behind the wings while it flaps (normal flight).
+--   SimpleSoundComponent "Throw" on the boss (Throw1.wav): played for every dropped egg.
 --   Game object "PteroDowndraft" without physics, with ParticleFxComponents "Downdraft" (PteroDowndraft, Repeat true) and "Burst"
 --   (DustImpact): the wind of the wings whirls up dust on the ground while the boss flies lower than downdraftHeight, and a puff when
 --   it stops to hover beside the player. Moved every frame to the ground below the boss.
@@ -189,6 +191,12 @@ local function burstParticle(gameObject, name)
     end
 end
 
+-- Flapping flight: the wing sound and the air swirls behind the wings together.
+local function setFlying(active)
+    setSound("Fly", active);
+    setParticle("Vortex", active);
+end
+
 local function getDowndraftObject()
     if (nil == effects.downdraftId) then
         return nil;
@@ -226,7 +234,17 @@ local function updateDowndraft()
     local height = bossPosition.y - effects.groundY;
     local isLow = height > -0.5 and height < (config.downdraftHeight or 4.5);
     if (true == isLow) then
-        downdraft:setAttributePosition(Vector3(bossPosition.x, effects.groundY, config.z));
+        -- The game object stays where it is, only the particles are shifted below the boss via their offset: setParticleOffsetPosition is
+        -- lock-free (the particle node is interpolated by the render thread). Attention: never setAttributePosition every frame, each call waits
+        -- for the render thread (about one frame). The game object has no rotation, so the offset is in world axes.
+        local offset = Vector3(bossPosition.x, effects.groundY, config.z) - downdraft:getPosition();
+        local names = { "Downdraft", "Burst" };
+        for i = 1, #names do
+            local particle = downdraft:getParticleFxComponentFromName(names[i]);
+            if (nil ~= particle) then
+                particle:setParticleOffsetPosition(offset);
+            end
+        end
     end
     if (isLow ~= effects.isDowndraftOn) then
         setDowndraft(isLow);
@@ -262,6 +280,10 @@ Pterodactyl["connect"] = function(gameObject)
     -- disconnect of the SpawnComponent still removes them all.
     spawnComponent:setKeepAliveSpawnedGameObjects(true);
     spawnComponent:setActivated(false);
+    -- Every dropped egg is thrown with a sound
+    spawnComponent:reactOnSpawn(function(spawnedGameObject, originGameObject)
+        playSound("Throw");
+    end);
 
     energyBar = pterodactyl:getValueBarComponent();
     setupEnemyEnergyBar(energyBar, profile);
@@ -313,7 +335,7 @@ Pterodactyl["connect"] = function(gameObject)
     attackCounter = 0;
 
     -- The loop must not run before the boss flies.
-    setSound("Fly", false);
+    setFlying(false);
 
     effects = {};
     effects.isDowndraftOn = false;
@@ -419,7 +441,7 @@ Pterodactyl["onEnemyDead"] = function(eventData)
     end
 
     -- The loop would otherwise keep running while the corpse lies there.
-    setSound("Fly", false);
+    setFlying(false);
     playSound("Death");
     burstParticle(pterodactyl, "Feathers");
     setParticle("Streaks", false);
@@ -574,7 +596,7 @@ PatrolState["enter"] = function(gameObject)
         lastX = config.minX;
     end
 
-    setSound("Fly", true);
+    setFlying(true);
 
     local waypoints = {};
     waypoints[1] = arenaPosition(firstX, config.patrolY);
@@ -593,7 +615,7 @@ PatrolState["enter"] = function(gameObject)
 end
 
 PatrolState["exit"] = function(gameObject)
-    setSound("Fly", false);
+    setFlying(false);
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -611,7 +633,7 @@ local function startDiveArc()
     blendAnimation(AnimationBlender.ANIM_RUN, 0.2);
 
     -- The flapping stops, the dive sound takes over.
-    setSound("Fly", false);
+    setFlying(false);
     playSound("Dive");
     setParticle("Streaks", true);
 
@@ -646,7 +668,7 @@ DiveState = {}
 
 DiveState["enter"] = function(gameObject)
     log("[Pterodactyl] Enter DiveState");
-    setSound("Fly", true);
+    setFlying(true);
     blendAnimation(AnimationBlender.ANIM_WALK_NORTH, 0.2);
 
     local playerPosition = player:getPosition();
@@ -671,7 +693,7 @@ end
 DiveState["exit"] = function(gameObject)
     setParticle("Streaks", false);
     physicsComponent:setSpeed(config.cruiseSpeed);
-    setSound("Fly", false);
+    setFlying(false);
     setSound("Dive", false);
 end
 
@@ -697,7 +719,7 @@ end
 
 EggState["enter"] = function(gameObject)
     log("[Pterodactyl] Enter EggState");
-    setSound("Fly", true);
+    setFlying(true);
     blendAnimation(AnimationBlender.ANIM_WALK_NORTH, 0.2);
 
     local waypoints = {};
@@ -737,7 +759,7 @@ EggState["exit"] = function(gameObject)
     eggTimer = 0;
     spawnComponent:setActivated(false);
     physicsComponent:setSpeed(config.cruiseSpeed);
-    setSound("Fly", false);
+    setFlying(false);
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -767,7 +789,7 @@ VulnerableState["enter"] = function(gameObject)
     waypoints[1] = arenaPosition(targetX + side * runUpDistance(), targetY);
     waypoints[2] = arenaPosition(targetX, targetY);
 
-    setSound("Fly", true);
+    setFlying(true);
 
     flyTo(waypoints, config.cruiseSpeed, function()
         hover();
@@ -784,5 +806,5 @@ end
 VulnerableState["exit"] = function(gameObject)
     setVulnerable(false);
     vulnerableTimer = 0;
-    setSound("Fly", false);
+    setFlying(false);
 end

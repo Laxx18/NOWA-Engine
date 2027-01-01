@@ -33,6 +33,8 @@ namespace
     const size_t MAX_BLADES_PER_TILE = 40000u;
     const size_t MAX_MESH_INSTANCES_PER_TILE = 4000u;
     const unsigned int MAX_RULES = 8u;
+    // Exclude Categories: a bounding box that starts higher than this above the ground (in flight) keeps nothing free
+    const Ogre::Real EXCLUDE_MAX_HEIGHT = 20.0f;
 
     // Key of one (tile, rule): rule 8 bit | face 8 bit | i 24 bit | j 24 bit
     inline uint64_t makeTileKey(unsigned int rule, int face, int i, int j)
@@ -119,6 +121,8 @@ namespace NOWA
         avoidWater(new Variant(PlanetFoliageComponent::AttrAvoidWater(), false, this->attributes)),
         keepClearIds(new Variant(PlanetFoliageComponent::AttrKeepClearIds(), Ogre::String(""), this->attributes)),
         keepClearRadius(new Variant(PlanetFoliageComponent::AttrKeepClearRadius(), 40.0f, this->attributes)),
+        excludeCategories(new Variant(PlanetFoliageComponent::AttrExcludeCategories(), Ogre::String(""), this->attributes)),
+        excludeMargin(new Variant(PlanetFoliageComponent::AttrExcludeMargin(), 1.0f, this->attributes)),
         regenerateButton(new Variant(PlanetFoliageComponent::AttrRegenerate(), Ogre::String("Regenerate"), this->attributes)),
         ruleCount(new Variant(PlanetFoliageComponent::AttrRuleCount(), static_cast<unsigned int>(0), this->attributes)),
         rootNode(nullptr),
@@ -143,6 +147,11 @@ namespace NOWA
                                            "When one lands somewhere else, the foliage around it is generated again.");
         this->keepClearRadius->setDescription("Radius in metres around each 'Keep Clear Ids' game object without foliage.");
         this->keepClearRadius->setConstraints(0.0f, 500.0f);
+        this->excludeCategories->setDescription("Categories, e.g. 'Spaceship' or 'Spaceship+Player': nothing grows below or inside the bounding box of their game objects "
+                                                "(each part on its own, plus 'Exclude Margin') while they stand on the ground. When one moves, the foliage around it is generated again. "
+                                                "Attention: a category of game objects that move all the time (e.g. Player) generates the tiles around them again and again.");
+        this->excludeMargin->setDescription("Metres added around each bounding box of the 'Exclude Categories' game objects.");
+        this->excludeMargin->setConstraints(0.0f, 50.0f);
 
         this->regenerateButton->setDescription("Destroys all tiles, they are generated again around the camera (e.g. after sculpting the planet).");
         this->regenerateButton->addUserData(GameObject::AttrActionExec());
@@ -236,6 +245,16 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrKeepClearRadius())
         {
             this->keepClearRadius->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrExcludeCategories())
+        {
+            this->excludeCategories->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrExcludeMargin())
+        {
+            this->excludeMargin->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrRuleCount())
@@ -827,6 +846,19 @@ namespace NOWA
             }
         }
 
+        // Bounding boxes of the 'Exclude Categories' game objects that reach into this tile
+        std::vector<const ExcludeEntry*> excludeBoxes;
+        {
+            const Ogre::Real tileReach = (p11 - p00).length() * 0.5f + (p10 - p01).length() * 0.5f;
+            for (const ExcludeEntry& entry : this->excludeEntries)
+            {
+                if (true == entry.active && (entry.localCentre.normalisedCopy() * radius).distance(origin) < entry.boundingRadius + tileReach)
+                {
+                    excludeBoxes.push_back(&entry);
+                }
+            }
+        }
+
         std::vector<float> grassVertices;
         std::vector<Ogre::uint32> grassIndices;
         std::vector<MeshInstance> meshInstances;
@@ -886,6 +918,10 @@ namespace NOWA
                     }
                 }
                 if (true == keptClear)
+                {
+                    continue;
+                }
+                if (false == excludeBoxes.empty() && true == isExcluded(surfacePos, excludeBoxes))
                 {
                     continue;
                 }
@@ -1308,6 +1344,7 @@ namespace NOWA
 
         // Spaceship & co. landed or moved: the tiles around it are generated again without foliage below it
         this->updateKeepClear(planetTerraComponent, radius);
+        this->updateExclude(planetTerraComponent, radius, dt);
 
         // Camera in planet-local coordinates: the foliage hangs below the planet node
         const Ogre::Vector3 planetScale = this->gameObjectPtr->getScale();
@@ -1591,6 +1628,16 @@ namespace NOWA
             this->setKeepClearRadius(attribute->getReal());
             return;
         }
+        if (PlanetFoliageComponent::AttrExcludeCategories() == attribute->getName())
+        {
+            this->setExcludeCategories(attribute->getString());
+            return;
+        }
+        if (PlanetFoliageComponent::AttrExcludeMargin() == attribute->getName())
+        {
+            this->setExcludeMargin(attribute->getReal());
+            return;
+        }
         if (PlanetFoliageComponent::AttrRuleCount() == attribute->getName())
         {
             this->setRuleCount(attribute->getUInt());
@@ -1695,6 +1742,8 @@ namespace NOWA
         writeProperty("12", PlanetFoliageComponent::AttrAvoidWater(), Ogre::StringConverter::toString(this->avoidWater->getBool()));
         writeProperty("7", PlanetFoliageComponent::AttrKeepClearIds(), this->keepClearIds->getString());
         writeProperty("6", PlanetFoliageComponent::AttrKeepClearRadius(), Ogre::StringConverter::toString(this->keepClearRadius->getReal()));
+        writeProperty("7", PlanetFoliageComponent::AttrExcludeCategories(), this->excludeCategories->getString());
+        writeProperty("6", PlanetFoliageComponent::AttrExcludeMargin(), Ogre::StringConverter::toString(this->excludeMargin->getReal()));
         writeProperty("2", PlanetFoliageComponent::AttrRuleCount(), Ogre::StringConverter::toString(this->ruleCount->getUInt()));
 
         const unsigned int count = std::min(this->ruleCount->getUInt(), static_cast<unsigned int>(this->ruleMeshes.size()));
@@ -2138,6 +2187,218 @@ namespace NOWA
     Ogre::Real PlanetFoliageComponent::getKeepClearRadius(void) const
     {
         return this->keepClearRadius->getReal();
+    }
+
+    void PlanetFoliageComponent::setExcludeCategories(const Ogre::String& excludeCategories)
+    {
+        this->excludeCategories->setValue(excludeCategories);
+        // Everything again: old boxes may have cleared places that should grow again
+        this->excludeEntries.clear();
+        this->excludeRefreshTimer = 0.0f;
+        this->destroyAllTiles(false);
+    }
+
+    Ogre::String PlanetFoliageComponent::getExcludeCategories(void) const
+    {
+        return this->excludeCategories->getString();
+    }
+
+    void PlanetFoliageComponent::setExcludeMargin(Ogre::Real excludeMargin)
+    {
+        this->excludeMargin->setValue(Ogre::Math::Clamp(excludeMargin, 0.0f, 50.0f));
+        this->excludeEntries.clear();
+        this->excludeRefreshTimer = 0.0f;
+        this->destroyAllTiles(false);
+    }
+
+    Ogre::Real PlanetFoliageComponent::getExcludeMargin(void) const
+    {
+        return this->excludeMargin->getReal();
+    }
+
+    void PlanetFoliageComponent::updateExclude(PlanetTerraComponent* planetTerraComponent, Ogre::Real radius, Ogre::Real dt)
+    {
+        const Ogre::String& categoriesText = this->excludeCategories->getString();
+        if (true == categoriesText.empty())
+        {
+            if (false == this->excludeEntries.empty())
+            {
+                this->excludeEntries.clear();
+                this->destroyAllTiles(false);
+            }
+            return;
+        }
+
+        GameObjectController* gameObjectController = AppStateManager::getSingletonPtr()->getGameObjectController();
+
+        // The game objects of the categories are collected again every second (created, deleted or re-categorised game objects)
+        this->excludeRefreshTimer -= dt;
+        if (this->excludeRefreshTimer <= 0.0f)
+        {
+            this->excludeRefreshTimer = 1.0f;
+
+            std::vector<unsigned long> ids;
+            const unsigned int categoryId = gameObjectController->generateCategoryId(categoriesText);
+            if (0u != categoryId)
+            {
+                const std::vector<GameObjectPtr> gameObjects = gameObjectController->getGameObjectsFromCategoryId(categoryId);
+                for (const GameObjectPtr& gameObjectPtr : gameObjects)
+                {
+                    if (nullptr != gameObjectPtr && gameObjectPtr != this->gameObjectPtr && nullptr != gameObjectPtr->getMovableObject())
+                    {
+                        ids.push_back(gameObjectPtr->getId());
+                    }
+                }
+            }
+
+            // Gone or no longer in the categories: its place grows again
+            for (auto it = this->excludeEntries.begin(); it != this->excludeEntries.end();)
+            {
+                if (std::find(ids.cbegin(), ids.cend(), it->id) == ids.cend())
+                {
+                    if (true == it->active)
+                    {
+                        this->destroyTilesNear(it->localCentre, it->boundingRadius, radius);
+                    }
+                    it = this->excludeEntries.erase(it);
+                }
+                else
+                {
+                    ++it;
+                }
+            }
+
+            // New: starts inactive, the loop below places its box
+            for (unsigned long id : ids)
+            {
+                const auto found = std::find_if(this->excludeEntries.cbegin(), this->excludeEntries.cend(),
+                    [id](const ExcludeEntry& entry)
+                    {
+                        return entry.id == id;
+                    });
+                if (found == this->excludeEntries.cend())
+                {
+                    ExcludeEntry entry;
+                    entry.id = id;
+                    this->excludeEntries.push_back(entry);
+                }
+            }
+        }
+
+        if (true == this->excludeEntries.empty())
+        {
+            return;
+        }
+
+        const Ogre::Vector3 planetScale = this->gameObjectPtr->getScale();
+        const Ogre::Real planetUniformScale = std::max(planetScale.x, 0.0001f);
+        const Ogre::Quaternion planetInverse = this->gameObjectPtr->getOrientation().Inverse();
+        const Ogre::Vector3 planetPosition = this->gameObjectPtr->getPosition();
+        const Ogre::Real margin = this->excludeMargin->getReal();
+        // About 2 degrees: a box turned further is placed again
+        const Ogre::Real turnThresholdDot = 0.99985f;
+
+        for (ExcludeEntry& entry : this->excludeEntries)
+        {
+            ExcludeEntry current;
+            current.id = entry.id;
+            bool active = false;
+
+            GameObjectPtr gameObjectPtr = gameObjectController->getGameObjectFromId(entry.id);
+            if (nullptr != gameObjectPtr && nullptr != gameObjectPtr->getMovableObject() && nullptr != gameObjectPtr->getSceneNode())
+            {
+                // Only game objects directly below a root node: the position of an attached node (ship parts in flight) is relative to its parent
+                Ogre::SceneNode* parentNode = gameObjectPtr->getSceneNode()->getParentSceneNode();
+                if (nullptr != parentNode && nullptr == parentNode->getParentSceneNode())
+                {
+                    const Ogre::Aabb localAabb = gameObjectPtr->getMovableObject()->getLocalAabb();
+                    const Ogre::Vector3 scale = gameObjectPtr->getScale();
+                    const Ogre::Vector3 absScale(std::abs(scale.x), std::abs(scale.y), std::abs(scale.z));
+                    const Ogre::Quaternion orientation = gameObjectPtr->getOrientation();
+                    const Ogre::Vector3 worldCentre = gameObjectPtr->getPosition() + orientation * (localAabb.mCenter * scale);
+
+                    current.localCentre = (planetInverse * (worldCentre - planetPosition)) / planetScale;
+                    current.localOrientation = planetInverse * orientation;
+                    current.halfExtents = (localAabb.mHalfSize * absScale + Ogre::Vector3(margin)) / planetUniformScale;
+                    current.boundingRadius = current.halfExtents.length();
+
+                    // A box as large as a part of the planet (another celestial body, a sky dome ...) is never used
+                    if (current.boundingRadius > 0.0f && current.boundingRadius < radius * 0.25f)
+                    {
+                        Ogre::Real heightAboveGround = current.localCentre.length() - radius - current.boundingRadius;
+                        if (true == planetTerraComponent->isLodActive())
+                        {
+                            heightAboveGround -= planetTerraComponent->getLodSurfaceHeight(current.localCentre);
+                        }
+                        active = heightAboveGround < EXCLUDE_MAX_HEIGHT;
+                    }
+                }
+            }
+
+            bool changed = active != entry.active;
+            if (false == changed && true == active)
+            {
+                const Ogre::Real moveThreshold = std::max(0.5f, current.boundingRadius * 0.1f);
+                changed = current.localCentre.distance(entry.localCentre) > moveThreshold || std::abs(current.localOrientation.Dot(entry.localOrientation)) < turnThresholdDot || current.halfExtents.distance(entry.halfExtents) > 0.05f;
+            }
+            if (false == changed)
+            {
+                continue;
+            }
+
+            if (true == entry.active)
+            {
+                this->destroyTilesNear(entry.localCentre, entry.boundingRadius, radius);
+            }
+            entry = current;
+            entry.active = active;
+            if (true == active)
+            {
+                this->destroyTilesNear(entry.localCentre, entry.boundingRadius, radius);
+            }
+        }
+    }
+
+    bool PlanetFoliageComponent::isExcluded(const Ogre::Vector3& surfacePos, const std::vector<const ExcludeEntry*>& excludeBoxes)
+    {
+        // Vertical line through the surface point (planet-local up) against each oriented box: slab test in the box frame.
+        // Nothing grows below a box (its footprint) and inside it, as long as the box reaches above the ground and starts at most EXCLUDE_MAX_HEIGHT above it.
+        const Ogre::Vector3 up = surfacePos.normalisedCopy();
+        for (const ExcludeEntry* box : excludeBoxes)
+        {
+            const Ogre::Quaternion inverse = box->localOrientation.Inverse();
+            const Ogre::Vector3 offset = inverse * (surfacePos - box->localCentre);
+            const Ogre::Vector3 direction = inverse * up;
+
+            Ogre::Real tMin = -std::numeric_limits<Ogre::Real>::max();
+            Ogre::Real tMax = std::numeric_limits<Ogre::Real>::max();
+            bool hit = true;
+            for (size_t axis = 0; axis < 3 && true == hit; ++axis)
+            {
+                if (std::abs(direction[axis]) < 1e-6f)
+                {
+                    hit = std::abs(offset[axis]) <= box->halfExtents[axis];
+                }
+                else
+                {
+                    Ogre::Real t1 = (-box->halfExtents[axis] - offset[axis]) / direction[axis];
+                    Ogre::Real t2 = (box->halfExtents[axis] - offset[axis]) / direction[axis];
+                    if (t1 > t2)
+                    {
+                        std::swap(t1, t2);
+                    }
+                    tMin = std::max(tMin, t1);
+                    tMax = std::min(tMax, t2);
+                    hit = tMin <= tMax;
+                }
+            }
+
+            if (true == hit && tMax > 0.0f && tMin < EXCLUDE_MAX_HEIGHT)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     void PlanetFoliageComponent::updateKeepClear(PlanetTerraComponent* planetTerraComponent, Ogre::Real radius)

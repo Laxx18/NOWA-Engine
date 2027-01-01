@@ -13801,6 +13801,22 @@ return {
 				returns = "(GroundAlignComponent)",
 				valuetype = "GroundAlignComponent"
 			},
+			getGroundWaveComponent =
+			{
+				type = "function",
+				description = "Gets the GroundWaveComponent.",
+				args = "()",
+				returns = "(GroundWaveComponent)",
+				valuetype = "GroundWaveComponent"
+			},
+			getGroundWaveComponentFromName =
+			{
+				type = "function",
+				description = "Gets the GroundWaveComponent by its component name.",
+				args = "(string name)",
+				returns = "(GroundWaveComponent)",
+				valuetype = "GroundWaveComponent"
+			},
 			getHdrEffectComponent =
 			{
 				type = "function",
@@ -17049,6 +17065,14 @@ return {
 				returns = "(GroundAlignComponent)",
 				valuetype = "GroundAlignComponent"
 			},
+			castGroundWaveComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from a function for Lua auto completion.",
+				args = "(GroundWaveComponent other)",
+				returns = "(GroundWaveComponent)",
+				valuetype = "GroundWaveComponent"
+			},
 			castHdrEffectComponent =
 			{
 				type = "function",
@@ -18537,6 +18561,95 @@ return {
 			{
 				type = "function",
 				description = "Gets the current angle of the body in degrees around the tilt axis, counted from the placed orientation.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			}
+		}
+	},
+	GroundWaveComponent =
+	{
+		type = "class",
+		description = "Usage: An earth hump that runs along the ground away from a stomp. Attach to a game object without physics (e.g. ProceduralGeometry Geoid). Lua calls start(origin, direction, startDistance, speed, reach, height, width, depth) once per wave, the component moves and scales the game object on its own without blocking the logic thread. Hidden while no wave runs.",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Allows waves. Off stops a running wave.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether waves are allowed.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setGrowDistance =
+			{
+				type = "method",
+				description = "Sets the distance in metres over which the hump grows out of the ground.",
+				args = "(number distance)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getGrowDistance =
+			{
+				type = "function",
+				description = "Gets the grow distance.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setSinkFraction =
+			{
+				type = "method",
+				description = "Sets the part of the reach (0..1) at its end over which the hump sinks back.",
+				args = "(number fraction)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSinkFraction =
+			{
+				type = "function",
+				description = "Gets the sink fraction.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			start =
+			{
+				type = "method",
+				description = "Starts a wave at origin (direction +1 = +x, -1 = -x). The component moves and scales the game object on its own, without blocking.",
+				args = "(Vector3 origin, number direction, number startDistance, number speed, number reach, number height, number width, number depth)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			stop =
+			{
+				type = "method",
+				description = "Stops the wave and hides the game object.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isRunning =
+			{
+				type = "function",
+				description = "Gets whether a wave runs.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			getFront =
+			{
+				type = "function",
+				description = "Gets the distance of the front from the origin, 0 if no wave runs.",
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
