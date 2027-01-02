@@ -1,0 +1,256 @@
+// ============================================================================
+// Effects of the level exits (PrehistoricLax, ExitPlane.group)
+//
+// ExitMotesRight -> warm golden dust motes that float out of an exit opening into the level. The emitter is a thin vertical
+// ExitMotesLeft     box (1.8 m high) at the opening; the motes drift slowly away from it (Right = +x, Left = -x).
+// ExitMotesUp    -> same for floor and ceiling exits: the emitter is a thin horizontal box (1.8 m wide), the motes drift
+// ExitMotesDown     up (floor exit) or down (ceiling exit).
+//
+// Usage: ParticleFxComponent on a Node.mesh GO that sits at the open edge of the exit plane, Repeat true, long PlayTime.
+// The direction is part of the template, so the GO needs no rotation.
+// Uses Particle/BlurredBubble from Particles.material. All values are tuned for a scale of 1 unit == 1 meter.
+// ============================================================================
+
+// ----------------------------------------------------------------------------
+// Side exit on the left level edge: motes drift to +x into the level.
+// ----------------------------------------------------------------------------
+particle_system ExitMotesRight
+{
+    material                Particle/BlurredBubble
+    particle_width          0.07
+    particle_height         0.07
+    cull_each               true
+    quota                   40
+    billboard_type          point
+    sorted                  true
+
+    emitter Box
+    {
+        position            0 0 0
+        angle               25
+        emission_rate       7
+        time_to_live_min    2.5
+        time_to_live_max    4.0
+        direction           1 0 0
+        velocity_min        0.18
+        velocity_max        0.42
+        colour_range_start  1.00 0.78 0.35 1
+        colour_range_end    1.00 0.62 0.20 1
+        width               0.15
+        height              1.80
+        depth               0.30
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 0.05 0
+        force_application   add
+    }
+
+    affector DirectionRandomiser
+    {
+        randomness      0.25
+        scope           1.0
+        keep_velocity   true
+    }
+
+    affector ColourInterpolator
+    {
+        time0       0.0
+        colour0     1.00 0.80 0.40 0
+        time1       0.15
+        colour1     1.00 0.80 0.40 0.9
+        time2       0.7
+        colour2     1.00 0.65 0.25 0.6
+        time3       1.0
+        colour3     1.00 0.55 0.20 0
+    }
+
+    affector Scaler
+    {
+        rate -0.012
+    }
+}
+
+// ----------------------------------------------------------------------------
+// Side exit on the right level edge: motes drift to -x into the level.
+// ----------------------------------------------------------------------------
+particle_system ExitMotesLeft
+{
+    material                Particle/BlurredBubble
+    particle_width          0.07
+    particle_height         0.07
+    cull_each               true
+    quota                   40
+    billboard_type          point
+    sorted                  true
+
+    emitter Box
+    {
+        position            0 0 0
+        angle               25
+        emission_rate       7
+        time_to_live_min    2.5
+        time_to_live_max    4.0
+        direction           -1 0 0
+        velocity_min        0.18
+        velocity_max        0.42
+        colour_range_start  1.00 0.78 0.35 1
+        colour_range_end    1.00 0.62 0.20 1
+        width               0.15
+        height              1.80
+        depth               0.30
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 0.05 0
+        force_application   add
+    }
+
+    affector DirectionRandomiser
+    {
+        randomness      0.25
+        scope           1.0
+        keep_velocity   true
+    }
+
+    affector ColourInterpolator
+    {
+        time0       0.0
+        colour0     1.00 0.80 0.40 0
+        time1       0.15
+        colour1     1.00 0.80 0.40 0.9
+        time2       0.7
+        colour2     1.00 0.65 0.25 0.6
+        time3       1.0
+        colour3     1.00 0.55 0.20 0
+    }
+
+    affector Scaler
+    {
+        rate -0.012
+    }
+}
+
+// ----------------------------------------------------------------------------
+// Floor exit: motes rise out of the opening.
+// ----------------------------------------------------------------------------
+particle_system ExitMotesUp
+{
+    material                Particle/BlurredBubble
+    particle_width          0.07
+    particle_height         0.07
+    cull_each               true
+    quota                   40
+    billboard_type          point
+    sorted                  true
+
+    emitter Box
+    {
+        position            0 0 0
+        angle               25
+        emission_rate       7
+        time_to_live_min    2.5
+        time_to_live_max    4.0
+        direction           0 1 0
+        velocity_min        0.18
+        velocity_max        0.42
+        colour_range_start  1.00 0.78 0.35 1
+        colour_range_end    1.00 0.62 0.20 1
+        width               1.80
+        height              0.15
+        depth               0.30
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 0.03 0
+        force_application   add
+    }
+
+    affector DirectionRandomiser
+    {
+        randomness      0.25
+        scope           1.0
+        keep_velocity   true
+    }
+
+    affector ColourInterpolator
+    {
+        time0       0.0
+        colour0     1.00 0.80 0.40 0
+        time1       0.15
+        colour1     1.00 0.80 0.40 0.9
+        time2       0.7
+        colour2     1.00 0.65 0.25 0.6
+        time3       1.0
+        colour3     1.00 0.55 0.20 0
+    }
+
+    affector Scaler
+    {
+        rate -0.012
+    }
+}
+
+// ----------------------------------------------------------------------------
+// Ceiling exit: motes sink out of the opening.
+// ----------------------------------------------------------------------------
+particle_system ExitMotesDown
+{
+    material                Particle/BlurredBubble
+    particle_width          0.07
+    particle_height         0.07
+    cull_each               true
+    quota                   40
+    billboard_type          point
+    sorted                  true
+
+    emitter Box
+    {
+        position            0 0 0
+        angle               25
+        emission_rate       7
+        time_to_live_min    2.5
+        time_to_live_max    4.0
+        direction           0 -1 0
+        velocity_min        0.18
+        velocity_max        0.42
+        colour_range_start  1.00 0.78 0.35 1
+        colour_range_end    1.00 0.62 0.20 1
+        width               1.80
+        height              0.15
+        depth               0.30
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -0.02 0
+        force_application   add
+    }
+
+    affector DirectionRandomiser
+    {
+        randomness      0.25
+        scope           1.0
+        keep_velocity   true
+    }
+
+    affector ColourInterpolator
+    {
+        time0       0.0
+        colour0     1.00 0.80 0.40 0
+        time1       0.15
+        colour1     1.00 0.80 0.40 0.9
+        time2       0.7
+        colour2     1.00 0.65 0.25 0.6
+        time3       1.0
+        colour3     1.00 0.55 0.20 0
+    }
+
+    affector Scaler
+    {
+        rate -0.012
+    }
+}
